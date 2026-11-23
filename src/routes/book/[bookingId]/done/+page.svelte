@@ -1,0 +1,181 @@
+<script>
+	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import { getStripe } from '#lib/stripe.js';
+	import { Button } from '#lib/brand/index.js';
+	import Shell from '../../Shell.svelte';
+	import { describeCardError, formatCents } from '../../messages.js';
+
+	let { data } = $props();
+
+	const bookingId = $derived(page.params.bookingId);
+
+	/** @type {'checking' | 'succeeded' | 'processing' | 'failed' | 'unknown'} */
+	let outcome = $state('checking');
+	let reason = $state('');
+	let paid = $state('');
+
+	/** @param {string} status */
+	function outcomeFor(status) {
+		if (status === 'succeeded') return 'succeeded';
+		if (status === 'processing') return 'processing';
+		if (status === 'requires_payment_method' || status === 'canceled' || status === 'failed') {
+			return 'failed';
+		}
+		return 'unknown';
+	}
+
+	async function load() {
+		const params = page.url.searchParams;
+		const secret = params.get('payment_intent_client_secret');
+		const redirectStatus = params.get('redirect_status');
+
+		const stripe = secret ? await getStripe(data.stripePublishableKey) : null;
+		if (stripe && secret) {
+			const { paymentIntent, error } = await stripe.retrievePaymentIntent(secret);
+			if (paymentIntent) {
+				outcome = outcomeFor(paymentIntent.status);
+				paid = formatCents(paymentIntent.amount, paymentIntent.currency);
+				if (outcome === 'failed' && paymentIntent.last_payment_error) {
+					reason = describeCardError(paymentIntent.last_payment_error);
+				}
+				return;
+			}
+			if (error) reason = describeCardError(error);
+		}
+
+		outcome = redirectStatus ? outcomeFor(redirectStatus) : 'unknown';
+	}
+
+	onMount(load);
+</script>
+
+<svelte:head>
+	<title>
+		{outcome === 'succeeded'
+			? 'You are booked'
+			: outcome === 'processing'
+				? 'Payment processing'
+				: outcome === 'failed'
+					? 'Payment failed'
+					: 'Your payment'} · BetterGuests
+	</title>
+</svelte:head>
+
+<Shell backHref="/trips">
+	{#if outcome === 'checking'}
+		<h1 class="serif">Checking your <em>payment…</em></h1>
+		<p class="lede" role="status">This takes a moment.</p>
+	{:else if outcome === 'succeeded'}
+		<svg
+			class="seal"
+			width="56"
+			height="56"
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="1.2"
+			stroke-linecap="round"
+			stroke-linejoin="round"
+			role="img"
+			aria-label="Paid"
+			><path
+				d="M12 2.5l2.4 1.7 2.9-.2.9 2.8 2.4 1.7-.9 2.8.9 2.8-2.4 1.7-.9 2.8-2.9-.2L12 21.5l-2.4-1.7-2.9.2-.9-2.8-2.4-1.7.9-2.8-.9-2.8 2.4-1.7.9-2.8 2.9.2z"
+			/><path d="M8.6 12.2l2.3 2.3 4.6-4.7" /></svg
+		>
+		<h1 class="serif" role="status">You are <em>booked.</em></h1>
+		<p class="lede">
+			{paid ? `We took ${paid}.` : 'Your payment went through.'}
+		</p>
+		<aside class="card nudge">
+			<p class="nudge-title">Want money back?</p>
+			<p class="meta">Verify your ID. Then you can earn cash back on your stay.</p>
+			<Button variant="ghost" size="sm" href="/verify">Verify to earn it</Button>
+		</aside>
+		<div class="actions">
+			<Button fullWidth href="/trips">See my trips</Button>
+		</div>
+	{:else if outcome === 'processing'}
+		<h1 class="serif" role="status">Still <em>working on it.</em></h1>
+		<p class="lede">
+			Your bank is still checking this payment. It can take a few minutes. You do not need to pay
+			again. We will email you when it is done.
+		</p>
+		<div class="actions">
+			<Button fullWidth href="/trips">See my trips</Button>
+		</div>
+	{:else if outcome === 'failed'}
+		<h1 class="serif" role="alert">That did not <em>go through.</em></h1>
+		<p class="lede">
+			{reason || 'Your card was not charged. Try again, or use a different card.'}
+		</p>
+		<div class="actions">
+			<Button fullWidth href="/book/{bookingId}">Try again</Button>
+			<Button variant="ghost" size="sm" href="/trips">Go to my trips</Button>
+		</div>
+	{:else}
+		<h1 class="serif">We cannot tell <em>yet.</em></h1>
+		<p class="lede">
+			We could not read the result of your payment. Check your trips. If you were charged, your
+			booking will show there.
+		</p>
+		<div class="actions">
+			<Button fullWidth href="/trips">See my trips</Button>
+			<Button variant="ghost" size="sm" href="/book/{bookingId}">Pay again</Button>
+		</div>
+	{/if}
+</Shell>
+
+<style>
+	.serif {
+		margin: 4px 0 8px;
+		font-family: var(--bg-serif);
+		font-size: clamp(36px, 11vw, 44px);
+		font-weight: 400;
+		line-height: 1;
+		letter-spacing: -0.03em;
+	}
+	em {
+		color: var(--bg-accent);
+		font-style: italic;
+	}
+	.seal {
+		margin-top: 32px;
+		color: var(--bg-verified);
+	}
+	.lede {
+		margin: 0 0 12px;
+		color: var(--bg-ink-2);
+		font-size: 15px;
+		line-height: 1.45;
+	}
+	.meta {
+		margin: 0;
+		font-size: 13px;
+		line-height: 1.45;
+	}
+	.card {
+		border-radius: 22px;
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-rest);
+	}
+	.nudge {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		padding: 16px;
+		background: var(--bg-sand);
+		color: var(--bg-sand-ink);
+	}
+	.nudge-title {
+		margin: 0;
+		font-size: 16px;
+	}
+	.actions {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 10px;
+		margin-top: 8px;
+	}
+</style>

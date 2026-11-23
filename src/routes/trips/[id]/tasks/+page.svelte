@@ -1,0 +1,909 @@
+<script>
+	import { invalidateAll } from '$app/navigation';
+	import {
+		Button,
+		TopBar,
+		Row,
+		TaskRow,
+		moneyRain,
+		prefersReducedMotion
+	} from '#lib/brand/index.js';
+	import {
+		bundleStatus,
+		describeError,
+		formatMoney,
+		isBundleDone,
+		refundLine,
+		submitTaskPhoto,
+		canPreviewPhoto,
+		photoProblem
+	} from '#lib/cashback.js';
+	import { tick } from 'svelte';
+
+	let { data } = $props();
+
+	const trip = $derived(data.trip);
+	const bundles = $derived(trip?.bundles ?? []);
+	const verifyHref = $derived(`/verify?next=${encodeURIComponent(`/trips/${data.id}/tasks`)}`);
+
+	const maxBack = $derived(bundles.reduce((sum, b) => sum + b.amount, 0));
+	const doneBundles = $derived(bundles.filter(isBundleDone));
+	const earned = $derived(trip?.earned ?? 0);
+	const progress = $derived(maxBack ? Math.min(100, Math.round((earned / maxBack) * 100)) : 0);
+	const allDone = $derived(bundles.length > 0 && doneBundles.length === bundles.length);
+	const waitingCount = $derived(bundles.filter((b) => bundleStatus(b) === 'checking').length);
+
+	/** @param {import('#lib/cashback.js').CashbackBundle} bundle */
+	function bundleSub(bundle) {
+		const n = bundle.tasks.length;
+		const approved = bundle.tasks.filter((t) => t.status === 'approved').length;
+		const status = bundleStatus(bundle);
+		if (status === 'approved') {
+			return refundLine({ amount: bundle.amount, status: bundle.refundStatus }) || 'Done';
+		}
+		if (status === 'checking') return 'Waiting for your host';
+		if (status === 'retake') return 'One photo needs a retake';
+		return approved ? `${approved} of ${n} done` : `${n} tasks · a photo of each`;
+	}
+
+	/** @type {Record<string, string>} */
+	let previews = $state({});
+	/** @param {import('#lib/cashback.js').CashbackBundle} b */
+	function bundleThumb(b) {
+		const last = [...b.tasks].reverse().find((t) => previews[t.key] || t.photoUrl);
+		return last ? (previews[last.key] ?? last.photoUrl) : undefined;
+	}
+
+	/** @type {Record<string, boolean>} */
+	let brokenPhotos = $state({});
+	/** @type {{ taskKey: string, file: File, url: string } | null} */
+	let draft = $state(null);
+	let sending = $state(false);
+	let sendError = $state('');
+	let retrying = $state(false);
+
+	/** @type {'tasks' | 'done'} */
+	let view = $state('tasks');
+
+	/** @type {HTMLDialogElement | undefined} */
+	let sheet = $state();
+	/** @type {HTMLInputElement | undefined} */
+	let fileInput = $state();
+	/** @type {string | null} */
+	let bundleKey = $state(null);
+	/** @type {string | null} */
+	let taskKey = $state(null);
+	let announcement = $state('');
+
+	const bundle = $derived(bundles.find((b) => b.key === bundleKey) ?? null);
+	const task = $derived(bundle?.tasks.find((t) => t.key === taskKey) ?? null);
+	const nextInBundle = $derived(
+		bundle?.tasks.find(
+			(t) => t.key !== taskKey && t.status !== 'approved' && t.status !== 'checking'
+		) ?? null
+	);
+	const nextBundle = $derived(bundles.find((b) => b.key !== bundleKey && !isBundleDone(b)) ?? null);
+	const frameUrl = $derived.by(() => {
+		if (!task) return undefined;
+		if (draft?.taskKey === task.key) return draft.url;
+		if (previews[task.key]) return previews[task.key];
+		if (task.photoUrl && !brokenPhotos[task.photoUrl] && task.status !== 'todo') {
+			return task.photoUrl;
+		}
+		return undefined;
+	});
+
+	/** @param {string} key */
+	function openBundle(key) {
+		const b = bundles.find((x) => x.key === key);
+		if (!b) return;
+		bundleKey = key;
+		taskKey = (b.tasks.find((t) => t.status !== 'approved') ?? b.tasks[0]).key;
+		sendError = '';
+		discardDraft();
+		if (!sheet?.open) sheet?.showModal();
+	}
+
+	function closeSheet() {
+		sheet?.close();
+	}
+
+	function takePhoto() {
+		fileInput?.click();
+	}
+
+	function discardDraft() {
+		if (draft?.url) URL.revokeObjectURL(draft.url);
+		draft = null;
+	}
+
+	/** @param {Event & { currentTarget: HTMLInputElement }} event */
+	function onPhoto(event) {
+		const file = event.currentTarget.files?.[0];
+		event.currentTarget.value = '';
+		if (!file || !task) return;
+		discardDraft();
+		const problem = photoProblem(file);
+		if (problem) {
+			sendError = problem;
+			return;
+		}
+		sendError = '';
+		draft = {
+			taskKey: task.key,
+			file,
+			url: canPreviewPhoto(file) ? URL.createObjectURL(file) : ''
+		};
+	}
+
+	async function sendPhoto() {
+		if (!draft || !task || !bundle || sending) return;
+		const { taskKey: key, file, url } = draft;
+		const label = task.label.toLowerCase();
+		sending = true;
+		sendError = '';
+		try {
+			await submitTaskPhoto(data.id, key, file);
+			if (url) previews[key] = url;
+			draft = null;
+			announcement = `Photo of ${label} sent. Waiting for your host.`;
+		} catch (error) {
+			sendError = describeError(error);
+		} finally {
+			sending = false;
+		}
+		await invalidateAll();
+	}
+
+	function goNextStep() {
+		if (nextInBundle) taskKey = nextInBundle.key;
+		sendError = '';
+	}
+
+	function goNextBundle() {
+		if (nextBundle) openBundle(nextBundle.key);
+		else closeSheet();
+	}
+
+	async function retry() {
+		retrying = true;
+		await invalidateAll();
+		retrying = false;
+	}
+
+	async function finish() {
+		view = 'done';
+		await tick();
+		window.scrollTo({ top: 0 });
+		document.getElementById('done-heading')?.focus();
+		if (earned > 0) moneyRain();
+	}
+
+	const reduced = prefersReducedMotion();
+</script>
+
+<svelte:head>
+	<title>{view === 'done' ? 'Cash back' : 'Checkout'} · BetterGuests</title>
+</svelte:head>
+
+<div class="screen">
+	{#if !trip}
+		<TopBar backHref="/trips/{data.id}" />
+		<main class="content">
+			<h1 class="serif">We could not <em>load this.</em></h1>
+			<section class="card notice" role="alert">
+				<p class="lede">{describeError(data.error)}</p>
+				<Button size="md" loading={retrying} onclick={retry}>Try again</Button>
+			</section>
+		</main>
+	{:else if view === 'tasks'}
+		<TopBar backHref="/trips/{trip.id}" actionLabel="Optional" />
+
+		<main class="content">
+			<h1 class="serif">Leave it lovely.<br /><em>Get rewarded.</em></h1>
+
+			{#if !trip.verified}
+				<section class="card notice" aria-label="Verify your ID">
+					<p class="lede">Verify your ID to earn this back. It takes a few minutes.</p>
+					<Button size="md" href={verifyHref}>Verify to earn this back</Button>
+				</section>
+			{:else if !trip.canEarn}
+				<section class="card notice" aria-label="Booking not ready">
+					<p class="lede">
+						This booking is not paid and confirmed yet. You can add photos once it is.
+					</p>
+				</section>
+			{/if}
+
+			<section class="card progress" aria-label="Cash back so far">
+				<div class="progress-top">
+					<span class="serif figure">{formatMoney(earned)}</span>
+					<span class="meta"
+						>of {formatMoney(maxBack)} · {doneBundles.length} of {bundles.length} done</span
+					>
+				</div>
+				<div
+					class="bar"
+					role="progressbar"
+					aria-label="Cash back earned"
+					aria-valuenow={progress}
+					aria-valuemin="0"
+					aria-valuemax="100"
+				>
+					<span style:width="{progress}%"></span>
+				</div>
+			</section>
+
+			<section class="card list" aria-label="Checkout bundles">
+				{#each bundles as b, i (b.key)}
+					<TaskRow
+						label={b.label}
+						amount={formatMoney(b.amount)}
+						status={bundleStatus(b)}
+						sub={bundleSub(b)}
+						photoUrl={bundleThumb(b)}
+						divider={i > 0}
+						onclick={() => openBundle(b.key)}
+					/>
+				{/each}
+			</section>
+
+			<p class="meta fine">
+				Each bundle pays {formatMoney(bundles[0]?.amount ?? 0)} once every photo in it is approved by
+				your host. All optional.
+			</p>
+		</main>
+
+		<div class="dock">
+			<Button fullWidth onclick={finish}>
+				{allDone ? `Finish checkout · ${formatMoney(earned)} back` : 'Finish checkout'}
+			</Button>
+		</div>
+	{:else}
+		<main class="content done">
+			<svg
+				class="seal"
+				class:draw={!reduced}
+				width="56"
+				height="56"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="1.2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				role="img"
+				aria-label="Done"
+				><path
+					pathLength="1"
+					d="M12 2.5l2.4 1.7 2.9-.2.9 2.8 2.4 1.7-.9 2.8.9 2.8-2.4 1.7-.9 2.8-2.9-.2L12 21.5l-2.4-1.7-2.9.2-.9-2.8-2.4-1.7.9-2.8-.9-2.8 2.4-1.7.9-2.8 2.9.2z"
+				/><path pathLength="1" d="M8.6 12.2l2.3 2.3 4.6-4.7" /></svg
+			>
+
+			{#if earned > 0}
+				<h1 id="done-heading" class="serif figure-lg" tabindex="-1">
+					{formatMoney(earned)} <em>back.</em>
+				</h1>
+				<p class="lede">
+					{allDone
+						? `All ${bundles.length} bundles done.`
+						: `${doneBundles.length} of ${bundles.length} bundles done.`}
+				</p>
+			{:else}
+				<h1 id="done-heading" class="serif figure-lg" tabindex="-1">All <em>checked out.</em></h1>
+				<p class="lede">
+					{waitingCount
+						? 'Your host is looking at your photos.'
+						: 'No cash back yet. You can still add photos.'}
+				</p>
+			{/if}
+
+			<section class="card rows" aria-label="Your cash back">
+				<Row label="Cash back earned" value={formatMoney(earned)} tone="green" divider={false} />
+				<Row label="Waiting for your host" value="{waitingCount} of {bundles.length}" />
+				{#each bundles.filter((b) => b.refundStatus) as b (b.key)}
+					<Row
+						label={b.label}
+						sub={refundLine({ amount: b.amount, status: b.refundStatus })}
+						value={b.refundStatus === 'failed' ? 'Problem' : ''}
+					/>
+				{/each}
+			</section>
+		</main>
+
+		<div class="dock">
+			<Button fullWidth href="/trips/{data.id}/review">Leave a review</Button>
+			<div class="dock-back">
+				<Button variant="ghost" size="sm" onclick={() => (view = 'tasks')}>Back to tasks</Button>
+			</div>
+		</div>
+	{/if}
+</div>
+
+<input
+	bind:this={fileInput}
+	class="sr-only"
+	type="file"
+	accept="image/jpeg,image/png,image/webp,image/heic"
+	capture="environment"
+	tabindex="-1"
+	aria-hidden="true"
+	onchange={onPhoto}
+/>
+
+<p class="sr-only" aria-live="polite">{announcement}</p>
+
+<dialog
+	bind:this={sheet}
+	class="sheet"
+	aria-labelledby="sheet-title"
+	onclose={() => {
+		bundleKey = null;
+		taskKey = null;
+		sendError = '';
+		discardDraft();
+	}}
+	onclick={(e) => e.target === sheet && closeSheet()}
+>
+	{#if bundle && task}
+		{@const bundleDone = isBundleDone(bundle)}
+		{@const drafting = draft?.taskKey === task.key}
+		<div class="sheet-body">
+			<div class="sheet-top">
+				<span class="pill">{bundle.label} · <b>{formatMoney(bundle.amount)}</b></span>
+				<button type="button" class="close" aria-label="Close" onclick={closeSheet}>
+					<svg
+						width="18"
+						height="18"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.7"
+						stroke-linecap="round"
+						aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg
+					>
+				</button>
+			</div>
+
+			<ol class="steps" aria-label="{bundle.label} steps">
+				{#each bundle.tasks as t (t.key)}
+					<li class:current={t.key === task.key && !bundleDone} class:ok={t.status === 'approved'}>
+						<span class="dot" aria-hidden="true">
+							{#if t.status === 'approved'}
+								<svg
+									width="12"
+									height="12"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2.6"
+									stroke-linecap="round"
+									stroke-linejoin="round"><path d="M6 12.5l4 4 8-9" /></svg
+								>
+							{/if}
+						</span>
+						<span>{t.label}</span>
+						<span class="sr-only"
+							>{t.status === 'approved' ? ', done' : t.key === task.key ? ', current' : ''}</span
+						>
+					</li>
+				{/each}
+			</ol>
+
+			<div class="frame" class:dim={task.status === 'retake' && !drafting} class:busy={sending}>
+				{#if frameUrl}
+					<img
+						src={frameUrl}
+						alt="Your photo of {task.label.toLowerCase()}"
+						onerror={() => task?.photoUrl && (brokenPhotos[task.photoUrl] = true)}
+					/>
+				{:else if drafting}
+					<span class="chosen">Photo chosen</span>
+				{:else}
+					<span class="corners" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+				{/if}
+				{#if task.status === 'approved' && !drafting}
+					<span class="chip-verified">
+						<svg
+							width="14"
+							height="14"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.8"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+							><path
+								d="M12 2.5l2.4 1.7 2.9-.2.9 2.8 2.4 1.7-.9 2.8.9 2.8-2.4 1.7-.9 2.8-2.9-.2L12 21.5l-2.4-1.7-2.9.2-.9-2.8-2.4-1.7.9-2.8-.9-2.8 2.4-1.7.9-2.8 2.9.2z"
+							/><path d="M8.6 12.2l2.3 2.3 4.6-4.7" /></svg
+						>Approved
+					</span>
+				{/if}
+			</div>
+
+			{#if drafting}
+				<h2 id="sheet-title" class="serif sheet-title">Send this <em>photo?</em></h2>
+				<p class="lede">{task.hint}</p>
+				{#if sendError}<p class="error" role="alert">{sendError}</p>{/if}
+				<div class="sheet-actions">
+					<Button fullWidth loading={sending} onclick={sendPhoto}>Send photo</Button>
+					<Button variant="ghost" size="sm" disabled={sending} onclick={takePhoto}>
+						Choose another
+					</Button>
+				</div>
+			{:else if bundleDone}
+				<h2 id="sheet-title" class="serif sheet-title">
+					{bundle.label} done. <em>+{formatMoney(bundle.amount)}</em>
+				</h2>
+				<p class="lede">
+					{refundLine({ amount: bundle.amount, status: bundle.refundStatus }) ||
+						(nextBundle
+							? `Next up: ${nextBundle.label.toLowerCase()}.`
+							: 'That was the last bundle.')}
+				</p>
+				{#if bundle.refundStatus === 'failed'}
+					<p class="error" role="alert">We will look into it. You do not need to do anything.</p>
+				{/if}
+				<div class="sheet-actions">
+					<Button fullWidth onclick={goNextBundle}
+						>{nextBundle ? 'Next bundle' : 'Back to checkout'}</Button
+					>
+				</div>
+			{:else if task.status === 'approved'}
+				<h2 id="sheet-title" class="serif sheet-title">Looks <em>good.</em></h2>
+				<p class="lede">
+					{nextInBundle
+						? `Next: ${nextInBundle.label.toLowerCase()}.`
+						: 'Waiting on the last photo.'}
+				</p>
+				<div class="sheet-actions">
+					<Button fullWidth onclick={goNextStep} disabled={!nextInBundle}>Next step</Button>
+				</div>
+			{:else if task.status === 'checking'}
+				<h2 id="sheet-title" class="serif sheet-title">Waiting for <em>your host.</em></h2>
+				<p class="lede">Your host will look at it soon. You will see the answer here.</p>
+				<div class="sheet-actions">
+					{#if nextInBundle}
+						<Button fullWidth onclick={goNextStep}>Next step</Button>
+					{:else}
+						<Button variant="ghost" size="sm" onclick={closeSheet}>Close</Button>
+					{/if}
+				</div>
+			{:else}
+				{#if task.status === 'retake'}
+					<h2 id="sheet-title" class="serif sheet-title">Please <em>retake it.</em></h2>
+					<p class="lede">
+						{task.note ? `Your host said: ${task.note}` : 'Your host asked for a new photo.'}
+					</p>
+					<p class="lede">{task.hint}</p>
+				{:else}
+					<h2 id="sheet-title" class="serif sheet-title">{task.label}</h2>
+					<p class="lede">{task.hint}</p>
+				{/if}
+				{#if sendError}<p class="error" role="alert">{sendError}</p>{/if}
+				<div class="sheet-actions">
+					{#if !trip?.verified}
+						<Button fullWidth href={verifyHref}>Verify to earn this back</Button>
+					{:else if !trip.canEarn}
+						<p class="lede">You can add photos once your booking is paid and confirmed.</p>
+					{:else}
+						<Button fullWidth onclick={takePhoto}>
+							{#snippet leading()}
+								<svg
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									><path d="M4 8h3l2-2.5h6L17 8h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg
+								>
+							{/snippet}
+							{task.status === 'retake' ? 'Retake photo' : 'Take photo'}
+						</Button>
+					{/if}
+					{#if task.status === 'retake'}
+						<Button variant="ghost" size="sm" onclick={closeSheet}>Do this later</Button>
+					{/if}
+				</div>
+			{/if}
+		</div>
+	{/if}
+</dialog>
+
+<style>
+	:global(body) {
+		margin: 0;
+		background: var(--bg-ground);
+		color: var(--bg-ink);
+		font-family: var(--bg-sans);
+		-webkit-font-smoothing: antialiased;
+	}
+
+	.serif {
+		font-family: var(--bg-serif);
+		font-weight: 400;
+		font-optical-sizing: auto;
+		letter-spacing: -0.03em;
+	}
+	em {
+		font-style: italic;
+		color: var(--bg-accent);
+	}
+
+	.screen {
+		display: flex;
+		flex-direction: column;
+		max-width: 480px;
+		min-height: 100dvh;
+		margin: 0 auto;
+		padding: 8px 20px 0;
+		box-sizing: border-box;
+	}
+	.content {
+		display: flex;
+		flex: 1 0 auto;
+		flex-direction: column;
+		gap: 12px;
+		padding-bottom: 12px;
+	}
+	h1 {
+		margin: 4px 0 8px;
+		font-size: 36px;
+		line-height: 1;
+	}
+
+	.card {
+		border-radius: 22px;
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-rest);
+	}
+	.meta {
+		margin: 0;
+		color: var(--bg-ink-2);
+		font-size: 13px;
+		line-height: 1.45;
+	}
+	.fine {
+		padding: 0 4px;
+	}
+
+	.progress {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		padding: 16px;
+	}
+	.progress-top {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 4px 12px;
+	}
+	.figure {
+		font-size: 30px;
+		line-height: 1;
+		font-variant-numeric: tabular-nums;
+	}
+	.progress .meta {
+		font-variant-numeric: tabular-nums;
+	}
+	.bar {
+		height: 6px;
+		overflow: hidden;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-sunken);
+	}
+	.bar span {
+		display: block;
+		height: 100%;
+		border-radius: inherit;
+		background: var(--bg-verified);
+		transition: width var(--bg-card-time) var(--bg-card-ease);
+	}
+
+	.list {
+		padding: 0 14px;
+	}
+	.rows {
+		padding: 0 16px;
+	}
+
+	.dock {
+		position: sticky;
+		bottom: 0;
+		margin: 0 -20px;
+		padding: 16px 20px max(24px, env(safe-area-inset-bottom));
+		background: linear-gradient(to top, var(--bg-ground) 70%, transparent);
+	}
+
+	.done {
+		gap: 14px;
+		padding-top: 48px;
+	}
+	.seal {
+		color: var(--bg-verified);
+	}
+	.figure-lg {
+		margin: 0;
+		font-size: clamp(44px, 13vw, 56px);
+		line-height: 0.95;
+		font-variant-numeric: tabular-nums;
+	}
+	.figure-lg:focus {
+		outline: none;
+	}
+	.lede {
+		margin: 0;
+		color: var(--bg-ink-2);
+		font-size: 15px;
+		line-height: 1.45;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.seal.draw path {
+			stroke-dasharray: 1;
+			stroke-dashoffset: 1;
+			animation: draw 600ms var(--bg-card-ease) forwards;
+		}
+		.seal.draw path + path {
+			animation-delay: 300ms;
+		}
+	}
+	@keyframes draw {
+		to {
+			stroke-dashoffset: 0;
+		}
+	}
+
+	.sheet {
+		width: 100%;
+		max-width: 480px;
+		max-height: calc(100dvh - 24px);
+		margin: auto auto 0;
+		padding: 0;
+		border: 0;
+		border-radius: var(--bg-radius-sheet) var(--bg-radius-sheet) 0 0;
+		background: var(--bg-ground);
+		box-shadow: var(--bg-shadow-floating);
+		color: var(--bg-ink);
+		font-family: var(--bg-sans);
+	}
+	.sheet::backdrop {
+		background: rgba(21, 18, 15, 0.42);
+		backdrop-filter: blur(4px);
+	}
+	@media (min-width: 560px) {
+		.sheet {
+			margin: auto;
+			border-radius: var(--bg-radius-sheet);
+		}
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.sheet[open] {
+			animation: sheet-rise 420ms var(--bg-card-ease);
+		}
+		.sheet[open]::backdrop {
+			animation: fade-in var(--bg-card-time) ease-out;
+		}
+	}
+	@keyframes sheet-rise {
+		from {
+			translate: 0 24px;
+			opacity: 0;
+		}
+	}
+	@keyframes fade-in {
+		from {
+			opacity: 0;
+		}
+	}
+	.sheet-body {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+		padding: 16px 20px max(24px, env(safe-area-inset-bottom));
+	}
+	.sheet-top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+	}
+	.pill {
+		padding: 10px 16px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-sunken);
+		font-size: 14px;
+	}
+	.close {
+		display: flex;
+		flex: 0 0 auto;
+		align-items: center;
+		justify-content: center;
+		width: 44px;
+		height: 44px;
+		border: 0;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-card);
+		box-shadow: inset 0 0 0 1px var(--bg-hairline);
+		color: var(--bg-ink);
+		cursor: pointer;
+	}
+	.close:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
+	}
+
+	.steps {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		margin: 0;
+		padding: 4px 16px;
+		border-radius: 20px;
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-rest);
+		list-style: none;
+	}
+	.steps li {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-height: 36px;
+		color: var(--bg-ink-3);
+		font-size: 14px;
+	}
+	.steps li.current {
+		color: var(--bg-ink);
+		font-weight: 500;
+	}
+	.steps li.ok {
+		color: var(--bg-verified-ink);
+	}
+	.dot {
+		display: flex;
+		flex: 0 0 auto;
+		align-items: center;
+		justify-content: center;
+		box-sizing: border-box;
+		width: 20px;
+		height: 20px;
+		border: 1.5px solid var(--bg-secondary-border);
+		border-radius: var(--bg-radius-pill);
+	}
+	.current .dot {
+		border-color: var(--bg-ink);
+	}
+	.ok .dot {
+		border: 0;
+		background: var(--bg-verified-bg);
+		color: var(--bg-verified-ink);
+	}
+
+	.frame {
+		position: relative;
+		aspect-ratio: 4 / 3;
+		overflow: hidden;
+		border-radius: var(--bg-radius-card);
+		background:
+			radial-gradient(60% 40% at 70% 20%, rgba(255, 240, 214, 0.55), rgba(255, 240, 214, 0) 70%),
+			linear-gradient(170deg, #9c8b70 0%, #5e5040 60%, #3a3128 100%);
+	}
+	.frame img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.frame.dim {
+		filter: brightness(0.6);
+	}
+	.frame.busy img {
+		opacity: 0.6;
+	}
+	.chosen {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		color: #faf8f3;
+		font-size: 15px;
+		font-weight: 500;
+	}
+	.corners {
+		position: absolute;
+		inset: 24px 40px;
+	}
+	.corners i {
+		position: absolute;
+		width: 28px;
+		height: 28px;
+		border: 3px solid #faf8f3;
+	}
+	.corners i:nth-child(1) {
+		top: 0;
+		left: 0;
+		border-right: 0;
+		border-bottom: 0;
+		border-top-left-radius: 18px;
+	}
+	.corners i:nth-child(2) {
+		top: 0;
+		right: 0;
+		border-bottom: 0;
+		border-left: 0;
+		border-top-right-radius: 18px;
+	}
+	.corners i:nth-child(3) {
+		bottom: 0;
+		left: 0;
+		border-top: 0;
+		border-right: 0;
+		border-bottom-left-radius: 18px;
+	}
+	.corners i:nth-child(4) {
+		right: 0;
+		bottom: 0;
+		border-top: 0;
+		border-left: 0;
+		border-bottom-right-radius: 18px;
+	}
+	.chip-verified {
+		position: absolute;
+		bottom: 14px;
+		left: 14px;
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		height: 28px;
+		padding: 0 11px 0 8px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-verified-bg);
+		color: var(--bg-verified-ink);
+		font-size: 12px;
+		font-weight: 500;
+	}
+	.sheet-title {
+		margin: 0;
+		font-size: 36px;
+		line-height: 1;
+	}
+	.sheet-actions {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 10px;
+		margin-top: 4px;
+	}
+
+	.notice {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 12px;
+		padding: 16px;
+	}
+	.error {
+		margin: 0;
+		color: var(--bg-error);
+		font-size: 14px;
+		line-height: 1.45;
+	}
+	.dock-back {
+		display: flex;
+		justify-content: center;
+		margin-top: 8px;
+	}
+
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
+		border: 0;
+	}
+</style>

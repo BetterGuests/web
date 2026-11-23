@@ -35,5 +35,11 @@
 	"imports": {
 		"#lib": "./src/lib/index.js",
 		"#lib/*": "./src/lib/*"
+	},
+	"dependencies": {
+		"@coet/map": "link:./vendor/COETMap/web",
+		"@stripe/stripe-js": "^10.3.0",
+		"maplibre-gl": "6.15.0",
+		"svelte-clerk": "^1.3.0"
 	}
 }

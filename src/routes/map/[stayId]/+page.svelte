@@ -1,0 +1,513 @@
+<script>
+	import { onMount } from 'svelte';
+	import { Button } from '#lib/brand/index.js';
+	import Icon from '#lib/Icon.svelte';
+	import { debounce } from '#lib/debounce.js';
+	import {
+		MAP_MAX_ZOOM,
+		MAP_TRACKPAD_ZOOM_RATE,
+		MAP_WHEEL_ZOOM_RATE,
+		appleMapPalette,
+		formatMiles
+	} from '#lib/map.js';
+	import { NEARBY_MIN_QUERY_LENGTH, searchNearby } from '#lib/nearby.js';
+
+	const HOME_ZOOM = 14.5;
+	const HOME_PITCH = 0.55;
+	const MIN_ZOOM = 9;
+	const FLY_SECONDS = 1.2;
+	const PLACE_ZOOM = 16;
+	const HOUSE_ICON =
+		'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3.2 2.8 11.1a.8.8 0 0 0 .5 1.4H5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-7.5h1.7a.8.8 0 0 0 .5-1.4z"/></svg>';
+
+	/** @type {{data: import('./$types').PageData}} */
+	let { data } = $props();
+
+	const stay = $derived(data.stay);
+	const home = $derived({ lat: stay.lat, lon: stay.lon, zoom: HOME_ZOOM, pitch: HOME_PITCH });
+
+	/** @type {HTMLElement | undefined} */
+	let mapEl = $state();
+	/** @type {any} */
+	let coetMap = $state();
+
+	let text = $state('');
+	let query = $state('');
+	/** @type {import('#lib/nearby.js').NearbyPlace[]} */
+	let results = $state([]);
+	let status = $state(/** @type {'idle' | 'loading' | 'done' | 'error'} */ ('idle'));
+	/** @type {string | null} */
+	let selectedId = $state(null);
+	const markers = new Map();
+	const cache = new Map();
+	/** @type {AbortController | undefined} */
+	let inflight;
+
+	const commitQuery = debounce((/** @type {string} */ value) => (query = value.trim()));
+
+	$effect(() => {
+		commitQuery(text);
+		return commitQuery.cancel;
+	});
+
+	$effect(() => {
+		const term = query;
+		const origin = { lat: stay.lat, lon: stay.lon };
+		inflight?.abort();
+		if (term.length < NEARBY_MIN_QUERY_LENGTH) {
+			results = [];
+			status = 'idle';
+			return;
+		}
+		const key = `${stay.id}:${term.toLowerCase()}`;
+		if (cache.has(key)) {
+			results = cache.get(key);
+			status = 'done';
+			return;
+		}
+		const controller = new AbortController();
+		inflight = controller;
+		status = 'loading';
+		searchNearby(term, origin, controller.signal)
+			.then((places) => {
+				cache.set(key, places);
+				results = places;
+				status = 'done';
+			})
+			.catch((/** @type {Error} */ error) => {
+				if (error.name === 'AbortError') return;
+				results = [];
+				status = 'error';
+			});
+		return () => controller.abort();
+	});
+
+	$effect(() => {
+		const instance = coetMap;
+		if (!instance) return;
+		const placed = [];
+		for (const place of results) {
+			const dot = document.createElement('button');
+			dot.type = 'button';
+			dot.className = 'near';
+			dot.setAttribute('aria-label', place.name);
+			dot.addEventListener('click', () => choose(place));
+			markers.set(place.id, dot);
+			placed.push(instance.addMarker({ lat: place.lat, lon: place.lon, element: dot, anchor: 'center' }));
+		}
+		return () => {
+			for (const marker of placed) marker.remove();
+			markers.clear();
+		};
+	});
+
+	$effect(() => {
+		for (const [id, dot] of markers) dot.classList.toggle('active', id === selectedId);
+	});
+
+	/** @param {import('#lib/nearby.js').NearbyPlace} place */
+	function choose(place) {
+		selectedId = place.id;
+		coetMap?.fly({ lat: place.lat, lon: place.lon, zoom: PLACE_ZOOM }, { duration: FLY_SECONDS });
+	}
+
+	function recenter() {
+		selectedId = null;
+		coetMap?.fly(home, { duration: FLY_SECONDS, altitudeStyle: 'overviewFirst' });
+	}
+
+	function clearSearch() {
+		text = '';
+		selectedId = null;
+	}
+
+	onMount(() => {
+		let cancelled = false;
+		const scheme = window.matchMedia('(prefers-color-scheme: dark)');
+		const repaint = () => coetMap?.setPalette(appleMapPalette());
+		scheme.addEventListener('change', repaint);
+		import('@coet/map').then(({ COETMap }) => {
+			if (cancelled || !mapEl) return;
+			const instance = new COETMap(mapEl, {
+				camera: { lat: stay.lat, lon: stay.lon, zoom: HOME_ZOOM, bearing: 0, pitch: HOME_PITCH },
+				palette: appleMapPalette(),
+				globe: false,
+				terrain: false,
+				hillshade: false,
+				zoomRange: [MIN_ZOOM, MAP_MAX_ZOOM]
+			});
+			instance.map.scrollZoom.setWheelZoomRate(MAP_WHEEL_ZOOM_RATE);
+			instance.map.scrollZoom.setZoomRate(MAP_TRACKPAD_ZOOM_RATE);
+			const house = document.createElement('span');
+			house.className = 'house';
+			house.innerHTML = HOUSE_ICON;
+			instance.addMarker({ lat: stay.lat, lon: stay.lon, element: house, anchor: 'center' });
+			coetMap = instance;
+		});
+		return () => {
+			cancelled = true;
+			inflight?.abort();
+			scheme.removeEventListener('change', repaint);
+			coetMap?.destroy();
+		};
+	});
+</script>
+
+<svelte:head>
+	<title>{stay.title} · Map · Better Guests</title>
+</svelte:head>
+
+<div class="page">
+	<div bind:this={mapEl} class="map" role="application" aria-label="Map around {stay.title}"></div>
+	{#if !coetMap}
+		<div class="map-skeleton" aria-hidden="true"></div>
+	{/if}
+
+	<header class="bar">
+		<a class="back" href="/stays/{stay.id}">
+			<Icon name="arrow" size={16} />
+			Back to stay
+		</a>
+		<Button variant="secondary" size="sm" onclick={recenter}>Recenter</Button>
+	</header>
+
+	<div class="search">
+		<label class="field">
+			<Icon name="search" size={18} />
+			<input
+				type="search"
+				placeholder="Search near {stay.title}"
+				autocomplete="off"
+				spellcheck="false"
+				aria-controls="nearby-results"
+				aria-expanded={text.trim().length >= NEARBY_MIN_QUERY_LENGTH}
+				bind:value={text}
+			/>
+			{#if text}
+				<button type="button" class="clear" aria-label="Clear search" onclick={clearSearch}>
+					<Icon name="close" size={14} />
+				</button>
+			{/if}
+		</label>
+
+		{#if text.trim().length >= NEARBY_MIN_QUERY_LENGTH}
+			<ul id="nearby-results" class="results" aria-busy={status === 'loading'}>
+				{#if status === 'loading' || (status === 'idle' && text.trim() !== query)}
+					{#each [1, 2, 3] as n (n)}
+						<li class="skeleton-row" aria-hidden="true">
+							<span class="skeleton-line w1"></span>
+							<span class="skeleton-line w2"></span>
+						</li>
+					{/each}
+				{:else if status === 'error'}
+					<li class="note">Search is unavailable right now. Try again in a moment.</li>
+				{:else if results.length === 0}
+					<li class="note">Nothing found near this home.</li>
+				{:else}
+					{#each results as place (place.id)}
+						<li>
+							<button
+								type="button"
+								class="result"
+								class:selected={place.id === selectedId}
+								onclick={() => choose(place)}
+							>
+								<span class="result-text">
+									<span class="result-name">{place.name}</span>
+									{#if place.detail}<span class="result-detail">{place.detail}</span>{/if}
+								</span>
+								<span class="result-distance">{formatMiles(place.distanceKm)}</span>
+							</button>
+						</li>
+					{/each}
+				{/if}
+			</ul>
+		{/if}
+	</div>
+</div>
+
+<style>
+	:global(body) {
+		margin: 0;
+		background: var(--bg-ground);
+		color: var(--bg-ink);
+		font-family: var(--bg-sans);
+		-webkit-font-smoothing: antialiased;
+	}
+	.page {
+		position: relative;
+		height: 100dvh;
+		overflow: hidden;
+	}
+	.map,
+	.map-skeleton {
+		position: absolute;
+		inset: 0;
+	}
+	.map-skeleton {
+		background: var(--bg-sunken);
+	}
+	.bar {
+		position: absolute;
+		top: 16px;
+		left: 16px;
+		right: 16px;
+		z-index: 2;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+		pointer-events: none;
+	}
+	.bar > :global(*) {
+		pointer-events: auto;
+	}
+	.back {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		height: 44px;
+		padding: 0 18px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-raised);
+		color: var(--bg-ink);
+		font-size: 14px;
+		font-weight: 500;
+		text-decoration: none;
+	}
+	.back :global(svg) {
+		transform: rotate(-135deg);
+	}
+	.back:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
+	}
+
+	.search {
+		position: absolute;
+		top: 72px;
+		left: 16px;
+		z-index: 2;
+		width: min(420px, calc(100% - 32px));
+	}
+	.field {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		height: 52px;
+		padding: 0 16px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-raised);
+		color: var(--bg-ink-2);
+	}
+	.field:focus-within {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
+	}
+	.field input {
+		flex: 1;
+		min-width: 0;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: var(--bg-ink);
+		font: inherit;
+		font-size: 16px;
+		-webkit-appearance: none;
+		appearance: none;
+	}
+	.field input:focus {
+		outline: none;
+	}
+	.field input::-webkit-search-cancel-button {
+		display: none;
+	}
+	.clear {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 28px;
+		height: 28px;
+		border: 0;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-sunken);
+		color: var(--bg-ink);
+		cursor: pointer;
+	}
+	.results {
+		display: flex;
+		flex-direction: column;
+		margin: 8px 0 0;
+		padding: 8px;
+		max-height: min(420px, 55dvh);
+		overflow-y: auto;
+		border-radius: var(--bg-radius-card);
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-floating);
+		list-style: none;
+		scrollbar-width: thin;
+		scrollbar-color: var(--bg-clear) transparent;
+	}
+	.results::-webkit-scrollbar {
+		width: 6px;
+	}
+	.results::-webkit-scrollbar-track,
+	.results::-webkit-scrollbar-button {
+		display: none;
+	}
+	.results::-webkit-scrollbar-thumb {
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-clear);
+	}
+	.result {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+		width: 100%;
+		padding: 12px 16px;
+		border: 0;
+		border-radius: var(--bg-radius-input);
+		background: transparent;
+		color: var(--bg-ink);
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.result:hover,
+	.result.selected {
+		background: var(--bg-sunken);
+	}
+	.result:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: -2px;
+	}
+	.result-text {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+	}
+	.result-name {
+		overflow: hidden;
+		font-size: 15px;
+		font-weight: 500;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.result-detail {
+		overflow: hidden;
+		color: var(--bg-ink-2);
+		font-size: 13px;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.result-distance {
+		flex-shrink: 0;
+		color: var(--bg-ink-2);
+		font-size: 13px;
+		font-variant-numeric: tabular-nums;
+	}
+	.note {
+		padding: 16px;
+		color: var(--bg-ink-2);
+		font-size: 14px;
+	}
+	.skeleton-row {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		padding: 14px 16px;
+	}
+	.skeleton-line {
+		display: block;
+		height: 12px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-sunken);
+	}
+	.skeleton-line.w1 {
+		width: 62%;
+	}
+	.skeleton-line.w2 {
+		width: 40%;
+	}
+
+	@media (max-width: 720px) {
+		.search {
+			position: fixed;
+			top: auto;
+			right: 0;
+			bottom: 0;
+			left: 0;
+			z-index: 3;
+			display: flex;
+			flex-direction: column-reverse;
+			box-sizing: border-box;
+			width: 100%;
+			padding: 24px 16px calc(16px + env(safe-area-inset-bottom));
+			border-radius: var(--bg-radius-sheet) var(--bg-radius-sheet) 0 0;
+			background: var(--bg-card);
+			box-shadow: var(--shadow-5, var(--bg-shadow-floating));
+		}
+		.search::before {
+			content: '';
+			position: absolute;
+			top: 8px;
+			left: 50%;
+			width: 36px;
+			height: 4px;
+			border-radius: var(--bg-radius-pill);
+			background: var(--bg-clear);
+			transform: translateX(-50%);
+		}
+		.field {
+			background: var(--bg-sunken);
+			box-shadow: none;
+		}
+		.results {
+			max-height: 45dvh;
+			margin: 0 0 12px;
+			padding: 0;
+			border-radius: 0;
+			background: transparent;
+			box-shadow: none;
+		}
+	}
+
+	:global(.house) {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 44px;
+		height: 44px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-primary);
+		box-shadow: var(--bg-shadow-raised);
+		pointer-events: none;
+	}
+	:global(.house svg) {
+		fill: var(--bg-on-primary);
+	}
+	:global(.near) {
+		width: 16px;
+		height: 16px;
+		padding: 0;
+		border: 3px solid var(--bg-card);
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-accent);
+		box-shadow: var(--bg-shadow-raised);
+		cursor: pointer;
+		transition: transform var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	:global(.near:hover),
+	:global(.near.active) {
+		transform: scale(1.5);
+	}
+	:global(.near:focus-visible) {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 3px;
+	}
+</style>

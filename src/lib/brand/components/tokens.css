@@ -1,0 +1,116 @@
+/* BetterGuests tokens — mirrors systems/brand/tokens/tokens.json, which mirrors the design canvas.
+   Fonts: load Newsreader and Geist once (see README). */
+:root {
+	--bg-ground: #faf8f3;
+	--bg-card: #ffffff;
+	--bg-sunken: #f2ede4;
+	--bg-ink: #1f1b16;
+	--bg-ink-2: #5e574d;
+	--bg-ink-3: #736b5f;
+	--bg-hairline: rgba(31, 27, 22, 0.1);
+	--bg-primary: #1f1b16;
+	--bg-primary-hover: #3a332b;
+	--bg-on-primary: #faf8f3;
+	--bg-secondary-border: rgba(31, 27, 22, 0.14);
+	--bg-secondary-border-hover: rgba(31, 27, 22, 0.4);
+	--bg-sand: #eadfcb;
+	--bg-sand-ink: #6b5634;
+	--bg-accent: #ea580c;
+	--bg-accent-hover: #d2510d;
+	--bg-on-accent: #1f1b16;
+	--bg-verified: #22c55e;
+	--bg-verified-ink: #15803d;
+	--bg-verified-bg: #dcfce7;
+	--bg-error: #9b3f2a;
+	--bg-clear: #d9d1c4;
+	--bg-clear-hover: #c9c0b2;
+	--bg-focus: #1f1b16;
+	--bg-glass: rgba(255, 255, 255, 0.58);
+	--bg-glass-edge: rgba(255, 255, 255, 0.6);
+
+	--bg-shadow-rest: 0 1px 2px rgba(31, 27, 22, 0.06);
+	--bg-shadow-raised: 0 1px 2px rgba(31, 27, 22, 0.06), 0 12px 32px -12px rgba(31, 27, 22, 0.18);
+	--bg-shadow-floating: 0 1px 2px rgba(31, 27, 22, 0.06), 0 30px 80px -24px rgba(31, 27, 22, 0.32);
+
+	--bg-serif: 'Newsreader', Georgia, serif;
+	--bg-sans: 'Geist', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+	--bg-radius-chip: 12px;
+	--bg-radius-input: 16px;
+	--bg-radius-photo: 24px;
+	--bg-radius-card: 28px;
+	--bg-radius-sheet: 36px;
+	--bg-radius-pill: 999px;
+
+	--bg-space-hairline: 4px;
+	--bg-space-icon: 8px;
+	--bg-space-control: 16px;
+	--bg-space-card: 24px;
+	--bg-space-group: 40px;
+	--bg-space-section: 64px;
+	--bg-space-page: 120px;
+
+	/* Motion. Nothing bounces. */
+	--bg-hover-time: 160ms;
+	--bg-hover-ease: ease-out;
+	--bg-card-time: 240ms;
+	--bg-card-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme='light']) {
+		--bg-ground: #15120f;
+		--bg-card: #1f1b17;
+		--bg-sunken: #29241f;
+		--bg-ink: #f2ede4;
+		--bg-ink-2: #b9b0a3;
+		--bg-ink-3: #968d80;
+		--bg-hairline: rgba(250, 248, 243, 0.1);
+		--bg-primary: #f2ede4;
+		--bg-primary-hover: #ffffff;
+		--bg-on-primary: #15120f;
+		--bg-secondary-border: rgba(250, 248, 243, 0.22);
+		--bg-secondary-border-hover: rgba(250, 248, 243, 0.5);
+		--bg-sand: #3a3126;
+		--bg-sand-ink: #e3cfa9;
+		--bg-verified-ink: #22c55e;
+		--bg-verified-bg: #0b2615;
+		--bg-error: #e59a86;
+		--bg-clear: #3a3430;
+		--bg-clear-hover: #4a433d;
+		--bg-focus: #f2ede4;
+		--bg-glass: rgba(21, 18, 15, 0.55);
+		--bg-glass-edge: rgba(255, 255, 255, 0.12);
+		--bg-shadow-rest: 0 0 0 1px rgba(250, 248, 243, 0.06);
+		--bg-shadow-raised: 0 0 0 1px rgba(250, 248, 243, 0.06), 0 20px 50px -20px rgba(0, 0, 0, 0.6);
+		--bg-shadow-floating: 0 0 0 1px rgba(250, 248, 243, 0.06), 0 30px 80px -24px rgba(0, 0, 0, 0.7);
+	}
+}
+
+:root[data-theme='dark'] {
+	--bg-ground: #15120f;
+	--bg-card: #1f1b17;
+	--bg-sunken: #29241f;
+	--bg-ink: #f2ede4;
+	--bg-ink-2: #b9b0a3;
+	--bg-ink-3: #968d80;
+	--bg-hairline: rgba(250, 248, 243, 0.1);
+	--bg-primary: #f2ede4;
+	--bg-primary-hover: #ffffff;
+	--bg-on-primary: #15120f;
+	--bg-secondary-border: rgba(250, 248, 243, 0.22);
+	--bg-secondary-border-hover: rgba(250, 248, 243, 0.5);
+	--bg-sand: #3a3126;
+	--bg-sand-ink: #e3cfa9;
+	--bg-verified-ink: #22c55e;
+	--bg-verified-bg: #0b2615;
+	--bg-error: #e59a86;
+	--bg-clear: #3a3430;
+	--bg-clear-hover: #4a433d;
+	--bg-focus: #f2ede4;
+	--bg-glass: rgba(21, 18, 15, 0.55);
+	--bg-glass-edge: rgba(255, 255, 255, 0.12);
+	--bg-shadow-rest: 0 0 0 1px rgba(250, 248, 243, 0.06);
+	--bg-shadow-raised: 0 0 0 1px rgba(250, 248, 243, 0.06), 0 20px 50px -20px rgba(0, 0, 0, 0.6);
+	--bg-shadow-floating: 0 0 0 1px rgba(250, 248, 243, 0.06), 0 30px 80px -24px rgba(0, 0, 0, 0.7);
+}
