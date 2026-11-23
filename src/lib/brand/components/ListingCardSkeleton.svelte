@@ -1,4 +1,4 @@
-<script>
+<script lang="ts">
 	import './stay-row.css';
 	import Skeleton from './Skeleton.svelte';
 </script>

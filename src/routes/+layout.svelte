@@ -1,27 +1,30 @@
-<script>
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import type { LayoutData } from './$types';
 	import favicon from '#lib/assets/favicon.svg';
 	import '#lib/brand/tokens.css';
-	import '#lib/motion.css';
+	import '#lib/ui/motion.css';
 	import { ClerkProvider } from 'svelte-clerk';
-	import { setApiBaseUrl } from '#lib/api.js';
-	import AuthOverlay from '#lib/AuthOverlay.svelte';
-	import BottomBar from '#lib/BottomBar.svelte';
-	import CookieNotice from '#lib/CookieNotice.svelte';
-	import Toast from '#lib/Toast.svelte';
-	import { setPersonaEnvironmentId } from '#lib/onboarding.js';
-	import { isSignedIn } from '#lib/api.js';
-	import { submitPendingAge } from '#lib/compliance.js';
+	import { setApiBaseUrl } from '#lib/api/api.ts';
+	import AuthCelebration from '#lib/components/AuthCelebration.svelte';
+	import AuthOverlay from '#lib/components/AuthOverlay.svelte';
+	import BottomBar from '#lib/components/BottomBar.svelte';
+	import CookieNotice from '#lib/components/CookieNotice.svelte';
+	import HowCashbackWorks from '#lib/components/HowCashbackWorks.svelte';
+	import SaveToWishlist from '#lib/components/SaveToWishlist.svelte';
+	import Toast from '#lib/components/Toast.svelte';
+	import { setPersonaEnvironmentId } from '#lib/auth/personaConfig.ts';
+	import { isSignedIn } from '#lib/api/api.ts';
+	import { submitPendingAge } from '#lib/content/ageConfirmation.ts';
 
-	/** @type {{children: import('svelte').Snippet, data: import('./$types').LayoutData}} */
-	let { children, data } = $props();
+	let { children, data }: { children: Snippet; data: LayoutData } = $props();
 
-	const applyApiBaseUrl = () => setApiBaseUrl(data.apiBaseUrl);
-	applyApiBaseUrl();
+	setApiBaseUrl(data.apiBaseUrl);
 	setPersonaEnvironmentId(data.personaEnvironmentId);
 
 	$effect(() => {
-		isSignedIn().then((signedIn) => {
-			if (signedIn) submitPendingAge();
+		void isSignedIn().then(async (signedIn) => {
+			if (signedIn) await submitPendingAge();
 		});
 	});
 </script>
@@ -41,6 +44,9 @@
 	<BottomBar />
 	<CookieNotice />
 	<AuthOverlay />
+	<AuthCelebration />
+	<SaveToWishlist />
+	<HowCashbackWorks />
 	<Toast />
 </ClerkProvider>
 

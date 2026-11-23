@@ -1,11 +1,9 @@
-<script>
-	/**
-	 * @typedef {Object} Props
-	 * @property {string} [label]
-	 */
+<script lang="ts">
+	interface Props {
+		label?: string;
+	}
 
-	/** @type {Props} */
-	let { label } = $props();
+	let { label }: Props = $props();
 </script>
 
 {#if label}

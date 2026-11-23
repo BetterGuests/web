@@ -1,34 +1,48 @@
-<script>
+<script lang="ts">
 	import './stay-row.css';
+	import { resolve } from '$app/paths';
+	import type { Snippet } from 'svelte';
+	import RowArrows from './RowArrows.svelte';
 
-	/**
-	 * @typedef {Object} Props
-	 * @property {string} title
-	 * @property {string} href
-	 * @property {string} [label]
-	 * @property {import('svelte').Snippet} children
-	 */
+	interface Props {
+		title: string;
+		href: string;
+		label?: string;
+		children: Snippet;
+	}
 
-	/** @type {Props} */
-	let { title, href, label = `See all stays: ${title}`, children } = $props();
+	let { title, href, label = `See all stays: ${title}`, children }: Props = $props();
 
 	const headingId = $props.id();
+
+	let section = $state<HTMLElement>();
 </script>
 
-<section class="bg-stay-row" aria-labelledby={headingId}>
-	<h3 id={headingId} class="heading">
-		<a class="bg-stay-head link" {href} aria-label={label}>
-			<span class="name">{title}</span>
-			<span class="bg-stay-arrow" aria-hidden="true">
-				<svg width="16" height="16" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6" /></svg>
-			</span>
-		</a>
-	</h3>
+<section class="bg-stay-row" aria-labelledby={headingId} bind:this={section}>
+	<div class="top">
+		<h3 id={headingId} class="heading">
+			<a class="bg-stay-head link" href={resolve(href)} aria-label={label}>
+				<span class="name">{title}</span>
+				<span class="bg-stay-arrow" aria-hidden="true">
+					<svg width="16" height="16" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6" /></svg>
+				</span>
+			</a>
+		</h3>
+		<RowArrows scope={section} />
+	</div>
 	{@render children()}
 </section>
 
 <style>
+	.top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+		min-width: 0;
+	}
 	.heading {
+		min-width: 0;
 		margin: 0;
 		font-family: var(--bg-sans);
 		font-size: 19px;

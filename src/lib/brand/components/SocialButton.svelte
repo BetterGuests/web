@@ -1,21 +1,16 @@
-<script>
+<script lang="ts">
+	import type { ComponentProps } from 'svelte';
 	import Button from './Button.svelte';
 
-	/**
-	 * @typedef {'google' | 'apple'} Provider
-	 * @typedef {Object} Props
-	 * @property {Provider} provider
-	 * @property {string} [label]
-	 * @property {boolean} [loading]
-	 * @property {boolean} [disabled]
-	 * @property {boolean} [fullWidth]
-	 * @property {string} [href]
-	 * @property {'lg' | 'md' | 'sm'} [size]
-	 * @property {(event: MouseEvent) => void} [onclick]
-	 */
+	interface Props extends Omit<
+		ComponentProps<typeof Button>,
+		'variant' | 'leading' | 'trailing' | 'children'
+	> {
+		provider: 'google' | 'apple';
+		label?: string;
+	}
 
-	/** @type {Props & Record<string, unknown>} */
-	let { provider, label, fullWidth = true, size = 'lg', ...rest } = $props();
+	let { provider, label, fullWidth = true, size = 'lg', ...rest }: Props = $props();
 
 	const text = $derived(label ?? `Continue with ${provider === 'google' ? 'Google' : 'Apple'}`);
 </script>

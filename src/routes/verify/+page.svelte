@@ -1,41 +1,47 @@
-<script>
+<script lang="ts">
+	import type { PageProps } from './$types';
 	import { page } from '$app/state';
 	import { onDestroy, onMount } from 'svelte';
-	import { Button, TopBar } from '#lib/brand/index.js';
-	import { ApiError } from '#lib/api.js';
-	import { BIOMETRIC_CONSENT_TEXT } from '#lib/legal.js';
-	import { ageConfirmationPath, grantBiometricConsent } from '#lib/compliance.js';
+	import { Button, TopBar } from '#lib/brand/index.ts';
+	import { ApiError } from '#lib/api/api.ts';
+	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
+	import { BIOMETRIC_CONSENT_TEXT, grantBiometricConsent } from '#lib/content/biometricConsent.ts';
+	import { resolve } from '$app/paths';
 	import { goto } from '$app/navigation';
-	import {
-		getVerificationStatus,
-		openIdentityFlow,
-		safeNextPath,
-		startInquiry
-	} from '#lib/persona.js';
+	import { safeNextPath } from '#lib/auth/paths.ts';
+	import { getVerificationStatus, openIdentityFlow, startInquiry } from '#lib/auth/persona.ts';
+	import type { PersonaClient, VerificationStatus } from '#lib/auth/types.ts';
 
 	const CHECK_DELAYS_MS = [2000, 4000, 8000, 16000];
 	const HTTP_CONFLICT = 409;
 
-	let { data } = $props();
+	let { data }: PageProps = $props();
 
-	/** @typedef {'loading' | 'loaderror' | 'idle' | 'starting' | 'inprogress' | 'checking' | 'slow' | 'verified' | 'review' | 'failed'} Phase */
+	type Phase =
+		| 'loading'
+		| 'loaderror'
+		| 'idle'
+		| 'starting'
+		| 'inprogress'
+		| 'checking'
+		| 'slow'
+		| 'verified'
+		| 'review'
+		| 'failed';
 
-	let phase = $state(/** @type {Phase} */ ('loading'));
+	let phase = $state<Phase>('loading');
 	let message = $state('');
 	let cancelled = $state(false);
 	let consented = $state(false);
 	let stopped = false;
-	/** @type {ReturnType<typeof setTimeout> | undefined} */
-	let timer;
-	/** @type {{ destroy?: () => void } | undefined} */
-	let client;
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	let client: PersonaClient | undefined;
 
 	const next = $derived(safeNextPath(page.url.searchParams.get('next')));
 	const environmentId = $derived(data.personaEnvironmentId);
 	const busy = $derived(phase === 'starting' || phase === 'checking');
 
-	/** @type {Record<string, string>} */
-	const FAILURE_COPY = {
+	const FAILURE_COPY: Partial<Record<VerificationStatus, string>> = {
 		failed: 'We could not check your ID this time.',
 		declined: 'We could not accept that ID.',
 		expired: 'The check ran out of time.'
@@ -44,7 +50,7 @@
 	onDestroy(() => {
 		stopped = true;
 		clearTimeout(timer);
-		client?.destroy?.();
+		client?.destroy();
 	});
 
 	async function start() {
@@ -73,7 +79,7 @@
 		} catch (error) {
 			const confirmPath = ageConfirmationPath(error, `${page.url.pathname}${page.url.search}`);
 			if (confirmPath) {
-				await goto(confirmPath);
+				await goto(resolve(confirmPath));
 				return;
 			}
 			if (error instanceof ApiError && error.status === HTTP_CONFLICT) {
@@ -85,12 +91,12 @@
 		}
 	}
 
-	/** @param {import('#lib/persona.js').VerificationStatus} status */
-	function applyStatus(status) {
+	function applyStatus(status: VerificationStatus) {
+		const failureCopy = FAILURE_COPY[status];
 		if (status === 'completed') phase = 'verified';
 		else if (status === 'needs_review') phase = 'review';
-		else if (status in FAILURE_COPY) {
-			message = FAILURE_COPY[status];
+		else if (failureCopy) {
+			message = failureCopy;
 			phase = 'failed';
 		} else return false;
 		return true;
@@ -109,28 +115,30 @@
 	}
 
 	onMount(() => {
-		if (environmentId) loadStatus();
+		if (environmentId) void loadStatus();
 	});
 
-	/** @param {string} flowStatus */
-	function finishFlow(flowStatus) {
+	function finishFlow(flowStatus: string) {
 		if (flowStatus === 'needs_review') phase = 'review';
 		else checkLater(0);
 	}
 
-	/** @param {number} attempt */
-	function checkLater(attempt) {
+	async function runCheck(attempt: number) {
+		if (stopped) return;
+		try {
+			const { status } = await getVerificationStatus();
+			if (applyStatus(status)) return;
+		} catch (error) {
+			message = error instanceof Error ? error.message : '';
+		}
+		if (attempt + 1 < CHECK_DELAYS_MS.length) checkLater(attempt + 1);
+		else phase = 'slow';
+	}
+
+	function checkLater(attempt: number) {
 		phase = 'checking';
-		timer = setTimeout(async () => {
-			if (stopped) return;
-			try {
-				const { status } = await getVerificationStatus();
-				if (applyStatus(status)) return;
-			} catch (error) {
-				message = error instanceof Error ? error.message : '';
-			}
-			if (attempt + 1 < CHECK_DELAYS_MS.length) checkLater(attempt + 1);
-			else phase = 'slow';
+		timer = setTimeout(() => {
+			void runCheck(attempt);
 		}, CHECK_DELAYS_MS[attempt]);
 	}
 
@@ -215,7 +223,10 @@
 					<input type="checkbox" bind:checked={consented} />
 					<span
 						>{BIOMETRIC_CONSENT_TEXT}
-						<a href="/identity-verification" target="_blank" rel="noopener">Read the notice</a
+						<a
+							href={resolve('/[slug]', { slug: 'identity-verification' })}
+							target="_blank"
+							rel="noopener">Read the notice</a
 						></span
 					>
 				</label>

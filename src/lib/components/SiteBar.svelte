@@ -1,0 +1,895 @@
+<script lang="ts">
+	import { fade, type TransitionConfig } from 'svelte/transition';
+	import { cubicIn, cubicOut } from 'svelte/easing';
+	import { resolve } from '$app/paths';
+	import { wishlistsHref } from '#lib/stays/wishlistRoutes.ts';
+	import { useClerkContext } from 'svelte-clerk/client';
+	import { openAuth, openAuthFromLink } from '#lib/auth/authOverlay.svelte.ts';
+	import { openHowItWorks } from '#lib/content/howItWorks.svelte.ts';
+	import { motionMs, prefersReducedMotion } from '#lib/ui/motion.ts';
+	import type { Search } from '#lib/stays/types.ts';
+	import Icon from '#lib/components/Icon.svelte';
+	import ProfileMenu from '#lib/components/ProfileMenu.svelte';
+	import SearchBar from '#lib/components/SearchBar.svelte';
+	import SearchSheet from '#lib/components/SearchSheet.svelte';
+	import Stamp from '#lib/components/Stamp.svelte';
+
+	interface Props {
+		search?: Search | null;
+		placement?: 'sticky' | 'fixed';
+		hidden?: boolean;
+		searchHidden?: boolean;
+		hideOnMobile?: boolean;
+		overlay?: boolean;
+		back?: boolean;
+		mobileQuery?: string;
+		onsearch?: (event: SubmitEvent) => void;
+	}
+
+	const SCROLL_SOLID_PX = 24;
+	const DROP_IN_MS = 440;
+	const LIFT_OUT_MS = 220;
+	const DROP_TRAVEL = 28;
+
+	let {
+		search = null,
+		placement = 'sticky',
+		hidden = false,
+		searchHidden = false,
+		hideOnMobile = false,
+		overlay = false,
+		back = false,
+		mobileQuery = '(max-width: 720px)',
+		onsearch
+	}: Props = $props();
+
+	const ctx = useClerkContext();
+	const signedIn = $derived(Boolean(ctx.auth.userId));
+
+	const MENU_LINKS = [
+		{ label: 'List on Better Guests', href: resolve('/[slug]', { slug: 'host' }) },
+		{ label: 'Win direct bookings', href: resolve('/[slug]', { slug: 'host' }) },
+		{ label: 'Visit help center', href: resolve('/[slug]', { slug: 'help' }) }
+	];
+	const SIGNED_IN_LINKS = [
+		{ label: 'Wishlists', href: wishlistsHref() },
+		{ label: 'Trips', href: resolve('/[slug]', { slug: 'trips' }) },
+		{ label: 'Messages', href: resolve('/[slug]', { slug: 'messages' }) },
+		{ label: 'Profile', href: resolve('/account') }
+	];
+
+	let mobile = $state(false);
+	let scrolled = $state(false);
+	let menuOpen = $state(false);
+	const open = $derived(search?.state.open ?? null);
+	const barHidden = $derived(hidden && !mobile);
+	const expanded = $derived(!barHidden && !searchHidden && !mobile && open !== null);
+	const sheetOpen = $derived(mobile && open !== null);
+	const menuVisible = $derived(mobile && menuOpen);
+	const overPhoto = $derived(overlay && mobile && !scrolled && !menuOpen);
+	const typedWhere = $derived(search?.state.where ?? '');
+	const startLabel = $derived(typedWhere === '' ? 'Start your search' : typedWhere);
+
+	$effect(() => {
+		const query = matchMedia(mobileQuery);
+		mobile = query.matches;
+		const update = (event: MediaQueryListEvent) => {
+			mobile = event.matches;
+		};
+		query.addEventListener('change', update);
+		return () => {
+			query.removeEventListener('change', update);
+		};
+	});
+
+	$effect(() => {
+		if (!mobile) menuOpen = false;
+	});
+
+	$effect(() => {
+		if (!overlay) return;
+		const update = () => {
+			scrolled = window.scrollY > SCROLL_SOLID_PX;
+		};
+		update();
+		window.addEventListener('scroll', update, { passive: true });
+		return () => {
+			window.removeEventListener('scroll', update);
+		};
+	});
+
+	$effect(() => {
+		document.body.style.overflow = sheetOpen || menuVisible ? 'hidden' : '';
+		return () => {
+			document.body.style.overflow = '';
+		};
+	});
+
+	function goBack() {
+		if (window.history.length > 1) window.history.back();
+		else window.location.assign(resolve('/'));
+	}
+
+	const dropTransition =
+		(entering: boolean) =>
+		(_node: Element): TransitionConfig => {
+			const reduced = prefersReducedMotion();
+			return {
+				duration: reduced ? 0 : entering ? DROP_IN_MS : LIFT_OUT_MS,
+				easing: entering ? cubicOut : cubicIn,
+				css: (t: number, u: number) =>
+					`opacity: ${Math.min(1, t * 2)}; clip-path: inset(0 0 ${u * 100}% 0); transform: translateY(${-DROP_TRAVEL * u}px)`
+			};
+		};
+	const dropIn = dropTransition(true);
+	const liftOut = dropTransition(false);
+
+	function closeOnOutsideClick(event: PointerEvent) {
+		const target = event.target;
+		if (!search || !(target instanceof Element) || !target.isConnected) return;
+		if (!target.closest('[data-search-host]')) search.closePanel();
+	}
+
+	function closeOnEscape(event: KeyboardEvent) {
+		if (event.key !== 'Escape') return;
+		search?.closePanel();
+		menuOpen = false;
+	}
+
+	function startSearch() {
+		menuOpen = false;
+		search?.openPanel('where');
+	}
+
+	async function logOut() {
+		menuOpen = false;
+		await ctx.clerk?.signOut({ redirectUrl: '/' });
+	}
+</script>
+
+<svelte:window onpointerdown={closeOnOutsideClick} onkeydown={closeOnEscape} />
+
+{#if search && sheetOpen}
+	<SearchSheet {search} />
+{/if}
+{#if expanded}
+	<div
+		class="scrim"
+		aria-hidden="true"
+		transition:fade={{ duration: motionMs(260), easing: cubicOut }}
+	></div>
+{/if}
+
+<header
+	class="site-bar"
+	class:fixed={placement === 'fixed'}
+	class:hidden={barHidden}
+	class:expanded
+	class:over-photo={overPhoto}
+	class:flat={overlay && !scrolled}
+	class:hide-mobile={hideOnMobile}
+	class:no-search={!search}
+	inert={barHidden}
+>
+	<div class="site-row" class:has-back={back}>
+		{#if back}
+			<button type="button" class="back" aria-label="Back" onclick={goBack}>
+				<Icon name="back" size={22} />
+			</button>
+		{/if}
+		<a class="brand" href={resolve('/')}>
+			<Stamp size={30} color="currentColor" />
+			<span class="wordmark">Better Guests</span>
+		</a>
+		{#if search}
+			{#if mobile}
+				<button type="button" class="start-search" onclick={startSearch}>
+					<Icon name="search" size="lh" />
+					<span>{startLabel}</span>
+				</button>
+			{:else if expanded}
+				<div
+					class="xhost"
+					role="presentation"
+					onsubmit={onsearch}
+					in:fade={{ duration: motionMs(200) }}
+					out:fade={{ duration: motionMs(140) }}
+				>
+					<SearchBar {search} />
+				</div>
+			{:else}
+				<div
+					class="mini-search"
+					class:away={searchHidden}
+					role="group"
+					aria-label="Edit search"
+					data-search-host
+					inert={searchHidden}
+					in:fade={{ duration: motionMs(260), delay: motionMs(80), easing: cubicOut }}
+				>
+					<button
+						type="button"
+						class="mini-seg strong"
+						onclick={() => {
+							search.openPanel('where');
+						}}
+					>
+						{search.state.where || 'Anywhere'}
+					</button>
+					<span class="rule"></span>
+					<button
+						type="button"
+						class="mini-seg strong"
+						onclick={() => {
+							search.openPanel('when');
+						}}
+					>
+						{search.whenText || 'Anytime'}
+					</button>
+					<span class="rule"></span>
+					<button
+						type="button"
+						class="mini-seg muted"
+						onclick={() => {
+							search.openPanel('who');
+						}}
+					>
+						{search.whoText || 'Add guests'}
+					</button>
+					<a class="leather dot" href={resolve('/map')}>
+						<Icon name="search" size="lh" />Search
+					</a>
+				</div>
+			{/if}
+		{/if}
+		<div class="row-actions">
+			{#if signedIn}
+				<ProfileMenu />
+			{:else}
+				<a
+					class="sign-in"
+					href={resolve('/sign-in/[...rest]', { rest: '' })}
+					onclick={openAuthFromLink}
+					aria-label="Log in"
+				>
+					<span class="sign-in-label">Log in</span>
+					<span class="sign-in-icon" aria-hidden="true"><Icon name="profile" size={20} /></span>
+				</a>
+			{/if}
+		</div>
+		<button
+			type="button"
+			class="menu-btn"
+			class:open={menuOpen}
+			aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+			aria-expanded={menuOpen}
+			onclick={() => {
+				menuOpen = !menuOpen;
+			}}
+		>
+			<span class="burger" aria-hidden="true">
+				<span class="bar top"></span>
+				<span class="bar mid"></span>
+				<span class="bar bottom"></span>
+			</span>
+		</button>
+	</div>
+</header>
+
+{#if menuVisible}
+	<nav class="mobile-menu" aria-label="Menu" in:dropIn out:liftOut>
+		<div class="menu-links">
+			{#each signedIn ? SIGNED_IN_LINKS : MENU_LINKS as link, index (link.label)}
+				<a
+					href={link.href}
+					style:--i={index}
+					onclick={() => {
+						menuOpen = false;
+					}}
+				>
+					{link.label}
+				</a>
+			{/each}
+			<button
+				type="button"
+				style:--i={(signedIn ? SIGNED_IN_LINKS : MENU_LINKS).length}
+				onclick={() => {
+					menuOpen = false;
+					openHowItWorks();
+				}}>How cashback works</button
+			>
+		</div>
+		{#if signedIn}
+			<button
+				type="button"
+				class="menu-cta"
+				onclick={() => {
+					void logOut();
+				}}>Log out</button
+			>
+		{:else}
+			<button
+				type="button"
+				class="menu-cta"
+				onclick={() => {
+					menuOpen = false;
+					openAuth();
+				}}>Sign in or sign up</button
+			>
+		{/if}
+	</nav>
+{/if}
+
+<style>
+	.scrim {
+		position: fixed;
+		inset: 0;
+		z-index: 19;
+		background: rgba(31, 27, 22, 0.4);
+	}
+	.site-bar {
+		position: sticky;
+		top: 0;
+		z-index: 20;
+		box-sizing: border-box;
+		align-self: stretch;
+		width: 100%;
+		padding: 12px var(--bg-page-x);
+		background: var(--bg-ground);
+		box-shadow: 0 1px 0 var(--bg-hairline);
+		transition:
+			background-color 360ms cubic-bezier(0.2, 0.8, 0.2, 1),
+			opacity 360ms cubic-bezier(0.2, 0.8, 0.2, 1),
+			translate 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
+			padding 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
+			box-shadow 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	.site-bar.fixed {
+		position: fixed;
+		right: 0;
+		left: 0;
+	}
+	.site-bar.hidden {
+		opacity: 0;
+		pointer-events: none;
+		translate: 0 -100%;
+	}
+	.site-bar.flat:not(.expanded) {
+		box-shadow: 0 1px 0 transparent;
+	}
+	.site-bar.expanded {
+		padding-block: 16px;
+		box-shadow: 0 12px 32px -12px rgba(31, 27, 22, 0.3);
+	}
+	.site-row {
+		min-height: 56px;
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
+		align-items: center;
+		gap: 16px;
+	}
+	.no-search .site-row {
+		grid-template-columns: auto auto;
+		justify-content: space-between;
+	}
+	.brand {
+		display: flex;
+		grid-column: 1;
+		align-items: center;
+		justify-self: start;
+		gap: 10px;
+		color: var(--bg-accent);
+		text-decoration: none;
+		user-select: none;
+		-webkit-user-select: none;
+	}
+	.wordmark {
+		font-family: var(--bg-sans);
+		font-size: 26px;
+		font-weight: 700;
+		letter-spacing: -0.04em;
+		text-transform: lowercase;
+		white-space: nowrap;
+		color: var(--bg-accent);
+	}
+	.sign-in-icon {
+		display: none;
+	}
+	@media (min-width: 721px) and (max-width: 1060px) {
+		.sign-in {
+			justify-content: center;
+			width: 40px;
+			height: 40px;
+			padding: 0;
+		}
+		.sign-in-label {
+			display: none;
+		}
+		.sign-in-icon {
+			display: flex;
+		}
+		.brand {
+			justify-content: center;
+			box-sizing: border-box;
+			width: 40px;
+			height: 40px;
+			border: 1px solid var(--bg-secondary-border);
+			border-radius: var(--bg-radius-pill);
+			background: var(--bg-card);
+			transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
+		}
+		.brand:hover {
+			background: var(--bg-sunken);
+		}
+		.wordmark {
+			display: none;
+		}
+	}
+	.back {
+		display: none;
+		align-items: center;
+		justify-content: center;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		border: 0;
+		border-radius: var(--bg-radius-pill);
+		background: transparent;
+		color: var(--bg-ink);
+		cursor: pointer;
+	}
+	.back:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 3px;
+	}
+	.menu-btn {
+		display: none;
+		flex: 0 0 auto;
+		align-items: center;
+		justify-content: center;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		border: 0;
+		border-radius: var(--bg-radius-pill);
+		background: transparent;
+		color: var(--bg-ink);
+		cursor: pointer;
+	}
+	.menu-btn:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 3px;
+	}
+	.mobile-menu {
+		position: fixed;
+		inset: 0;
+		z-index: 19;
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+		gap: 24px;
+		box-sizing: border-box;
+		padding: calc(81px + 24px) 24px calc(108px + env(safe-area-inset-bottom));
+		background: var(--bg-ground);
+		overflow-y: auto;
+	}
+	.menu-links {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+	.menu-links a,
+	.menu-links button {
+		padding: 12px 0;
+		border: 0;
+		background: none;
+		color: var(--bg-ink);
+		font: inherit;
+		font-size: 28px;
+		font-weight: 500;
+		letter-spacing: -0.02em;
+		text-align: left;
+		text-decoration: none;
+		cursor: pointer;
+	}
+	.menu-cta {
+		height: 56px;
+		border: 0;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-primary);
+		color: var(--bg-on-primary);
+		font: inherit;
+		font-size: 17px;
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.burger {
+		--size: 1lh;
+		--bar: 2px;
+		--inset: 3px;
+		--center: calc(var(--size) / 2 - var(--bar) / 2);
+		--travel: calc(var(--center) - var(--inset));
+		position: relative;
+		display: block;
+		width: var(--size);
+		height: var(--size);
+		font-size: 17px;
+	}
+	.bar {
+		position: absolute;
+		left: 0;
+		display: block;
+		width: 100%;
+		height: var(--bar);
+		border-radius: var(--bg-radius-pill);
+		background: currentColor;
+	}
+	.bar.top {
+		top: var(--inset);
+	}
+	.bar.mid {
+		top: var(--center);
+	}
+	.bar.bottom {
+		top: calc(var(--size) - var(--bar) - var(--inset));
+	}
+	.menu-btn.open .bar.top {
+		transform: translateY(var(--travel)) rotate(45deg);
+	}
+	.menu-btn.open .bar.mid {
+		opacity: 0;
+		transform: scaleX(0);
+	}
+	.menu-btn.open .bar.bottom {
+		transform: translateY(calc(var(--travel) * -1)) rotate(-45deg);
+	}
+	.back,
+	.menu-btn {
+		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	@media (hover: hover) {
+		.back:hover,
+		.menu-btn:hover {
+			background: var(--bg-sunken);
+		}
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.bar {
+			transition:
+				transform var(--spring-bouncy-time) var(--spring-bouncy),
+				opacity 180ms var(--ease-out);
+		}
+		.burger {
+			transition: transform var(--spring-bouncy-time) var(--spring-bouncy);
+		}
+		.menu-btn:active .burger {
+			transform: scale(0.86);
+		}
+		.back:active {
+			scale: 0.9;
+		}
+		.menu-links > * {
+			animation: menu-item-in var(--spring-smooth-time) var(--spring-smooth) both;
+			animation-delay: calc(90ms + var(--i, 0) * 55ms);
+		}
+		.menu-cta {
+			animation: menu-item-in var(--spring-smooth-time) var(--spring-smooth) both;
+			animation-delay: 340ms;
+		}
+	}
+	@keyframes menu-item-in {
+		from {
+			opacity: 0;
+			transform: translateY(-18px);
+		}
+	}
+	.row-actions {
+		display: flex;
+		grid-column: 3;
+		align-items: center;
+		justify-self: end;
+		gap: 10px;
+	}
+	.no-search .row-actions {
+		grid-column: 2;
+	}
+	.sign-in {
+		display: flex;
+		box-sizing: border-box;
+		align-items: center;
+		height: 46px;
+		padding: 0 22px;
+		border: 1px solid var(--bg-hairline);
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-card);
+		color: var(--bg-ink);
+		font-size: 14px;
+		font-weight: 500;
+		text-decoration: none;
+		white-space: nowrap;
+	}
+	.brand:focus-visible,
+	.sign-in:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 3px;
+	}
+	.mini-search {
+		transition:
+			opacity 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
+			translate 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	.mini-search.away {
+		opacity: 0;
+		pointer-events: none;
+		translate: 0 -12px;
+	}
+	.mini-search {
+		display: flex;
+		grid-column: 2;
+		align-items: center;
+		gap: 4px;
+		box-sizing: border-box;
+		height: 56px;
+		padding: 0 8px 0 10px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-raised);
+		color: var(--bg-ink);
+		font-size: 14px;
+		white-space: nowrap;
+	}
+	.start-search {
+		display: flex;
+		grid-column: 2;
+		align-items: center;
+		justify-content: center;
+		gap: 10px;
+		box-sizing: border-box;
+		width: 100%;
+		min-width: 0;
+		height: 56px;
+		padding: 0 20px;
+		border: 1px solid var(--bg-hairline);
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-raised);
+		color: var(--bg-ink);
+		font: inherit;
+		font-size: 15px;
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.start-search span {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.start-search:focus-visible,
+	.mini-seg:focus-visible,
+	.dot:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
+	}
+	.mini-seg {
+		max-width: 200px;
+		height: 44px;
+		padding: 0 16px;
+		overflow: hidden;
+		border: 0;
+		border-radius: var(--bg-radius-pill);
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		text-overflow: ellipsis;
+		cursor: pointer;
+		transition:
+			background-color 220ms var(--ease-out),
+			border-color 220ms var(--ease-out),
+			color 220ms var(--ease-out),
+			box-shadow 220ms var(--ease-out);
+	}
+	.strong {
+		font-weight: 500;
+	}
+	.muted {
+		color: var(--bg-ink-3);
+	}
+	.rule {
+		width: 1px;
+		height: 22px;
+		background: var(--bg-hairline);
+	}
+	.dot {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		height: 44px;
+		padding: 0 18px;
+		border-radius: var(--bg-radius-pill);
+		color: #ffffff;
+		font-size: 14px;
+		font-weight: 500;
+		text-decoration: none;
+		white-space: nowrap;
+		outline-offset: -4px;
+	}
+	.xhost {
+		grid-column: 2;
+		width: min(760px, 56vw);
+	}
+
+	:global(.leather) {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-width: 0;
+		padding: 0 24px;
+		overflow: hidden;
+		border: 1px solid rgba(255, 214, 186, 0.28);
+		border-radius: var(--bg-radius-pill);
+		background: radial-gradient(
+			120% 160% at 30% 0%,
+			#f0701f 0%,
+			var(--bg-accent) 55%,
+			#c74a08 100%
+		);
+		color: #ffffff;
+		font: inherit;
+		font-size: 17px;
+		font-weight: 500;
+		white-space: nowrap;
+		cursor: pointer;
+		user-select: none;
+		outline: 2px dashed rgba(255, 232, 210, 0.75);
+		outline-offset: -5px;
+		box-shadow:
+			inset 0 1px 0 rgba(255, 226, 205, 0.4),
+			inset 0 -2px 6px rgba(90, 30, 0, 0.35),
+			0 2px 4px rgba(0, 0, 0, 0.18);
+		transition:
+			background var(--bg-hover-time) var(--bg-hover-ease),
+			outline-color var(--bg-hover-time) var(--bg-hover-ease),
+			color var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	:global(.leather)::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background-image: url('/leather-grain.jpg');
+		background-size: 220px 220px;
+		mix-blend-mode: overlay;
+		opacity: 0.22;
+		pointer-events: none;
+	}
+	:global(.leather:hover) {
+		color: #ffffff;
+		background: radial-gradient(
+			120% 160% at 30% 0%,
+			#f0701f 0%,
+			var(--bg-accent) 55%,
+			#c74a08 100%
+		);
+		opacity: 0.9;
+	}
+	:global(.leather:focus-visible) {
+		outline: 2px solid #ffffff;
+		outline-offset: 2px;
+	}
+
+	@media (hover: hover) {
+		.mini-seg:hover {
+			background: color-mix(in srgb, var(--bg-ink) 7%, transparent);
+		}
+		.sign-in:hover {
+			background: var(--bg-sunken);
+			border-color: var(--bg-ink-3);
+		}
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.xhost {
+			transform-origin: 50% 0;
+			animation: bg-panel-in var(--spring-smooth-time) var(--spring-smooth) both;
+		}
+		.sign-in {
+			transition:
+				transform var(--spring-bouncy-time) var(--spring-bouncy),
+				background-color 220ms var(--ease-out),
+				border-color 220ms var(--ease-out);
+		}
+		.sign-in:active {
+			transform: scale(0.94);
+			transition-duration: 80ms;
+		}
+		:global(.leather:active) {
+			translate: 0 1px;
+		}
+	}
+
+	.site-bar.over-photo {
+		background-color: transparent;
+		box-shadow: 0 1px 0 transparent;
+	}
+	.over-photo .menu-btn,
+	.over-photo .brand {
+		color: #ffffff;
+	}
+	.over-photo .start-search {
+		border-color: transparent;
+		background: #ffffff;
+		color: #1f1b16;
+	}
+	.brand,
+	.menu-btn,
+	.start-search {
+		transition:
+			color 360ms var(--ease-out),
+			background-color 360ms var(--ease-out),
+			border-color 360ms var(--ease-out),
+			box-shadow 360ms var(--ease-out);
+	}
+
+	@media (max-width: 720px) {
+		.site-bar.hide-mobile {
+			display: none;
+		}
+		.site-bar {
+			padding: 12px;
+		}
+		.site-row,
+		.no-search .site-row {
+			display: flex;
+			justify-content: flex-start;
+			gap: 8px;
+		}
+		.site-row.has-back:has(.start-search) .brand,
+		.row-actions,
+		.wordmark {
+			display: none;
+		}
+		.no-search .wordmark {
+			display: block;
+			font-size: 24px;
+		}
+		.no-search .site-row {
+			display: grid;
+			grid-template-columns: 1fr auto 1fr;
+			align-items: center;
+		}
+		.no-search .brand {
+			grid-column: 2;
+			justify-self: center;
+			width: auto;
+		}
+		.no-search .back {
+			grid-column: 1;
+			justify-self: start;
+		}
+		.no-search .menu-btn {
+			grid-column: 3;
+			justify-self: end;
+			margin-left: 0;
+		}
+		.menu-btn {
+			display: flex;
+			margin-left: auto;
+		}
+		.start-search + .row-actions + .menu-btn {
+			margin-left: 0;
+		}
+		.brand {
+			flex: 0 0 auto;
+			justify-content: center;
+			width: 44px;
+			height: 44px;
+		}
+		.back {
+			display: flex;
+			flex: 0 0 auto;
+		}
+		.start-search {
+			flex: 1 1 auto;
+		}
+	}
+</style>

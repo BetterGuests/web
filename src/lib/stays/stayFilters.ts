@@ -1,0 +1,40 @@
+import { nightlyPrice } from '#lib/stays/stayPricing.ts';
+import type { FilterAmenity, Stay, StayFilters, StayTypeFilter } from '#lib/stays/types.ts';
+
+export const STAY_TYPES: readonly StayTypeFilter[] = ['Any', 'Room', 'House', 'Unique stay'];
+
+export const FILTER_AMENITIES: readonly FilterAmenity[] = [
+	{ key: 'parking', label: 'Free parking', image: '/icons/parking.webp', pattern: /parking/i },
+	{
+		key: 'selfCheckin',
+		label: 'Self check-in',
+		image: '/icons/self-checkin.webp',
+		pattern: /self check-in/i
+	},
+	{ key: 'pets', label: 'Pets allowed', image: '/icons/pets.webp', pattern: /^pets allowed$/i },
+	{ key: 'wifi', label: 'Fast wifi', image: '/icons/wifi.webp', pattern: /wifi/i },
+	{ key: 'pool', label: 'Pool', image: '/icons/pool.webp', pattern: /pool/i }
+];
+export const DEFAULT_MAX_NIGHTLY = 1000;
+
+export const DEFAULT_FILTERS: StayFilters = {
+	guests: 1,
+	minNightly: 0,
+	maxNightly: DEFAULT_MAX_NIGHTLY,
+	type: 'Any',
+	amenities: []
+};
+
+export function matchesFilters(stay: Stay, filters: StayFilters): boolean {
+	const nightly = nightlyPrice(stay);
+	return (
+		stay.guests >= filters.guests &&
+		nightly >= filters.minNightly &&
+		(nightly <= filters.maxNightly || filters.maxNightly >= DEFAULT_MAX_NIGHTLY) &&
+		(filters.type === 'Any' || stay.category === filters.type) &&
+		filters.amenities.every((key) => {
+			const option = FILTER_AMENITIES.find((item) => item.key === key);
+			return option ? stay.amenities.some((name) => option.pattern.test(name)) : true;
+		})
+	);
+}

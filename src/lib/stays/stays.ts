@@ -1,0 +1,141 @@
+import { api, failureOf, setApiBaseUrl } from '#lib/api/api.ts';
+import {
+	isRecord,
+	readArray,
+	readField,
+	readNumber,
+	readOptionalString,
+	readString
+} from '#lib/api/json.ts';
+import { SAMPLE_NIGHTS } from '#lib/stays/stayPricing.ts';
+import type { HostProfile, LoadContext, Stay, StayCategory, StayType } from '#lib/stays/types.ts';
+
+const CENTS_PER_DOLLAR = 100;
+const PARAGRAPH_BREAK = /\n{2,}/;
+const NOT_FOUND = 404;
+const BAD_REQUEST = 400;
+
+const TYPE_LABELS: Readonly<Record<string, StayType>> = {
+	house: 'House',
+	cabin: 'Cabin',
+	villa: 'Villa',
+	apartment: 'Apartment',
+	condo: 'Condo',
+	townhouse: 'Townhouse',
+	cottage: 'Cottage',
+	unique: 'Unique stay'
+};
+
+function stayCategory(listing: unknown): StayCategory {
+	const type = readOptionalString(listing, 'type');
+	if (type && type !== 'entire_place') return 'Room';
+	if (readOptionalString(listing, 'property_type') === 'unique') return 'Unique stay';
+	return 'House';
+}
+
+function amenityLabel(key: string): string {
+	const words = key.replaceAll('_', ' ');
+	return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+function hostId(name: string): string {
+	return name
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/^-|-$/g, '');
+}
+
+function sortedPhotos(listing: unknown): { url: string; alt: string }[] {
+	return readArray(listing, 'photos')
+		.map((photo) => ({
+			url: readString(photo, 'url'),
+			alt: readString(photo, 'alt_text'),
+			position: readNumber(photo, 'position')
+		}))
+		.sort((a, b) => a.position - b.position);
+}
+
+export function toStay(listing: unknown): Stay {
+	const place = readField(listing, 'location');
+	const city = readString(place, 'city');
+	const location = [city, readString(place, 'region')].filter(Boolean).join(', ');
+	const price = readField(listing, 'price');
+	const nightly = isRecord(price) ? readNumber(price, 'nightly_cents') / CENTS_PER_DOLLAR : null;
+	const hostName = readString(listing, 'host_name') || 'Host';
+	const beds = readNumber(listing, 'beds');
+	const bedsLabel = `${beds} ${beds === 1 ? 'bed' : 'beds'}`;
+	const description = readString(listing, 'description');
+	const about = description.split(PARAGRAPH_BREAK).filter(Boolean);
+	const summary = readString(listing, 'summary');
+	const photos = sortedPhotos(listing);
+	const rating = readField(listing, 'rating');
+	const latitude = readNumber(place, 'latitude');
+	const longitude = readNumber(place, 'longitude');
+	return {
+		id: readString(listing, 'id'),
+		title: readString(listing, 'title'),
+		accent: '',
+		location,
+		coords: { lat: latitude, lon: longitude },
+		type: TYPE_LABELS[readString(listing, 'property_type')] ?? 'House',
+		category: stayCategory(listing),
+		earnsMoneyBack: true,
+		openToUnverified: true,
+		meta: `${city} · ${bedsLabel}`,
+		bedsLabel,
+		rating: isRecord(rating) ? readNumber(rating, 'average') : null,
+		reviewCount: isRecord(rating) ? readNumber(rating, 'count') : 0,
+		total: nightly === null ? null : nightly * SAMPLE_NIGHTS,
+		totalWas: null,
+		lat: latitude,
+		lon: longitude,
+		host: {
+			id: hostId(hostName),
+			name: hostName,
+			since: new Date(readString(listing, 'created_at')).getFullYear(),
+			replies: ''
+		},
+		guests: readNumber(listing, 'max_guests'),
+		bedrooms: readNumber(listing, 'bedrooms'),
+		baths: readNumber(listing, 'bathrooms'),
+		minimumNights: readNumber(listing, 'minimum_nights'),
+		quickTake: summary.length > 0 ? summary : (about[0] ?? ''),
+		about: about.length > 0 ? about : [description],
+		amenities: readArray(listing, 'amenities')
+			.filter((item): item is string => typeof item === 'string')
+			.map(amenityLabel),
+		photos: photos.map((photo) => photo.url),
+		photoAlts: photos.map((photo) => photo.alt),
+		reviews: []
+	};
+}
+
+async function configureApi(parent: LoadContext['parent']): Promise<void> {
+	const { apiBaseUrl } = await parent();
+	setApiBaseUrl(apiBaseUrl);
+}
+
+export async function loadStays({ fetch, parent }: LoadContext): Promise<Stay[]> {
+	await configureApi(parent);
+	const body = await api('/api/v1/listings', { fetch });
+	return readArray(body, 'listings').map((listing) => toStay(listing));
+}
+
+export async function loadStay({ fetch, parent }: LoadContext, id: string): Promise<Stay | null> {
+	await configureApi(parent);
+	try {
+		return toStay(await api(`/api/v1/listings/${encodeURIComponent(id)}`, { fetch }));
+	} catch (failure) {
+		const { status } = failureOf(failure);
+		if (status === NOT_FOUND || status === BAD_REQUEST) return null;
+		throw failure;
+	}
+}
+
+export async function loadHost(context: LoadContext, id: string): Promise<HostProfile | null> {
+	const all = await loadStays(context);
+	const hosted = all.filter((stay) => stay.host.id === id);
+	const [first] = hosted;
+	if (!first) return null;
+	return { ...first.host, stays: hosted };
+}

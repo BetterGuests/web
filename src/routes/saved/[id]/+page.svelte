@@ -1,0 +1,409 @@
+<script lang="ts">
+	import type { PageProps } from './$types';
+	import type { Stay } from '#lib/stays/types.ts';
+	import { goto } from '$app/navigation';
+	import { useClerkContext } from 'svelte-clerk/client';
+	import { Button, StayTile, TextField } from '#lib/brand/index.ts';
+	import Icon from '#lib/components/Icon.svelte';
+	import Modal from '#lib/components/Modal.svelte';
+	import SiteBar from '#lib/components/SiteBar.svelte';
+	import { tileFields } from '#lib/stays/stayPricing.ts';
+	import { wishlistsHref } from '#lib/stays/wishlistRoutes.ts';
+	import { showToast } from '#lib/ui/toast.svelte.ts';
+	import {
+		WISHLIST_NAME_MAX,
+		cleanWishlistName,
+		deleteWishlist,
+		loadWishlists,
+		removeFromWishlist,
+		renameWishlist,
+		wishlists
+	} from '#lib/stays/wishlists.svelte.ts';
+
+	let { data }: PageProps = $props();
+
+	const ctx = useClerkContext();
+	const signedIn = $derived(Boolean(ctx.auth.userId));
+	const signedOut = $derived(ctx.auth.userId === null);
+
+	$effect(() => {
+		if (signedOut) void goto(wishlistsHref(), { replaceState: true });
+	});
+
+	const list = $derived(wishlists.items.find((item) => item.id === data.id));
+	let loadedStays = $state<Stay[]>([]);
+	let staysReady = $state(false);
+	const staysById = $derived(Object.fromEntries(loadedStays.map((stay) => [stay.id, stay])));
+	const stays = $derived(
+		(list?.stayIds ?? []).map((id) => staysById[id]).filter((stay) => stay !== undefined)
+	);
+
+	let settingsOpen = $state(false);
+	let renameOpen = $state(false);
+	let deleteOpen = $state(false);
+	let name = $state('');
+	const clean = $derived(cleanWishlistName(name));
+	const canSave = $derived(!!clean && clean !== list?.name);
+
+	$effect(() => {
+		loadWishlists();
+	});
+
+	$effect(() => {
+		let current = true;
+		staysReady = false;
+		void data.stays.then((loaded) => {
+			if (!current) return;
+			loadedStays = loaded;
+			staysReady = true;
+		});
+		return () => {
+			current = false;
+		};
+	});
+
+	function goBack() {
+		if (window.history.length > 1) window.history.back();
+		else void goto(wishlistsHref());
+	}
+
+	function openRename() {
+		name = list?.name ?? '';
+		settingsOpen = false;
+		renameOpen = true;
+	}
+
+	function openDelete() {
+		settingsOpen = false;
+		deleteOpen = true;
+	}
+
+	function rename(event: SubmitEvent) {
+		event.preventDefault();
+		if (!list || !canSave) return;
+		renameWishlist(list.id, clean);
+		renameOpen = false;
+	}
+
+	function remove() {
+		if (!list) return;
+		const removed = list.name;
+		deleteWishlist(list.id);
+		deleteOpen = false;
+		showToast(`Deleted ${removed}`, { tone: 'info' });
+		void goto(wishlistsHref());
+	}
+
+	async function share() {
+		if (!list) return;
+		settingsOpen = false;
+		const lines = stays.map((stay) => `${stay.title}: ${location.origin}/stays/${stay.id}`);
+		const text = [list.name, ...lines].join('\n');
+		try {
+			if (typeof navigator.share === 'function') await navigator.share({ title: list.name, text });
+			else {
+				await navigator.clipboard.writeText(text);
+				showToast('Wishlist copied to your clipboard', { tone: 'info' });
+			}
+		} catch {
+			return;
+		}
+	}
+
+	function unsave(stayId: string) {
+		if (!list) return;
+		removeFromWishlist(list.id, stayId);
+		showToast(`Removed from ${list.name}`, { tone: 'info', image: staysById[stayId]?.photos[0] });
+	}
+</script>
+
+<svelte:head>
+	<title>{list ? `${list.name} · Better Guests` : 'Wishlist · Better Guests'}</title>
+</svelte:head>
+
+<div class="page">
+	<SiteBar hideOnMobile />
+
+	<main class="main">
+		{#if !signedIn || !wishlists.loaded}
+			<div class="grid" aria-busy="true">
+				{#each [0, 1] as placeholder (placeholder)}
+					<div class="skeleton" aria-hidden="true"></div>
+				{/each}
+			</div>
+		{:else if !list}
+			<section class="missing">
+				<h1 class="serif">We couldn’t find that wishlist</h1>
+				<p>It may have been deleted.</p>
+				<Button href={wishlistsHref()}>Back to wishlists</Button>
+			</section>
+		{:else}
+			<div class="bar">
+				<button type="button" class="round" aria-label="Back" onclick={goBack}>
+					<Icon name="back" size={22} />
+				</button>
+				<div class="tools">
+					<button type="button" class="round" aria-label="Share wishlist" onclick={share}>
+						<Icon name="share" size={22} />
+					</button>
+					<button
+						type="button"
+						class="round"
+						aria-label="Wishlist settings"
+						onclick={() => (settingsOpen = true)}
+					>
+						<Icon name="more" size={26} />
+					</button>
+				</div>
+			</div>
+
+			<header class="head">
+				<h1 class="serif">{list.name}</h1>
+			</header>
+
+			{#if !staysReady}
+				<div class="grid" aria-busy="true">
+					{#each list.stayIds.slice(0, 4) as pending (pending)}
+						<div class="skeleton" aria-hidden="true"></div>
+					{/each}
+				</div>
+			{:else if stays.length === 0}
+				<section class="missing">
+					<h2>Nothing saved here yet</h2>
+					<p>Tap the bookmark on any stay to add it to this wishlist.</p>
+					<Button href="/">Start exploring</Button>
+				</section>
+			{:else}
+				<ul class="grid">
+					{#each stays as stay, index (stay.id)}
+						<li>
+							<StayTile
+								href={`/stays/${stay.id}`}
+								title={stay.title}
+								{...tileFields(stay)}
+								favorite
+								onfavoritetoggle={() => {
+									unsave(stay.id);
+								}}
+								loading={index < 4 ? 'eager' : 'lazy'}
+							/>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		{/if}
+	</main>
+</div>
+
+<Modal bind:open={settingsOpen} narrow title="Settings">
+	<ul class="actions">
+		<li>
+			<button type="button" class="action" onclick={openRename}>
+				<Icon name="pencil" size={22} />
+				<span>Rename</span>
+				<Icon name="chevron" size={18} />
+			</button>
+		</li>
+		<li>
+			<button type="button" class="action" onclick={openDelete}>
+				<Icon name="trash" size={22} />
+				<span>Delete</span>
+				<Icon name="chevron" size={18} />
+			</button>
+		</li>
+	</ul>
+</Modal>
+
+<Modal
+	bind:open={renameOpen}
+	narrow
+	title="Rename wishlist"
+	onback={() => {
+		renameOpen = false;
+		settingsOpen = true;
+	}}
+>
+	<form class="form" onsubmit={rename} novalidate>
+		<TextField
+			label="Name"
+			bind:value={name}
+			maxlength={WISHLIST_NAME_MAX}
+			required
+			autocomplete="off"
+			helper={`${name.length}/${WISHLIST_NAME_MAX} characters`}
+		/>
+		<div class="buttons">
+			<Button variant="ghost" onclick={() => (renameOpen = false)}>Cancel</Button>
+			<Button type="submit" disabled={!canSave}>Save</Button>
+		</div>
+	</form>
+</Modal>
+
+<Modal bind:open={deleteOpen} narrow title="Delete wishlist">
+	<div class="form">
+		<p class="confirm">
+			Delete <strong>{list?.name}</strong>? Stays you saved here stay on Better Guests, but this
+			wishlist will be gone.
+		</p>
+		<div class="buttons">
+			<Button variant="ghost" onclick={() => (deleteOpen = false)}>Cancel</Button>
+			<Button onclick={remove}>Delete</Button>
+		</div>
+	</div>
+</Modal>
+
+<style>
+	:global(body) {
+		margin: 0;
+		background: var(--bg-ground);
+		color: var(--bg-ink);
+		font-family: var(--bg-sans);
+		-webkit-font-smoothing: antialiased;
+	}
+	.page {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		width: 100%;
+	}
+	.main {
+		display: flex;
+		flex-direction: column;
+		gap: 24px;
+		box-sizing: border-box;
+		width: 100%;
+		max-width: none;
+		padding: 16px var(--bg-page-x) calc(140px + env(safe-area-inset-bottom));
+	}
+	.bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-inline: -11px;
+	}
+	.round {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		border: 0;
+		border-radius: var(--bg-radius-pill);
+		background: transparent;
+		color: var(--bg-ink);
+		cursor: pointer;
+	}
+	.round:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
+	}
+	@media (hover: hover) {
+		.round:hover {
+			background: var(--bg-sunken);
+		}
+	}
+	.head {
+		display: flex;
+		flex-direction: column;
+		gap: 20px;
+	}
+	.serif {
+		font-family: var(--bg-serif);
+		font-weight: 400;
+		font-optical-sizing: auto;
+		letter-spacing: -0.03em;
+	}
+	h1 {
+		margin: 0;
+		font-size: clamp(36px, 5vw, 56px);
+		line-height: 1.05;
+	}
+	.tools {
+		display: flex;
+		align-items: center;
+		gap: 0;
+	}
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+		gap: 32px 20px;
+		margin: 24px 0 0;
+		padding: 0;
+		list-style: none;
+	}
+	.skeleton {
+		aspect-ratio: 1;
+		border-radius: var(--bg-radius-photo);
+		background: var(--bg-sunken);
+	}
+	.missing {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 12px;
+		max-width: 520px;
+		padding-top: 24px;
+	}
+	.missing h2 {
+		margin: 0;
+		font-size: 24px;
+		font-weight: 600;
+		letter-spacing: -0.02em;
+	}
+	.missing p {
+		margin: 0 0 12px;
+		color: var(--bg-ink-2);
+		font-size: 17px;
+		line-height: 1.4;
+	}
+	.actions {
+		display: flex;
+		flex-direction: column;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.actions li + li {
+		border-top: 1px solid var(--bg-hairline);
+	}
+	.action {
+		display: flex;
+		align-items: center;
+		gap: 16px;
+		width: 100%;
+		padding: 22px 0;
+		border: 0;
+		background: none;
+		color: var(--bg-ink);
+		font: inherit;
+		font-size: 17px;
+		text-align: left;
+		cursor: pointer;
+	}
+	.action span {
+		flex: 1 1 auto;
+	}
+	.action:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
+	}
+	.form {
+		display: flex;
+		flex-direction: column;
+		gap: 24px;
+	}
+	.confirm {
+		margin: 0;
+		color: var(--bg-ink-2);
+		font-size: 17px;
+		line-height: 1.5;
+	}
+	.confirm strong {
+		color: var(--bg-ink);
+	}
+	.buttons {
+		display: flex;
+		justify-content: space-between;
+		gap: 12px;
+	}
+</style>

@@ -1,18 +1,17 @@
-<script>
-	/**
-	 * @typedef {'default' | 'green' | 'muted' | 'serif'} Tone
-	 * @typedef {Object} Props
-	 * @property {string} label
-	 * @property {string} [sub]
-	 * @property {string} [value]
-	 * @property {Tone} [tone]
-	 * @property {string} [href]
-	 * @property {() => void} [onclick]
-	 * @property {boolean} [disabled]
-	 * @property {boolean} [divider]
-	 */
+<script lang="ts">
+	import { resolve } from '$app/paths';
 
-	/** @type {Props} */
+	interface Props {
+		label: string;
+		sub?: string;
+		value?: string;
+		tone?: 'default' | 'green' | 'muted' | 'serif';
+		href?: string;
+		onclick?: () => void;
+		disabled?: boolean;
+		divider?: boolean;
+	}
+
 	let {
 		label,
 		sub,
@@ -22,7 +21,7 @@
 		onclick,
 		disabled = false,
 		divider = true
-	} = $props();
+	}: Props = $props();
 </script>
 
 {#snippet inner()}
@@ -31,7 +30,7 @@
 		{#if sub}<span class="sub">{sub}</span>{/if}
 	</span>
 	{#if value}<span class="value {tone}">{value}</span>{/if}
-	{#if href || onclick}
+	{#if !!href || !!onclick}
 		<svg
 			width="16"
 			height="16"
@@ -48,7 +47,7 @@
 {/snippet}
 
 {#if href}
-	<a class="bg-row" class:divider {href}>{@render inner()}</a>
+	<a class="bg-row" class:divider href={resolve(href)}>{@render inner()}</a>
 {:else if onclick}
 	<button type="button" class="bg-row action" class:divider {disabled} {onclick}>
 		{@render inner()}

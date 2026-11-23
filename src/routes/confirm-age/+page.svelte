@@ -1,16 +1,16 @@
-<script>
+<script lang="ts">
+	import type { DateParts } from '#lib/auth/types.ts';
 	import { page } from '$app/state';
-	import AgeGate from '#lib/AgeGate.svelte';
-	import { safeNextPath } from '#lib/persona.js';
-	import { confirmAge, isUnderage, toIsoDate } from '#lib/compliance.js';
+	import AgeGate from '#lib/components/AgeGate.svelte';
+	import { safeNextPath } from '#lib/auth/paths.ts';
+	import { confirmAge, isUnderage, toIsoDate } from '#lib/content/ageConfirmation.ts';
 
 	let blocked = $state(false);
 	let failure = $state('');
 
 	const next = $derived(safeNextPath(page.url.searchParams.get('next')) ?? '/');
 
-	/** @param {{ month: string, day: string, year: string }} parts */
-	async function submit(parts) {
+	async function submit(parts: DateParts) {
 		failure = '';
 		try {
 			await confirmAge(toIsoDate(parts));

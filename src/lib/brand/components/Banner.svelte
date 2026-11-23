@@ -1,14 +1,13 @@
-<script>
-	/**
-	 * @typedef {'info' | 'error' | 'success'} Tone
-	 * @typedef {Object} Props
-	 * @property {Tone} [tone]
-	 * @property {string} [title]
-	 * @property {import('svelte').Snippet} [children]
-	 */
+<script lang="ts">
+	import type { Snippet } from 'svelte';
 
-	/** @type {Props} */
-	let { tone = 'info', title, children } = $props();
+	interface Props {
+		tone?: 'info' | 'error' | 'success';
+		title?: string;
+		children?: Snippet;
+	}
+
+	let { tone = 'info', title, children }: Props = $props();
 
 	const icons = {
 		info: 'M12 8v.01M12 11.5V16M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',

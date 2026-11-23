@@ -1,16 +1,14 @@
-<script>
-	/**
-	 * @typedef {Object} Props
-	 * @property {string} label
-	 * @property {string} [sub]
-	 * @property {boolean} [checked]
-	 * @property {boolean} [disabled]
-	 * @property {boolean} [divider]
-	 * @property {string} [name]
-	 * @property {(checked: boolean) => void} [onchange]
-	 */
+<script lang="ts">
+	interface Props {
+		label: string;
+		sub?: string;
+		checked?: boolean;
+		disabled?: boolean;
+		divider?: boolean;
+		name?: string;
+		onchange?: (checked: boolean) => void;
+	}
 
-	/** @type {Props} */
 	let {
 		label,
 		sub,
@@ -19,7 +17,7 @@
 		divider = true,
 		name,
 		onchange
-	} = $props();
+	}: Props = $props();
 
 	const id = $props.id();
 	const subId = `${id}-sub`;

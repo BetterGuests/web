@@ -1,128 +1,164 @@
-<script>
-	import { openAuthFromLink } from '#lib/authOverlay.svelte.js';
-	import { Button, RowSkeleton, StayRow, StayTile } from '#lib/brand/index.js';
-	import { invalidateAll } from '$app/navigation';
-	import Stamp from '#lib/Stamp.svelte';
-	import MoreMenu from '#lib/MoreMenu.svelte';
-	import { fade } from 'svelte/transition';
-	import { cubicOut } from 'svelte/easing';
-	import Icon from '#lib/Icon.svelte';
-	import { motionMs } from '#lib/motion.js';
-	import SearchBar from '#lib/SearchBar.svelte';
-	import SearchSheet from '#lib/SearchSheet.svelte';
-	import { createSearch } from '#lib/search.svelte.js';
-	import LazyRow from '#lib/LazyRow.svelte';
-	import { groupByFrequentCity } from '#lib/cities.js';
-	import { legalFooterLinks } from '#lib/legal.js';
-	import { openCookieSettings } from '#lib/consent.svelte.js';
-	import { SAMPLE_NIGHTS, formatUsd } from '#lib/stays.js';
+<script lang="ts">
+	import { Button, RowSkeleton, StayRow, StayTile } from '#lib/brand/index.ts';
+	import { refreshAll } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import type { ResolvedPathname } from '$app/types';
+	import type { PageProps } from './$types';
+	import type { Stay } from '#lib/stays/types.ts';
+	import Icon from '#lib/components/Icon.svelte';
+	import Stamp from '#lib/components/Stamp.svelte';
+	import StateScreen from '#lib/components/StateScreen.svelte';
+	import SiteBar from '#lib/components/SiteBar.svelte';
+	import { createSearch } from '#lib/stays/search.svelte.ts';
+	import LazyRow from '#lib/components/LazyRow.svelte';
+	import { groupByMacroRegion } from '#lib/stays/macroRegions.ts';
+	import type { MacroRegionGroup } from '#lib/stays/types.ts';
+	import { legalFooterLinks } from '#lib/content/legal.ts';
+	import { openCookieSettings } from '#lib/content/consent.svelte.ts';
+	import { tileFields } from '#lib/stays/stayPricing.ts';
+	import { toggleSavedStay } from '#lib/stays/saveToWishlist.svelte.ts';
+	import { isSaved } from '#lib/stays/wishlists.svelte.ts';
 
 	const search = createSearch();
 
-	let searchForm = $state();
-	let compact = $state(false);
 	let mobile = $state(false);
-	const expanded = $derived(compact && !mobile && search.state.open !== null);
-	const sheetOpen = $derived(mobile && search.state.open !== null);
+	let heroVideo = $state<HTMLVideoElement>();
+
+	const HERO_PLAYBACK_RATE = 0.8;
+
+	$effect(() => {
+		if (heroVideo) heroVideo.playbackRate = HERO_PLAYBACK_RATE;
+	});
+	let trustRow = $state<HTMLElement>();
+	let trustMore = $state(false);
+
+	const updateTrustMore = () => {
+		if (!trustRow) return;
+		trustMore = trustRow.scrollLeft + trustRow.clientWidth < trustRow.scrollWidth - 4;
+	};
+	const scrollTrust = () => {
+		const card = trustRow?.querySelector<HTMLElement>('.trust-card');
+		if (!trustRow || !card) return;
+		trustRow.scrollBy({ left: card.offsetWidth + 20, behavior: 'smooth' });
+	};
+
+	$effect(() => {
+		if (!trustRow) return;
+		updateTrustMore();
+		const observer = new ResizeObserver(updateTrustMore);
+		observer.observe(trustRow);
+		return () => {
+			observer.disconnect();
+		};
+	});
 
 	$effect(() => {
 		const query = matchMedia('(max-width: 720px)');
 		mobile = query.matches;
-		const update = (event) => (mobile = event.matches);
+		const update = (event: MediaQueryListEvent) => {
+			mobile = event.matches;
+		};
 		query.addEventListener('change', update);
-		return () => query.removeEventListener('change', update);
+		return () => {
+			query.removeEventListener('change', update);
+		};
 	});
 
-	$effect(() => {
-		document.body.style.overflow = sheetOpen ? 'hidden' : '';
-		return () => (document.body.style.overflow = '');
-	});
-
-	$effect(() => {
-		if (!searchForm) return;
-		const observer = new IntersectionObserver(([entry]) => {
-			compact = !entry.isIntersecting;
-		});
-		observer.observe(searchForm);
-		return () => observer.disconnect();
-	});
-
-	function closeOnOutsideClick(event) {
-		if (!event.target.isConnected) return;
-		if (!event.target.closest('[data-search-host]')) search.closePanel();
-	}
-
-	function closeOnEscape(event) {
-		if (event.key === 'Escape') search.closePanel();
-	}
-
-	/** @param {import('#lib/stays.js').Stay} stay */
-	const priceLine = (stay) =>
-		stay.total === null
-			? stay.bedsLabel
-			: `${stay.bedsLabel} · ${formatUsd(stay.total)} for ${SAMPLE_NIGHTS} nights`;
-
-	/** @param {import('#lib/stays.js').Stay} stay */
-	const savingLine = (stay) =>
-		stay.total === null || stay.totalWas === null || stay.totalWas <= stay.total
-			? undefined
-			: `Save ~${formatUsd(stay.totalWas - stay.total)} booking direct`;
-
-	/** @param {import('#lib/stays.js').Stay} stay */
-	const cardOf = (stay) => ({
+	const cardOf = (stay: Stay) => ({
 		id: stay.id,
 		location: stay.location,
 		title: stay.title,
-		imageUrl: stay.photos[0],
-		meta: priceLine(stay),
-		note: savingLine(stay),
-		rating: stay.rating,
-		reviewCount: stay.reviewCount,
-		badge: stay.badge
+		...tileFields(stay)
 	});
 
-	/** @param {{ kind: string, name: string }} group */
-	const rowTitle = (group) => `${group.kind === 'city' ? 'Stays in' : 'Getaways in'} ${group.name}`;
-	/** @param {{ name: string }} group */
-	const rowHref = (group) => `/map?where=${encodeURIComponent(group.name)}`;
-	/** @param {{ name: string }} group */
-	const rowLabel = (group) => `See all stays in ${group.name}`;
+	const rowTitle = (group: { title: string }) => group.title;
+	const rowHref = (group: { name: string }) => `/map?where=${encodeURIComponent(group.name)}`;
+	const rowLabel = (group: { name: string }) => `See all stays in ${group.name}`;
 
 	const LOADING_ROWS = [0, 1];
 
-	let { data } = $props();
+	let { data }: PageProps = $props();
 
-	let status = $state('loading');
-	/** @type {ReturnType<typeof groupByFrequentCity<ReturnType<typeof cardOf>>>} */
-	let cityGroups = $state([]);
+	let status = $state<'loading' | 'ready' | 'failed'>('loading');
+	let cityGroups = $state<MacroRegionGroup<ReturnType<typeof cardOf>>[]>([]);
 
 	$effect(() => {
 		const pending = data.stays;
 		let current = true;
 		status = 'loading';
-		pending.then(
+		void pending.then(
 			(stays) => {
 				if (!current) return;
-				cityGroups = groupByFrequentCity(stays.map(cardOf));
+				cityGroups = groupByMacroRegion(stays.map(cardOf));
 				status = 'ready';
 			},
 			() => {
 				if (current) status = 'failed';
 			}
 		);
-		return () => (current = false);
+		return () => {
+			current = false;
+		};
 	});
 
-	const footerLinks = [
-		{ href: '/how-it-works', label: 'How verification works' },
-		{ href: '/host', label: 'For hosts' },
-		{ href: '/trust', label: 'Trust and safety' },
-		{ href: '/help', label: 'Help' },
-		...legalFooterLinks
+	interface FooterLink {
+		href: ResolvedPathname;
+		label: string;
+	}
+	const legalSlugLink = (link: { href: string; label: string }): FooterLink => ({
+		href: resolve('/[slug]', { slug: link.href.slice(1) }),
+		label: link.label
+	});
+	const footerColumns = [
+		{
+			title: 'Company',
+			links: [
+				legalSlugLink({ href: '/trust', label: 'Trust and safety' }),
+				legalSlugLink({ href: '/how-it-works', label: 'How verification works' }),
+				legalSlugLink({ href: '/help', label: 'Help' })
+			]
+		},
+		{
+			title: 'Guests',
+			links: [
+				{ href: resolve('/map'), label: 'Stays' },
+				{ href: resolve('/[slug]', { slug: 'trips' }), label: 'Trips' },
+				{ href: resolve('/account'), label: 'Account' }
+			]
+		},
+		{
+			title: 'Hosts',
+			links: [legalSlugLink({ href: '/host', label: 'For hosts' })]
+		},
+		{
+			title: 'Legal',
+			links: legalFooterLinks.map(legalSlugLink)
+		}
 	];
+	const trustCards = [
+		{
+			art: '/icons/verified-shield.png',
+			title: 'Verified once. Welcome everywhere.',
+			href: '/how-it-works',
+			action: 'How it works'
+		},
+		{
+			art: '/icons/guests.png',
+			title: 'What hosts see',
+			detail: 'ID matched · 6 stays · ★ 5.0',
+			href: '/host',
+			action: 'For hosts'
+		},
+		{
+			art: '/icons/key-tag.png',
+			title: 'Every host vetted',
+			detail: 'Checked before they can list.',
+			href: '/trust',
+			action: 'Trust and safety'
+		}
+	];
+	const copyrightYear = new Date().getFullYear();
 </script>
-
-<svelte:window onpointerdown={closeOnOutsideClick} onkeydown={closeOnEscape} />
 
 <svelte:head>
 	<title>Better Guests · Stay where you’re already trusted</title>
@@ -132,91 +168,28 @@
 	/>
 </svelte:head>
 
+<SiteBar {search} placement={mobile ? 'fixed' : 'sticky'} overlay />
+
 <div class="page">
-	{#if sheetOpen}
-		<SearchSheet {search} />
-	{/if}
-	{#if compact && expanded}
-		<div class="scrim" aria-hidden="true" transition:fade={{ duration: motionMs(260), easing: cubicOut }}></div>
-	{/if}
-	<div class="site-bar" class:visible={compact} class:expanded inert={!compact}>
-		<div class="site-row">
-			<a class="brand dark" href="/">
-				<Stamp size={30} color="var(--bg-accent)" />
-				<span class="wordmark">Better Guests</span>
-			</a>
-			{#if mobile}
-				<button type="button" class="start-search" onclick={() => search.openPanel('where')}>
-					<Icon name="search" size={18} />
-					<span>Start your search</span>
-				</button>
-			{:else if !expanded}
-				<div
-					class="mini-search"
-					role="group"
-					aria-label="Edit search"
-					data-search-host
-					in:fade={{ duration: motionMs(260), delay: motionMs(80), easing: cubicOut }}
-				>
-					<button type="button" class="mini-seg strong" onclick={() => search.openPanel('where')}>
-						{search.state.where || 'Anywhere'}
-					</button>
-					<span class="rule"></span>
-					<button type="button" class="mini-seg strong" onclick={() => search.openPanel('when')}>
-						{search.whenText || 'Anytime'}
-					</button>
-					<span class="rule"></span>
-					<button type="button" class="mini-seg muted" onclick={() => search.openPanel('who')}>
-						{search.whoText || 'Add guests'}
-					</button>
-					<a class="leather dot" href="/map" aria-label="Search stays"><Icon name="search" size={16} /></a>
-				</div>
-			{/if}
-			<div class="row-actions">
-				<a class="sign-in" href="/sign-in" onclick={openAuthFromLink}>Log in</a>
-				<span class="more-desktop"><MoreMenu ghost /></span>
-			</div>
-		</div>
-		{#if expanded}
-			<div class="xhost" out:fade={{ duration: motionMs(140) }}>
-				<SearchBar {search} />
-			</div>
-		{/if}
-	</div>
-
 	<div class="top">
-	<div class="bar">
-		<a class="brand" href="/">
-			<Stamp size={32} color="var(--bg-accent)" />
-			<span class="wordmark">Better Guests</span>
-		</a>
-		<nav class="actions" aria-label="Account">
-			<a class="pill outline" href="/host">For hosts</a>
-			<a class="pill secondary" href="/sign-in" onclick={openAuthFromLink}>Log in</a>
-			<span class="more-desktop"><MoreMenu ghost /></span>
-		</nav>
-	</div>
-
-	<header class="hero">
-		<div class="headline">
-			<span class="label on-photo">Every guest verified · every host vetted</span>
-			<h1 class="serif">Stay where you’re<br /><em>already</em> trusted.</h1>
-
-			{#if mobile}
-				<button
-					type="button"
-					class="start-search"
-					bind:this={searchForm}
-					onclick={() => search.openPanel('where')}
-				>
-					<Icon name="search" size={18} />
-					<span>Start your search</span>
-				</button>
-			{:else}
-				<SearchBar {search} bind:element={searchForm} showPanel={!compact} />
-			{/if}
-		</div>
-	</header>
+		<header class="hero">
+			<div class="hero-media" aria-hidden="true">
+				<video
+					bind:this={heroVideo}
+					class="hero-video"
+					src="/videos/hero.mp4"
+					poster="/photos/hero.jpg"
+					autoplay
+					muted
+					loop
+					playsinline
+					preload="metadata"
+				></video>
+			</div>
+			<div class="headline">
+				<h1 class="serif">Get <em>rewarded</em> for<br /> being a better guest</h1>
+			</div>
+		</header>
 	</div>
 
 	<main class="sections">
@@ -228,10 +201,22 @@
 				{/each}
 			</div>
 		{:else if status === 'failed'}
-			<div class="getaways failed" role="alert">
-				<p>We couldn’t load stays right now.</p>
-				<button type="button" class="retry" onclick={() => invalidateAll()}>Try again</button>
-			</div>
+			<StateScreen
+				role="alert"
+				title="We couldn’t load stays"
+				message="Something went wrong on our side, not yours. Give it a moment and try again."
+				actionLabel="Try again"
+				onaction={() => refreshAll()}
+			/>
+		{:else if cityGroups.length === 0}
+			<StateScreen
+				title="No stays yet"
+				message="There are no listings to show right now. Check back soon, or list your own place."
+				actionLabel="Check again"
+				onaction={() => refreshAll()}
+				href="/host"
+				hrefLabel="List your place"
+			/>
 		{:else}
 			{#each cityGroups as group, groupIndex (group.name)}
 				<div class="getaways">
@@ -244,8 +229,14 @@
 											href={`/stays/${stay.id}`}
 											title={stay.title}
 											imageUrl={stay.imageUrl}
+											images={stay.images}
 											meta={stay.meta}
-											note={stay.note}
+											price={stay.price}
+											was={stay.was}
+											saving={stay.saving}
+											favorite={isSaved(stay.id)}
+											onfavoritetoggle={(celebrate: () => void) =>
+												toggleSavedStay(stay.id, { onsaved: celebrate, image: stay.imageUrl })}
 											rating={stay.rating}
 											reviewCount={stay.reviewCount}
 											badge={stay.badge}
@@ -260,36 +251,62 @@
 			{/each}
 		{/if}
 
-		<section class="trust" aria-label="Verification">
-			<div class="tile seal-tile">
-				<Stamp size={200} />
-			</div>
-			<div class="tile ink-tile">
-				<h2 class="serif">Verified once.<br /><em>Welcome</em> everywhere.</h2>
-				<Button href="/how-it-works" variant="accent">How verification works</Button>
-			</div>
-			<div class="tile photo-tile">
-				<div class="glass note">
-					<span class="note-label">What hosts see</span>
-					<span class="serif note-value">ID matched · 6 stays · ★ 5.0</span>
-				</div>
-			</div>
-		</section>
+		<div class="trust-frame">
+			<section
+				class="trust"
+				aria-label="Verification"
+				bind:this={trustRow}
+				onscroll={updateTrustMore}
+			>
+				{#each trustCards as card (card.title)}
+					<article class="trust-card">
+						<img class="trust-art" src={card.art} alt="" width="96" height="96" loading="lazy" />
+						<div class="trust-text">
+							<h2 class="trust-title">{card.title}</h2>
+							{#if card.detail}<p class="trust-detail">{card.detail}</p>{/if}
+						</div>
+						<Button href={card.href} variant="secondary" size="sm">{card.action}</Button>
+					</article>
+				{/each}
+			</section>
+			{#if trustMore}
+				<button type="button" class="trust-next" aria-label="Next" onclick={scrollTrust}>
+					<Icon name="chevron" size={20} />
+				</button>
+			{/if}
+		</div>
 	</main>
 
 	<footer class="footer">
-		<a class="brand" href="/">
-			<Stamp size={32} color="var(--bg-accent)" />
-			<span class="wordmark">Better Guests</span>
-		</a>
-		<nav aria-label="Footer">
-			{#each footerLinks as link (link.href)}
-				<a href={link.href}>{link.label}</a>
-			{/each}
-			<button type="button" class="cookie-settings" onclick={openCookieSettings}>
-				Cookie settings
-			</button>
-		</nav>
+		<div class="footer-top">
+			<a class="footer-logo" href={resolve('/')} aria-label="Better Guests">
+				<Stamp size={44} color="var(--bg-ink)" />
+			</a>
+			<div class="footer-columns">
+				{#each footerColumns as column (column.title)}
+					<nav class="footer-column" aria-label={column.title}>
+						<h2>{column.title}</h2>
+						{#each column.links as link (link.href)}
+							<a href={link.href}>{link.label}</a>
+						{/each}
+						{#if column.title === 'Company'}
+							<a href="mailto:support@better-guests.com">Contact</a>
+						{/if}
+						{#if column.title === 'Legal'}
+							<button type="button" class="cookie-settings" onclick={openCookieSettings}>
+								Cookie settings
+							</button>
+						{/if}
+					</nav>
+				{/each}
+			</div>
+		</div>
+		<div class="footer-bottom">
+			<div class="footer-meta">
+				<span>Stay where you’re already trusted</span>
+				<span>© {copyrightYear} Better Guests</span>
+			</div>
+		</div>
 	</footer>
 </div>
 
@@ -322,12 +339,26 @@
 	}
 
 	.page {
+		--page-padding: var(--bg-page-x);
 		display: flex;
 		flex-direction: column;
-		gap: 96px;
+		justify-content: flex-start;
+		gap: 48px;
 		box-sizing: border-box;
 		width: 100%;
-		padding: 16px;
+		padding: 16px var(--page-padding);
+	}
+	@media (min-width: 721px) {
+		.top .hero {
+			justify-content: center;
+			max-height: 33.333vh;
+		}
+		h1 {
+			font-size: clamp(30px, min(4.4vw, 6.2vh), 56px);
+		}
+		.headline {
+			gap: 12px;
+		}
 	}
 
 	.serif {
@@ -337,36 +368,6 @@
 		letter-spacing: -0.03em;
 	}
 
-	.label {
-		color: var(--bg-ink-2);
-		font-size: 15px;
-		font-weight: 500;
-	}
-	.label.on-photo {
-		color: rgba(255, 255, 255, 0.85);
-		text-align: center;
-	}
-
-	.glass {
-		background: rgba(255, 255, 255, 0.58);
-		backdrop-filter: blur(22px) saturate(1.5);
-		-webkit-backdrop-filter: blur(22px) saturate(1.5);
-		border: 1px solid rgba(255, 255, 255, 0.6);
-		box-shadow:
-			inset 0 1px 0 rgba(255, 255, 255, 0.7),
-			var(--shadow-4);
-		color: #1f1b16;
-	}
-	.pill.outline {
-		border: 1px solid var(--bg-hairline);
-		background: transparent;
-		color: var(--bg-ink);
-	}
-	.pill.secondary {
-		border: 1px solid var(--bg-hairline);
-		background: var(--bg-card);
-		color: var(--bg-ink);
-	}
 	.hero {
 		position: relative;
 		display: flex;
@@ -376,11 +377,44 @@
 		z-index: 10;
 		width: 100%;
 		height: fit-content;
-		padding: clamp(96px, 14vw, 160px) clamp(20px, 4vw, 56px);
-		border-radius: var(--bg-radius-sheet);
+		padding: 64px 24px 64px 24px;
+		border-radius: 24px;
 		background:
 			linear-gradient(180deg, rgba(31, 27, 22, 0.35), rgba(31, 27, 22, 0.55)),
 			url('/photos/hero.jpg') center / cover;
+	}
+
+	.hero-media {
+		position: absolute;
+		inset: 0;
+		z-index: 0;
+		overflow: hidden;
+		border-radius: inherit;
+		pointer-events: none;
+	}
+	.hero-video {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.hero-media::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(180deg, rgba(31, 27, 22, 0.35), rgba(31, 27, 22, 0.6));
+	}
+	.headline {
+		position: relative;
+		z-index: 1;
+		user-select: none;
+		-webkit-user-select: none;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.hero-video {
+			display: none;
+		}
 	}
 
 	.top {
@@ -390,228 +424,6 @@
 		box-sizing: border-box;
 		width: 100%;
 		min-width: 0;
-	}
-	.top .bar {
-		padding: 4px clamp(4px, 2vw, 24px) 0;
-	}
-	.bar {
-		box-sizing: border-box;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 16px;
-		width: 100%;
-	}
-	.brand {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		color: var(--bg-ink);
-		text-decoration: none;
-		user-select: none;
-		-webkit-user-select: none;
-	}
-	.wordmark {
-		font-family: var(--bg-sans);
-		font-weight: 700;
-		letter-spacing: -0.04em;
-		text-transform: lowercase;
-		color: var(--bg-accent);
-		font-size: 28px;
-	}
-	.actions {
-		display: flex;
-		flex-shrink: 0;
-		align-items: center;
-		gap: 10px;
-	}
-	.pill {
-		display: flex;
-		align-items: center;
-		height: 46px;
-		padding: 0 20px;
-		border-radius: var(--bg-radius-pill);
-		font-size: 14px;
-		font-weight: 500;
-		text-decoration: none;
-		user-select: none;
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
-	}
-	.pill:focus-visible,
-	.brand:focus-visible,
-	.footer a:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 3px;
-	}
-
-	.scrim {
-		position: fixed;
-		inset: 0;
-		z-index: 19;
-		background: rgba(31, 27, 22, 0.4);
-	}
-	.site-bar {
-		position: fixed;
-		top: 0;
-		right: 0;
-		left: 0;
-		z-index: 20;
-		box-sizing: border-box;
-		padding: 12px clamp(16px, 3vw, 40px);
-		background: var(--bg-ground);
-		box-shadow: 0 1px 0 var(--bg-hairline);
-		opacity: 0;
-		pointer-events: none;
-		translate: 0 -100%;
-		transition:
-			opacity 360ms cubic-bezier(0.2, 0.8, 0.2, 1),
-			translate 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
-			padding 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
-			box-shadow 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
-	}
-	.site-bar.visible {
-		opacity: 1;
-		pointer-events: auto;
-		translate: 0 0;
-	}
-	.site-bar.expanded {
-		padding-bottom: 20px;
-		box-shadow: 0 12px 32px -12px rgba(31, 27, 22, 0.3);
-	}
-	.site-row {
-		display: grid;
-		grid-template-columns: 1fr auto 1fr;
-		align-items: center;
-		gap: 16px;
-	}
-	.site-row .brand {
-		justify-self: start;
-	}
-	.site-row .row-actions {
-		grid-column: 3;
-		justify-self: end;
-		display: flex;
-		align-items: center;
-		gap: 10px;
-	}
-	.more-desktop {
-		display: flex;
-	}
-	.brand.dark {
-		color: var(--bg-ink);
-	}
-	.site-bar .wordmark {
-		font-size: 26px;
-	}
-	.sign-in {
-		display: flex;
-		align-items: center;
-		height: 46px;
-		padding: 0 22px;
-		border: 1px solid var(--bg-hairline);
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-card);
-		color: var(--bg-ink);
-		font-size: 14px;
-		font-weight: 500;
-		text-decoration: none;
-		white-space: nowrap;
-	}
-	.sign-in:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 3px;
-	}
-	.mini-search {
-		display: flex;
-		grid-column: 2;
-		align-items: center;
-		gap: 4px;
-		box-sizing: border-box;
-		height: 56px;
-		padding: 0 8px 0 10px;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-raised);
-		color: var(--bg-ink);
-		font-size: 14px;
-		white-space: nowrap;
-	}
-	.start-search {
-		display: flex;
-		grid-column: 1;
-		align-items: center;
-		justify-content: center;
-		gap: 10px;
-		box-sizing: border-box;
-		width: 100%;
-		height: 56px;
-		padding: 0 20px;
-		border: 1px solid var(--bg-hairline);
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-raised);
-		color: var(--bg-ink);
-		font: inherit;
-		font-size: 15px;
-		font-weight: 600;
-		cursor: pointer;
-	}
-	.start-search:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
-	}
-	.mini-seg {
-		max-width: 200px;
-		height: 44px;
-		padding: 0 16px;
-		overflow: hidden;
-		border: 0;
-		border-radius: var(--bg-radius-pill);
-		background: transparent;
-		color: inherit;
-		font: inherit;
-		text-overflow: ellipsis;
-		cursor: pointer;
-	}
-	.mini-seg:focus-visible,
-	.dot:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
-	}
-	.strong {
-		font-weight: 500;
-	}
-	.muted {
-		color: var(--bg-ink-3);
-	}
-	.rule {
-		width: 1px;
-		height: 22px;
-		background: var(--bg-hairline);
-	}
-	.dot {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 44px;
-		height: 44px;
-		border-radius: var(--bg-radius-pill);
-	}
-	.dot:global(.leather) {
-		color: #ffffff;
-		justify-content: center;
-		width: 44px;
-		height: 44px;
-		padding: 0;
-		outline-offset: -4px;
-	}
-
-	.xhost {
-		margin-top: 12px;
 	}
 	.headline {
 		display: flex;
@@ -625,68 +437,14 @@
 	h1 {
 		margin: 0;
 		color: #ffffff;
-		font-size: clamp(52px, 7vw, 104px);
+		font-size: clamp(44px, 6vw, 88px);
 		line-height: 0.95;
 		text-align: center;
 	}
-	h1 em,
-	h2 em {
+	h1 em {
 		font-style: italic;
 	}
 
-	:global(.leather) {
-		position: relative;
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		padding: 0 24px;
-		user-select: none;
-		white-space: nowrap;
-		min-width: 0;
-		overflow: hidden;
-		border: 1px solid rgba(255, 205, 170, 0.18);
-		border-radius: var(--bg-radius-pill);
-		background: radial-gradient(120% 160% at 30% 0%, #5a3a31 0%, #432921 55%, #331e19 100%);
-		color: #ffffff;
-		font: inherit;
-		font-size: 17px;
-		font-weight: 500;
-		cursor: pointer;
-		outline: 1.5px dashed rgba(236, 190, 160, 0.3);
-		outline-offset: -6px;
-		box-shadow:
-			inset 0 1px 0 rgba(255, 214, 186, 0.2),
-			inset 0 -2px 6px rgba(0, 0, 0, 0.35),
-			var(--shadow-1);
-		transition:
-			background var(--bg-hover-time) var(--bg-hover-ease),
-			outline-color var(--bg-hover-time) var(--bg-hover-ease),
-			color var(--bg-hover-time) var(--bg-hover-ease);
-	}
-	:global(.leather)::before {
-		content: '';
-		position: absolute;
-		inset: 0;
-		background-image: url('/leather-grain.jpg');
-		background-size: 220px 220px;
-		mix-blend-mode: overlay;
-		opacity: 0.12;
-		pointer-events: none;
-	}
-	:global(.leather:hover) {
-		color: #ffffff;
-		outline-color: rgba(246, 206, 170, 0.45);
-		background: radial-gradient(120% 160% at 30% 0%, #6a463a 0%, #4c2e25 55%, #3a221c 100%);
-	}
-	:global(.leather:focus-visible) {
-		outline: 2px solid #f7e8a8;
-		outline-offset: 2px;
-	}
-	@media (prefers-reduced-motion: no-preference) {
-		:global(.leather:active) {
-			translate: 0 1px;
-		}
-	}
 	.sections {
 		--section-gap: 48px;
 		display: flex;
@@ -694,47 +452,25 @@
 		gap: var(--section-gap);
 	}
 	.getaways,
-	.trust,
-	.footer {
+	.trust-frame {
 		box-sizing: border-box;
 		width: 100%;
-		max-width: 1360px;
-		margin: 0 auto;
-		padding-inline: clamp(4px, 2vw, 24px);
 	}
 
 	.getaways {
-		--gutter: clamp(4px, 2vw, 24px);
+		--gutter: 0px;
+		--bleed: var(--page-padding);
+		--content-start: var(--page-padding);
+	}
+	.getaways :global(.bg-stay-list) {
+		margin-inline: calc(-1 * var(--bleed));
+		padding-inline: var(--bleed);
+		scroll-padding-inline: var(--content-start);
 	}
 	.loading {
 		display: flex;
 		flex-direction: column;
 		gap: var(--section-gap);
-	}
-	.failed {
-		display: flex;
-		align-items: center;
-		gap: 16px;
-		font-size: 15px;
-	}
-	.failed p {
-		margin: 0;
-	}
-	.retry {
-		height: 40px;
-		padding: 0 18px;
-		border: 1px solid var(--bg-hairline);
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-card);
-		color: var(--bg-ink);
-		font: inherit;
-		font-size: 14px;
-		font-weight: 500;
-		cursor: pointer;
-	}
-	.retry:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 3px;
 	}
 	h2 {
 		margin: 0;
@@ -752,81 +488,168 @@
 		border: 0;
 	}
 
+	.trust-frame {
+		position: relative;
+	}
 	.trust {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+		--trust-shadow-room: 96px;
+		display: flex;
 		gap: 20px;
+		padding: var(--trust-shadow-room) var(--page-padding);
+		margin: calc(-1 * var(--trust-shadow-room)) calc(-1 * var(--page-padding));
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scroll-snap-type: x proximity;
+		scroll-padding-inline: var(--page-padding);
+		scrollbar-width: none;
 	}
-	.tile {
+	.trust {
+		pointer-events: none;
+	}
+	.trust > * {
+		pointer-events: auto;
+	}
+	.trust::-webkit-scrollbar {
+		display: none;
+	}
+	.trust-card {
+		display: grid;
+		flex: 1 0 max(340px, calc((100% - 40px) / 3));
+		grid-template-columns: 72px minmax(0, 1fr);
+		grid-template-rows: 1fr auto;
+		grid-template-areas:
+			'art text'
+			'. button';
+		align-items: center;
+		gap: 16px 20px;
 		box-sizing: border-box;
-		min-height: 300px;
-		border-radius: var(--bg-radius-card);
+		padding: 16px 24px 24px;
+		border-radius: 24px;
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-raised);
+		scroll-snap-align: start;
 	}
-	.seal-tile {
+	.trust-next {
+		position: absolute;
+		top: 50%;
+		right: clamp(4px, 2vw, 24px);
+		z-index: 1;
 		display: flex;
 		align-items: center;
 		justify-content: center;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		border: 1px solid var(--bg-secondary-border);
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-raised);
+		color: var(--bg-ink);
+		cursor: pointer;
+		translate: 0 -50%;
+		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.trust-next:hover {
 		background: var(--bg-sunken);
 	}
-	.ink-tile {
+	.trust-next:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 3px;
+	}
+	.trust-art {
+		grid-area: art;
+		width: 72px;
+		height: 72px;
+		object-fit: contain;
+	}
+	.trust-text {
+		grid-area: text;
 		display: flex;
 		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		gap: 28px;
-		padding: 48px 32px;
-		background: var(--bg-ink);
-		color: var(--bg-ground);
-		text-align: center;
+		gap: 4px;
+		min-width: 0;
 	}
-	.ink-tile h2 {
-		font-size: clamp(40px, 4vw, 60px);
+	.trust-card > :global(.bg-button) {
+		grid-area: button;
+		justify-self: start;
 	}
-	.ink-tile h2 em {
-		color: var(--bg-sand);
+	@media (prefers-reduced-motion: no-preference) {
+		.trust-card {
+			transition:
+				box-shadow 360ms var(--bg-card-ease),
+				translate 360ms var(--bg-card-ease);
+		}
 	}
-	.photo-tile {
-		position: relative;
-		overflow: hidden;
-		background:
-			linear-gradient(180deg, rgba(31, 27, 22, 0), rgba(31, 27, 22, 0.3)),
-			url('/photos/host-view.jpg') center / cover;
+	@media (hover: hover) {
+		.trust-card:hover {
+			box-shadow: var(--bg-shadow-floating);
+			translate: 0 -4px;
+		}
 	}
-	.note {
-		position: absolute;
-		right: 16px;
-		bottom: 16px;
-		left: 16px;
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-		padding: 18px 20px;
-		border-radius: 22px;
+	.trust-title {
+		margin: 0;
+		font-size: 17px;
+		font-weight: 500;
+		line-height: 1.25;
+		text-wrap: balance;
 	}
-	.note-label {
-		color: #3b352d;
-		font-size: 13px;
-	}
-	.note-value {
-		font-size: 24px;
-		line-height: 1.1;
+	.trust-detail {
+		margin: 0;
+		color: var(--bg-ink-2);
+		font-size: 15px;
+		line-height: 1.4;
 	}
 
 	.footer {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: 24px;
-		padding-top: 40px;
-		padding-bottom: 48px;
-		border-top: 1px solid var(--bg-hairline);
+		box-sizing: border-box;
+		width: 100%;
+		background: var(--bg-sunken);
+		border-radius: 24px;
+		font-size: 17px;
 	}
-	.footer nav {
+	.footer-top {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+		gap: 32px;
+		padding: 64px clamp(24px, 5vw, 70px) 120px;
+	}
+	.footer-logo {
+		display: inline-flex;
+		align-self: start;
+		width: fit-content;
+		margin-top: -4px;
+	}
+	.footer-columns {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 24px clamp(24px, 5vw, 80px);
+	}
+	.footer-column {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 16px;
+	}
+	.footer-column h2 {
+		margin: 0 0 8px;
+		font-family: var(--bg-sans);
+		font-size: 17px;
+		font-weight: 500;
+		color: var(--bg-ink);
+	}
+	.footer-bottom {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+		padding: 40px clamp(24px, 5vw, 70px) 32px;
+		border-top: 1px solid var(--bg-hairline);
+		color: var(--bg-ink-2);
+	}
+	.footer-meta {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 28px;
-		font-size: 14px;
+		gap: 12px 32px;
 	}
 	.cookie-settings {
 		padding: 0;
@@ -842,23 +665,20 @@
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 3px;
 	}
+	.footer-column a,
+	.cookie-settings {
+		color: var(--bg-ink-2);
+	}
 	.footer a {
 		user-select: none;
-		white-space: nowrap;
 		text-decoration: none;
 		transition: color var(--bg-hover-time) var(--bg-hover-ease);
 	}
 
 	@media (hover: hover) {
-		.pill.outline:hover {
-			background: var(--bg-sunken);
-		}
-		.pill.secondary:hover {
-			background: var(--bg-sunken);
-			border-color: var(--bg-ink-3);
-		}
-		.footer a:hover {
-			color: var(--bg-ink-2);
+		.footer-column a:hover,
+		.cookie-settings:hover {
+			color: var(--bg-ink);
 		}
 	}
 
@@ -870,50 +690,57 @@
 			--section-gap: 36px;
 		}
 		.hero {
-			padding-block: 96px;
+			justify-content: center;
+			width: calc(100% + 32px);
+			min-height: min(78svh, 640px);
+			margin: -16px -16px 0;
+			padding: 120px 24px 64px;
+			border-radius: 0;
+			background:
+				linear-gradient(
+					180deg,
+					rgba(31, 27, 22, 0.55) 0%,
+					rgba(31, 27, 22, 0.25) 35%,
+					rgba(31, 27, 22, 0.55) 100%
+				),
+				url('/photos/hero.jpg') center / cover;
 		}
-		.site-row {
+		.trust-card {
+			flex: 0 0 min(86%, 420px);
+			grid-template-columns: minmax(0, 1fr) 112px;
+			grid-template-rows: 1fr auto;
+			grid-template-areas:
+				'text art'
+				'button art';
+			gap: 16px 12px;
+			padding: 24px;
+			border-radius: 28px;
+		}
+		.trust-next {
+			display: none;
+		}
+		.trust-art {
+			align-self: center;
+			justify-self: end;
+			width: 112px;
+			height: 112px;
+		}
+		.trust-title {
+			font-size: 19px;
+			font-weight: 600;
+			letter-spacing: -0.01em;
+		}
+		.footer-top {
 			grid-template-columns: 1fr;
+			gap: 40px;
+			padding: 24px 24px 56px;
 		}
-		.site-row .brand,
-		.site-row .row-actions {
-			display: none;
+		.footer-columns {
+			grid-template-columns: 1fr;
+			gap: 40px;
 		}
-		.more-desktop {
-			display: none;
-		}
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.xhost {
-			transform-origin: 50% 0;
-			animation: bg-panel-in var(--spring-smooth-time) var(--spring-smooth) both;
-		}
-		.sign-in {
-			transition: transform var(--spring-bouncy-time) var(--spring-bouncy);
-		}
-		.sign-in:active {
-			transform: scale(0.94);
-			transition-duration: 80ms;
-		}
-	}
-
-	.mini-seg {
-		transition: background-color 220ms var(--ease-out), border-color 220ms var(--ease-out), color 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
-	}
-	.sign-in {
-		transition:
-			transform var(--spring-bouncy-time) var(--spring-bouncy),
-			background-color 220ms var(--ease-out),
-			border-color 220ms var(--ease-out);
-	}
-	@media (hover: hover) {
-		.mini-seg:hover {
-			background: color-mix(in srgb, var(--bg-ink) 7%, transparent);
-		}
-		.sign-in:hover {
-			background: var(--bg-sunken);
-			border-color: var(--bg-ink-3);
+		.footer-bottom {
+			padding: 32px 24px;
 		}
 	}
 </style>

@@ -1,37 +1,38 @@
-<!--
-	BetterGuests TopBar (Svelte 5). Matches "Component — Top bar" on the design canvas.
+<script lang="ts">
+	import { resolve } from '$app/paths';
 
-	<TopBar backHref="/trips/123" title="Your trip" />
-	<TopBar backHref="/trips/123" actionLabel="Checkout 11 am" />
-	<TopBar close backHref="/trips/123" />
--->
-<script>
-	/**
-	 * @typedef {Object} Props
-	 * @property {string} [title] Newsreader 24. Leave empty when the page has its own big heading.
-	 * @property {string} [backHref] Shows the round back (or close) button.
-	 * @property {boolean} [close] Use an × instead of a back arrow.
-	 * @property {string} [actionLabel] Text on the right, e.g. "Checkout 11 am".
-	 * @property {string} [actionHref] Makes the action a link.
-	 * @property {() => void} [onaction] Makes the action a button.
-	 */
+	interface Props {
+		title?: string;
+		backHref?: string;
+		close?: boolean;
+		actionLabel?: string;
+		actionHref?: string;
+		onaction?: () => void;
+	}
 
-	/** @type {Props} */
-	let { title = '', backHref, close = false, actionLabel, actionHref, onaction } = $props();
+	let { title = '', backHref, close = false, actionLabel, actionHref, onaction }: Props = $props();
 </script>
 
 <header class="bg-top-bar">
 	{#if backHref}
-		<a class="round" href={backHref} aria-label={close ? 'Close' : 'Back'}>
-			<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-				><path d={close ? 'M6 6l12 12M18 6L6 18' : 'M15 5l-7 7 7 7'} /></svg
+		<a class="round" href={resolve(backHref)} aria-label={close ? 'Close' : 'Back'}>
+			<svg
+				width="18"
+				height="18"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="1.7"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"><path d={close ? 'M6 6l12 12M18 6L6 18' : 'M15 5l-7 7 7 7'} /></svg
 			>
 		</a>
 	{/if}
 	<span class="title">{title}</span>
 	{#if actionLabel}
 		{#if actionHref}
-			<a class="action" href={actionHref}>{actionLabel}</a>
+			<a class="action" href={resolve(actionHref)}>{actionLabel}</a>
 		{:else if onaction}
 			<button type="button" class="action" onclick={onaction}>{actionLabel}</button>
 		{:else}
@@ -43,7 +44,7 @@
 <style>
 	.bg-top-bar {
 		display: flex;
-		align-items: center;
+		align-items: flex-start;
 		gap: 12px;
 		min-height: 64px;
 		color: var(--bg-ink);
@@ -75,6 +76,7 @@
 		flex: 1 1 auto;
 		min-width: 0;
 		overflow: hidden;
+		line-height: 44px;
 		font-family: var(--bg-serif);
 		font-size: 24px;
 		font-optical-sizing: auto;
@@ -83,7 +85,10 @@
 		white-space: nowrap;
 	}
 	.action {
-		padding: 12px 4px;
+		display: inline-flex;
+		align-items: center;
+		height: 44px;
+		padding: 0 4px;
 		border: 0;
 		background: none;
 		color: inherit;

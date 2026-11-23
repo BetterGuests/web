@@ -1,13 +1,11 @@
-<script>
-	/**
-	 * @typedef {Object} Props
-	 * @property {string} [width]
-	 * @property {string} [height]
-	 * @property {string} [radius]
-	 */
+<script lang="ts">
+	interface Props {
+		width?: string;
+		height?: string;
+		radius?: string;
+	}
 
-	/** @type {Props} */
-	let { width = '100%', height = '16px', radius = 'var(--bg-radius-chip)' } = $props();
+	let { width = '100%', height = '16px', radius = 'var(--bg-radius-chip)' }: Props = $props();
 </script>
 
 <span class="bg-skeleton" style:width style:height style:border-radius={radius} aria-hidden="true"

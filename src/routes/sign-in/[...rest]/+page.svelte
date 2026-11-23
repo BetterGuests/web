@@ -1,5 +1,5 @@
-<script>
-	import AuthPage from '#lib/AuthPage.svelte';
+<script lang="ts">
+	import AuthPage from '#lib/components/AuthPage.svelte';
 </script>
 
 <svelte:head>

@@ -1,12 +1,12 @@
-<script>
+<script lang="ts">
 	import { onMount } from 'svelte';
-	import AuthPage from '#lib/AuthPage.svelte';
-	import AgeGate from '#lib/AgeGate.svelte';
-	import { readAgeGate } from '#lib/age.js';
-	import { rememberPendingDob, toIsoDate } from '#lib/compliance.js';
+	import AuthPage from '#lib/components/AuthPage.svelte';
+	import AgeGate from '#lib/components/AgeGate.svelte';
+	import { readAgeGate } from '#lib/auth/age.ts';
+	import type { DateParts } from '#lib/auth/types.ts';
+	import { rememberPendingDob, toIsoDate } from '#lib/content/ageConfirmation.ts';
 
-	/** @type {'checking' | 'gate' | 'blocked' | 'open'} */
-	let stage = $state('checking');
+	let stage = $state<'checking' | 'gate' | 'blocked' | 'open'>('checking');
 
 	onMount(() => {
 		const saved = readAgeGate();
@@ -23,7 +23,7 @@
 {:else if stage === 'gate' || stage === 'blocked'}
 	<AgeGate
 		blocked={stage === 'blocked'}
-		onpass={(parts) => {
+		onpass={(parts: DateParts) => {
 			rememberPendingDob(toIsoDate(parts));
 			stage = 'open';
 		}}

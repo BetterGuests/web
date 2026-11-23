@@ -1,7 +1,31 @@
-<script>
-	import { AuthenticateWithRedirectCallback } from 'svelte-clerk';
-	import { TopBar } from '#lib/brand/index.js';
-	import { DEFAULT_DESTINATION, SIGN_IN_PATH } from '#lib/auth.js';
+<script lang="ts">
+	import { useClerkContext } from 'svelte-clerk';
+	import { Banner, Button, TopBar } from '#lib/brand/index.ts';
+	import { describeError } from '#lib/auth/errors.ts';
+	import { DEFAULT_DESTINATION, SIGN_IN_PATH } from '#lib/auth/paths.ts';
+
+	const ctx = useClerkContext();
+
+	let failure = $state('');
+	let started = false;
+
+	$effect(() => {
+		const clerk = ctx.clerk;
+		if (!clerk || started) return;
+		started = true;
+		clerk
+			.handleRedirectCallback({
+				signInUrl: SIGN_IN_PATH,
+				signUpUrl: SIGN_IN_PATH,
+				continueSignUpUrl: SIGN_IN_PATH,
+				signInFallbackRedirectUrl: DEFAULT_DESTINATION,
+				signUpFallbackRedirectUrl: DEFAULT_DESTINATION
+			})
+			.catch((error: unknown) => {
+				console.error('Sign-in redirect failed', error);
+				failure = describeError(error);
+			});
+	});
 </script>
 
 <svelte:head>
@@ -12,18 +36,15 @@
 	<TopBar backHref={SIGN_IN_PATH} />
 	<main class="content">
 		<h1 class="serif">Signing you in.</h1>
-		<p class="lead" role="status">One moment. We are finishing up with your account.</p>
+		{#if failure}
+			<Banner tone="error">{failure}</Banner>
+			<Button fullWidth href={SIGN_IN_PATH}>Try again</Button>
+		{:else}
+			<p class="lead" role="status">One moment. We are finishing up with your account.</p>
+		{/if}
 		<div id="clerk-captcha"></div>
 	</main>
 </div>
-
-<AuthenticateWithRedirectCallback
-	signInUrl={SIGN_IN_PATH}
-	signUpUrl={SIGN_IN_PATH}
-	continueSignUpUrl={SIGN_IN_PATH}
-	signInFallbackRedirectUrl={DEFAULT_DESTINATION}
-	signUpFallbackRedirectUrl={DEFAULT_DESTINATION}
-/>
 
 <style>
 	:global(body) {

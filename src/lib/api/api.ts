@@ -1,0 +1,115 @@
+import { browser } from '$app/env';
+import { browserClerk } from '#lib/auth/clerk.ts';
+import type { Clerk } from '#lib/auth/types.ts';
+import { readField, readString } from '#lib/api/json.ts';
+import type { ApiFailure, ApiOptions } from '#lib/api/types.ts';
+
+const DEFAULT_API_BASE_URL = 'http://localhost:8080';
+const CLERK_WAIT_MS = 5000;
+const CLERK_POLL_MS = 50;
+
+let apiBaseUrl = DEFAULT_API_BASE_URL;
+
+export class ApiError extends Error {
+	readonly status: number;
+	readonly code: string;
+
+	constructor(status: number, message: string, code = '') {
+		super(message);
+		this.name = 'ApiError';
+		this.status = status;
+		this.code = code;
+	}
+}
+
+export function setApiBaseUrl(url: string | undefined | null): void {
+	apiBaseUrl = (url?.length ? url : DEFAULT_API_BASE_URL).replace(/\/+$/, '');
+}
+
+async function readyClerk(): Promise<Clerk | null> {
+	if (!browser) return null;
+	const deadline = Date.now() + CLERK_WAIT_MS;
+	while (Date.now() < deadline) {
+		const clerk = browserClerk();
+		if (clerk?.loaded) return clerk;
+		await new Promise((resolve) => setTimeout(resolve, CLERK_POLL_MS));
+	}
+	return null;
+}
+
+async function sessionToken(): Promise<string | null> {
+	const clerk = await readyClerk();
+	return (await clerk?.session?.getToken()) ?? null;
+}
+
+export function signedInNow(): boolean {
+	if (!browser) return false;
+	const clerk = browserClerk();
+	return Boolean(clerk?.loaded && clerk.session);
+}
+
+export async function isSignedIn(): Promise<boolean> {
+	const clerk = await readyClerk();
+	return Boolean(clerk?.session);
+}
+
+function parseJson(text: string): unknown {
+	try {
+		return text ? (JSON.parse(text) as unknown) : null;
+	} catch {
+		return null;
+	}
+}
+
+export async function api(
+	path: string,
+	{ method = 'GET', body, fetch: fetchImpl }: ApiOptions = {}
+): Promise<unknown> {
+	const doFetch = fetchImpl ?? fetch;
+	const headers: Record<string, string> = { Accept: 'application/json' };
+	const token = await sessionToken();
+	if (token) headers.Authorization = `Bearer ${token}`;
+	if (body !== undefined) headers['Content-Type'] = 'application/json';
+
+	let response: Response;
+	try {
+		response = await doFetch(`${apiBaseUrl}${path}`, {
+			method,
+			headers,
+			body: body === undefined ? undefined : JSON.stringify(body)
+		});
+	} catch {
+		throw new ApiError(0, 'We could not reach the server.');
+	}
+
+	if (response.status === 204) return null;
+
+	const text = await response.text();
+	const json = parseJson(text);
+
+	if (!response.ok) {
+		throw new ApiError(
+			response.status,
+			readString(json, 'error') || response.statusText || 'Request failed',
+			readString(json, 'code')
+		);
+	}
+	return json;
+}
+
+export async function apiParsed<T>(
+	path: string,
+	options: ApiOptions,
+	parse: (json: unknown) => T
+): Promise<T> {
+	return parse(await api(path, options));
+}
+
+export function failureOf(error: unknown): ApiFailure {
+	const status = readField(error, 'status');
+	const message = readField(error, 'message');
+	return {
+		status: typeof status === 'number' ? status : 0,
+		message: typeof message === 'string' ? message : ''
+	};
+}

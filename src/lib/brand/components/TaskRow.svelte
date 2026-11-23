@@ -1,37 +1,39 @@
-<!--
-	BetterGuests TaskRow (Svelte 5). Matches "Component — Clean-up task" on the design canvas.
-	One checkout task: photo thumbnail, name, status line and the cash-back amount.
+<script lang="ts">
+	type Status = 'todo' | 'checking' | 'approved' | 'retake' | 'off';
 
-	<TaskRow label="Take out the trash" amount="$69.75" pct="5%" status="todo" onclick={openCamera} />
-	<TaskRow label="Empty the fridge" amount="$41.85" status="retake" note="Too dark · retake" />
--->
-<script>
-	/**
-	 * @typedef {'todo' | 'checking' | 'approved' | 'retake' | 'off'} Status
-	 * @typedef {Object} Props
-	 * @property {string} label
-	 * @property {string} amount Pre-formatted, e.g. "$69.75".
-	 * @property {string} [pct] Share of the stay, e.g. "5%". Shown while the task is to do.
-	 * @property {Status} [status]
-	 * @property {string} [note] Why a retake is needed, e.g. "Too dark · retake".
-	 * @property {string} [sub] Replaces the status line, e.g. "2 of 3 done" for a bundle.
-	 * @property {string} [photoUrl] Shown in the thumbnail once a photo exists.
-	 * @property {boolean} [divider] Hairline on top. Turn off for the first row.
-	 * @property {() => void} [onclick] Opens the camera (todo, retake) or the photo (approved).
-	 */
+	interface Props {
+		label: string;
+		amount: string;
+		pct?: string;
+		status?: Status;
+		note?: string;
+		sub?: string;
+		photoUrl?: string;
+		divider?: boolean;
+		onclick?: () => void;
+	}
 
-	/** @type {Props} */
-	let { label, amount, pct, status = 'todo', note, sub: subOverride, photoUrl, divider = true, onclick } = $props();
+	let {
+		label,
+		amount,
+		pct,
+		status = 'todo',
+		note,
+		sub: subOverride,
+		photoUrl,
+		divider = true,
+		onclick
+	}: Props = $props();
 
 	const sub = $derived(
 		subOverride ??
-		{
-			todo: pct ? `Snap a photo · ${pct}` : 'Snap a photo',
-			checking: 'Checking photo…',
-			approved: 'Approved',
-			retake: note || 'Retake the photo',
-			off: 'Not offered here'
-		}[status]
+			{
+				todo: pct ? `Snap a photo · ${pct}` : 'Snap a photo',
+				checking: 'Checking photo…',
+				approved: 'Approved',
+				retake: note === undefined || note === '' ? 'Retake the photo' : note,
+				off: 'Not offered here'
+			}[status]
 	);
 	const hasPhoto = $derived(status === 'checking' || status === 'approved' || status === 'retake');
 	const actionable = $derived(!!onclick && status !== 'off' && status !== 'checking');
@@ -51,14 +53,29 @@
 		{#if hasPhoto && photoUrl}
 			<img src={photoUrl} alt="" />
 		{:else if !hasPhoto}
-			<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"
+			<svg
+				width="20"
+				height="20"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="1.6"
+				stroke-linecap="round"
+				stroke-linejoin="round"
 				><path d="M4 8h3l2-2.5h6L17 8h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg
 			>
 		{/if}
 		{#if status === 'approved'}
 			<span class="seal">
-				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
-					><path d="M6 12.5l4 4 8-9" /></svg
+				<svg
+					width="14"
+					height="14"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2.2"
+					stroke-linecap="round"
+					stroke-linejoin="round"><path d="M6 12.5l4 4 8-9" /></svg
 				>
 			</span>
 		{/if}

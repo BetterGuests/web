@@ -1,14 +1,16 @@
-<script>
+<script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { api } from '#lib/api.js';
-	import { requireAccount } from '#lib/authOverlay.svelte.js';
-	import { ageConfirmationPath } from '#lib/compliance.js';
-	import { Button, Row } from '#lib/brand/index.js';
+	import { api } from '#lib/api/api.ts';
+	import { requireAccount } from '#lib/auth/authOverlay.svelte.ts';
+	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
+	import { Button, Row } from '#lib/brand/index.ts';
 	import Shell from '../Shell.svelte';
-	import { describeApiError } from '../messages.js';
-	import { describeStay } from './stay.js';
+	import { describeApiError } from '../messages.ts';
+	import type { ErrorMessage } from '../types.ts';
+	import { readString } from '#lib/api/json.ts';
+	import { describeStay } from './stay.ts';
 
 	const DATE = /^\d{4}-\d{2}-\d{2}$/;
 	const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -19,8 +21,7 @@
 	const valid = $derived(UUID.test(listing) && DATE.test(start) && DATE.test(end) && start < end);
 	const stay = $derived(valid ? describeStay(start, end) : null);
 
-	/** @type {{ title: string, body: string, canRetry: boolean } | null} */
-	let problem = $state(null);
+	let problem = $state<ErrorMessage | null>(null);
 	let working = $state(false);
 	let declined = $state(false);
 
@@ -38,11 +39,13 @@
 				method: 'POST',
 				body: { listing_id: listing, starts_on: start, ends_on: end }
 			});
-			await goto(resolve('/book/[bookingId]', { bookingId: booking.id }), { replaceState: true });
+			await goto(resolve('/book/[bookingId]', { bookingId: readString(booking, 'id') }), {
+				replace: true
+			});
 		} catch (error) {
-			const confirmPath = ageConfirmationPath(error, `${page.url.pathname}${page.url.search}`);
-			if (confirmPath) {
-				await goto(confirmPath, { replaceState: true });
+			const returnTo = `${page.url.pathname}${page.url.search}`;
+			if (ageConfirmationPath(error, returnTo)) {
+				await goto(resolve(`/confirm-age?next=${encodeURIComponent(returnTo)}`), { replace: true });
 				return;
 			}
 			problem = describeApiError(error);

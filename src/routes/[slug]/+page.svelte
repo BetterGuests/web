@@ -1,9 +1,11 @@
-<script>
-	import SiteHeader from '#lib/SiteHeader.svelte';
-	import { UPDATED, legalFooterLinks } from '#lib/legal.js';
-	import { openCookieSettings } from '#lib/consent.svelte.js';
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import type { PageProps } from './$types';
+	import SiteBar from '#lib/components/SiteBar.svelte';
+	import { UPDATED, legalFooterLinks } from '#lib/content/legal.ts';
+	import { openCookieSettings } from '#lib/content/consent.svelte.ts';
 
-	let { data } = $props();
+	let { data }: PageProps = $props();
 	const page = $derived(data.page);
 </script>
 
@@ -13,7 +15,7 @@
 </svelte:head>
 
 <div class="shell">
-	<SiteHeader search={false} />
+	<SiteBar back />
 	<main class="doc">
 		<header class="head">
 			<h1 class="serif">{page.title}</h1>
@@ -41,7 +43,7 @@
 	<footer class="foot">
 		<nav aria-label="Policies">
 			{#each legalFooterLinks as link (link.href)}
-				<a href={link.href}>{link.label}</a>
+				<a href={resolve('/[slug]', { slug: link.href.slice(1) })}>{link.label}</a>
 			{/each}
 			<button type="button" class="cookie-settings" onclick={openCookieSettings}>
 				Cookie settings
@@ -124,8 +126,8 @@
 	.foot {
 		box-sizing: border-box;
 		width: 100%;
-		max-width: 1360px;
-		padding: 32px clamp(16px, 3vw, 40px) 48px;
+		max-width: none;
+		padding: 32px var(--bg-page-x) 48px;
 		border-top: 1px solid var(--bg-hairline);
 	}
 	.foot nav {

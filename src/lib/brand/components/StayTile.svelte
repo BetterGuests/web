@@ -1,57 +1,69 @@
-<script>
+<script lang="ts">
 	import './stay-row.css';
+	import { resolve } from '$app/paths';
+	import CardPhotos from './CardPhotos.svelte';
+	import FavoriteButton from './FavoriteButton.svelte';
+	import TagChip from './TagChip.svelte';
 
-	/**
-	 * @typedef {Object} Props
-	 * @property {string} href
-	 * @property {string} title
-	 * @property {string} [imageUrl]
-	 * @property {string} [imageAlt]
-	 * @property {string} [meta]
-	 * @property {string} [note]
-	 * @property {number | null} [rating]
-	 * @property {number} [reviewCount]
-	 * @property {string} [badge]
-	 * @property {'eager' | 'lazy'} [loading]
-	 */
+	interface Props {
+		href: string;
+		title: string;
+		imageUrl?: string;
+		images?: string[];
+		imageAlt?: string;
+		meta?: string;
+		note?: string;
+		price?: string;
+		was?: string;
+		saving?: string;
+		favorite?: boolean;
+		onfavoritetoggle?: (celebrate: () => void) => unknown;
+		rating?: number | null;
+		reviewCount?: number;
+		badge?: string;
+		loading?: 'eager' | 'lazy';
+	}
 
-	/** @type {Props} */
 	let {
 		href,
 		title,
 		imageUrl,
+		images,
 		imageAlt = '',
 		meta,
 		note,
+		price,
+		was,
+		saving,
+		favorite = false,
+		onfavoritetoggle,
 		rating = null,
 		reviewCount = 0,
 		badge,
 		loading = 'lazy'
-	} = $props();
+	}: Props = $props();
 
-	let imageFailed = $state(false);
-	const showImage = $derived(!!imageUrl && !imageFailed);
+	const photos = $derived(images?.length ? images : imageUrl ? [imageUrl] : []);
+	const metaSeparator = $derived(meta && price ? ' · ' : '');
+	const isNew = $derived(reviewCount === 0);
 	const ratingText = $derived(rating != null && reviewCount > 0 ? rating.toFixed(1) : null);
 </script>
 
 <article class="bg-stay-tile tile">
 	<div class="bg-stay-media">
-		{#if showImage}
-			<img
-				src={imageUrl}
-				alt={imageAlt}
-				{loading}
-				decoding="async"
-				onerror={() => (imageFailed = true)}
-			/>
-		{:else}
-			<div class="placeholder" aria-hidden="true"></div>
+		<CardPhotos images={photos} alt={imageAlt} {loading} />
+		{#if badge}
+			<TagChip label={badge} />
+		{:else if isNew}
+			<TagChip label="New" />
 		{/if}
-		{#if badge}<span class="chip">{badge}</span>{/if}
 	</div>
+	{#if onfavoritetoggle}
+		<FavoriteButton {title} {favorite} ontoggle={onfavoritetoggle} />
+	{/if}
 	<div class="bg-stay-body">
 		<div class="bg-stay-line">
-			<h4 class="title"><a class="link" {href}>{title}</a></h4>
+			<h4 class="title"><a class="link" href={resolve(href)}>{title}</a></h4>
 			{#if ratingText}
 				<span class="rating">
 					<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">
@@ -60,58 +72,23 @@
 					<span aria-hidden="true">{ratingText}</span>
 					<span class="sr-only">Rated {ratingText} out of 5 from {reviewCount} reviews</span>
 				</span>
-			{:else if reviewCount === 0}
-				<span class="rating">New</span>
 			{/if}
 		</div>
-		{#if meta}<p class="bg-stay-line meta">{meta}</p>{/if}
-		{#if note}<p class="bg-stay-line note">{note}</p>{/if}
+		{#if !!meta || !!price}
+			<p class="bg-stay-line meta">
+				{meta}{metaSeparator}{#if was}<s class="was"><span class="sr-only">Was </span>{was}</s>{/if}
+				{#if price}<strong>{price}</strong>{/if}
+			</p>
+		{/if}
+		{#if saving}
+			<p class="bg-stay-line note">{saving}</p>
+		{:else if note}
+			<p class="bg-stay-line note">{note}</p>
+		{/if}
 	</div>
 </article>
 
 <style>
-	img,
-	.placeholder {
-		display: block;
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-	.placeholder {
-		background:
-			radial-gradient(70% 55% at 72% 22%, rgba(255, 236, 204, 0.95) 0%, rgba(255, 236, 204, 0) 60%),
-			radial-gradient(80% 60% at 18% 100%, rgba(60, 44, 30, 0.85) 0%, rgba(60, 44, 30, 0) 65%),
-			linear-gradient(165deg, #d8b88e 0%, #a47f57 55%, #6e5137 100%);
-	}
-	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-		img,
-		.placeholder {
-			transition: scale var(--bg-card-time) var(--bg-card-ease);
-		}
-		.tile:hover img,
-		.tile:hover .placeholder {
-			scale: 1.03;
-		}
-	}
-
-	.chip {
-		position: absolute;
-		top: 12px;
-		left: 12px;
-		display: inline-flex;
-		align-items: center;
-		height: 28px;
-		padding: 0 11px;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-glass);
-		backdrop-filter: blur(18px) saturate(1.4);
-		-webkit-backdrop-filter: blur(18px) saturate(1.4);
-		box-shadow: inset 0 0 0 1px var(--bg-glass-edge);
-		color: var(--bg-ink);
-		font-size: 12px;
-		font-weight: 500;
-	}
-
 	.title {
 		min-width: 0;
 		margin: 0;
@@ -168,6 +145,14 @@
 	}
 	.note {
 		color: var(--bg-verified-ink);
+		font-weight: 500;
+	}
+	.was {
+		color: var(--bg-ink-3);
+	}
+	.meta strong {
+		color: var(--bg-ink);
+		font-weight: 600;
 	}
 
 	.sr-only {

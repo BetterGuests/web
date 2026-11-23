@@ -1,9 +1,9 @@
-<script>
+<script lang="ts">
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import { Button } from '#lib/brand/index.js';
-	import Logo from '#lib/Logo.svelte';
-	import { errorKind } from '#lib/errorKinds.js';
+	import { Button } from '#lib/brand/index.ts';
+	import Logo from '#lib/components/Logo.svelte';
+	import { errorKind } from '#lib/content/errorKinds.ts';
 
 	const kind = $derived(errorKind(page.status));
 	const detail = $derived(page.error?.message ?? '');

@@ -1,21 +1,21 @@
-<script>
-	import { invalidateAll } from '$app/navigation';
+<script lang="ts">
+	import type { PageProps } from './$types';
+	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Button, TopBar } from '#lib/brand/index.js';
-	import { describeError } from '#lib/cashback.js';
+	import { Button, TopBar } from '#lib/brand/index.ts';
+	import { describeError } from '#lib/cashback/cashbackErrors.ts';
 
-	let { data } = $props();
+	let { data }: PageProps = $props();
 
 	let retrying = $state(false);
 
 	async function retry() {
 		retrying = true;
-		await invalidateAll();
+		await refreshAll();
 		retrying = false;
 	}
 
-	/** @param {string} iso */
-	function when(iso) {
+	function when(iso: string) {
 		const date = new Date(iso);
 		return Number.isNaN(date.getTime())
 			? ''
@@ -27,8 +27,7 @@
 				});
 	}
 
-	/** @type {Record<string, boolean>} */
-	let brokenPhotos = $state({});
+	let brokenPhotos = $state<Record<string, boolean>>({});
 </script>
 
 <svelte:head>

@@ -1,1 +1,10 @@
 @import './components/tokens.css';
+
+:root {
+	--bg-page-x: 16px;
+}
+@media (min-width: 900px) {
+	:root {
+		--bg-page-x: 64px;
+	}
+}

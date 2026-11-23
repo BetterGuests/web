@@ -1,15 +1,12 @@
-<script>
-	/**
-	 * @typedef {'sm' | 'md' | 'lg'} Size
-	 * @typedef {Object} Props
-	 * @property {string} [name]
-	 * @property {string} [src]
-	 * @property {Size} [size]
-	 * @property {string} [label]
-	 */
+<script lang="ts">
+	interface Props {
+		name?: string;
+		src?: string;
+		size?: 'sm' | 'md' | 'lg';
+		label?: string;
+	}
 
-	/** @type {Props} */
-	let { name = '', src, size = 'md', label } = $props();
+	let { name = '', src, size = 'md', label }: Props = $props();
 
 	let failedSrc = $state('');
 	const showPhoto = $derived(!!src && failedSrc !== src);

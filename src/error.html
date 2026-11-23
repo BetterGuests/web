@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>%sveltekit.status% · We are parked for a moment · Better Guests</title>
+		<style>
+			:root {
+				color-scheme: light dark;
+				--ground: #faf8f3;
+				--ink: #1f1b16;
+				--ink-2: #5e574d;
+				--accent: #c2410c;
+				--hairline: #e4ded2;
+			}
+			@media (prefers-color-scheme: dark) {
+				:root {
+					--ground: #15120f;
+					--ink: #f2ede4;
+					--ink-2: #b9b0a3;
+					--hairline: #2c2620;
+				}
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				display: grid;
+				place-items: center;
+				min-height: 100dvh;
+				margin: 0;
+				padding: 24px 16px;
+				background: var(--ground);
+				color: var(--ink);
+				font-family:
+					system-ui,
+					-apple-system,
+					'Segoe UI',
+					sans-serif;
+				text-align: center;
+			}
+			main {
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				max-width: 480px;
+			}
+			img {
+				width: 220px;
+				height: 220px;
+				object-fit: contain;
+				mix-blend-mode: multiply;
+			}
+			@media (prefers-color-scheme: dark) {
+				img {
+					mix-blend-mode: normal;
+				}
+			}
+			.code {
+				margin: 8px 0 0;
+				color: var(--ink-2);
+				font-size: 14px;
+				font-weight: 600;
+				letter-spacing: 0.08em;
+			}
+			h1 {
+				margin: 8px 0 12px;
+				font-family: 'Newsreader', Georgia, serif;
+				font-size: 40px;
+				font-weight: 400;
+				letter-spacing: -0.03em;
+				line-height: 1.1;
+			}
+			p {
+				margin: 0;
+				color: var(--ink-2);
+				font-size: 17px;
+				line-height: 1.5;
+			}
+			.actions {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 12px;
+				justify-content: center;
+				margin-top: 28px;
+			}
+			a,
+			button {
+				height: 48px;
+				padding: 0 24px;
+				border-radius: 999px;
+				font: inherit;
+				font-size: 16px;
+				font-weight: 500;
+				line-height: 48px;
+				text-decoration: none;
+				cursor: pointer;
+			}
+			a {
+				border: 0;
+				background: var(--accent);
+				color: #ffffff;
+			}
+			button {
+				border: 1px solid var(--hairline);
+				background: transparent;
+				color: var(--ink);
+				line-height: 46px;
+			}
+		</style>
+	</head>
+	<body>
+		<main>
+			<img src="/icons/parking.webp" alt="A green parking sign" width="220" height="220" />
+			<p class="code">%sveltekit.status%</p>
+			<h1>We are parked for a moment</h1>
+			<p>Something broke on our side. It is not you. Give it a few seconds and try again.</p>
+			<div class="actions">
+				<a href="/">Back to home</a>
+				<button type="button" onclick="window.location.reload()">Try again</button>
+			</div>
+		</main>
+	</body>
+</html>

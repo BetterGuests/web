@@ -1,9 +1,13 @@
-<script>
-	import { invalidateAll } from '$app/navigation';
-	import { Button, TopBar, TextField } from '#lib/brand/index.js';
-	import { describeError, formatMoney, refundLine, reviewSubmission } from '#lib/cashback.js';
+<script lang="ts">
+	import type { PageProps } from './$types';
+	import type { Refund } from '#lib/cashback/types.ts';
+	import { refreshAll } from '$app/navigation';
+	import { Button, TopBar, TextField } from '#lib/brand/index.ts';
+	import { formatMoney, refundLine } from '#lib/cashback/bundles.ts';
+	import { reviewSubmission } from '#lib/cashback/cashback.ts';
+	import { describeError } from '#lib/cashback/cashbackErrors.ts';
 
-	let { data } = $props();
+	let { data }: PageProps = $props();
 
 	const trip = $derived(data.trip);
 	const waiting = $derived(
@@ -12,25 +16,22 @@
 		)
 	);
 
-	/** @type {string | null} */
-	let busyKey = $state(null);
-	/** @type {string | null} */
-	let noteKey = $state(null);
+	let busyKey = $state<string | null>(null);
+	let noteKey = $state<string | null>(null);
 	let note = $state('');
 	let noteError = $state('');
-	/** @type {Record<string, string>} */
-	let errors = $state({});
-	/** @type {{ label: string, text: string, bad: boolean } | null} */
-	let result = $state(null);
+	let errors = $state<Record<string, string>>({});
+	let result = $state<{ label: string; text: string; bad: boolean } | null>(null);
 	let retrying = $state(false);
+
+	type Decision = 'approve' | 'retake';
 
 	const NOTE_REQUIRED = 'Tell your guest what to fix.';
 
-	/**
-	 * @param {{ key: string, label: string, submissionId?: string }} t
-	 * @param {'approve' | 'retake'} decision
-	 */
-	async function review(t, decision) {
+	async function review(
+		t: { key: string; label: string; submissionId?: string },
+		decision: Decision
+	) {
 		if (!t.submissionId || busyKey) return;
 		const text = note.trim();
 		if (decision === 'retake' && !text) {
@@ -50,15 +51,10 @@
 		} finally {
 			busyKey = null;
 		}
-		await invalidateAll();
+		await refreshAll();
 	}
 
-	/**
-	 * @param {string} label
-	 * @param {'approve' | 'retake'} decision
-	 * @param {import('#lib/cashback.js').Refund | undefined} refund
-	 */
-	function summarize(label, decision, refund) {
+	function summarize(label: string, decision: Decision, refund: Refund | undefined) {
 		if (decision === 'retake') {
 			return { label, text: 'Your guest will be asked to retake it.', bad: false };
 		}
@@ -76,8 +72,7 @@
 		};
 	}
 
-	/** @param {string} key */
-	function openNote(key) {
+	function openNote(key: string) {
 		noteKey = key;
 		note = '';
 		noteError = '';
@@ -85,12 +80,11 @@
 
 	async function retry() {
 		retrying = true;
-		await invalidateAll();
+		await refreshAll();
 		retrying = false;
 	}
 
-	/** @type {Record<string, boolean>} */
-	let brokenPhotos = $state({});
+	let brokenPhotos = $state<Record<string, boolean>>({});
 </script>
 
 <svelte:head>
@@ -150,7 +144,7 @@
 								class="note"
 								onsubmit={(e) => {
 									e.preventDefault();
-									review(t, 'retake');
+									void review(t, 'retake');
 								}}
 							>
 								<TextField
@@ -182,7 +176,9 @@
 									size="md"
 									variant="secondary"
 									disabled={!!busyKey}
-									onclick={() => openNote(t.key)}>Not done well</Button
+									onclick={() => {
+										openNote(t.key);
+									}}>Not done well</Button
 								>
 							</div>
 						{/if}

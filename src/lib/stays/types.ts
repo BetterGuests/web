@@ -1,0 +1,247 @@
+export interface LatLon {
+	readonly lat: number;
+	readonly lon: number;
+}
+
+export type StayType =
+	'House' | 'Cabin' | 'Villa' | 'Apartment' | 'Condo' | 'Townhouse' | 'Cottage' | 'Unique stay';
+
+export type StayCategory = 'Room' | 'House' | 'Unique stay';
+
+export type StayTypeFilter = 'Any' | StayCategory;
+
+export interface StayHost {
+	id: string;
+	name: string;
+	since: number;
+	replies: string;
+}
+
+export interface StayReview {
+	name: string;
+	from: string;
+	date: string;
+	text: string;
+}
+
+export interface Stay {
+	id: string;
+	title: string;
+	accent: string;
+	location: string;
+	coords: LatLon;
+	type: StayType;
+	category: StayCategory;
+	earnsMoneyBack: boolean;
+	openToUnverified: boolean;
+	meta: string;
+	bedsLabel: string;
+	rating: number | null;
+	reviewCount: number;
+	total: number | null;
+	totalWas: number | null;
+	lat: number;
+	lon: number;
+	badge?: string;
+	host: StayHost;
+	guests: number;
+	bedrooms: number;
+	baths: number;
+	minimumNights: number;
+	quickTake: string;
+	about: readonly string[];
+	amenities: readonly string[];
+	photos: string[];
+	photoAlts?: string[];
+	reviews: readonly StayReview[];
+}
+
+export interface HostProfile extends StayHost {
+	stays: readonly Stay[];
+}
+
+export interface StayFilters {
+	guests: number;
+	minNightly: number;
+	maxNightly: number;
+	type: StayTypeFilter;
+	amenities: string[];
+}
+
+export interface FilterAmenity {
+	readonly key: string;
+	readonly label: string;
+	readonly image: string;
+	readonly pattern: RegExp;
+}
+
+export interface LoadContext {
+	fetch: typeof fetch;
+	parent: () => Promise<{ apiBaseUrl?: string }>;
+}
+
+export interface PhotoTourSection {
+	id: string;
+	title: string;
+	photos: string[];
+}
+
+export interface StayTileFields {
+	imageUrl: string | undefined;
+	images: string[];
+	meta: string;
+	price: string | undefined;
+	was: string | undefined;
+	saving: string | undefined;
+	rating: number | null;
+	reviewCount: number;
+	badge: string | undefined;
+}
+
+export type CityVisits = Record<string, number>;
+
+export interface LocatedItem {
+	location: string;
+}
+
+export interface MacroRegionGroup<T> {
+	name: string;
+	title: string;
+	items: T[];
+}
+
+export type Tint = 'blue' | 'coral' | 'green' | 'amber' | 'teal';
+
+export interface CityArt {
+	icon: string;
+	tint: Tint;
+}
+
+export interface CityPlace extends CityArt {
+	label: string;
+	value: string;
+}
+
+export type MapPaletteKey =
+	| 'sky'
+	| 'horizon'
+	| 'land'
+	| 'residential'
+	| 'park'
+	| 'water'
+	| 'waterLabel'
+	| 'shade'
+	| 'paper'
+	| 'roadMajor'
+	| 'roadMinor'
+	| 'casing'
+	| 'boundary'
+	| 'building'
+	| 'label'
+	| 'labelStrong'
+	| 'halo';
+
+export type MapPalette = Readonly<Record<MapPaletteKey, string>>;
+
+export interface NearbyPlace {
+	id: string;
+	name: string;
+	detail: string;
+	lat: number;
+	lon: number;
+	distanceKm: number;
+}
+
+export interface ClusterPoint {
+	id: string;
+	x: number;
+	y: number;
+	lat: number;
+	lon: number;
+}
+
+export interface Cluster {
+	ids: string[];
+	lat: number;
+	lon: number;
+}
+
+export interface RecentSearch {
+	where: string;
+	when: string;
+}
+
+export interface Wishlist {
+	id: string;
+	name: string;
+	stayIds: string[];
+}
+
+export interface WishlistStore {
+	items: Wishlist[];
+	loaded: boolean;
+}
+
+export interface SaveOptions {
+	onsaved?: () => void;
+	image?: string;
+}
+
+export interface SaveDialogState {
+	isOpen: boolean;
+	stayId: string | null;
+	image: string | null;
+	session: number;
+}
+
+export type SearchPanel = 'where' | 'when' | 'who';
+export type DateMode = 'dates' | 'flex';
+export type GuestKey = 'adults' | 'children' | 'infants' | 'pets';
+export type Guests = Record<GuestKey, number>;
+
+export interface FlexOption {
+	readonly value: string;
+	readonly label: string;
+}
+
+export interface GuestKind {
+	readonly key: GuestKey;
+	readonly label: string;
+	readonly hint: string;
+	readonly min: number;
+}
+
+export interface SearchState {
+	open: SearchPanel | null;
+	where: string;
+	dateMode: DateMode;
+	start: Date | null;
+	end: Date | null;
+	flex: string;
+	stayLength: string;
+	anyMonths: number[];
+	guests: Guests;
+}
+
+export interface MonthGrid {
+	name: string;
+	cells: (Date | null)[];
+}
+
+export interface MonthTile {
+	readonly label: string;
+	readonly index: number;
+}
+
+export interface Search {
+	readonly state: SearchState;
+	readonly whenText: string;
+	readonly whoText: string;
+	openPanel: (name: SearchPanel) => void;
+	closePanel: () => void;
+	toggleMonth: (index: number) => void;
+	stepGuests: (key: GuestKey, delta: number) => void;
+	pickPlace: (place: string) => void;
+	advanceFromWhere: (event: KeyboardEvent) => void;
+	clearAll: () => void;
+}

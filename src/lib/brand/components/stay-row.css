@@ -19,7 +19,6 @@
 .bg-stay-head {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
 	gap: 16px;
 	min-height: var(--stay-arrow-size);
 }

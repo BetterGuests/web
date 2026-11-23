@@ -1,21 +1,19 @@
-<script>
+<script lang="ts">
 	import { onMount, untrack } from 'svelte';
 
-	/**
-	 * @typedef {Object} Props
-	 * @property {string} [value]
-	 * @property {number} [length]
-	 * @property {string} [label]
-	 * @property {string} [error]
-	 * @property {boolean} [invalid]
-	 * @property {boolean} [disabled]
-	 * @property {boolean} [autofocus]
-	 * @property {string} [name]
-	 * @property {(code: string) => void} [onComplete]
-	 * @property {(code: string) => void} [onchange]
-	 */
+	interface Props {
+		value?: string;
+		length?: number;
+		label?: string;
+		error?: string;
+		invalid?: boolean;
+		disabled?: boolean;
+		autofocus?: boolean;
+		name?: string;
+		onComplete?: (code: string) => void;
+		onchange?: (code: string) => void;
+	}
 
-	/** @type {Props} */
 	let {
 		value = $bindable(''),
 		length = 6,
@@ -27,14 +25,13 @@
 		name,
 		onComplete,
 		onchange
-	} = $props();
+	}: Props = $props();
 
 	const id = $props.id();
 	const messageId = `${id}-message`;
 	const slots = $derived(Array.from({ length }, (_, index) => index));
 
-	/** @type {HTMLInputElement[]} */
-	let inputs = $state([]);
+	let inputs = $state<HTMLInputElement[]>([]);
 	let shakes = $state(0);
 	let wasErrored = false;
 
@@ -51,31 +48,24 @@
 		if (autofocus) inputs[0]?.focus();
 	});
 
-	/** @param {string} raw */
-	function digitsOf(raw) {
+	function digitsOf(raw: string) {
 		return raw.replace(/\D/g, '');
 	}
 
-	/** @param {number} index */
-	function focusBox(index) {
+	function focusBox(index: number) {
 		const target = inputs[Math.max(0, Math.min(index, length - 1))];
 		target?.focus();
 		target?.select();
 	}
 
-	/** @param {string} next */
-	function commit(next) {
+	function commit(next: string) {
 		if (next === value) return;
 		value = next;
 		onchange?.(next);
 		if (next.length === length) onComplete?.(next);
 	}
 
-	/**
-	 * @param {number} index
-	 * @param {string} raw
-	 */
-	function write(index, raw) {
+	function write(index: number, raw: string) {
 		const clean = digitsOf(raw);
 		if (!clean) return;
 		const at = Math.min(index, value.length);
@@ -84,28 +74,19 @@
 		focusBox(at + clean.length);
 	}
 
-	/** @param {number} index */
-	function remove(index) {
+	function remove(index: number) {
 		if (index < 0 || index >= value.length) return;
 		commit(value.slice(0, index) + value.slice(index + 1));
 		focusBox(index);
 	}
 
-	/**
-	 * @param {number} index
-	 * @param {Event & { currentTarget: HTMLInputElement }} event
-	 */
-	function handleInput(index, event) {
+	function handleInput(index: number, event: Event & { currentTarget: HTMLInputElement }) {
 		const input = event.currentTarget;
 		write(index, input.value);
 		input.value = value[index] ?? '';
 	}
 
-	/**
-	 * @param {number} index
-	 * @param {KeyboardEvent} event
-	 */
-	function handleKeydown(index, event) {
+	function handleKeydown(index: number, event: KeyboardEvent) {
 		if (event.metaKey || event.ctrlKey || event.altKey) return;
 		if (event.key === 'Backspace') {
 			event.preventDefault();
@@ -128,8 +109,7 @@
 		}
 	}
 
-	/** @param {ClipboardEvent} event */
-	function handlePaste(event) {
+	function handlePaste(event: ClipboardEvent) {
 		event.preventDefault();
 		const clean = digitsOf(event.clipboardData?.getData('text') ?? '').slice(0, length);
 		if (!clean) return;
@@ -137,8 +117,7 @@
 		focusBox(clean.length);
 	}
 
-	/** @param {number} index */
-	function handleFocus(index) {
+	function handleFocus(index: number) {
 		if (index > value.length) focusBox(value.length);
 		else inputs[index]?.select();
 	}
@@ -171,10 +150,16 @@
 				{disabled}
 				aria-label="{label}, digit {index + 1} of {length}"
 				aria-invalid={error ? 'true' : undefined}
-				oninput={(event) => handleInput(index, event)}
-				onkeydown={(event) => handleKeydown(index, event)}
+				oninput={(event) => {
+					handleInput(index, event);
+				}}
+				onkeydown={(event) => {
+					handleKeydown(index, event);
+				}}
 				onpaste={handlePaste}
-				onfocus={() => handleFocus(index)}
+				onfocus={() => {
+					handleFocus(index);
+				}}
 			/>
 		{/each}
 	</div>

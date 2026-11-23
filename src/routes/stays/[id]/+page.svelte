@@ -1,33 +1,38 @@
-<script>
-	import { openAuthFromLink, requestSignIn } from '#lib/authOverlay.svelte.js';
-	import { isSignedIn } from '#lib/api.js';
-	import { tick } from 'svelte';
-	import { Avatar, Button } from '#lib/brand/index.js';
-	import Stamp from '#lib/Stamp.svelte';
-	import Icon from '#lib/Icon.svelte';
-	import Modal from '#lib/Modal.svelte';
-	import { BUNDLE_AMOUNT } from '#lib/cashback.js';
-	import PhotoTour from '#lib/PhotoTour.svelte';
-	import BookingFields from '#lib/BookingFields.svelte';
-	import RangeCalendar from '#lib/RangeCalendar.svelte';
-	import SiteHeader from '#lib/SiteHeader.svelte';
-	import { recordCityVisit } from '#lib/cities.js';
-	import StayMap from '#lib/StayMap.svelte';
+<script lang="ts">
+	import type { PageProps } from './$types';
+	import { openAuthFromLink } from '#lib/auth/authOverlay.svelte.ts';
+	import { toggleSavedStay } from '#lib/stays/saveToWishlist.svelte.ts';
+	import { isSaved } from '#lib/stays/wishlists.svelte.ts';
+	import { resolve } from '$app/paths';
+	import { Avatar, Button } from '#lib/brand/index.ts';
+	import Stamp from '#lib/components/Stamp.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import Modal from '#lib/components/Modal.svelte';
+	import { BUNDLE_AMOUNT } from '#lib/cashback/constants.ts';
+	import PhotoTour from '#lib/components/PhotoTour.svelte';
+	import BookingFields from '#lib/components/BookingFields.svelte';
+	import RangeCalendar from '#lib/components/RangeCalendar.svelte';
+	import SiteBar from '#lib/components/SiteBar.svelte';
+	import { recordCityVisit } from '#lib/stays/cityVisits.ts';
+	import { recordViewedStay } from '#lib/stays/viewedStays.svelte.ts';
+	import { dragScroll } from '#lib/dragScroll.ts';
+	import StayMap from '#lib/components/StayMap.svelte';
 	import {
 		formatUsd,
 		nightlyPrice,
 		nightlyWas,
 		savingLabel,
 		photoTour
-	} from '#lib/stays.js';
+	} from '#lib/stays/stayPricing.ts';
 
 	const SHARE_NOTE_MS = 2000;
 	const BUNDLES = ['Kitchen', 'Beds and towels', 'Lock-up'];
 	const MAX_MONEY_BACK = BUNDLE_AMOUNT * BUNDLES.length;
 	const VISIBLE_AMENITIES = 8;
+	const BEDROOM_STEP_PX = 212;
 	const VISIBLE_REVIEWS = 4;
 	const MS_PER_NIGHT = 86400000;
-	const CATEGORY_OFFSETS = [
+	const CATEGORY_OFFSETS: [string, number][] = [
 		['Cleanliness', 0],
 		['Accuracy', 0],
 		['Check-in', 0],
@@ -36,61 +41,95 @@
 		['Value', -0.1]
 	];
 	const RAY_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315];
-	/** @type {Record<string, string>} */
-	const AMENITY_ICONS = { wifi: 'wifi', pool: 'pool', parking: 'parking', pet: 'pets' };
+	const AMENITY_ICONS: Record<string, string> = {
+		wifi: 'wifi',
+		pool: 'pool',
+		parking: 'parking',
+		pet: 'pets'
+	};
 
-	/** @param {string} amenity */
-	function amenityIcon(amenity) {
+	function amenityIcon(amenity: string) {
 		const text = amenity.toLowerCase();
-		const match = Object.keys(AMENITY_ICONS).find((key) => text.includes(key));
-		return match ? AMENITY_ICONS[match] : 'check';
+		const match = Object.entries(AMENITY_ICONS).find(([key]) => text.includes(key));
+		return match ? match[1] : 'check';
 	}
 
-	/** @param {number} value */
-	const oneDecimal = (/** @type {number | null} */ value) => Math.min(5, value ?? 0).toFixed(1);
+	const oneDecimal = (value: number | null) => Math.min(5, value ?? 0).toFixed(1);
 
-	/** @type {{data: import('./$types').PageData}} */
-	let { data } = $props();
+	let { data }: PageProps = $props();
 
 	const stay = $derived(data.stay);
 
 	$effect(() => {
 		recordCityVisit(stay.location);
+		recordViewedStay(stay.id);
 	});
 	const tourSections = $derived(photoTour(stay));
-	const hostHref = $derived(`/users/${stay.host.id}`);
+	const hostHref = $derived(resolve('/users/[id]', { id: stay.host.id }));
 	const typeLabel = $derived(`Entire ${stay.type.toLowerCase()}`);
 	const city = $derived(stay.location.split(',')[0]);
 	const petsAllowed = $derived(stay.amenities.some((item) => item.toLowerCase().includes('pet')));
 	const bedroomCards = $derived(
 		Array.from({ length: stay.bedrooms }, (_, index) => ({
 			name: `Bedroom ${index + 1}`,
-			beds: index === 0 ? '1 king bed' : '1 queen bed'
+			beds: index === 0 ? '1 king bed' : '1 queen bed',
+			photoIndex: bedroomPhotoIndex(stay.photoAlts ?? [], index + 1)
 		}))
 	);
+	let bedroomRow = $state<HTMLElement>();
+	let bedroomsMore = $state(false);
+
+	function bedroomPhotoIndex(alts: string[], number: number): number {
+		const exact = alts.findIndex((alt) => new RegExp(`bedroom\\s*${number}\\b`, 'i').test(alt));
+		if (exact >= 0) return exact;
+		return number === 1 ? alts.findIndex((alt) => /bedroom/i.test(alt)) : -1;
+	}
+
+	function updateBedroomsMore() {
+		if (!bedroomRow) return;
+		bedroomsMore = bedroomRow.scrollLeft + bedroomRow.clientWidth < bedroomRow.scrollWidth - 4;
+	}
+
+	function scrollBedrooms() {
+		bedroomRow?.scrollBy({ left: BEDROOM_STEP_PX, behavior: 'smooth' });
+	}
+
+	function openBedroom(photoIndex: number) {
+		if (photoIndex >= 0) openPhoto(photoIndex);
+		else tourOpen = true;
+	}
+
+	$effect(() => {
+		if (!bedroomRow) return;
+		updateBedroomsMore();
+		const observer = new ResizeObserver(updateBedroomsMore);
+		observer.observe(bedroomRow);
+		return () => observer.disconnect();
+	});
 	const categories = $derived(
 		CATEGORY_OFFSETS.map(([label, offset]) => ({
 			label,
-			score: oneDecimal((stay.rating ?? 0) + Number(offset)),
-			width: Math.min(100, (((stay.rating ?? 0) + Number(offset)) / 5) * 100)
+			score: oneDecimal((stay.rating ?? 0) + offset),
+			width: Math.min(100, (((stay.rating ?? 0) + offset) / 5) * 100)
 		}))
 	);
 	const houseRules = $derived([
 		{ icon: 'checkin', text: 'Check-in after 4:00 PM' },
 		{ icon: 'checkout', text: 'Checkout before 11:00 AM' },
-		{ icon: 'moon', text: `Minimum stay: ${stay.minimumNights} ${stay.minimumNights === 1 ? 'night' : 'nights'}` },
+		{
+			icon: 'moon',
+			text: `Minimum stay: ${stay.minimumNights} ${stay.minimumNights === 1 ? 'night' : 'nights'}`
+		},
 		{ icon: 'quiet', text: 'Quiet hours: 10:00 PM to 8:00 AM' },
 		{ icon: 'guests', text: `${stay.guests} guests maximum` },
 		{ icon: 'pets', text: petsAllowed ? 'Pets allowed' : 'No pets' }
 	]);
 
-	let saved = $state(false);
+	const saved = $derived(isSaved(stay.id));
 	let burstId = $state(0);
 	let shareNote = $state('');
-	/** @type {Date | null} */
-	let start = $state(new Date(2026, 11, 18));
-	/** @type {Date | null} */
-	let end = $state(new Date(2026, 11, 21));
+	let start = $state<Date | null>(new Date(2026, 11, 18));
+	let end = $state<Date | null>(new Date(2026, 11, 21));
 	let guests = $state({ adults: 1, children: 0, infants: 0, pets: 0 });
 
 	let tourOpen = $state(false);
@@ -100,8 +139,6 @@
 	let reviewsOpen = $state(false);
 	let rulesOpen = $state(false);
 
-	/** @type {HTMLElement | undefined} */
-	let galleryEl = $state();
 	let slide = $state(1);
 
 	const nights = $derived(
@@ -113,8 +150,7 @@
 	const hasRating = $derived(stay.rating !== null && stay.reviewCount > 0);
 	const subtotal = $derived(nightly * nights);
 	const memberSavings = $derived(was > 0 ? (was - nightly) * nights : 0);
-	/** @param {Date} day */
-	const isoDay = (day) =>
+	const isoDay = (day: Date) =>
 		`${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
 	const reserveHref = $derived(
 		`/book/new?listing=${stay.id}` +
@@ -125,21 +161,18 @@
 		start && end ? `${formatShort(start)} – ${formatShort(end)}` : 'Add dates'
 	);
 
-	/** @param {Date} day */
-	function formatShort(day) {
+	function formatShort(day: Date) {
 		return day.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 	}
 
-	/** @param {Event} event */
-	function trackSlide(event) {
-		const strip = /** @type {HTMLElement} */ (event.currentTarget);
+	function trackSlide(event: Event & { currentTarget: HTMLElement }) {
+		const strip = event.currentTarget;
 		slide = Math.round(strip.scrollLeft / strip.clientWidth) + 1;
 	}
 
 	const PHONE_QUERY = '(max-width: 720px)';
 
-	/** @param {number} index */
-	function openPhoto(index) {
+	function openPhoto(index: number) {
 		if (window.matchMedia(PHONE_QUERY).matches) tourOpen = true;
 		else viewerIndex = index;
 	}
@@ -149,22 +182,27 @@
 		else window.location.assign('/');
 	}
 
-	async function toggleSaved() {
-		if (!(await isSignedIn()) && !(await requestSignIn())) return;
-		saved = !saved;
-		if (saved) burstId += 1;
+	function toggleSaved() {
+		return toggleSavedStay(stay.id, {
+			image: stay.photos[0],
+			onsaved: () => {
+				burstId += 1;
+			}
+		});
 	}
 
 	async function share() {
 		const url = window.location.href;
 		try {
-			if (navigator.share) {
-				await navigator.share({ title: `${stay.title}`, url });
+			if (typeof navigator.share === 'function') {
+				await navigator.share({ title: stay.title, url });
 				return;
 			}
 			await navigator.clipboard.writeText(url);
 			shareNote = 'Link copied';
-			setTimeout(() => (shareNote = ''), SHARE_NOTE_MS);
+			setTimeout(() => {
+				shareNote = '';
+			}, SHARE_NOTE_MS);
 		} catch {
 			shareNote = '';
 		}
@@ -177,7 +215,7 @@
 </svelte:head>
 
 <div class="page">
-	<SiteHeader search={false} hideOnMobile />
+	<SiteBar hideOnMobile back />
 
 	{#snippet heartGlyph()}
 		<span class="heart">
@@ -197,7 +235,7 @@
 					</svg>
 				{/if}
 			{/key}
-			<span class="glyph" class:pop={saved}><Icon name="heart" filled={saved} /></span>
+			<span class="glyph" class:pop={saved}><Icon name="bookmark" filled={saved} /></span>
 		</span>
 	{/snippet}
 
@@ -247,7 +285,9 @@
 						class="photo-btn"
 						type="button"
 						aria-label="Open photo {index + 1} of {stay.photos.length}"
-						onclick={() => openPhoto(index)}
+						onclick={() => {
+							openPhoto(index);
+						}}
 					>
 						<img
 							class="photo"
@@ -264,7 +304,7 @@
 				<div class="topbar-right">{@render roundActions()}</div>
 			</div>
 			<button class="show-all glass" type="button" onclick={() => (tourOpen = true)}>
-				<Icon name="grid" size={16} />
+				<Icon name="grid" size="lh" />
 				Show all photos
 			</button>
 		</section>
@@ -277,27 +317,27 @@
 						{stay.guests} guests · {stay.bedrooms} bedrooms · {stay.baths} baths
 					</p>
 					{#if hasRating}
-					<a
-						class="stats"
-						href="#reviews"
-						aria-label="{oneDecimal(stay.rating)} stars, {stay.reviewCount} reviews"
-					>
-						<span class="stat">
-							<strong>{oneDecimal(stay.rating)}</strong>
-							<span class="stars">
-								{#each [1, 2, 3, 4, 5] as star (star)}<Icon name="star" size={9} filled />{/each}
+						<a
+							class="stats"
+							href="#reviews"
+							aria-label="{oneDecimal(stay.rating)} stars, {stay.reviewCount} reviews"
+						>
+							<span class="stat">
+								<strong>{oneDecimal(stay.rating)}</strong>
+								<span class="stars">
+									{#each [1, 2, 3, 4, 5] as star (star)}<Icon name="star" size={9} filled />{/each}
+								</span>
 							</span>
-						</span>
-						{#if stay.badge}
-							<span class="stat badge-stat">
-								<strong>{stay.badge}</strong>
+							{#if stay.badge}
+								<span class="stat badge-stat">
+									<strong>{stay.badge}</strong>
+								</span>
+							{/if}
+							<span class="stat">
+								<strong>{stay.reviewCount}</strong>
+								<span class="stat-label">Reviews</span>
 							</span>
-						{/if}
-						<span class="stat">
-							<strong>{stay.reviewCount}</strong>
-							<span class="stat-label">Reviews</span>
-						</span>
-					</a>
+						</a>
 					{/if}
 					{#if stay.badge}
 						<a class="favorite" href="#reviews">
@@ -313,12 +353,12 @@
 						</a>
 					{/if}
 					{#if hasRating}
-					<a class="rating-line" href="#reviews">
-						<Icon name="star" size={16} filled />
-						<strong>{oneDecimal(stay.rating)}</strong>
-						<span class="dot-sep">·</span>
-						<span class="underline">{stay.reviewCount} reviews</span>
-					</a>
+						<a class="rating-line" href="#reviews">
+							<Icon name="star" size={16} filled />
+							<strong>{oneDecimal(stay.rating)}</strong>
+							<span class="dot-sep">·</span>
+							<span class="underline">{stay.reviewCount} reviews</span>
+						</a>
 					{/if}
 				</section>
 				<hr />
@@ -397,15 +437,39 @@
 
 				<section class="block" aria-labelledby="sleep-title">
 					<h2 id="sleep-title" class="serif">Where you’ll sleep</h2>
-					<ul class="bedrooms">
-						{#each bedroomCards as room (room.name)}
-							<li class="bedroom">
-								<Icon name="bed" size={26} />
-								<span class="bedroom-name">{room.name}</span>
-								<span class="muted-line">{room.beds}</span>
-							</li>
-						{/each}
-					</ul>
+					<div class="bedrooms-frame">
+						<ul
+							class="bedrooms"
+							bind:this={bedroomRow}
+							use:dragScroll
+							onscroll={updateBedroomsMore}
+						>
+							{#each bedroomCards as room (room.name)}
+								<li class="bedroom-item">
+									<button
+										type="button"
+										class="bedroom"
+										aria-label="{room.name}, {room.beds}. View photos"
+										onclick={() => openBedroom(room.photoIndex)}
+									>
+										<Icon name="bed" size={26} />
+										<span class="bedroom-name">{room.name}</span>
+										<span class="muted-line">{room.beds}</span>
+									</button>
+								</li>
+							{/each}
+						</ul>
+						{#if bedroomsMore}
+							<button
+								type="button"
+								class="bedrooms-next"
+								aria-label="Next bedrooms"
+								onclick={scrollBedrooms}
+							>
+								<Icon name="chevron" size={18} />
+							</button>
+						{/if}
+					</div>
 				</section>
 				<hr />
 
@@ -474,43 +538,43 @@
 				<hr />
 
 				{#if hasRating}
-				<section id="reviews" class="block" aria-labelledby="reviews-title">
-					<h2 id="reviews-title" class="serif reviews-title">
-						<Icon name="star" size={28} filled />
-						{oneDecimal(stay.rating)} · {stay.reviewCount} reviews
-					</h2>
-					<ul class="categories">
-						{#each categories as category (category.label)}
-							<li>
-								<span class="cat-label">{category.label}</span>
-								<span class="cat-bar" aria-hidden="true">
-									<span class="cat-fill" style:width="{category.width}%"></span>
-								</span>
-								<span class="cat-score">{category.score}</span>
-							</li>
-						{/each}
-					</ul>
-					<ul class="reviews">
-						{#each stay.reviews.slice(0, VISIBLE_REVIEWS) as review (review.name)}
-							<li class="review">
-								<div class="review-head">
-									<Avatar name={review.name} size="sm" />
-									<span class="review-who">
-										<strong>{review.name}</strong>
-										<span class="muted-line">{review.from} · {review.date}</span>
+					<section id="reviews" class="block" aria-labelledby="reviews-title">
+						<h2 id="reviews-title" class="serif reviews-title">
+							<Icon name="star" size={28} filled />
+							{oneDecimal(stay.rating)} · {stay.reviewCount} reviews
+						</h2>
+						<ul class="categories">
+							{#each categories as category (category.label)}
+								<li>
+									<span class="cat-label">{category.label}</span>
+									<span class="cat-bar" aria-hidden="true">
+										<span class="cat-fill" style:width="{category.width}%"></span>
 									</span>
-								</div>
-								<p>{review.text}</p>
-							</li>
-						{/each}
-					</ul>
-					<div>
-						<Button variant="secondary" size="md" onclick={() => (reviewsOpen = true)}>
-							Show all {stay.reviewCount} reviews
-						</Button>
-					</div>
-				</section>
-				<hr />
+									<span class="cat-score">{category.score}</span>
+								</li>
+							{/each}
+						</ul>
+						<ul class="reviews">
+							{#each stay.reviews.slice(0, VISIBLE_REVIEWS) as review (review.name)}
+								<li class="review">
+									<div class="review-head">
+										<Avatar name={review.name} size="sm" />
+										<span class="review-who">
+											<strong>{review.name}</strong>
+											<span class="muted-line">{review.from} · {review.date}</span>
+										</span>
+									</div>
+									<p>{review.text}</p>
+								</li>
+							{/each}
+						</ul>
+						<div>
+							<Button variant="secondary" size="md" onclick={() => (reviewsOpen = true)}>
+								Show all {stay.reviewCount} reviews
+							</Button>
+						</div>
+					</section>
+					<hr />
 				{/if}
 
 				<section class="block host-card" aria-labelledby="host-title">
@@ -566,7 +630,7 @@
 					</div>
 				</section>
 				<hr />
-				<a class="report" href="/help">Report this listing</a>
+				<a class="report" href={resolve('/[slug]', { slug: 'help' })}>Report this listing</a>
 			</div>
 
 			<aside id="booking" class="booking" aria-label="Book this stay">
@@ -609,7 +673,10 @@
 				{/if}
 
 				<span class="center muted-line">
-					Already a member? <a href="/sign-in" onclick={openAuthFromLink}>Log in</a>
+					Already a member? <a
+						href={resolve('/sign-in/[...rest]', { rest: '' })}
+						onclick={openAuthFromLink}>Log in</a
+					>
 				</span>
 				<hr />
 				<div class="assurance">
@@ -640,12 +707,7 @@
 	</div>
 </div>
 
-<PhotoTour
-	sections={tourSections}
-	name="{stay.title}"
-	bind:tourOpen
-	bind:viewerIndex
-/>
+<PhotoTour sections={tourSections} name={stay.title} bind:tourOpen bind:viewerIndex />
 
 <Modal bind:open={aboutOpen} title="About this place">
 	<div class="prose">
@@ -664,22 +726,22 @@
 </Modal>
 
 {#if hasRating}
-<Modal bind:open={reviewsOpen} title="{oneDecimal(stay.rating)} · {stay.reviewCount} reviews">
-	<ul class="reviews stacked">
-		{#each stay.reviews as review (review.name)}
-			<li class="review">
-				<div class="review-head">
-					<Avatar name={review.name} size="sm" />
-					<span class="review-who">
-						<strong>{review.name}</strong>
-						<span class="muted-line">{review.from} · {review.date}</span>
-					</span>
-				</div>
-				<p>{review.text}</p>
-			</li>
-		{/each}
-	</ul>
-</Modal>
+	<Modal bind:open={reviewsOpen} title="{oneDecimal(stay.rating)} · {stay.reviewCount} reviews">
+		<ul class="reviews stacked">
+			{#each stay.reviews as review (review.name)}
+				<li class="review">
+					<div class="review-head">
+						<Avatar name={review.name} size="sm" />
+						<span class="review-who">
+							<strong>{review.name}</strong>
+							<span class="muted-line">{review.from} · {review.date}</span>
+						</span>
+					</div>
+					<p>{review.text}</p>
+				</li>
+			{/each}
+		</ul>
+	</Modal>
 {/if}
 
 <Modal bind:open={rulesOpen} title="House rules">
@@ -722,7 +784,12 @@
 		border: 1px solid rgba(255, 214, 186, 0.28);
 		outline: 2px dashed rgba(255, 232, 210, 0.75);
 		outline-offset: -5px;
-		background: radial-gradient(120% 160% at 30% 0%, #f0701f 0%, var(--bg-accent) 55%, #c74a08 100%);
+		background: radial-gradient(
+			120% 160% at 30% 0%,
+			#f0701f 0%,
+			var(--bg-accent) 55%,
+			#c74a08 100%
+		);
 		box-shadow:
 			inset 0 1px 0 rgba(255, 226, 205, 0.4),
 			inset 0 -2px 6px rgba(90, 30, 0, 0.35),
@@ -735,7 +802,12 @@
 	}
 	@media (hover: hover) {
 		.page :global(.bg-button.accent:not(:disabled):not([aria-disabled]):hover) {
-			background: radial-gradient(120% 160% at 30% 0%, #f0701f 0%, var(--bg-accent) 55%, #c74a08 100%);
+			background: radial-gradient(
+				120% 160% at 30% 0%,
+				#f0701f 0%,
+				var(--bg-accent) 55%,
+				#c74a08 100%
+			);
 			opacity: 0.9;
 		}
 	}
@@ -795,8 +867,8 @@
 		gap: 32px;
 		box-sizing: border-box;
 		width: 100%;
-		max-width: 1360px;
-		padding: 16px clamp(16px, 3vw, 40px) 96px;
+		max-width: none;
+		padding: 16px var(--bg-page-x) 96px;
 	}
 
 	.title-row {
@@ -1134,23 +1206,92 @@
 		line-clamp: 4;
 	}
 
+	.bedrooms-frame {
+		position: relative;
+	}
 	.bedrooms {
 		display: flex;
 		gap: 12px;
+		--shadow-room: 40px;
+		margin: calc(-1 * var(--shadow-room));
+		padding: var(--shadow-room);
 		overflow-x: auto;
-		padding-bottom: 4px;
+		list-style: none;
+		overscroll-behavior-x: contain;
 		scroll-snap-type: x mandatory;
+		scrollbar-width: none;
+		cursor: grab;
+		user-select: none;
+	}
+	.bedrooms::-webkit-scrollbar {
+		display: none;
+	}
+	.bedrooms:global([data-dragging]) {
+		cursor: grabbing;
+	}
+	.bedroom-item {
+		flex: 0 0 200px;
+		scroll-snap-align: start;
 	}
 	.bedroom {
 		display: flex;
-		flex: 0 0 200px;
 		flex-direction: column;
+		align-items: flex-start;
 		gap: 8px;
 		box-sizing: border-box;
+		width: 100%;
 		padding: 20px;
 		border: 1px solid var(--bg-secondary-border);
 		border-radius: var(--bg-radius-photo);
-		scroll-snap-align: start;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		text-align: left;
+		cursor: inherit;
+	}
+	.bedroom:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.bedroom {
+			transition:
+				box-shadow 360ms var(--bg-card-ease),
+				translate 360ms var(--bg-card-ease);
+		}
+	}
+	@media (hover: hover) {
+		.bedroom:hover {
+			box-shadow: var(--bg-shadow-raised);
+			translate: 0 -2px;
+		}
+	}
+	.bedrooms-next {
+		position: absolute;
+		top: 50%;
+		right: 0;
+		z-index: 1;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		border: 1px solid var(--bg-secondary-border);
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-raised);
+		color: var(--bg-ink);
+		cursor: pointer;
+		translate: 0 -50%;
+		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.bedrooms-next:hover {
+		background: var(--bg-sunken);
+	}
+	.bedrooms-next:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 3px;
 	}
 	.bedroom-name {
 		margin-top: 8px;
@@ -1510,19 +1651,6 @@
 		display: none;
 	}
 
-	.photo-stack {
-		display: flex;
-		flex-direction: column;
-		gap: 12px;
-		max-width: 880px;
-		margin: 0 auto;
-	}
-	.photo-stack img {
-		display: block;
-		width: 100%;
-		border-radius: var(--bg-radius-photo);
-		scroll-margin-top: 8px;
-	}
 	.prose {
 		display: flex;
 		flex-direction: column;
@@ -1548,7 +1676,7 @@
 			align-items: center;
 			justify-content: space-between;
 			gap: 16px;
-			padding: 12px clamp(16px, 3vw, 40px) calc(12px + env(safe-area-inset-bottom));
+			padding: 12px var(--bg-page-x) calc(12px + env(safe-area-inset-bottom));
 			border-top: 1px solid var(--bg-hairline);
 			background: var(--bg-ground);
 		}
@@ -1684,8 +1812,8 @@
 			order: 2;
 			position: relative;
 			z-index: 1;
-			margin: -48px calc(-1 * clamp(16px, 3vw, 40px)) 0;
-			padding: 20px clamp(16px, 3vw, 40px) 0;
+			margin: -48px calc(-1 * var(--bg-page-x)) 0;
+			padding: 20px var(--bg-page-x) 0;
 			border-radius: var(--bg-radius-sheet) var(--bg-radius-sheet) 0 0;
 			background: var(--bg-ground);
 		}
@@ -1716,7 +1844,7 @@
 			padding-bottom: 120px;
 		}
 		.gallery-wrap {
-			margin: 0 calc(-1 * clamp(16px, 3vw, 40px));
+			margin: 0 calc(-1 * var(--bg-page-x));
 		}
 		.gallery {
 			display: flex;

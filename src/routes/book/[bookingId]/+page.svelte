@@ -1,46 +1,61 @@
-<script>
+<script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { api, isSignedIn } from '#lib/api.js';
-	import { requestSignIn } from '#lib/authOverlay.svelte.js';
-	import { ageConfirmationPath } from '#lib/compliance.js';
-	import { getStripe } from '#lib/stripe.js';
-	import { BUNDLE_AMOUNT, formatMoney } from '#lib/cashback.js';
-	import { Button, Row } from '#lib/brand/index.js';
+	import type { Stripe, StripeElements, StripePaymentElement } from '@stripe/stripe-js';
+	import { apiParsed, isSignedIn } from '#lib/api/api.ts';
+	import { readNumber, readString } from '#lib/api/json.ts';
+	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
+	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
+	import { getStripe } from '#lib/api/stripe.ts';
+	import { formatMoney } from '#lib/cashback/bundles.ts';
+	import { BUNDLE_AMOUNT } from '#lib/cashback/constants.ts';
+	import { Button, Row } from '#lib/brand/index.ts';
 	import Shell from '../Shell.svelte';
-	import { describeApiError, describeCardError, formatCents } from '../messages.js';
+	import { describeApiError, describeCardError, formatCents } from '../messages.ts';
+	import type { ErrorMessage } from '../types.ts';
+	import type { PageProps } from './$types';
 
-	let { data } = $props();
+	type Phase = 'loading' | 'auth' | 'ready' | 'error';
+
+	interface Checkout {
+		payment_intent_id: string;
+		client_secret: string;
+		amount_cents: number;
+		currency: string;
+	}
+
+	function parseCheckout(json: unknown): Checkout {
+		return {
+			payment_intent_id: readString(json, 'payment_intent_id'),
+			client_secret: readString(json, 'client_secret'),
+			amount_cents: readNumber(json, 'amount_cents'),
+			currency: readString(json, 'currency')
+		};
+	}
+
+	let { data }: PageProps = $props();
 
 	const bookingId = $derived(page.params.bookingId);
 
-	/** @type {'loading' | 'auth' | 'ready' | 'error'} */
-	let phase = $state('loading');
-	/** @type {{ title: string, body: string, canRetry: boolean } | null} */
-	let problem = $state(null);
-	/**
-	 * @typedef {{ payment_intent_id: string, client_secret: string, amount_cents: number, currency: string }} Checkout
-	 */
-	let checkout = $state(/** @type {Checkout | null} */ (null));
+	let phase = $state<Phase>('loading');
+	let problem = $state<ErrorMessage | null>(null);
+	let checkout = $state<Checkout | null>(null);
 	let paying = $state(false);
 	let cardError = $state('');
 	let paymentReady = $state(false);
 
-	/** @type {HTMLDivElement | undefined} */
-	let mount = $state();
-	/** @type {import('@stripe/stripe-js').Stripe | null} */
-	let stripe = null;
-	/** @type {import('@stripe/stripe-js').StripeElements | null} */
-	let elements = null;
-	/** @type {import('@stripe/stripe-js').StripePaymentElement | null} */
-	let paymentElement = null;
+	let mount = $state<HTMLDivElement>();
+	let stripe: Stripe | null = null;
+	let elements: StripeElements | null = null;
+	let paymentElement: StripePaymentElement | null = null;
 
 	const total = $derived(checkout ? formatCents(checkout.amount_cents, checkout.currency) : '');
 
 	function stripeAppearance() {
 		const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-		return /** @type {const} */ ({
+		return {
 			theme: 'flat',
 			variables: {
 				fontFamily: 'Geist, system-ui, sans-serif',
@@ -52,7 +67,7 @@
 				borderRadius: '16px',
 				spacingUnit: '4px'
 			}
-		});
+		} as const;
 	}
 
 	async function start() {
@@ -68,15 +83,17 @@
 			return;
 		}
 
+		let created: Checkout;
 		try {
-			checkout = await api('/api/v1/payments/checkout', {
-				method: 'POST',
-				body: { booking_id: bookingId }
-			});
+			created = await apiParsed(
+				'/api/v1/payments/checkout',
+				{ method: 'POST', body: { booking_id: bookingId } },
+				parseCheckout
+			);
 		} catch (error) {
-			const confirmPath = ageConfirmationPath(error, page.url.pathname);
-			if (confirmPath) {
-				await goto(confirmPath, { replaceState: true });
+			const returnTo = page.url.pathname;
+			if (ageConfirmationPath(error, returnTo)) {
+				await goto(resolve(`/confirm-age?next=${encodeURIComponent(returnTo)}`), { replace: true });
 				return;
 			}
 			problem = describeApiError(error);
@@ -84,8 +101,9 @@
 			return;
 		}
 
+		checkout = created;
 		stripe = await getStripe(data.stripePublishableKey);
-		if (!stripe || !checkout) {
+		if (!stripe) {
 			showCardFormProblem();
 			return;
 		}
@@ -93,7 +111,7 @@
 		phase = 'ready';
 		try {
 			elements = stripe.elements({
-				clientSecret: checkout.client_secret,
+				clientSecret: created.client_secret,
 				appearance: stripeAppearance()
 			});
 			paymentElement = elements.create('payment', { layout: 'tabs' });
@@ -116,8 +134,7 @@
 		phase = 'error';
 	}
 
-	/** @param {SubmitEvent} event */
-	async function pay(event) {
+	async function pay(event: SubmitEvent) {
 		event.preventDefault();
 		if (!stripe || !elements || paying) return;
 		paying = true;
@@ -128,14 +145,12 @@
 			confirmParams: { return_url: `${window.location.origin}/book/${bookingId}/done` }
 		});
 
-		if (result.error) {
-			cardError = describeCardError(result.error);
-		}
+		cardError = describeCardError(result.error);
 		paying = false;
 	}
 
 	onMount(() => {
-		start();
+		void start();
 		return () => paymentElement?.destroy();
 	});
 </script>

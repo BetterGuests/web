@@ -1,29 +1,23 @@
-<!--
-	BetterGuests TextField (Svelte 5). Matches "Component — Field" on the design canvas:
-	label inside the field, floating up once there's a value, clear button inside.
-	Requires tokens.css and the Geist font loaded once at the app root.
+<script lang="ts">
+	import type { HTMLInputAttributes } from 'svelte/elements';
 
-	<TextField label="Email" type="email" autocomplete="email" bind:value={email} />
-	<TextField label="Promo code" error="That code has expired" bind:value={code} />
-	Other input attributes (autocomplete, inputmode, maxlength, onblur…) pass straight to the <input>.
--->
-<script>
-	/**
-	 * @typedef {Object} Props
-	 * @property {string} label Shown inside the field; floats up once there's a value or focus.
-	 * @property {string} [value]
-	 * @property {string} [type] Any text-like input type: text, email, password, tel, url, search, number.
-	 * @property {string} [helper] Hint under the field. Replaced by `error` when set.
-	 * @property {string} [error] Error message. Rust ring and text.
-	 * @property {boolean} [required]
-	 * @property {boolean} [disabled]
-	 * @property {boolean} [readonly]
-	 * @property {boolean} [clearable] Show the clear button when there's a value. Default true.
-	 * @property {string} [name]
-	 * @property {HTMLInputElement | null} [ref]
-	 */
+	interface Props extends Omit<
+		HTMLInputAttributes,
+		'value' | 'type' | 'required' | 'disabled' | 'readonly' | 'name'
+	> {
+		label: string;
+		value?: string;
+		type?: string;
+		helper?: string;
+		error?: string;
+		required?: boolean;
+		disabled?: boolean;
+		readonly?: boolean;
+		clearable?: boolean;
+		name?: string;
+		ref?: HTMLInputElement | null;
+	}
 
-	/** @type {Props & Record<string, unknown>} */
 	let {
 		label,
 		value = $bindable(''),
@@ -37,11 +31,11 @@
 		name,
 		ref = $bindable(null),
 		...rest
-	} = $props();
+	}: Props = $props();
 
 	const id = $props.id();
 	const messageId = `${id}-message`;
-	const message = $derived(error || helper);
+	const message = $derived(error === undefined || error === '' ? helper : error);
 	let revealed = $state(false);
 	const isPassword = $derived(type === 'password');
 	const inputType = $derived(isPassword && revealed ? 'text' : type);
@@ -87,8 +81,15 @@
 		{:else if showClear}
 			<button type="button" class="clear" aria-label="Clear {label.toLowerCase()}" onclick={clear}>
 				<span class="clear-dot">
-					<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"
-						><path d="M6 6l12 12M18 6L6 18" /></svg
+					<svg
+						width="10"
+						height="10"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="3.4"
+						stroke-linecap="round"
+						aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg
 					>
 				</span>
 			</button>
@@ -136,7 +137,6 @@
 		width: 100%;
 		height: 100%;
 		margin: 0;
-		/* Text sits low in the box; the label floats above it. 16px stops iOS zooming on focus. */
 		padding: 26px 52px 0 16px;
 		border: 0;
 		border-radius: inherit;
@@ -158,7 +158,6 @@
 		pointer-events: none;
 		transform-origin: left center;
 	}
-	/* Float up when focused or filled. */
 	.box:focus-within .label,
 	input:not(:placeholder-shown) + .label {
 		top: 11px;

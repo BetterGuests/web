@@ -1,21 +1,21 @@
-<script>
-	/**
-	 * @typedef {Object} Option
-	 * @property {string} value
-	 * @property {string} label
-	 * @property {boolean} [disabled]
-	 * @typedef {Object} Props
-	 * @property {Option[]} options
-	 * @property {string} value
-	 * @property {string} label
-	 * @property {'tabs' | 'radio'} [mode]
-	 * @property {string} [id]
-	 * @property {boolean} [fullWidth]
-	 * @property {boolean} [controlsPanels]
-	 * @property {(value: string) => void} [onchange]
-	 */
+<script lang="ts">
+	interface Option {
+		value: string;
+		label: string;
+		disabled?: boolean;
+	}
 
-	/** @type {Props} */
+	interface Props {
+		options: Option[];
+		value: string;
+		label: string;
+		mode?: 'tabs' | 'radio';
+		id?: string;
+		fullWidth?: boolean;
+		controlsPanels?: boolean;
+		onchange?: (value: string) => void;
+	}
+
 	let {
 		options,
 		value = $bindable(),
@@ -25,32 +25,25 @@
 		fullWidth = true,
 		controlsPanels = false,
 		onchange
-	} = $props();
+	}: Props = $props();
 
 	const generatedId = $props.id();
 	const id = $derived(idProp ?? generatedId);
 	const isTabs = $derived(mode === 'tabs');
 
-	/** @type {HTMLButtonElement[]} */
-	let buttons = $state([]);
+	let buttons = $state<HTMLButtonElement[]>([]);
 
-	/** @param {string} optionValue */
-	function select(optionValue) {
+	function select(optionValue: string) {
 		if (optionValue === value) return;
 		value = optionValue;
 		onchange?.(optionValue);
 	}
 
-	/**
-	 * @param {number} index
-	 * @param {KeyboardEvent} event
-	 */
-	function handleKeydown(index, event) {
+	function handleKeydown(index: number, event: KeyboardEvent) {
 		const enabled = options.map((option, i) => (option.disabled ? -1 : i)).filter((i) => i >= 0);
 		if (enabled.length === 0) return;
 		const position = enabled.indexOf(index);
-		/** @type {number | undefined} */
-		let target;
+		let target: number | undefined;
 		if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
 			target = enabled[(position + 1) % enabled.length];
 		} else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
@@ -63,7 +56,8 @@
 		if (target === undefined) return;
 		event.preventDefault();
 		buttons[target]?.focus();
-		select(options[target].value);
+		const targetOption = options[target];
+		if (targetOption) select(targetOption.value);
 	}
 
 	const tabbable = $derived(
@@ -93,8 +87,12 @@
 			tabindex={option.value === tabbable ? 0 : -1}
 			disabled={option.disabled}
 			class:selected
-			onclick={() => select(option.value)}
-			onkeydown={(event) => handleKeydown(index, event)}
+			onclick={() => {
+				select(option.value);
+			}}
+			onkeydown={(event) => {
+				handleKeydown(index, event);
+			}}
 		>
 			{option.label}
 		</button>
@@ -104,7 +102,7 @@
 <style>
 	.bg-segmented {
 		display: inline-grid;
-		grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+		grid-template-columns: repeat(var(--count), minmax(min-content, 1fr));
 		gap: 4px;
 		box-sizing: border-box;
 		padding: 4px;
@@ -119,8 +117,9 @@
 	button {
 		height: 44px;
 		margin: 0;
-		padding: 0 16px;
+		padding: 0 14px;
 		border: 0;
+		text-align: center;
 		border-radius: var(--bg-radius-pill);
 		background: transparent;
 		color: var(--bg-ink);

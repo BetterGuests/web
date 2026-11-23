@@ -1,16 +1,15 @@
-<script>
+<script lang="ts">
 	import { onMount } from 'svelte';
-	import { Button } from '#lib/brand/index.js';
-	import Icon from '#lib/Icon.svelte';
-	import { debounce } from '#lib/debounce.js';
-	import {
-		MAP_MAX_ZOOM,
-		MAP_TRACKPAD_ZOOM_RATE,
-		MAP_WHEEL_ZOOM_RATE,
-		appleMapPalette,
-		formatMiles
-	} from '#lib/map.js';
-	import { NEARBY_MIN_QUERY_LENGTH, searchNearby } from '#lib/nearby.js';
+	import type { COETMap } from '@coet/map';
+	import { resolve } from '$app/paths';
+	import Icon from '#lib/components/Icon.svelte';
+	import { debounce } from '#lib/ui/debounce.ts';
+	import { MAP_MAX_ZOOM, MAP_TRACKPAD_ZOOM_RATE, MAP_WHEEL_ZOOM_RATE } from '#lib/stays/mapZoom.ts';
+	import { appleMapPalette } from '#lib/stays/mapPalette.ts';
+	import { formatMiles } from '#lib/stays/geo.ts';
+	import { NEARBY_MIN_QUERY_LENGTH, searchNearby } from '#lib/stays/nearby.ts';
+	import type { NearbyPlace } from '#lib/stays/types.ts';
+	import type { PageData } from './$types';
 
 	const HOME_ZOOM = 14.5;
 	const HOME_PITCH = 0.55;
@@ -20,30 +19,30 @@
 	const HOUSE_ICON =
 		'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3.2 2.8 11.1a.8.8 0 0 0 .5 1.4H5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-7.5h1.7a.8.8 0 0 0 .5-1.4z"/></svg>';
 
-	/** @type {{data: import('./$types').PageData}} */
-	let { data } = $props();
+	interface Props {
+		data: PageData;
+	}
+
+	let { data }: Props = $props();
 
 	const stay = $derived(data.stay);
 	const home = $derived({ lat: stay.lat, lon: stay.lon, zoom: HOME_ZOOM, pitch: HOME_PITCH });
 
-	/** @type {HTMLElement | undefined} */
-	let mapEl = $state();
-	/** @type {any} */
-	let coetMap = $state();
+	let mapEl = $state<HTMLElement>();
+	let coetMap = $state<COETMap>();
 
 	let text = $state('');
 	let query = $state('');
-	/** @type {import('#lib/nearby.js').NearbyPlace[]} */
-	let results = $state([]);
-	let status = $state(/** @type {'idle' | 'loading' | 'done' | 'error'} */ ('idle'));
-	/** @type {string | null} */
-	let selectedId = $state(null);
-	const markers = new Map();
-	const cache = new Map();
-	/** @type {AbortController | undefined} */
-	let inflight;
+	let results = $state<NearbyPlace[]>([]);
+	let status = $state<'idle' | 'loading' | 'done' | 'error'>('idle');
+	let selectedId = $state<string | null>(null);
+	let markers: Record<string, HTMLButtonElement> = {};
+	const cache: Record<string, NearbyPlace[]> = {};
+	let inflight: AbortController | undefined;
 
-	const commitQuery = debounce((/** @type {string} */ value) => (query = value.trim()));
+	const commitQuery = debounce((value: string) => {
+		query = value.trim();
+	});
 
 	$effect(() => {
 		commitQuery(text);
@@ -60,8 +59,9 @@
 			return;
 		}
 		const key = `${stay.id}:${term.toLowerCase()}`;
-		if (cache.has(key)) {
-			results = cache.get(key);
+		const cached = cache[key];
+		if (cached) {
+			results = cached;
 			status = 'done';
 			return;
 		}
@@ -70,43 +70,50 @@
 		status = 'loading';
 		searchNearby(term, origin, controller.signal)
 			.then((places) => {
-				cache.set(key, places);
+				cache[key] = places;
 				results = places;
 				status = 'done';
 			})
-			.catch((/** @type {Error} */ error) => {
-				if (error.name === 'AbortError') return;
+			.catch((error: unknown) => {
+				if (error instanceof Error && error.name === 'AbortError') return;
 				results = [];
 				status = 'error';
 			});
-		return () => controller.abort();
+		return () => {
+			controller.abort();
+		};
 	});
 
 	$effect(() => {
 		const instance = coetMap;
 		if (!instance) return;
-		const placed = [];
+		const placed: ReturnType<COETMap['addMarker']>[] = [];
 		for (const place of results) {
 			const dot = document.createElement('button');
 			dot.type = 'button';
 			dot.className = 'near';
 			dot.setAttribute('aria-label', place.name);
-			dot.addEventListener('click', () => choose(place));
-			markers.set(place.id, dot);
-			placed.push(instance.addMarker({ lat: place.lat, lon: place.lon, element: dot, anchor: 'center' }));
+			dot.addEventListener('click', () => {
+				choose(place);
+			});
+			markers[place.id] = dot;
+			placed.push(
+				instance.addMarker({ lat: place.lat, lon: place.lon, element: dot, anchor: 'center' })
+			);
 		}
 		return () => {
 			for (const marker of placed) marker.remove();
-			markers.clear();
+			markers = {};
 		};
 	});
 
 	$effect(() => {
-		for (const [id, dot] of markers) dot.classList.toggle('active', id === selectedId);
+		for (const [id, dot] of Object.entries(markers)) {
+			dot.classList.toggle('active', id === selectedId);
+		}
 	});
 
-	/** @param {import('#lib/nearby.js').NearbyPlace} place */
-	function choose(place) {
+	function choose(place: NearbyPlace) {
 		selectedId = place.id;
 		coetMap?.fly({ lat: place.lat, lon: place.lon, zoom: PLACE_ZOOM }, { duration: FLY_SECONDS });
 	}
@@ -124,18 +131,21 @@
 	onMount(() => {
 		let cancelled = false;
 		const scheme = window.matchMedia('(prefers-color-scheme: dark)');
-		const repaint = () => coetMap?.setPalette(appleMapPalette());
+		const repaint = () => {
+			coetMap?.setPalette(appleMapPalette());
+		};
 		scheme.addEventListener('change', repaint);
-		import('@coet/map').then(({ COETMap }) => {
+		void import('@coet/map').then((lib) => {
 			if (cancelled || !mapEl) return;
-			const instance = new COETMap(mapEl, {
+			const options = {
 				camera: { lat: stay.lat, lon: stay.lon, zoom: HOME_ZOOM, bearing: 0, pitch: HOME_PITCH },
 				palette: appleMapPalette(),
 				globe: false,
 				terrain: false,
 				hillshade: false,
-				zoomRange: [MIN_ZOOM, MAP_MAX_ZOOM]
-			});
+				zoomRange: [MIN_ZOOM, MAP_MAX_ZOOM] satisfies [number, number]
+			};
+			const instance = new lib.COETMap(mapEl, options);
 			instance.map.scrollZoom.setWheelZoomRate(MAP_WHEEL_ZOOM_RATE);
 			instance.map.scrollZoom.setZoomRate(MAP_TRACKPAD_ZOOM_RATE);
 			const house = document.createElement('span');
@@ -164,11 +174,11 @@
 	{/if}
 
 	<header class="bar">
-		<a class="back" href="/stays/{stay.id}">
+		<a class="back" href={resolve('/stays/[id]', { id: stay.id })}>
 			<Icon name="arrow" size={16} />
 			Back to stay
 		</a>
-		<Button variant="secondary" size="sm" onclick={recenter}>Recenter</Button>
+		<button type="button" class="back recenter" onclick={recenter}>Recenter</button>
 	</header>
 
 	<div class="search">
@@ -210,7 +220,9 @@
 								type="button"
 								class="result"
 								class:selected={place.id === selectedId}
-								onclick={() => choose(place)}
+								onclick={() => {
+									choose(place);
+								}}
 							>
 								<span class="result-text">
 									<span class="result-name">{place.name}</span>
@@ -276,6 +288,11 @@
 		font-weight: 500;
 		text-decoration: none;
 	}
+	.recenter {
+		border: 0;
+		font-family: inherit;
+		cursor: pointer;
+	}
 	.back :global(svg) {
 		transform: rotate(-135deg);
 	}
@@ -286,10 +303,11 @@
 
 	.search {
 		position: absolute;
-		top: 72px;
-		left: 16px;
+		top: 12px;
+		left: 50%;
 		z-index: 2;
-		width: min(420px, calc(100% - 32px));
+		width: min(420px, calc(100% - 420px));
+		transform: translateX(-50%);
 	}
 	.field {
 		display: flex;
@@ -443,6 +461,7 @@
 			bottom: 0;
 			left: 0;
 			z-index: 3;
+			transform: none;
 			display: flex;
 			flex-direction: column-reverse;
 			box-sizing: border-box;

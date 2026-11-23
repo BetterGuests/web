@@ -1,22 +1,23 @@
-<script>
+<script lang="ts">
 	import { onMount } from 'svelte';
+	import type { PageProps } from './$types';
 	import { page } from '$app/state';
-	import { getStripe } from '#lib/stripe.js';
-	import { Button } from '#lib/brand/index.js';
+	import { getStripe } from '#lib/api/stripe.ts';
+	import { Button } from '#lib/brand/index.ts';
 	import Shell from '../../Shell.svelte';
-	import { describeCardError, formatCents } from '../../messages.js';
+	import { describeCardError, formatCents } from '../../messages.ts';
 
-	let { data } = $props();
+	type Outcome = 'checking' | 'succeeded' | 'processing' | 'failed' | 'unknown';
+
+	let { data }: PageProps = $props();
 
 	const bookingId = $derived(page.params.bookingId);
 
-	/** @type {'checking' | 'succeeded' | 'processing' | 'failed' | 'unknown'} */
-	let outcome = $state('checking');
+	let outcome = $state<Outcome>('checking');
 	let reason = $state('');
 	let paid = $state('');
 
-	/** @param {string} status */
-	function outcomeFor(status) {
+	function outcomeFor(status: string): Outcome {
 		if (status === 'succeeded') return 'succeeded';
 		if (status === 'processing') return 'processing';
 		if (status === 'requires_payment_method' || status === 'canceled' || status === 'failed') {
@@ -41,13 +42,15 @@
 				}
 				return;
 			}
-			if (error) reason = describeCardError(error);
+			reason = describeCardError(error);
 		}
 
 		outcome = redirectStatus ? outcomeFor(redirectStatus) : 'unknown';
 	}
 
-	onMount(load);
+	onMount(() => {
+		void load();
+	});
 </script>
 
 <svelte:head>

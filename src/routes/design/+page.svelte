@@ -1,12 +1,10 @@
-<!--
-	Design system showcase: every BetterGuests component, token and celebration in one page.
-	Follows the Better Guests Design System canvas. Components come from systems/brand/components/svelte.
--->
-<script>
+<script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import { openAuth } from '#lib/authOverlay.svelte.js';
-	import Modal from '#lib/Modal.svelte';
-	import StepStage from '#lib/StepStage.svelte';
+	import type { COETMap } from '@coet/map';
+	import { isRecord, readOptionalString } from '#lib/api/json.ts';
+	import { openAuth } from '#lib/auth/authOverlay.svelte.ts';
+	import Modal from '#lib/components/Modal.svelte';
+	import StepStage from '#lib/components/StepStage.svelte';
 	import {
 		Button,
 		TextField,
@@ -27,15 +25,32 @@
 		fireworks,
 		moneyRain,
 		prefersReducedMotion
-	} from '#lib/brand/index.js';
+	} from '#lib/brand/index.ts';
 
-	/** @type {'system' | 'light' | 'dark'} */
-	let theme = $state('system');
+	type Theme = 'system' | 'light' | 'dark';
+
+	const themes: Theme[] = ['system', 'light', 'dark'];
+	let theme = $state<Theme>('system');
 	$effect(() => {
 		const root = document.documentElement;
 		if (theme === 'system') delete root.dataset.theme;
 		else root.dataset.theme = theme;
 	});
+
+	interface Listing {
+		id: string;
+		title: string;
+		meta: string;
+		rating?: number;
+		reviewCount: number;
+		price: string;
+		was?: string;
+		saving?: string;
+		verified?: boolean;
+		badge?: string;
+		imageUrl?: string;
+		images?: string[];
+	}
 
 	const HOME_CAMERA = { lat: 33.415, lon: -111.83, zoom: 2.4, bearing: 0, pitch: 0 };
 	const MIN_ZOOM = 1.4;
@@ -62,21 +77,31 @@
 		halo: 'var(--bg-ground)'
 	};
 
-	/** @type {HTMLElement | undefined} */
-	let mapEl = $state();
-	/** @type {any} */
-	let coetMap = $state();
-	/** @type {((host: HTMLElement, css: Record<string, string>) => Record<string, string>) | undefined} */
-	let resolvePalette;
+	let mapEl = $state<HTMLElement>();
+	let coetMap = $state<COETMap>();
+	type PaletteResolver = (host: HTMLElement, css: Record<string, string>) => Record<string, string>;
+	let resolvePalette: PaletteResolver | undefined;
+	let reduced = $state(false);
+
+	function toPalette(raw: unknown): Record<string, string> {
+		const palette: Record<string, string> = {};
+		if (!isRecord(raw)) return palette;
+		for (const role of Object.keys(raw)) {
+			const color = readOptionalString(raw, role);
+			if (color !== undefined) palette[role] = color;
+		}
+		return palette;
+	}
 
 	onMount(() => {
 		let cancelled = false;
-		import('@coet/map').then(({ COETMap, resolveCssPalette }) => {
+		reduced = prefersReducedMotion();
+		void import('@coet/map').then((lib) => {
 			if (cancelled || !mapEl) return;
-			resolvePalette = resolveCssPalette;
-			const instance = new COETMap(mapEl, {
+			resolvePalette = (host, css) => toPalette(lib.resolveCssPalette(host, css));
+			const instance = new lib.COETMap(mapEl, {
 				camera: HOME_CAMERA,
-				palette: resolveCssPalette(mapEl, mapColors),
+				palette: resolvePalette(mapEl, mapColors),
 				zoomRange: [MIN_ZOOM, MAX_ZOOM]
 			});
 			instance.map.scrollZoom.setWheelZoomRate(WHEEL_ZOOM_RATE);
@@ -89,13 +114,18 @@
 		};
 	});
 
-	$effect(() => {
-		void theme;
+	function repaintMap(_theme: Theme) {
 		if (!coetMap || !mapEl || !resolvePalette) return;
 		const host = mapEl;
 		const apply = resolvePalette;
 		const map = coetMap;
-		tick().then(() => map.setPalette(apply(host, mapColors)));
+		void tick().then(() => {
+			map.setPalette(apply(host, mapColors));
+		});
+	}
+
+	$effect(() => {
+		repaintMap(theme);
 	});
 
 	function recenter() {
@@ -116,18 +146,22 @@
 		['error', 'Rust', 'Errors, declines']
 	];
 
-	/** @type {Array<'primary' | 'secondary' | 'accent' | 'ghost'>} */
-	const variants = ['primary', 'secondary', 'accent', 'ghost'];
-	/** @type {Array<'lg' | 'md' | 'sm'>} */
-	const sizes = ['lg', 'md', 'sm'];
+	const variants: ('primary' | 'secondary' | 'accent' | 'ghost')[] = [
+		'primary',
+		'secondary',
+		'accent',
+		'ghost'
+	];
+	const sizes: ('lg' | 'md' | 'sm')[] = ['lg', 'md', 'sm'];
 
 	let booking = $state(false);
 	function fakeBook() {
 		booking = true;
-		setTimeout(() => (booking = false), 1600);
+		setTimeout(() => {
+			booking = false;
+		}, 1600);
 	}
 
-	// Field demo: validate on blur, not while typing.
 	let email = $state('');
 	let emailTouched = $state(false);
 	const emailError = $derived(
@@ -142,8 +176,7 @@
 	let otp = $state('');
 	let otpError = $state('');
 	let otpDone = $state('');
-	/** @param {string} code */
-	function checkOtp(code) {
+	function checkOtp(code: string) {
 		otpDone = '';
 		otpError = code === '123456' ? '' : 'That code is not right. Try again.';
 		if (code === '123456') otpDone = 'Code accepted.';
@@ -158,8 +191,8 @@
 		{ value: 'email', label: 'Email' }
 	];
 
-	let saved = $state(/** @type {Record<string, boolean>} */ ({ emerald: true }));
-	const listings = [
+	let saved = $state<Record<string, boolean>>({ emerald: true });
+	const listings: Listing[] = [
 		{
 			id: 'emerald',
 			title: 'Emerald Escape',
@@ -169,7 +202,8 @@
 			price: '$386',
 			was: '$465',
 			saving: '17% off',
-			verified: true
+			verified: true,
+			images: ['/photos/hero.jpg', '/photos/host-view.jpg', '/photos/hero.jpg']
 		},
 		{
 			id: 'pool',
@@ -199,36 +233,29 @@
 		}
 	];
 
-	// Celebrations demo
-	/** @type {HTMLElement | undefined} */
-	let confirmEl = $state();
+	let confirmEl = $state<HTMLElement>();
 	let tasks = $state([
 		{ id: 'strip_beds', label: 'Strip the beds', amount: 69.75, done: false },
 		{ id: 'take_out_trash', label: 'Take out the trash', amount: 69.75, done: false },
 		{ id: 'run_dishwasher', label: 'Run the dishwasher', amount: 34.88, done: false }
 	]);
-	const fmt = (/** @type {number} */ n) =>
-		n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+	const fmt = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 	const earned = $derived(tasks.filter((t) => t.done).reduce((sum, t) => sum + t.amount, 0));
 	const total = $derived(tasks.reduce((sum, t) => sum + t.amount, 0));
 	const allDone = $derived(tasks.every((t) => t.done));
-	let reduced = $state(false);
 	const demoSteps = ['welcome', 'choose', 'code'];
 	let demoStep = $state('choose');
 	let demoModal = $state(false);
 	let demoInvalid = $state(false);
 	let demoCode = $state('');
 	const demoIndex = $derived(demoSteps.indexOf(demoStep));
-	$effect(() => {
-		reduced = prefersReducedMotion();
-	});
 
-	/** @param {number} index */
-	function toggleTask(index) {
+	function toggleTask(index: number) {
+		const task = tasks[index];
+		if (!task) return;
 		const wasAllDone = allDone;
-		tasks[index].done = !tasks[index].done;
-		// Money rain only on the moment the whole list is approved.
-		if (!wasAllDone && tasks.every((t) => t.done)) moneyRain();
+		task.done = !task.done;
+		if (!wasAllDone && tasks.every((t) => t.done)) void moneyRain();
 	}
 </script>
 
@@ -257,13 +284,9 @@
 			<span class="serif brand-name">Better Guests</span>
 		</div>
 		<div class="segmented" role="group" aria-label="Theme">
-			{#each ['system', 'light', 'dark'] as option (option)}
-				<button
-					type="button"
-					aria-pressed={theme === option}
-					onclick={() => (theme = /** @type {'system' | 'light' | 'dark'} */ (option))}
-				>
-					{option[0].toUpperCase() + option.slice(1)}
+			{#each themes as option (option)}
+				<button type="button" aria-pressed={theme === option} onclick={() => (theme = option)}>
+					{option.charAt(0).toUpperCase() + option.slice(1)}
 				</button>
 			{/each}
 		</div>
@@ -323,7 +346,8 @@
 				</div>
 				{#each variants as variant (variant)}
 					<div role="row" class="matrix-row">
-						<span role="rowheader" class="label">{variant[0].toUpperCase() + variant.slice(1)}</span
+						<span role="rowheader" class="label"
+							>{variant.charAt(0).toUpperCase() + variant.slice(1)}</span
 						>
 						{#each sizes as size (size)}
 							<span role="cell"><Button {variant} {size}>Request to book</Button></span>
@@ -409,6 +433,7 @@
 					href="#listing-card"
 					title={l.title}
 					imageUrl={l.imageUrl}
+					images={l.images}
 					meta={l.meta}
 					rating={l.rating}
 					reviewCount={l.reviewCount}
@@ -418,7 +443,10 @@
 					verified={l.verified}
 					badge={l.badge}
 					favorite={!!saved[l.id]}
-					onfavoritetoggle={() => (saved[l.id] = !saved[l.id])}
+					onfavoritetoggle={(celebrate: () => void) => {
+						saved[l.id] = !saved[l.id];
+						if (saved[l.id]) celebrate();
+					}}
 				/>
 			{/each}
 		</div>
@@ -428,8 +456,8 @@
 		<div class="section-head">
 			<h2 id="sr-h" class="serif">Stay row</h2>
 			<p class="meta">
-				A small heading with one arrow link on the right, then a row that scrolls sideways. The
-				page never does.
+				A small heading with one arrow link on the right, then a row that scrolls sideways. The page
+				never does.
 			</p>
 		</div>
 		<div class="stay-rows">
@@ -440,10 +468,17 @@
 							<StayTile
 								href="#stay-row"
 								title={l.title}
-								meta="{l.meta.split(' · ')[1]} · {l.price} for 3 nights"
-								note="Save ~$80 booking direct"
+								meta={l.meta.split(' · ')[1]}
+								price="{l.price} for 3 nights"
+								was={l.was}
+								saving={l.saving ? `Get up to ${l.saving}` : undefined}
 								rating={l.rating}
 								reviewCount={l.reviewCount}
+								favorite={!!saved[l.id]}
+								onfavoritetoggle={(celebrate: () => void) => {
+									saved[l.id] = !saved[l.id];
+									if (saved[l.id]) celebrate();
+								}}
 							/>
 						</li>
 					{/each}
@@ -480,7 +515,12 @@
 			</p>
 		</div>
 		<div class="card stack">
-			<Button variant="secondary" onclick={() => openAuth()}>Open the log in overlay</Button>
+			<Button
+				variant="secondary"
+				onclick={() => {
+					openAuth();
+				}}>Open the log in overlay</Button
+			>
 			<SocialButton provider="google" />
 			<SocialButton provider="apple" />
 			<Divider label="or" />
@@ -581,7 +621,13 @@
 					{#each tasks as task, i (task.id)}
 						<li>
 							<label class:done={task.done}>
-								<input type="checkbox" checked={task.done} onchange={() => toggleTask(i)} />
+								<input
+									type="checkbox"
+									checked={task.done}
+									onchange={() => {
+										toggleTask(i);
+									}}
+								/>
 								<span class="task-label">{task.label}</span>
 								<span class="task-amount">{fmt(task.amount)}</span>
 							</label>
@@ -629,12 +675,16 @@
 						variant="secondary"
 						size="sm"
 						disabled={demoIndex === 0}
-						onclick={() => (demoStep = demoSteps[demoIndex - 1])}>Back</Button
+						onclick={() => {
+							demoStep = demoSteps[demoIndex - 1] ?? demoStep;
+						}}>Back</Button
 					>
 					<Button
 						size="sm"
 						disabled={demoIndex === demoSteps.length - 1}
-						onclick={() => (demoStep = demoSteps[demoIndex + 1])}>Next</Button
+						onclick={() => {
+							demoStep = demoSteps[demoIndex + 1] ?? demoStep;
+						}}>Next</Button
 					>
 				</div>
 			</div>

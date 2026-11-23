@@ -1,0 +1,73 @@
+<script lang="ts">
+	import { Button } from '#lib/brand/index.ts';
+
+	interface Props {
+		image: string;
+		title: string;
+		message: string;
+		actionLabel?: string;
+		href?: string;
+		onaction?: () => void;
+	}
+
+	let { image, title, message, actionLabel, href, onaction }: Props = $props();
+</script>
+
+<div class="empty">
+	<img class="art" src={image} alt="" width="160" height="160" draggable="false" />
+	<h3 class="title">{title}</h3>
+	<p class="message">{message}</p>
+	{#if actionLabel}
+		<div class="action">
+			<Button {href} onclick={onaction} variant="secondary" size="md">{actionLabel}</Button>
+		</div>
+	{/if}
+</div>
+
+<style>
+	.empty {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		box-sizing: border-box;
+		width: 100%;
+		min-height: max(360px, calc(100dvh - 520px));
+		padding: 32px 24px;
+		text-align: center;
+	}
+	.art {
+		width: 160px;
+		height: 160px;
+		object-fit: contain;
+		mix-blend-mode: multiply;
+		user-select: none;
+	}
+	.title {
+		margin: 8px 0 6px;
+		font-family: var(--bg-serif);
+		font-size: 28px;
+		font-weight: 400;
+		letter-spacing: -0.03em;
+		line-height: 1.1;
+	}
+	.message {
+		margin: 0;
+		max-width: 40ch;
+		color: var(--bg-ink-2);
+		font-size: 16px;
+		line-height: 1.5;
+		text-wrap: pretty;
+	}
+	.action {
+		margin-top: 20px;
+	}
+	@media (prefers-color-scheme: dark) {
+		:global(:root:not([data-theme='light'])) .art {
+			mix-blend-mode: normal;
+		}
+	}
+	:global(:root[data-theme='dark']) .art {
+		mix-blend-mode: normal;
+	}
+</style>

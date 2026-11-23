@@ -1,8 +1,14 @@
-<script>
-	import { TopBar } from '#lib/brand/index.js';
+<script lang="ts">
+	import { TopBar } from '#lib/brand/index.ts';
 
-	/** @type {{backHref?: string, children: import('svelte').Snippet}} */
-	let { backHref = '/', children } = $props();
+	import type { Snippet } from 'svelte';
+
+	interface Props {
+		backHref?: string;
+		children: Snippet;
+	}
+
+	let { backHref = '/', children }: Props = $props();
 </script>
 
 <div class="screen">

@@ -1,11 +1,11 @@
-<script>
-	import { ListingCard } from '#lib/brand/index.js';
-	import Stamp from '#lib/Stamp.svelte';
-	import SiteHeader from '#lib/SiteHeader.svelte';
-	import { formatUsd } from '#lib/stays.js';
+<script lang="ts">
+	import type { PageProps } from './$types';
+	import { ListingCard } from '#lib/brand/index.ts';
+	import Stamp from '#lib/components/Stamp.svelte';
+	import SiteBar from '#lib/components/SiteBar.svelte';
+	import { formatUsd } from '#lib/stays/stayPricing.ts';
 
-	/** @type {{data: import('./$types').PageData}} */
-	let { data } = $props();
+	let { data }: PageProps = $props();
 
 	const host = $derived(data.host);
 	const initial = $derived(host.name.charAt(0));
@@ -17,14 +17,16 @@
 </svelte:head>
 
 <div class="page">
-	<SiteHeader />
+	<SiteBar back />
 
 	<main class="main">
 		<section class="profile">
 			<span class="serif avatar" aria-hidden="true">{initial}</span>
 			<div class="who">
 				<h1 class="serif">{host.name}</h1>
-				<span class="meta">Hosting since {host.since}{host.replies ? ` · ${host.replies}` : ''}</span>
+				<span class="meta"
+					>Hosting since {host.since}{host.replies ? ` · ${host.replies}` : ''}</span
+				>
 				<span class="verified">
 					<Stamp size={16} color="var(--bg-verified-ink)" />
 					Verified host
@@ -86,8 +88,8 @@
 		gap: 64px;
 		box-sizing: border-box;
 		width: 100%;
-		max-width: 1360px;
-		padding: 24px clamp(16px, 3vw, 40px) 96px;
+		max-width: none;
+		padding: 24px var(--bg-page-x) 96px;
 	}
 	.serif {
 		font-family: var(--bg-serif);

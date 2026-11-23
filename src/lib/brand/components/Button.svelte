@@ -1,23 +1,27 @@
-<script>
-	/**
-	 * @typedef {'primary' | 'secondary' | 'accent' | 'ghost'} Variant
-	 * @typedef {'lg' | 'md' | 'sm'} Size
-	 * @typedef {Object} Props
-	 * @property {Variant} [variant]
-	 * @property {Size} [size]
-	 * @property {boolean} [loading]
-	 * @property {boolean} [disabled]
-	 * @property {boolean} [fullWidth]
-	 * @property {string} [href]
-	 * @property {'button' | 'submit' | 'reset'} [type]
-	 * @property {import('svelte').Snippet} [children]
-	 * @property {import('svelte').Snippet} [leading]
-	 * @property {import('svelte').Snippet} [trailing]
-	 * @property {(event: MouseEvent) => void} [onclick]
-	 * @property {(event: PointerEvent) => void} [onpointerenter]
-	 */
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import type { Snippet } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
 
-	/** @type {Props & Record<string, unknown>} */
+	interface Props extends Omit<
+		HTMLAttributes<HTMLElement>,
+		'children' | 'onclick' | 'onpointerenter'
+	> {
+		variant?: 'primary' | 'secondary' | 'accent' | 'ghost';
+		size?: 'lg' | 'md' | 'sm';
+		loading?: boolean;
+		disabled?: boolean;
+		fullWidth?: boolean;
+		href?: string;
+		type?: 'button' | 'submit' | 'reset';
+		form?: string;
+		children?: Snippet;
+		leading?: Snippet;
+		trailing?: Snippet;
+		onclick?: (event: MouseEvent) => void;
+		onpointerenter?: (event: PointerEvent) => void;
+	}
+
 	let {
 		variant = 'primary',
 		size = 'lg',
@@ -32,20 +36,18 @@
 		onclick,
 		onpointerenter,
 		...rest
-	} = $props();
+	}: Props = $props();
 
 	const inactive = $derived(disabled || loading);
 
 	let nudging = $state(false);
 
-	/** @param {PointerEvent} event */
-	function handlePointerEnter(event) {
+	function handlePointerEnter(event: PointerEvent) {
 		onpointerenter?.(event);
 		if (!inactive && event.pointerType === 'mouse') nudging = true;
 	}
 
-	/** @param {MouseEvent} event */
-	function handleClick(event) {
+	function handleClick(event: MouseEvent) {
 		if (inactive) {
 			event.preventDefault();
 			return;
@@ -73,7 +75,7 @@
 {#if href}
 	<a
 		{...rest}
-		href={inactive ? undefined : href}
+		href={inactive ? undefined : resolve(href)}
 		class="bg-button {variant} {size}"
 		class:full={fullWidth}
 		aria-disabled={inactive || undefined}
@@ -118,7 +120,7 @@
 		font-family: var(--bg-sans);
 		font-size: var(--fs);
 		font-weight: 500;
-		line-height: 1;
+		line-height: normal;
 		text-decoration: none;
 		white-space: nowrap;
 		cursor: pointer;
@@ -128,6 +130,11 @@
 			background-color var(--bg-hover-time) var(--bg-hover-ease),
 			box-shadow var(--bg-hover-time) var(--bg-hover-ease),
 			color var(--bg-hover-time) var(--bg-hover-ease);
+	}
+
+	.bg-button :global(svg) {
+		width: 1lh;
+		height: 1lh;
 	}
 
 	.md {

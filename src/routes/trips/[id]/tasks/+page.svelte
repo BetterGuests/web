@@ -1,5 +1,5 @@
-<script>
-	import { invalidateAll } from '$app/navigation';
+<script lang="ts">
+	import { refreshAll } from '$app/navigation';
 	import {
 		Button,
 		TopBar,
@@ -7,20 +7,22 @@
 		TaskRow,
 		moneyRain,
 		prefersReducedMotion
-	} from '#lib/brand/index.js';
-	import {
-		bundleStatus,
-		describeError,
-		formatMoney,
-		isBundleDone,
-		refundLine,
-		submitTaskPhoto,
-		canPreviewPhoto,
-		photoProblem
-	} from '#lib/cashback.js';
+	} from '#lib/brand/index.ts';
+	import { bundleStatus, formatMoney, isBundleDone, refundLine } from '#lib/cashback/bundles.ts';
+	import { submitTaskPhoto } from '#lib/cashback/cashback.ts';
+	import { describeError } from '#lib/cashback/cashbackErrors.ts';
+	import { canPreviewPhoto, photoProblem } from '#lib/cashback/photos.ts';
+	import type { CashbackBundle } from '#lib/cashback/types.ts';
 	import { tick } from 'svelte';
+	import type { PageProps } from './$types';
 
-	let { data } = $props();
+	interface Draft {
+		taskKey: string;
+		file: File;
+		url: string;
+	}
+
+	let { data }: PageProps = $props();
 
 	const trip = $derived(data.trip);
 	const bundles = $derived(trip?.bundles ?? []);
@@ -33,8 +35,7 @@
 	const allDone = $derived(bundles.length > 0 && doneBundles.length === bundles.length);
 	const waitingCount = $derived(bundles.filter((b) => bundleStatus(b) === 'checking').length);
 
-	/** @param {import('#lib/cashback.js').CashbackBundle} bundle */
-	function bundleSub(bundle) {
+	function bundleSub(bundle: CashbackBundle) {
 		const n = bundle.tasks.length;
 		const approved = bundle.tasks.filter((t) => t.status === 'approved').length;
 		const status = bundleStatus(bundle);
@@ -46,33 +47,24 @@
 		return approved ? `${approved} of ${n} done` : `${n} tasks · a photo of each`;
 	}
 
-	/** @type {Record<string, string>} */
-	let previews = $state({});
-	/** @param {import('#lib/cashback.js').CashbackBundle} b */
-	function bundleThumb(b) {
-		const last = [...b.tasks].reverse().find((t) => previews[t.key] || t.photoUrl);
+	let previews = $state<Record<string, string | undefined>>({});
+	function bundleThumb(b: CashbackBundle) {
+		const last = [...b.tasks].reverse().find((t) => !!previews[t.key] || !!t.photoUrl);
 		return last ? (previews[last.key] ?? last.photoUrl) : undefined;
 	}
 
-	/** @type {Record<string, boolean>} */
-	let brokenPhotos = $state({});
-	/** @type {{ taskKey: string, file: File, url: string } | null} */
-	let draft = $state(null);
+	let brokenPhotos = $state<Record<string, boolean | undefined>>({});
+	let draft = $state<Draft | null>(null);
 	let sending = $state(false);
 	let sendError = $state('');
 	let retrying = $state(false);
 
-	/** @type {'tasks' | 'done'} */
-	let view = $state('tasks');
+	let view = $state<'tasks' | 'done'>('tasks');
 
-	/** @type {HTMLDialogElement | undefined} */
-	let sheet = $state();
-	/** @type {HTMLInputElement | undefined} */
-	let fileInput = $state();
-	/** @type {string | null} */
-	let bundleKey = $state(null);
-	/** @type {string | null} */
-	let taskKey = $state(null);
+	let sheet = $state<HTMLDialogElement>();
+	let fileInput = $state<HTMLInputElement>();
+	let bundleKey = $state<string | null>(null);
+	let taskKey = $state<string | null>(null);
 	let announcement = $state('');
 
 	const bundle = $derived(bundles.find((b) => b.key === bundleKey) ?? null);
@@ -93,12 +85,11 @@
 		return undefined;
 	});
 
-	/** @param {string} key */
-	function openBundle(key) {
+	function openBundle(key: string) {
 		const b = bundles.find((x) => x.key === key);
 		if (!b) return;
 		bundleKey = key;
-		taskKey = (b.tasks.find((t) => t.status !== 'approved') ?? b.tasks[0]).key;
+		taskKey = (b.tasks.find((t) => t.status !== 'approved') ?? b.tasks[0])?.key ?? null;
 		sendError = '';
 		discardDraft();
 		if (!sheet?.open) sheet?.showModal();
@@ -117,8 +108,7 @@
 		draft = null;
 	}
 
-	/** @param {Event & { currentTarget: HTMLInputElement }} event */
-	function onPhoto(event) {
+	function onPhoto(event: Event & { currentTarget: HTMLInputElement }) {
 		const file = event.currentTarget.files?.[0];
 		event.currentTarget.value = '';
 		if (!file || !task) return;
@@ -152,7 +142,7 @@
 		} finally {
 			sending = false;
 		}
-		await invalidateAll();
+		await refreshAll();
 	}
 
 	function goNextStep() {
@@ -167,7 +157,7 @@
 
 	async function retry() {
 		retrying = true;
-		await invalidateAll();
+		await refreshAll();
 		retrying = false;
 	}
 
@@ -176,7 +166,7 @@
 		await tick();
 		window.scrollTo({ top: 0 });
 		document.getElementById('done-heading')?.focus();
-		if (earned > 0) moneyRain();
+		if (earned > 0) void moneyRain();
 	}
 
 	const reduced = prefersReducedMotion();
@@ -243,7 +233,9 @@
 						sub={bundleSub(b)}
 						photoUrl={bundleThumb(b)}
 						divider={i > 0}
-						onclick={() => openBundle(b.key)}
+						onclick={() => {
+							openBundle(b.key);
+						}}
 					/>
 				{/each}
 			</section>
@@ -343,7 +335,9 @@
 		sendError = '';
 		discardDraft();
 	}}
-	onclick={(e) => e.target === sheet && closeSheet()}
+	onclick={(e) => {
+		if (e.target === sheet) closeSheet();
+	}}
 >
 	{#if bundle && task}
 		{@const bundleDone = isBundleDone(bundle)}
@@ -392,10 +386,13 @@
 
 			<div class="frame" class:dim={task.status === 'retake' && !drafting} class:busy={sending}>
 				{#if frameUrl}
+					{@const failedPhoto = task.photoUrl}
 					<img
 						src={frameUrl}
 						alt="Your photo of {task.label.toLowerCase()}"
-						onerror={() => task?.photoUrl && (brokenPhotos[task.photoUrl] = true)}
+						onerror={() => {
+							if (failedPhoto) brokenPhotos[failedPhoto] = true;
+						}}
 					/>
 				{:else if drafting}
 					<span class="chosen">Photo chosen</span>

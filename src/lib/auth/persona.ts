@@ -1,0 +1,106 @@
+import { api } from '#lib/api/api.ts';
+import { readBoolean, readString } from '#lib/api/json.ts';
+import type {
+	IdentityFlowOptions,
+	Inquiry,
+	PersonaClient,
+	PersonaSdk,
+	StartInquiryOptions,
+	VerificationState,
+	VerificationStatus
+} from '#lib/auth/types.ts';
+
+const PERSONA_SDK_URL = 'https://cdn.withpersona.com/dist/persona-v5.10.0.js';
+const START_PATH = '/api/v1/verification/inquiries';
+const STATUS_PATH = '/api/v1/verification/status';
+const SDK_LOAD_FAILURE = 'We could not load the ID check. Check your connection and try again.';
+const FLOW_FAILURE = 'The ID check had a problem. Try again.';
+
+let sdkPromise: Promise<PersonaSdk> | null = null;
+
+export function loadPersonaSdk(): Promise<PersonaSdk> {
+	const existing = window.Persona;
+	if (existing) return Promise.resolve(existing);
+	sdkPromise ??= new Promise<PersonaSdk>((resolve, reject) => {
+		const script = document.createElement('script');
+		const fail = () => {
+			sdkPromise = null;
+			script.remove();
+			reject(new Error(SDK_LOAD_FAILURE));
+		};
+		script.src = PERSONA_SDK_URL;
+		script.crossOrigin = 'anonymous';
+		script.onload = () => {
+			const loaded = window.Persona;
+			if (loaded) resolve(loaded);
+			else fail();
+		};
+		script.onerror = fail;
+		document.head.append(script);
+	});
+	return sdkPromise;
+}
+
+export async function startInquiry({
+	replace = false
+}: StartInquiryOptions = {}): Promise<Inquiry> {
+	const raw = await api(replace ? `${START_PATH}?replace=true` : START_PATH, { method: 'POST' });
+	return {
+		inquiryId: readString(raw, 'inquiry_id'),
+		sessionToken: readString(raw, 'session_token')
+	};
+}
+
+const VERIFICATION_STATUSES: readonly VerificationStatus[] = [
+	'none',
+	'created',
+	'pending',
+	'needs_review',
+	'completed',
+	'failed',
+	'declined',
+	'expired',
+	'stale'
+];
+
+function isVerificationStatus(value: string): value is VerificationStatus {
+	return (VERIFICATION_STATUSES as readonly string[]).includes(value);
+}
+
+export async function getVerificationStatus(): Promise<VerificationState> {
+	const raw = await api(STATUS_PATH);
+	const status = readString(raw, 'status', 'none');
+	return {
+		status: isVerificationStatus(status) ? status : 'none',
+		verified: readBoolean(raw, 'verified')
+	};
+}
+
+export async function openIdentityFlow({
+	environmentId,
+	inquiry,
+	onComplete,
+	onCancel,
+	onError
+}: IdentityFlowOptions): Promise<PersonaClient> {
+	const Persona = await loadPersonaSdk();
+	const client: PersonaClient = new Persona.Client({
+		environmentId,
+		inquiryId: inquiry.inquiryId,
+		sessionToken: inquiry.sessionToken,
+		onReady: () => {
+			client.open();
+		},
+		onComplete: (result) => {
+			client.destroy();
+			onComplete(result.status);
+		},
+		onCancel: () => {
+			onCancel();
+		},
+		onError: () => {
+			onError(FLOW_FAILURE);
+		}
+	});
+	return client;
+}

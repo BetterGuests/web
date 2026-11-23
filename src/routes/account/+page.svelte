@@ -1,515 +1,399 @@
-<script>
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
-	import { openAuth } from '#lib/authOverlay.svelte.js';
+<script lang="ts">
+	import { tick, untrack } from 'svelte';
+	import { page } from '$app/state';
+	import type { PageProps } from './$types';
 	import { useClerkContext } from 'svelte-clerk/client';
-	import { Avatar, Banner, Button, Divider, Row, TextField, Toggle } from '#lib/brand/index.js';
-	import IdCheck from '#lib/IdCheck.svelte';
-	import { getPersonaEnvironmentId } from '#lib/onboarding.js';
-	import { getVerificationStatus } from '#lib/persona.js';
-	import Modal from '#lib/Modal.svelte';
-	import SiteHeader from '#lib/SiteHeader.svelte';
-	import Stamp from '#lib/Stamp.svelte';
+	import { openAuth } from '#lib/auth/authOverlay.svelte.ts';
+	import { readProfileDetails } from '#lib/auth/profileDetails.ts';
+	import { loadVerificationFor, verification } from '#lib/auth/verificationState.svelte.ts';
+	import { Avatar, Button, Segmented } from '#lib/brand/index.ts';
+	import BannerCropper from '#lib/components/BannerCropper.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
+	import ProfileStaysRow from '#lib/components/ProfileStaysRow.svelte';
+	import SiteBar from '#lib/components/SiteBar.svelte';
+	import WishlistGrid from '#lib/components/WishlistGrid.svelte';
+	import Stamp from '#lib/components/Stamp.svelte';
+	import { savedStayIds } from '#lib/stays/savedStays.ts';
+	import type { Stay } from '#lib/stays/types.ts';
+	import { loadViewedStays, viewedStays } from '#lib/stays/viewedStays.svelte.ts';
+	import { loadWishlists, wishlists } from '#lib/stays/wishlists.svelte.ts';
+	import { banner, clearBanner, loadBanner, saveBanner } from '#lib/ui/banner.svelte.ts';
+	import { openSettings } from '#lib/ui/settingsOverlay.svelte.ts';
 
-	const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
-	const DELETE_PHRASE = 'delete';
-	const VERIFY_URL = '/verify?next=/account';
-	const SAVED_NOTICE_MS = 4000;
-
-	/** @type {{ key: 'booking' | 'tasks' | 'messages', label: string, sub: string }[]} */
-	const NOTIFICATION_ROWS = [
-		{
-			key: 'booking',
-			label: 'Booking updates',
-			sub: 'Confirmations, changes and check-in details.'
-		},
-		{
-			key: 'tasks',
-			label: 'Task approvals',
-			sub: 'When a host approves or asks about your clean-up.'
-		},
-		{ key: 'messages', label: 'Messages', sub: 'New messages from hosts.' }
+	const PUBLIC_TABS = [
+		{ value: 'listings', label: 'Listings' },
+		{ value: 'reviews', label: 'Reviews' },
+		{ value: 'wishlists', label: 'Wishlists' },
+		{ value: 'trips', label: 'Trips' }
 	];
+	const WISHLIST_ANCHORS = ['saved', 'viewed', 'wishlists'];
+	const TRIP_TABS = [
+		{ value: 'upcoming', label: 'Upcoming' },
+		{ value: 'past', label: 'Past' }
+	];
+	const TRIP_ANCHORS = ['upcoming', 'past'];
+	const COPIED_NOTICE_MS = 2000;
+	const HINT_KEY = 'bg.hint.profile-details';
 
-	/** @typedef {'loading' | 'error' | 'none' | 'review' | 'failed' | 'stale' | 'verified'} VerifyPhase */
+	let { data }: PageProps = $props();
 
 	const ctx = useClerkContext();
-
 	const user = $derived(ctx.user);
 	const signedOut = $derived(ctx.auth.userId === null);
 	const ready = $derived(ctx.auth.userId !== undefined && ctx.auth.userId !== null && !!user);
 
-	let seededFor = '';
-	let firstName = $state('');
-	let lastName = $state('');
-	let saving = $state(false);
-	let profileError = $state('');
-	let profileSaved = $state(false);
-	/** @type {ReturnType<typeof setTimeout> | undefined} */
-	let savedTimer;
+	let stays = $state<Stay[]>([]);
+	let staysLoaded = $state(false);
+	let publicTab = $state('listings');
+	let tripsTab = $state('upcoming');
+	let tripsMenuOpen = $state(false);
+	let tripsMenu = $state<HTMLDivElement>();
+	const tripsLabel = $derived(TRIP_TABS.find((tab) => tab.value === tripsTab)?.label);
 
-	let photoBusy = $state(false);
-	let photoError = $state('');
-	/** @type {HTMLInputElement | undefined} */
-	let photoInput = $state();
+	function pickTrips(value: string) {
+		tripsTab = value;
+		tripsMenuOpen = false;
+	}
 
-	let verifyPhase = $state(/** @type {VerifyPhase} */ ('loading'));
-	let verifyError = $state('');
-	let verifyRequestedFor = '';
-	let changeIdOpen = $state(false);
-	const canChangeId = getPersonaEnvironmentId() !== '';
+	function closeTripsMenuOnOutside(event: PointerEvent) {
+		if (tripsMenuOpen && tripsMenu && !tripsMenu.contains(event.target as Node)) {
+			tripsMenuOpen = false;
+		}
+	}
 
-	let prefs = $state({ booking: true, tasks: true, messages: true });
-	let prefsError = $state('');
+	function closeTripsMenuOnEscape(event: KeyboardEvent) {
+		if (event.key === 'Escape') tripsMenuOpen = false;
+	}
+	let copied = $state(false);
+	let bannerOpen = $state(false);
+	let hintDismissed = $state(true);
+	let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 
-	let signingOut = $state(false);
-	let signOutError = $state('');
-
-	let deleteOpen = $state(false);
-	let deletePhrase = $state('');
-	let deleting = $state(false);
-	let deleteError = $state('');
-
-	const fullName = $derived(user?.fullName?.trim() || 'Your account');
+	const fullName = $derived.by(() => {
+		const trimmed = user?.fullName?.trim();
+		return trimmed?.length ? trimmed : 'Your profile';
+	});
 	const photoSrc = $derived(user?.hasImage ? user.imageUrl : undefined);
 	const memberSince = $derived(
 		user?.createdAt
 			? user.createdAt.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
 			: ''
 	);
-	const dirty = $derived(
-		firstName.trim() !== (user?.firstName ?? '') || lastName.trim() !== (user?.lastName ?? '')
+	const details = $derived(readProfileDetails(user?.unsafeMetadata));
+	const verified = $derived(verification.phase === 'verified');
+	const staysById = $derived(new Map(stays.map((stay) => [stay.id, stay])));
+	const savedStays = $derived(
+		savedStayIds(wishlists.items).flatMap((id) => staysById.get(id) ?? [])
 	);
-	const emails = $derived(user?.emailAddresses ?? []);
-	const phones = $derived(user?.phoneNumbers ?? []);
-	const providers = $derived(user?.externalAccounts ?? []);
-	const hasSignInMethods = $derived(emails.length + phones.length + providers.length > 0);
-	const canDelete = $derived(user?.deleteSelfEnabled ?? false);
-	const deleteConfirmed = $derived(deletePhrase.trim().toLowerCase() === DELETE_PHRASE);
-
-	/**
-	 * @param {unknown} error
-	 * @param {string} fallback
-	 */
-	function messageFrom(error, fallback) {
-		const first = /** @type {{ errors?: { longMessage?: string, message?: string }[] }} */ (error)
-			?.errors?.[0];
-		return first?.longMessage || first?.message || fallback;
-	}
+	const viewedList = $derived(viewedStays.ids.flatMap((id) => staysById.get(id) ?? []));
+	const coverSrc = $derived(banner.src || (viewedList[0]?.photos[0] ?? savedStays[0]?.photos[0]));
+	const stayRowsLoading = $derived(!staysLoaded || !wishlists.loaded || !viewedStays.loaded);
+	const hasAbout = $derived(
+		details.bio !== '' || details.work !== '' || details.lives !== '' || verified
+	);
+	const showHint = $derived(!hasAbout && !hintDismissed);
 
 	$effect(() => {
-		if (signedOut) openAuth();
-	});
-
-	$effect(() => {
-		const current = ctx.user;
-		if (!current || seededFor === current.id) return;
-		seededFor = current.id;
-		firstName = current.firstName ?? '';
-		lastName = current.lastName ?? '';
-		const saved = /** @type {Record<string, unknown> | undefined} */ (
-			current.unsafeMetadata?.notifications
-		);
-		prefs = {
-			booking: saved?.booking !== false,
-			tasks: saved?.tasks !== false,
-			messages: saved?.messages !== false
+		let current = true;
+		void data.stays.then((loaded) => {
+			if (!current) return;
+			stays = loaded;
+			staysLoaded = true;
+		});
+		return () => {
+			current = false;
 		};
 	});
 
 	$effect(() => {
-		const id = ctx.auth.userId;
-		if (!id || verifyRequestedFor === id) return;
-		verifyRequestedFor = id;
-		loadVerification();
+		try {
+			hintDismissed = localStorage.getItem(HINT_KEY) === '1';
+		} catch {
+			hintDismissed = true;
+		}
 	});
 
-	async function loadVerification() {
-		verifyPhase = 'loading';
-		verifyError = '';
-		try {
-			const { status, verified } = await getVerificationStatus();
-			if (verified || status === 'completed') verifyPhase = 'verified';
-			else if (status === 'pending' || status === 'needs_review') verifyPhase = 'review';
-			else if (status === 'stale') verifyPhase = 'stale';
-			else if (status === 'failed' || status === 'declined' || status === 'expired')
-				verifyPhase = 'failed';
-			else verifyPhase = 'none';
-		} catch (error) {
-			verifyError =
-				error instanceof Error ? error.message : 'We could not check your verification.';
-			verifyPhase = 'error';
-		}
-	}
+	$effect(() => {
+		loadWishlists();
+		loadViewedStays();
+	});
 
-	function idChangeVerified() {
-		changeIdOpen = false;
-		loadVerification();
-	}
-
-	/** @param {Event & { currentTarget: HTMLInputElement }} event */
-	async function changePhoto(event) {
-		const input = event.currentTarget;
-		const file = input.files?.[0];
-		input.value = '';
-		if (!file || !user) return;
-		photoError = '';
-		if (!file.type.startsWith('image/')) {
-			photoError = 'Pick a photo file, like a JPG or PNG.';
-			return;
-		}
-		if (file.size > MAX_PHOTO_BYTES) {
-			photoError = 'That photo is too big. Pick one under 10 MB.';
-			return;
-		}
-		photoBusy = true;
-		try {
-			await user.setProfileImage({ file });
-		} catch (error) {
-			photoError = messageFrom(error, 'We could not update your photo. Try again.');
-		} finally {
-			photoBusy = false;
-		}
-	}
-
-	/** @param {SubmitEvent} event */
-	async function saveProfile(event) {
-		event.preventDefault();
-		if (!user || saving || !dirty) return;
-		clearTimeout(savedTimer);
-		profileSaved = false;
-		profileError = '';
-		if (!firstName.trim()) {
-			profileError = 'Add your first name so hosts know who is coming.';
-			return;
-		}
-		saving = true;
-		try {
-			await user.update({ firstName: firstName.trim(), lastName: lastName.trim() });
-			firstName = user.firstName ?? '';
-			lastName = user.lastName ?? '';
-			profileSaved = true;
-			savedTimer = setTimeout(() => (profileSaved = false), SAVED_NOTICE_MS);
-		} catch (error) {
-			profileError = messageFrom(error, 'We could not save your name. Try again.');
-		} finally {
-			saving = false;
-		}
-	}
-
-	/**
-	 * @param {'booking' | 'tasks' | 'messages'} key
-	 * @param {boolean} value
-	 */
-	async function savePreference(key, value) {
-		if (!user) return;
-		prefsError = '';
-		try {
-			await user.update({
-				unsafeMetadata: { ...user.unsafeMetadata, notifications: { ...prefs, [key]: value } }
+	$effect(() => {
+		if (signedOut) {
+			untrack(() => {
+				openAuth();
 			});
-		} catch (error) {
-			prefs[key] = !value;
-			prefsError = messageFrom(error, 'We could not save that. Try again.');
 		}
-	}
+	});
 
-	async function signOut() {
-		signingOut = true;
-		signOutError = '';
-		try {
-			await ctx.clerk?.signOut({ redirectUrl: '/' });
-		} catch (error) {
-			signOutError = messageFrom(error, 'We could not sign you out. Try again.');
-			signingOut = false;
+	$effect(() => {
+		const id = ctx.auth.userId;
+		if (id) {
+			loadVerificationFor(id);
+			void loadBanner(id);
 		}
-	}
+	});
 
-	function openDelete() {
-		deletePhrase = '';
-		deleteError = '';
-		deleteOpen = true;
-	}
+	$effect(() => {
+		const anchor = page.url.hash.slice(1);
+		if (TRIP_ANCHORS.includes(anchor)) {
+			tripsTab = anchor;
+			publicTab = 'trips';
+		} else if (WISHLIST_ANCHORS.includes(anchor)) {
+			publicTab = 'wishlists';
+		} else if (anchor === 'listings' || anchor === 'reviews') {
+			publicTab = anchor;
+		}
+		if (!ready || !anchor) return;
+		void tick().then(() => {
+			document.getElementById('profile-panel')?.scrollIntoView({ block: 'start' });
+		});
+	});
 
-	async function deleteAccount() {
-		if (!user || !deleteConfirmed || deleting) return;
-		deleting = true;
-		deleteError = '';
+	function dismissHint() {
+		hintDismissed = true;
 		try {
-			await user.delete();
-		} catch (error) {
-			deleteError = messageFrom(
-				error,
-				'We could not delete your account. Sign in again, then try once more.'
-			);
-			deleting = false;
+			localStorage.setItem(HINT_KEY, '1');
+		} catch {
 			return;
 		}
+	}
+
+	async function share() {
 		try {
-			await ctx.clerk?.signOut({ redirectUrl: '/' });
+			await navigator.clipboard.writeText(window.location.href);
+			copied = true;
+			clearTimeout(copiedTimer);
+			copiedTimer = setTimeout(() => (copied = false), COPIED_NOTICE_MS);
 		} catch {
-			await goto(resolve('/'));
+			return;
 		}
 	}
 </script>
 
 <svelte:head>
-	<title>Your account · BetterGuests</title>
+	<title>{fullName} · Better Guests</title>
 </svelte:head>
 
+<svelte:window onpointerdown={closeTripsMenuOnOutside} onkeydown={closeTripsMenuOnEscape} />
+
 <div class="page">
-	<SiteHeader search={false} />
+	<SiteBar back />
 
 	<main class="content">
 		{#if signedOut}
-			<h1 class="serif">Log in to see <em>your account.</em></h1>
-			<p class="lead" role="status">You need to be logged in to see your account.</p>
-			<Button onclick={() => openAuth()}>Log in or sign up</Button>
+			<h1 class="serif">Log in to see <em>your profile.</em></h1>
+			<p class="lead" role="status">You need to be logged in to see your profile.</p>
+			<Button
+				onclick={() => {
+					openAuth();
+				}}>Log in or sign up</Button
+			>
 		{:else if !ready}
-			<div class="skeleton" role="status" aria-label="Loading your account">
-				<span class="bone round"></span>
+			<div class="skeleton" role="status" aria-label="Loading your profile">
+				<span class="bone banner"></span>
 				<span class="bone line wide"></span>
 				<span class="bone line"></span>
-				<span class="bone slab"></span>
-				<span class="bone slab"></span>
 			</div>
 		{:else if user}
-			<section class="head" aria-label="You">
+			<section class="hero" aria-label="You">
 				<button
 					type="button"
-					class="photo"
-					aria-label="Change your photo"
-					disabled={photoBusy}
-					onclick={() => photoInput?.click()}
+					class="cover"
+					aria-label="Change your banner"
+					style:background-image={coverSrc ? `url("${coverSrc}")` : undefined}
+					onclick={() => {
+						bannerOpen = true;
+					}}
 				>
-					<Avatar name={fullName === 'Your account' ? '' : fullName} src={photoSrc} size="lg" />
-					<span class="photo-tag" class:busy={photoBusy}>{photoBusy ? 'Saving…' : 'Change'}</span>
+					<span class="cover-tag"><Icon name="pencil" size={16} />Change banner</span>
 				</button>
-				<input
-					bind:this={photoInput}
-					class="file"
-					type="file"
-					accept="image/*"
-					tabindex="-1"
-					aria-hidden="true"
-					onchange={changePhoto}
-				/>
-				<h1 class="serif name">{fullName}</h1>
-				<div class="facts">
-					{#if memberSince}<span class="meta">Member since {memberSince}</span>{/if}
-					{#if verifyPhase === 'verified'}
-						<span class="verified">
-							<Stamp size={16} color="var(--bg-verified-ink)" />
-							Verified
-						</span>
-					{/if}
+				<div class="id">
+					<span class="ring"><Avatar name={fullName} src={photoSrc} size="lg" /></span>
+					<div class="who">
+						<h1 class="serif name">
+							{fullName}
+							{#if verified}
+								<span class="tick" role="img" aria-label="Identity verified">
+									<Stamp size={22} color="var(--bg-verified-ink)" />
+								</span>
+							{/if}
+						</h1>
+						{#if memberSince}<span class="meta">Member since {memberSince}</span>{/if}
+					</div>
 				</div>
-			</section>
 
-			{#if photoError}
-				<Banner tone="error">{photoError}</Banner>
-			{/if}
+				{#if hasAbout}
+					<div class="about">
+						{#if details.bio}<p class="bio">{details.bio}</p>{/if}
+						<ul class="facts">
+							{#if details.work}
+								<li><Icon name="briefcase" size={20} />{details.work}</li>
+							{/if}
+							{#if details.lives}
+								<li><Icon name="pin" size={20} />Lives in {details.lives}</li>
+							{/if}
+							{#if verified}
+								<li><Icon name="shield" size={20} />Identity verified</li>
+							{/if}
+						</ul>
+					</div>
+				{/if}
 
-			<section class="block" aria-labelledby="profile-title">
-				<h2 id="profile-title" class="serif">Profile</h2>
-				<form class="card form" onsubmit={saveProfile}>
-					<TextField label="First name" autocomplete="given-name" required bind:value={firstName} />
-					<TextField label="Last name" autocomplete="family-name" bind:value={lastName} />
-					{#if profileError}<Banner tone="error">{profileError}</Banner>{/if}
-					{#if profileSaved}<Banner tone="success">Your name is saved.</Banner>{/if}
-					<Button type="submit" loading={saving} disabled={!dirty}>Save changes</Button>
-				</form>
-
-				<div class="card list">
-					{#each emails as email, index (email.id)}
-						<Row
-							divider={index > 0}
-							label={email.emailAddress}
-							sub={email.id === user.primaryEmailAddressId ? 'Email, primary' : 'Email'}
-							value={email.verification?.status === 'verified' ? 'Verified' : 'Not verified'}
-							tone={email.verification?.status === 'verified' ? 'green' : 'muted'}
-						/>
-					{/each}
-					{#each phones as phone, index (phone.id)}
-						<Row
-							divider={emails.length + index > 0}
-							label={phone.phoneNumber}
-							sub={phone.id === user.primaryPhoneNumberId ? 'Phone, primary' : 'Phone'}
-							value={phone.verification?.status === 'verified' ? 'Verified' : 'Not verified'}
-							tone={phone.verification?.status === 'verified' ? 'green' : 'muted'}
-						/>
-					{/each}
-					{#if emails.length + phones.length === 0}
-						<Row
-							divider={false}
-							label="No email or phone yet"
-							sub="Add one when you sign in again."
-						/>
-					{/if}
-				</div>
-				<p class="note">To change your email or phone, contact support.</p>
-			</section>
-
-			<Divider />
-
-			<section class="block" aria-labelledby="verify-title">
-				<h2 id="verify-title" class="serif">Verification</h2>
-				<div class="card pad">
-					{#if verifyPhase === 'loading'}
-						<p class="body" role="status">Checking your verification.</p>
-					{:else if verifyPhase === 'error'}
-						<Banner tone="error" title="We could not load this">{verifyError}</Banner>
-						<Button variant="secondary" size="md" onclick={loadVerification}>Try again</Button>
-					{:else if verifyPhase === 'verified'}
-						<p class="status good">
-							<Stamp size={20} color="var(--bg-verified-ink)" />
-							Verified
-						</p>
-						<p class="body">You can earn money back on your stays.</p>
-						{#if canChangeId}
-							<Button variant="secondary" size="md" onclick={() => (changeIdOpen = true)}>
-								Change my ID
-							</Button>
+				<div class="bar">
+					<div class="bar-left">
+						<button
+							type="button"
+							class="pill"
+							onclick={() => {
+								openSettings('profile');
+							}}>Edit profile</button
+						>
+						{#if showHint}
+							<div class="hint" role="status">
+								<span class="hint-caret" aria-hidden="true"></span>
+								<span class="hint-text">Tell hosts and guests a little about you.</span>
+								<button
+									type="button"
+									class="hint-act"
+									onclick={() => {
+										dismissHint();
+										openSettings('profile');
+									}}>Add details</button
+								>
+								<button
+									type="button"
+									class="hint-close"
+									aria-label="Dismiss tip"
+									onclick={dismissHint}
+								>
+									<Icon name="close" size={16} />
+								</button>
+							</div>
 						{/if}
-					{:else if verifyPhase === 'review'}
-						<p class="status">In review</p>
-						<p class="body">
-							We are looking at your ID. This can take a day or so. You do not need to do anything.
-						</p>
-						{#if canChangeId}
-							<Button variant="secondary" size="md" onclick={() => (changeIdOpen = true)}>
-								Use a different ID
-							</Button>
-						{/if}
-					{:else if verifyPhase === 'stale'}
-						<p class="status">Time to verify again</p>
-						<p class="body">
-							Your last ID check is more than a year old. Check your ID again to keep booking.
-						</p>
-						{#if canChangeId}
-							<Button size="md" onclick={() => (changeIdOpen = true)}>Verify again</Button>
-						{/if}
-					{:else if verifyPhase === 'failed'}
-						<p class="status bad">We could not check your ID</p>
-						<p class="body">Use a clear photo in good light, then try again.</p>
-						<Button href={VERIFY_URL} size="md">Try again</Button>
-					{:else}
-						<p class="status">Not verified</p>
-						<p class="body">Verify to earn money back on your stays.</p>
-						<Button href={VERIFY_URL} size="md">Verify my ID</Button>
-					{/if}
-				</div>
-			</section>
-
-			<Divider />
-
-			<section class="block" aria-labelledby="notify-title">
-				<h2 id="notify-title" class="serif">Notifications</h2>
-				<div class="card list">
-					{#each NOTIFICATION_ROWS as row, index (row.key)}
-						<Toggle
-							divider={index > 0}
-							label={row.label}
-							sub={row.sub}
-							bind:checked={prefs[row.key]}
-							onchange={(checked) => savePreference(row.key, checked)}
+					</div>
+					<div class="bar-mid">
+						<Segmented
+							options={PUBLIC_TABS}
+							bind:value={publicTab}
+							label="Profile sections"
+							fullWidth={false}
 						/>
-					{/each}
-				</div>
-				{#if prefsError}<Banner tone="error">{prefsError}</Banner>{/if}
-			</section>
-
-			<Divider />
-
-			<section class="block" aria-labelledby="security-title">
-				<h2 id="security-title" class="serif">Security</h2>
-				<div class="card list">
-					{#each providers as account, index (account.id)}
-						<Row
-							divider={index > 0}
-							label={account.providerTitle()}
-							sub={account.accountIdentifier() || 'Connected'}
-							value="Connected"
-							tone="muted"
-						/>
-					{/each}
-					{#each emails.slice(0, 1) as email, index (email.id)}
-						<Row
-							divider={providers.length + index > 0}
-							label="Email"
-							sub={email.emailAddress}
-							value={user.passwordEnabled ? 'With password' : 'With a code'}
-							tone="muted"
-						/>
-					{/each}
-					{#each phones.slice(0, 1) as phone, index (phone.id)}
-						<Row
-							divider={providers.length + Math.min(emails.length, 1) + index > 0}
-							label="Phone"
-							sub={phone.phoneNumber}
-							value="With a code"
-							tone="muted"
-						/>
-					{/each}
-					{#if !hasSignInMethods}
-						<Row
-							divider={false}
-							label="No sign-in methods found"
-							sub="Sign out and back in to refresh."
-						/>
-					{/if}
-				</div>
-
-				{#if signOutError}<Banner tone="error">{signOutError}</Banner>{/if}
-				<Button variant="secondary" loading={signingOut} onclick={signOut}>Sign out</Button>
-
-				<div class="card list danger">
-					{#if canDelete}
-						<button type="button" class="delete-row" onclick={openDelete}>
-							<span class="delete-text">
-								<span class="delete-label">Delete account</span>
-								<span class="delete-sub">Remove your profile and sign-in for good.</span>
-							</span>
+					</div>
+					<div class="bar-right">
+						<button
+							type="button"
+							class="round"
+							aria-label={copied ? 'Link copied' : 'Share profile'}
+							onclick={() => {
+								void share();
+							}}
+						>
+							<Icon name={copied ? 'check' : 'share'} size={20} />
 						</button>
-					{:else}
-						<Row
-							divider={false}
-							label="Delete account"
-							sub="This is turned off for your account. Contact support to remove it."
-						/>
-					{/if}
+					</div>
 				</div>
 			</section>
+
+			<BannerCropper
+				bind:open={bannerOpen}
+				hasBanner={banner.src !== ''}
+				onsave={saveBanner}
+				onremove={clearBanner}
+			/>
+
+			<div
+				id="profile-panel"
+				class="public"
+				role="tabpanel"
+				aria-label={PUBLIC_TABS.find((tab) => tab.value === publicTab)?.label}
+			>
+				{#if publicTab === 'listings'}
+					<ProfileEmpty
+						image="/icons/house.webp"
+						title="No listings yet"
+						message="Places you host will show up here for guests to book."
+						actionLabel="List your place"
+						href="/host"
+					/>
+				{:else if publicTab === 'reviews'}
+					<ProfileEmpty
+						image="/icons/guests.png"
+						title="No reviews yet"
+						message="Every review here comes from a verified stay."
+					/>
+				{:else if publicTab === 'wishlists'}
+					<div class="private">
+						<WishlistGrid {stays} loading={!staysLoaded} />
+						<ProfileStaysRow
+							id="viewed"
+							title="Recently viewed"
+							stays={viewedList}
+							loading={stayRowsLoading}
+							emptyImage="/icons/binoculars.png"
+							emptyTitle="No stays viewed yet"
+							emptyText="Stays you open will show up here so you can find them again."
+						/>
+					</div>
+				{:else}
+					<div class="trips">
+						<div class="trips-menu" bind:this={tripsMenu}>
+							<button
+								type="button"
+								class="trips-title"
+								aria-haspopup="listbox"
+								aria-expanded={tripsMenuOpen}
+								onclick={() => {
+									tripsMenuOpen = !tripsMenuOpen;
+								}}
+							>
+								<span class="serif">{tripsLabel}</span>
+								<span class="trips-caret" class:open={tripsMenuOpen} aria-hidden="true"></span>
+							</button>
+							{#if tripsMenuOpen}
+								<ul class="trips-options" role="listbox" aria-label="Trips">
+									{#each TRIP_TABS as tab (tab.value)}
+										<li role="presentation">
+											<button
+												type="button"
+												role="option"
+												aria-selected={tab.value === tripsTab}
+												class="trips-option"
+												class:on={tab.value === tripsTab}
+												onclick={() => {
+													pickTrips(tab.value);
+												}}
+											>
+												{tab.label}
+												{#if tab.value === tripsTab}<Icon name="check" size={18} />{/if}
+											</button>
+										</li>
+									{/each}
+								</ul>
+							{/if}
+						</div>
+						{#if tripsTab === 'upcoming'}
+							<ProfileEmpty
+								image="/icons/leather-suitcase.png"
+								title="No upcoming trips"
+								message="When you book a stay, your dates, door code and host live here."
+								actionLabel="Find a stay"
+								href="/"
+							/>
+						{:else}
+							<ProfileEmpty
+								image="/icons/leather-suitcase.png"
+								title="No past trips"
+								message="Stays you have finished will be listed here."
+							/>
+						{/if}
+					</div>
+				{/if}
+			</div>
 		{/if}
 	</main>
 </div>
-
-<Modal bind:open={changeIdOpen} title="Change your ID" narrow onclose={loadVerification}>
-	{#if changeIdOpen}
-		<IdCheck
-			environmentId={getPersonaEnvironmentId()}
-			replace
-			onverified={idChangeVerified}
-			onageneeded={() => (changeIdOpen = false)}
-		/>
-	{/if}
-</Modal>
-
-<Modal bind:open={deleteOpen} title="Delete account">
-	<div class="confirm">
-		<p class="body">
-			This removes your profile, your sign-in and your saved details. It cannot be undone.
-		</p>
-		<TextField label="Type delete to confirm" bind:value={deletePhrase} autocomplete="off" />
-		{#if deleteError}<Banner tone="error">{deleteError}</Banner>{/if}
-		<Button variant="accent" loading={deleting} disabled={!deleteConfirmed} onclick={deleteAccount}>
-			Delete my account
-		</Button>
-		<Button variant="secondary" disabled={deleting} onclick={() => (deleteOpen = false)}>
-			Keep my account
-		</Button>
-	</div>
-</Modal>
 
 <style>
 	:global(body) {
@@ -524,15 +408,15 @@
 		flex-direction: column;
 		align-items: center;
 		min-height: 100dvh;
+		overflow-x: clip;
 	}
 	.content {
 		display: flex;
 		flex-direction: column;
-		gap: 20px;
+		gap: 28px;
 		box-sizing: border-box;
 		width: 100%;
-		max-width: 480px;
-		padding: 8px 20px 32px;
+		padding: 8px var(--bg-page-x) 64px;
 	}
 	.serif {
 		margin: 0;
@@ -549,194 +433,424 @@
 		font-size: 36px;
 		line-height: 1;
 	}
-	h2.serif {
-		font-size: 24px;
-		line-height: 1.1;
-	}
-	.lead,
-	.body {
+	.lead {
 		margin: 0;
 		color: var(--bg-ink-2);
 		font-size: 15px;
 		line-height: 1.45;
 	}
 
-	.head {
+	.hero {
 		display: flex;
 		flex-direction: column;
-		align-items: center;
-		gap: 10px;
-		padding-top: 8px;
-		text-align: center;
+		gap: 20px;
 	}
-	.photo {
+	.cover {
 		position: relative;
-		display: flex;
+		display: block;
+		box-sizing: border-box;
+		width: 100%;
+		height: 220px;
 		padding: 0;
+		overflow: hidden;
 		border: 0;
-		border-radius: var(--bg-radius-pill);
-		background: none;
+		border-radius: 32px;
 		cursor: pointer;
-		-webkit-tap-highlight-color: transparent;
+		background-color: var(--bg-sand);
+		background-image: linear-gradient(
+			135deg,
+			var(--bg-sand),
+			color-mix(in srgb, var(--bg-accent) 38%, var(--bg-sand))
+		);
+		background-position: center;
+		background-size: cover;
 	}
-	.photo:focus-visible {
+	.cover::after {
+		content: '';
+		position: absolute;
+		inset: auto 0 0;
+		height: 55%;
+		pointer-events: none;
+		background: linear-gradient(to bottom, transparent, var(--bg-ground));
+		backdrop-filter: blur(14px);
+		mask-image: linear-gradient(to bottom, transparent, #000 85%);
+	}
+	.cover-tag {
+		position: absolute;
+		top: 16px;
+		right: 16px;
+		z-index: 1;
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		padding: 8px 14px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-glass);
+		backdrop-filter: blur(12px);
+		color: var(--bg-ink);
+		font-size: 14px;
+		font-weight: 500;
+		opacity: 0;
+		transition: opacity var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.cover:hover .cover-tag,
+	.cover:focus-visible .cover-tag {
+		opacity: 1;
+	}
+	.cover:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 3px;
 	}
-	.photo:disabled {
-		cursor: default;
+	@media (hover: none) {
+		.cover-tag {
+			opacity: 1;
+		}
 	}
-	.photo-tag {
-		position: absolute;
-		right: -10px;
-		bottom: 0;
-		padding: 6px 12px;
+	.id {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		align-items: flex-end;
+		gap: 16px;
+		margin: -64px 0 0 24px;
+	}
+	.ring {
+		display: flex;
+		flex: 0 0 auto;
+		padding: 4px;
 		border-radius: var(--bg-radius-pill);
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-raised);
-		color: var(--bg-ink);
-		font-size: 13px;
-		font-weight: 500;
+		background: var(--bg-ground);
 	}
-	.photo-tag.busy {
-		color: var(--bg-ink-2);
-	}
-	.file {
-		display: none;
+	.who {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		min-width: 0;
+		padding-bottom: 8px;
 	}
 	.name {
+		display: flex;
+		align-items: center;
+		gap: 8px;
 		overflow-wrap: anywhere;
+		font-size: 34px;
+		line-height: 1.05;
+	}
+	.tick {
+		display: inline-flex;
+	}
+	.meta {
+		color: var(--bg-ink-3);
+		font-size: 15px;
+	}
+	.about {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		max-width: 640px;
+		padding-inline: 4px;
+	}
+	.bio {
+		margin: 0;
+		font-size: 18px;
+		line-height: 1.4;
 	}
 	.facts {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
-		justify-content: center;
-		gap: 8px 14px;
-	}
-	.meta {
-		color: var(--bg-ink-2);
-		font-size: 14px;
-	}
-	.verified {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		padding: 4px 10px 4px 6px;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-verified-bg);
-		color: var(--bg-verified-ink);
-		font-size: 13px;
-		font-weight: 500;
-	}
-
-	.block {
-		display: flex;
-		flex-direction: column;
-		gap: 12px;
-	}
-	.card {
-		border-radius: 22px;
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-rest);
-	}
-	.form,
-	.pad {
-		display: flex;
-		flex-direction: column;
-		gap: 12px;
-		padding: 16px;
-	}
-	.list {
-		padding: 4px 16px;
-	}
-	.note {
+		gap: 8px 20px;
 		margin: 0;
+		padding: 0;
 		color: var(--bg-ink-2);
-		font-size: 13px;
+		font-size: 15px;
+		list-style: none;
 	}
-	.status {
+	.facts li {
 		display: flex;
 		align-items: center;
 		gap: 8px;
-		margin: 0;
-		font-size: 17px;
-		font-weight: 500;
 	}
-	.status.good {
-		color: var(--bg-verified-ink);
+	.bar {
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
+		align-items: center;
+		gap: 12px;
 	}
-	.status.bad {
-		color: var(--bg-error);
+	.bar-left {
+		position: relative;
+		justify-self: start;
 	}
-
-	.delete-row {
+	.hint {
+		position: absolute;
+		top: calc(100% + 14px);
+		left: 0;
+		z-index: 5;
 		display: flex;
 		align-items: center;
-		box-sizing: border-box;
-		width: 100%;
-		min-height: 56px;
-		padding: 10px 0;
+		gap: 12px;
+		width: max-content;
+		max-width: min(420px, calc(100vw - 2 * var(--bg-page-x)));
+		padding: 12px 12px 12px 18px;
+		border-radius: 18px;
+		background: var(--bg-primary);
+		box-shadow: var(--bg-shadow-floating);
+		color: var(--bg-on-primary);
+		font-size: 15px;
+		line-height: 1.35;
+	}
+	.hint-caret {
+		position: absolute;
+		top: -6px;
+		left: 48px;
+		width: 14px;
+		height: 14px;
+		border-radius: 3px;
+		background: var(--bg-primary);
+		transform: rotate(45deg);
+	}
+	.hint-text {
+		min-width: 0;
+	}
+	.hint-act {
+		flex: 0 0 auto;
+		padding: 0;
 		border: 0;
 		background: none;
-		color: var(--bg-error);
+		color: inherit;
 		font: inherit;
-		text-align: left;
+		font-weight: 600;
+		text-decoration: underline;
+		text-underline-offset: 3px;
 		cursor: pointer;
 	}
-	.delete-row:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
-		border-radius: var(--bg-radius-chip);
-	}
-	.delete-text {
+	.hint-close {
 		display: flex;
-		flex-direction: column;
-		gap: 2px;
+		flex: 0 0 auto;
+		align-items: center;
+		justify-content: center;
+		width: 28px;
+		height: 28px;
+		padding: 0;
+		border: 0;
+		border-radius: var(--bg-radius-pill);
+		background: color-mix(in srgb, var(--bg-on-primary) 16%, transparent);
+		color: inherit;
+		cursor: pointer;
 	}
-	.delete-label {
-		font-size: 15px;
+	.hint-act:focus-visible,
+	.hint-close:focus-visible {
+		outline: 2px solid currentColor;
+		outline-offset: 2px;
 	}
-	.delete-sub {
-		color: var(--bg-ink-2);
-		font-size: 13px;
+	@media (prefers-reduced-motion: no-preference) {
+		.hint {
+			animation: hint-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+		}
+	}
+	@keyframes hint-in {
+		from {
+			opacity: 0;
+			transform: translateY(-6px);
+		}
+	}
+	.bar-right {
+		display: flex;
+		justify-content: flex-end;
+		gap: 10px;
+	}
+	.pill,
+	.round {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		box-sizing: border-box;
+		height: 56px;
+		border: 1px solid var(--bg-secondary-border);
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-card);
+		color: var(--bg-ink);
+		font: inherit;
+		font-size: 16px;
+		font-weight: 500;
+		cursor: pointer;
+		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.pill {
+		padding: 0 28px;
+	}
+	.round {
+		width: 56px;
+		padding: 0;
+	}
+	.pill:hover,
+	.round:hover {
+		background: var(--bg-sunken);
+	}
+	.pill:focus-visible,
+	.round:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 3px;
+	}
+	@media (max-width: 640px) {
+		.cover {
+			height: 160px;
+			border-radius: 24px;
+		}
+		.id {
+			gap: 12px;
+			margin: -48px 0 0 12px;
+		}
+		.ring :global(.bg-avatar) {
+			width: 72px;
+			height: 72px;
+			font-size: 32px;
+		}
+		.name {
+			font-size: 24px;
+		}
+		.meta {
+			font-size: 14px;
+		}
+		.bar {
+			gap: 24px 12px;
+			grid-template-columns: 1fr auto;
+			grid-template-areas:
+				'left right'
+				'mid mid';
+		}
+		.bar-left {
+			justify-self: stretch;
+		}
+		.bar-left .pill {
+			width: 100%;
+		}
+		.bar-mid {
+			grid-area: mid;
+			display: flex;
+			justify-content: center;
+		}
+		.bar-left {
+			grid-area: left;
+		}
+		.bar-right {
+			grid-area: right;
+		}
 	}
 
-	.confirm {
+	.private {
 		display: flex;
 		flex-direction: column;
-		gap: 14px;
+		gap: 40px;
+	}
+	.public {
+		scroll-margin-top: 96px;
+	}
+	.trips {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 12px;
+		scroll-margin-top: 96px;
+	}
+	.trips-menu {
+		position: relative;
+	}
+	.trips-title {
+		display: inline-flex;
+		align-items: center;
+		gap: 10px;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--bg-ink);
+		font: inherit;
+		font-size: 28px;
+		line-height: 1.1;
+		cursor: pointer;
+	}
+	.trips-title:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 4px;
+		border-radius: 8px;
+	}
+	.trips-caret {
+		width: 10px;
+		height: 10px;
+		margin-top: -4px;
+		border-right: 2px solid currentColor;
+		border-bottom: 2px solid currentColor;
+		transform: rotate(45deg);
+		transition: transform 200ms ease-out;
+	}
+	.trips-caret.open {
+		margin-top: 4px;
+		transform: rotate(225deg);
+	}
+	.trips-options {
+		position: absolute;
+		top: calc(100% + 10px);
+		left: 0;
+		z-index: 20;
+		box-sizing: border-box;
+		min-width: 200px;
+		margin: 0;
+		padding: 8px;
+		border-radius: 20px;
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-floating);
+		list-style: none;
+	}
+	.trips-option {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		box-sizing: border-box;
+		width: 100%;
+		padding: 12px 14px;
+		border: 0;
+		border-radius: 12px;
+		background: none;
+		color: var(--bg-ink);
+		font: inherit;
+		font-size: 16px;
+		cursor: pointer;
+	}
+	.trips-option.on,
+	.trips-option:hover {
+		background: var(--bg-sunken);
+	}
+	.trips-option:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: -2px;
+	}
+	@media (max-width: 640px) {
+		.trips-title {
+			font-size: 22px;
+		}
 	}
 
 	.skeleton {
 		display: flex;
 		flex-direction: column;
-		align-items: center;
 		gap: 14px;
-		padding-top: 16px;
 	}
 	.bone {
 		display: block;
 		border-radius: var(--bg-radius-input);
 		background: var(--bg-sunken);
 	}
-	.bone.round {
-		width: 96px;
-		height: 96px;
-		border-radius: var(--bg-radius-pill);
+	.bone.banner {
+		height: 220px;
+		border-radius: 32px;
+		background-image: none;
 	}
 	.bone.line {
-		width: 40%;
+		width: 30%;
 		height: 16px;
 	}
 	.bone.line.wide {
-		width: 60%;
+		width: 50%;
 		height: 32px;
-	}
-	.bone.slab {
-		width: 100%;
-		height: 120px;
-		border-radius: 22px;
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.bone {
