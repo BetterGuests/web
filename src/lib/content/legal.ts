@@ -10,12 +10,14 @@ import type { FooterLink, LegalPage } from '#lib/content/types.ts';
 
 export const UPDATED = 'November 22, 2026';
 const TASK_POLICY_UPDATED = 'November 25, 2026';
+const DOCUMENT_POLICY_UPDATED = 'November 25, 2026';
 
 export const pages: Readonly<Record<string, LegalPage>> = {
 	privacy: {
 		title: 'Privacy policy',
 		lead: 'What we collect, why we collect it, who sees it, and the choices you have.',
 		legal: true,
+		updated: DOCUMENT_POLICY_UPDATED,
 		sections: [
 			{
 				heading: 'What we collect',
@@ -24,6 +26,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 					'Booking details: stays you view, save, request and book, dates, guest counts and messages with hosts.',
 					'Payment details: handled by Stripe. We keep a payment reference and the last four digits of a card, never the full card number.',
 					'Identity verification: results from our verification provider. See the identity verification notice for biometric data.',
+					'Hosting documents: proof that you control a home you list, such as a utility bill, deed, lease or property tax bill. See the identity verification notice for who holds it and for how long.',
 					'Device and usage data: pages visited and errors, collected only with your consent for analytics.'
 				]
 			},
@@ -313,6 +316,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 		title: 'Identity verification notice',
 		lead: 'What happens when you verify, including biometric data, and how we get your consent.',
 		legal: true,
+		updated: DOCUMENT_POLICY_UPDATED,
 		sections: [
 			{
 				heading: 'What we collect',
@@ -340,6 +344,19 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				heading: 'Who sees it',
 				body: [
 					'Only our verification provider processes the scan. Hosts see only a confirmation such as “ID matched”, never your ID or face data. We share an ID only when a court issues a valid warrant or subpoena for it, or when you agree.'
+				]
+			},
+			{
+				heading: 'Hosting documents',
+				body: [
+					'To publish a listing you show that you control the home, with a utility bill, deed, lease or property tax bill. There are two ways this can work, and the proof screen tells you which one you are using.'
+				],
+				list: [
+					'Checked by our verification provider: we send it the name on your ID and the listing address, and it collects and holds your document. We keep the result and a provider reference, not a copy of the file. Our team can open the document in the provider’s system.',
+					'A document that passes the checks and matches your name and address can be approved automatically. Otherwise a person on our team reviews it.',
+					'We ask the provider to delete an approved document 90 days after approval, and a rejected one soon after it is rejected. A check that never returns a result is deleted after 30 days. A document waiting for review is kept until we decide.',
+					'If you ask us to delete your ID data, this includes checked documents that are not approved. Approved ones stay for the 90 days, in case of a dispute.',
+					'Uploaded for manual review: we store the file ourselves, only our team can see it, and we keep it, including after a rejection, in case of a dispute.'
 				]
 			},
 			{ heading: 'Contact', body: [`Questions or deletion requests: ${CONTACT_PRIVACY}`] }
