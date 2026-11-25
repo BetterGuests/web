@@ -63,3 +63,12 @@ export function markHostListingPublished(
 	);
 	writeHostListings(userId, listings, storage);
 }
+
+export function forgetHostListing(
+	userId: string,
+	listingId: string,
+	storage?: ListingStorage
+): void {
+	const others = readHostListings(userId, storage).filter((entry) => entry.id !== listingId);
+	writeHostListings(userId, others, storage);
+}

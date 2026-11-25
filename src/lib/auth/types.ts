@@ -105,6 +105,7 @@ export interface PersonaClientOptions {
 	environmentId: string;
 	inquiryId: string;
 	sessionToken: string;
+	parent: HTMLElement;
 	onReady: () => void;
 	onComplete: (result: PersonaResult) => void;
 	onCancel: () => void;

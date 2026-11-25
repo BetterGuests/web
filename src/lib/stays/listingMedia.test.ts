@@ -5,6 +5,7 @@ import {
 	nightlyCents,
 	photoChoiceProblem,
 	priceInput,
+	photoRequirement,
 	publishBlocker,
 	isRefusedPhoto,
 	refusedPhotoNotice
@@ -40,10 +41,18 @@ void test('large photos are scaled down and small ones are left alone', () => {
 });
 
 void test('publishing says exactly what is missing', () => {
-	assert.match(publishBlocker({ nightlyCents: 0, photos: [] }), /photo and a nightly price/);
-	assert.match(publishBlocker({ nightlyCents: 0, photos: [1] }), /nightly price/);
-	assert.match(publishBlocker({ nightlyCents: 100, photos: [] }), /photo/);
-	assert.equal(publishBlocker({ nightlyCents: 100, photos: [1] }), '');
+	const five = [1, 2, 3, 4, 5];
+	assert.match(publishBlocker({ nightlyCents: 0, photos: [] }), /5 photos and a nightly price/);
+	assert.match(publishBlocker({ nightlyCents: 0, photos: five }), /nightly price/);
+	assert.match(publishBlocker({ nightlyCents: 100, photos: [1, 2, 3, 4] }), /at least 5 photos/);
+	assert.equal(publishBlocker({ nightlyCents: 100, photos: five }), '');
+});
+
+void test('the photo requirement counts what is still needed', () => {
+	assert.equal(photoRequirement(0), 'We require at least 5 photos. Add 5 to continue.');
+	assert.equal(photoRequirement(1), 'We require at least 5 photos. You have 1, add 4 more.');
+	assert.equal(photoRequirement(5), 'You have 5 photos.');
+	assert.equal(photoRequirement(12), 'You have 12 photos.');
 });
 
 void test('one refused photo does not stop the rest, other failures do', () => {

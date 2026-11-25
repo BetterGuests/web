@@ -7,6 +7,7 @@
 		title?: string;
 		wide?: boolean;
 		narrow?: boolean;
+		small?: boolean;
 		bare?: boolean;
 		children: Snippet;
 		onclose?: () => void;
@@ -18,6 +19,7 @@
 		title = '',
 		wide = false,
 		narrow = false,
+		small = false,
 		bare = false,
 		children,
 		onclose,
@@ -68,7 +70,7 @@
 			>
 				<Icon name="close" size={18} />
 			</button>
-			{#if title && !bare}{#key title}<h2 class="serif title">{title}</h2>{/key}{/if}
+			{#if title && !bare}{#key title}<h2 class="serif title" class:small>{title}</h2>{/key}{/if}
 		</header>
 		<div class="body">
 			{@render children()}
@@ -243,6 +245,10 @@
 		.modal[open]::backdrop {
 			opacity: 0;
 		}
+	}
+	.title.small {
+		font-size: 18px;
+		line-height: 1.3;
 	}
 	.title {
 		animation: bg-fade-in var(--motion-fast) var(--ease-out);

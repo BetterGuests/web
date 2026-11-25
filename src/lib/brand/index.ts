@@ -1,5 +1,6 @@
 export { default as Button } from './components/Button.svelte';
 export { default as BrandLoader } from './components/BrandLoader.svelte';
+export { default as CheckMark } from './components/CheckMark.svelte';
 export { default as TextField } from './components/TextField.svelte';
 export { default as ListingCard } from './components/ListingCard.svelte';
 export {

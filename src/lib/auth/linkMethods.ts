@@ -69,7 +69,7 @@ export function isAlreadyLinked(user: ClerkUser, kind: ContactKind, identifier: 
 	if (isVerified(findExisting(user, kind, identifier))) return true;
 	if (kind !== 'email') return false;
 	return user.externalAccounts.some(
-		(account) => account.emailAddress?.toLowerCase() === identifier.toLowerCase()
+		(account) => account.emailAddress.toLowerCase() === identifier.toLowerCase()
 	);
 }
 

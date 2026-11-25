@@ -5,13 +5,27 @@
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { failureOf } from '#lib/api/api.ts';
 	import { createListing } from '#lib/api/listings.ts';
-	import { Button, Segmented, TextField, TopBar } from '#lib/brand/index.ts';
+	import { Button, TextField } from '#lib/brand/index.ts';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
+	import AddressMap from '#lib/components/AddressMap.svelte';
+	import AddressSearch from '#lib/components/AddressSearch.svelte';
+	import ChoiceTiles from '#lib/components/ChoiceTiles.svelte';
+	import CountStepper from '#lib/components/CountStepper.svelte';
+	import HostIcon from '#lib/components/HostIcon.svelte';
+	import ListingStepBar from '#lib/components/ListingStepBar.svelte';
+	import ListingTopBar from '#lib/components/ListingTopBar.svelte';
 	import StepStage from '#lib/components/StepStage.svelte';
 	import { rememberHostListing } from '#lib/stays/hostListings.ts';
+	import { detailsFills, filledShare } from '#lib/stays/listingBar.ts';
+	import {
+		lookUpAddress,
+		searchAddresses,
+		type AddressSuggestion
+	} from '#lib/stays/reverseAddress.ts';
 	import {
 		LISTING_STEPS,
 		LISTING_TYPES,
+		PIN_MISSING,
 		PROPERTY_TYPES,
 		firstStepWithErrors,
 		restoreListingForm,
@@ -35,14 +49,26 @@
 	let formElement = $state<HTMLFormElement>();
 	let heading = $state<HTMLHeadingElement>();
 	let stepIndex = $state(0);
+	let typingAddress = $state(false);
 
 	const stepIds = LISTING_STEPS.map((step) => step.id);
+	const STEP_ICONS = { place: null, address: null, space: 'size', story: 'price' } as const;
+	const COUNTS = [
+		{ field: 'maxGuests', label: 'Guests', limits: { min: 1, max: 50, step: 1 } },
+		{ field: 'bedrooms', label: 'Bedrooms', limits: { min: 0, max: 50, step: 1 } },
+		{ field: 'beds', label: 'Beds', limits: { min: 1, max: 100, step: 1 } },
+		{ field: 'bathrooms', label: 'Bathrooms', limits: { min: 0.5, max: 50, step: 0.5 } },
+		{ field: 'minimumAge', label: 'Minimum age', limits: { min: 18, max: 99, step: 1 } }
+	] as const;
 	const current = $derived(LISTING_STEPS[stepIndex] ?? LISTING_STEPS[0]);
 	const isLastStep = $derived(stepIndex === LISTING_STEPS.length - 1);
+	const stepIcon = $derived(STEP_ICONS[current.id]);
+	const showAddressFields = $derived(typingAddress || form.line1 !== '' || form.city !== '');
+	const share = $derived(filledShare(form, current.fields, stepErrors(form, current)));
 
 	function readSavedForm(): string | null {
 		try {
-			return sessionStorage.getItem(formStorageKey);
+			return localStorage.getItem(formStorageKey);
 		} catch {
 			return null;
 		}
@@ -51,7 +77,7 @@
 	$effect(() => {
 		const snapshot = JSON.stringify(form);
 		try {
-			sessionStorage.setItem(formStorageKey, snapshot);
+			localStorage.setItem(formStorageKey, snapshot);
 		} catch {
 			return;
 		}
@@ -59,31 +85,75 @@
 
 	function forgetForm() {
 		try {
-			sessionStorage.removeItem(formStorageKey);
+			localStorage.removeItem(formStorageKey);
 		} catch {
 			return;
 		}
 	}
 
-	function useCurrentLocation() {
+	function readPosition(): Promise<GeolocationCoordinates> {
+		return new Promise((resolvePosition, reject) => {
+			navigator.geolocation.getCurrentPosition(({ coords }) => {
+				resolvePosition(coords);
+			}, reject);
+		});
+	}
+
+	function placePin(latitude: number, longitude: number) {
+		form.latitude = latitude.toFixed(COORDINATE_DECIMALS);
+		form.longitude = longitude.toFixed(COORDINATE_DECIMALS);
+		errors = { ...errors, latitude: undefined, longitude: undefined };
+		message = '';
+	}
+
+	function useSuggestion({ address, latitude, longitude }: AddressSuggestion) {
+		Object.assign(form, address);
+		errors = {};
+		placePin(latitude, longitude);
+		typingAddress = true;
+	}
+
+	async function fillAddressFromLocation() {
 		locating = true;
 		message = '';
-		navigator.geolocation.getCurrentPosition(
-			({ coords }) => {
-				form.latitude = coords.latitude.toFixed(COORDINATE_DECIMALS);
-				form.longitude = coords.longitude.toFixed(COORDINATE_DECIMALS);
-				locating = false;
-			},
-			() => {
-				message = 'We could not read your location. Type the latitude and longitude instead.';
-				locating = false;
-			}
-		);
+		try {
+			const { latitude, longitude } = await readPosition();
+			placePin(latitude, longitude);
+			const found = await lookUpAddress(latitude, longitude).catch(() => null);
+			if (found) Object.assign(form, found);
+			else message = 'We found your spot but not the address. Type it below.';
+		} catch {
+			message = 'We could not read your location. Search for your address instead.';
+		} finally {
+			typingAddress = true;
+			locating = false;
+		}
+	}
+
+	async function pinTypedAddress() {
+		const typed = [form.line1, form.city, form.region, form.postalCode, form.countryCode]
+			.filter(Boolean)
+			.join(', ');
+		locating = true;
+		const [match] = await searchAddresses(typed).catch(() => []);
+		locating = false;
+		if (!match) {
+			message = PIN_MISSING;
+			return;
+		}
+		placePin(match.latitude, match.longitude);
+		message = 'Check the pin on the map, then continue.';
+	}
+
+	function saveAndExit() {
+		void goto(resolve('/account#listings'));
 	}
 
 	async function focusFirstError() {
 		await tick();
-		formElement?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+		formElement
+			?.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid] button:enabled')
+			?.focus();
 	}
 
 	async function showStep(index: number) {
@@ -101,8 +171,16 @@
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
-		if (saving) return;
+		if (saving || locating) return;
 		message = '';
+		if (current.id === 'address') {
+			if (!showAddressFields) {
+				typingAddress = true;
+				return;
+			}
+			const unpinned = !form.latitude || !form.longitude;
+			if (unpinned && form.line1.trim() && form.city.trim()) return pinTypedAddress();
+		}
 		const found = stepErrors(form, current);
 		if (Object.keys(found).length > 0) return refuse(found);
 		errors = {};
@@ -144,157 +222,133 @@
 </svelte:head>
 
 <div class="screen">
-	<TopBar backHref="/account#listings">
-		<div
-			class="progress"
-			role="progressbar"
-			aria-label="Listing progress"
-			aria-valuemin={1}
-			aria-valuemax={LISTING_STEPS.length}
-			aria-valuenow={stepIndex + 1}
-			aria-valuetext={`Step ${stepIndex + 1} of ${LISTING_STEPS.length}: ${current.heading}`}
-		>
-			{#each LISTING_STEPS as step, index (step.id)}
-				<span class="segment" class:done={index <= stepIndex}></span>
-			{/each}
-		</div>
-	</TopBar>
+	<ListingTopBar onexit={saveAndExit} />
 	<main class="content">
 		<header class="intro">
+			{#if stepIcon}
+				{#key current.id}
+					<HostIcon name={stepIcon} size={56} />
+				{/key}
+			{/if}
 			<h1 bind:this={heading} tabindex="-1">{current.heading}</h1>
 			<p class="lede">{current.lede}</p>
 		</header>
 
-		<form bind:this={formElement} onsubmit={submit} novalidate>
+		<form
+			class:wide={current.id === 'address'}
+			bind:this={formElement}
+			onsubmit={submit}
+			novalidate
+		>
 			<div class="fields">
 				<StepStage step={current.id} order={stepIds}>
 					{#snippet children(id)}
 						<div class="group">
 							{#if id === 'place'}
-								<Segmented
-									mode="radio"
-									label="What guests get"
-									options={LISTING_TYPES.map((option) => ({ ...option }))}
+								<ChoiceTiles
+									legend="Property type"
+									name="propertyType"
+									options={PROPERTY_TYPES}
+									bind:value={form.propertyType}
+								/>
+								<ChoiceTiles
+									legend="What guests get"
+									name="type"
+									options={LISTING_TYPES}
 									bind:value={form.type}
 								/>
-								<label class="field">
-									<span>Property type</span>
-									<select bind:value={form.propertyType}>
-										{#each PROPERTY_TYPES as option (option.value)}
-											<option value={option.value}>{option.label}</option>
-										{/each}
-									</select>
-								</label>
 							{:else if id === 'address'}
-								<TextField
-									label="Street address"
-									autocomplete="address-line1"
-									required
-									error={errors.line1}
-									bind:value={form.line1}
-								/>
-								<TextField
-									label="Unit (optional)"
-									autocomplete="address-line2"
-									error={errors.line2}
-									bind:value={form.line2}
-								/>
-								<div class="pair">
-									<TextField
-										label="City"
-										autocomplete="address-level2"
-										required
-										error={errors.city}
-										bind:value={form.city}
-									/>
-									<TextField
-										label="State or region"
-										autocomplete="address-level1"
-										error={errors.region}
-										bind:value={form.region}
-									/>
-								</div>
-								<div class="pair">
-									<TextField
-										label="Postal code"
-										autocomplete="postal-code"
-										error={errors.postalCode}
-										bind:value={form.postalCode}
-									/>
-									<TextField
-										label="Country code"
-										autocomplete="country"
-										maxlength={2}
-										required
-										error={errors.countryCode}
-										bind:value={form.countryCode}
-									/>
-								</div>
-							{:else if id === 'pin'}
-								<Button
-									variant="secondary"
-									size="md"
-									loading={locating}
-									onclick={useCurrentLocation}
-								>
-									I am there now, use my location
-								</Button>
-								<div class="pair">
-									<TextField
-										label="Latitude"
-										inputmode="text"
-										required
-										error={errors.latitude}
-										bind:value={form.latitude}
-									/>
-									<TextField
-										label="Longitude"
-										inputmode="text"
-										required
-										error={errors.longitude}
-										bind:value={form.longitude}
-									/>
+								<div class="locate">
+									<div class="entry">
+										<AddressSearch onselect={useSuggestion} />
+										<Button
+											variant="secondary"
+											size="md"
+											loading={locating}
+											onclick={fillAddressFromLocation}
+										>
+											Use my location
+										</Button>
+										{#if !showAddressFields}
+											<Button
+												variant="ghost"
+												size="md"
+												disabled={locating}
+												onclick={() => {
+													typingAddress = true;
+												}}
+											>
+												Enter it by hand
+											</Button>
+										{/if}
+									</div>
+									<div class="where">
+										<AddressMap
+											latitude={form.latitude}
+											longitude={form.longitude}
+											onpick={placePin}
+										/>
+									</div>
+									{#if showAddressFields}
+										<div class="details">
+											<TextField
+												label="Street address"
+												autocomplete="address-line1"
+												required
+												error={errors.line1}
+												bind:value={form.line1}
+											/>
+											<TextField
+												label="Unit (optional)"
+												autocomplete="address-line2"
+												error={errors.line2}
+												bind:value={form.line2}
+											/>
+											<div class="pair">
+												<TextField
+													label="City"
+													autocomplete="address-level2"
+													required
+													error={errors.city}
+													bind:value={form.city}
+												/>
+												<TextField
+													label="State or region"
+													autocomplete="address-level1"
+													error={errors.region}
+													bind:value={form.region}
+												/>
+											</div>
+											<div class="pair">
+												<TextField
+													label="Postal code"
+													autocomplete="postal-code"
+													error={errors.postalCode}
+													bind:value={form.postalCode}
+												/>
+												<TextField
+													label="Country code"
+													autocomplete="country"
+													maxlength={2}
+													required
+													error={errors.countryCode}
+													bind:value={form.countryCode}
+												/>
+											</div>
+										</div>
+									{/if}
 								</div>
 							{:else if id === 'space'}
-								<div class="pair">
-									<TextField
-										label="Guests"
-										inputmode="numeric"
-										clearable={false}
-										error={errors.maxGuests}
-										bind:value={form.maxGuests}
-									/>
-									<TextField
-										label="Bedrooms"
-										inputmode="numeric"
-										clearable={false}
-										error={errors.bedrooms}
-										bind:value={form.bedrooms}
-									/>
+								<div class="counts">
+									{#each COUNTS as count (count.field)}
+										<CountStepper
+											label={count.label}
+											limits={count.limits}
+											error={errors[count.field]}
+											bind:value={form[count.field]}
+										/>
+									{/each}
 								</div>
-								<div class="pair">
-									<TextField
-										label="Beds"
-										inputmode="numeric"
-										clearable={false}
-										error={errors.beds}
-										bind:value={form.beds}
-									/>
-									<TextField
-										label="Bathrooms"
-										inputmode="decimal"
-										clearable={false}
-										error={errors.bathrooms}
-										bind:value={form.bathrooms}
-									/>
-								</div>
-								<TextField
-									label="Minimum age to book"
-									inputmode="numeric"
-									clearable={false}
-									error={errors.minimumAge}
-									bind:value={form.minimumAge}
-								/>
 							{:else}
 								<TextField label="Title" required error={errors.title} bind:value={form.title} />
 								<label class="field">
@@ -315,17 +369,29 @@
 				</StepStage>
 			</div>
 
-			<footer class="actions" class:first={stepIndex === 0}>
-				{#if message}<p class="error" role="alert">{message}</p>{/if}
-				{#if stepIndex > 0}
-					<Button variant="secondary" disabled={saving} onclick={() => showStep(stepIndex - 1)}>
-						Back
-					</Button>
-				{/if}
-				<Button type="submit" fullWidth loading={saving}>
+			<ListingStepBar
+				fills={detailsFills(stepIndex, LISTING_STEPS.length, share)}
+				label={`Step ${stepIndex + 1} of ${LISTING_STEPS.length}: ${current.heading}`}
+			>
+				{#snippet note()}
+					{#if message}<p class="error" role="alert">{message}</p>{/if}
+				{/snippet}
+				{#snippet back()}
+					{#if stepIndex > 0}
+						<Button
+							variant="ghost"
+							size="md"
+							disabled={saving}
+							onclick={() => showStep(stepIndex - 1)}
+						>
+							Back
+						</Button>
+					{/if}
+				{/snippet}
+				<Button type="submit" variant="leather" size="md" loading={saving}>
 					{isLastStep ? 'Save draft' : 'Continue'}
 				</Button>
-			</footer>
+			</ListingStepBar>
 		</form>
 	</main>
 </div>
@@ -344,25 +410,7 @@
 		box-sizing: border-box;
 		width: 100%;
 		height: 100dvh;
-		padding: 8px var(--bg-page-x) max(16px, env(safe-area-inset-bottom));
 		overflow: hidden;
-	}
-	.progress {
-		display: flex;
-		gap: 6px;
-		align-items: center;
-		width: min(100%, 480px);
-		height: 44px;
-		margin: 0 auto;
-	}
-	.segment {
-		flex: 1;
-		height: 4px;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-hairline);
-	}
-	.segment.done {
-		background: var(--bg-accent);
 	}
 	.content,
 	form {
@@ -373,8 +421,14 @@
 	}
 	.content {
 		gap: 20px;
-		width: min(100%, 480px);
-		margin: 0 auto;
+		padding-top: 8px;
+	}
+	.intro,
+	.fields {
+		box-sizing: border-box;
+		width: min(100%, calc(560px + 2 * var(--bg-page-x)));
+		margin-inline: auto;
+		padding-inline: var(--bg-page-x);
 	}
 	.intro {
 		text-align: center;
@@ -403,10 +457,50 @@
 		min-width: 0;
 		padding: 4px;
 	}
-	.group :global(.bg-segmented button) {
+	.locate {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 16px;
+	}
+	.entry,
+	.details {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
 		min-width: 0;
-		padding: 0 6px;
-		font-size: 14px;
+	}
+	.where {
+		height: 260px;
+		min-width: 0;
+	}
+	@media (min-width: 900px) {
+		.wide .fields {
+			width: min(100%, calc(1120px + 2 * var(--bg-page-x)));
+		}
+		.locate {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+			grid-template-areas:
+				'entry map'
+				'details map';
+			grid-template-rows: auto 1fr;
+			align-items: start;
+			gap: 12px 24px;
+		}
+		.entry {
+			grid-area: entry;
+		}
+		.details {
+			grid-area: details;
+		}
+		.where {
+			grid-area: map;
+			position: sticky;
+			top: 4px;
+			height: min(52dvh, 520px);
+		}
+	}
+	.group :global(fieldset + fieldset) {
+		margin-top: 28px;
 	}
 	.lede {
 		margin: 0;
@@ -414,6 +508,16 @@
 		font-size: 15px;
 		line-height: 1.45;
 		text-wrap: pretty;
+	}
+	.counts {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 10px;
+	}
+	@media (min-width: 721px) {
+		.counts {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
 	}
 	.pair {
 		display: grid;
@@ -428,7 +532,6 @@
 		color: var(--bg-ink-2);
 		font-size: 13px;
 	}
-	select,
 	textarea {
 		box-sizing: border-box;
 		width: 100%;
@@ -443,26 +546,12 @@
 	textarea {
 		resize: none;
 	}
-	select:focus-visible,
 	textarea:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}
 	textarea[aria-invalid='true'] {
 		box-shadow: inset 0 0 0 1.5px var(--bg-error);
-	}
-	.actions {
-		display: grid;
-		grid-template-columns: auto minmax(0, 1fr);
-		gap: 10px;
-		padding-top: 12px;
-	}
-	.actions.first {
-		grid-template-columns: minmax(0, 1fr);
-	}
-	.actions .error {
-		grid-column: 1 / -1;
-		text-align: center;
 	}
 	.error {
 		margin: 0;

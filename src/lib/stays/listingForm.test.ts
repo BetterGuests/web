@@ -93,13 +93,13 @@ void test('every form field belongs to exactly one step', () => {
 
 void test('a step only reports problems with its own fields', () => {
 	const form = filled({ city: '', title: '' });
-	const [, address, pin] = LISTING_STEPS;
-	assert.ok(address && pin);
+	const [place, address] = LISTING_STEPS;
+	assert.ok(address);
 	assert.deepEqual(Object.keys(stepErrors(form, address)), ['city']);
-	assert.deepEqual(stepErrors(form, pin), {});
+	assert.deepEqual(stepErrors(form, place), {});
 });
 
 void test('a failed submit returns to the earliest step with a problem', () => {
-	assert.equal(firstStepWithErrors({ title: 'x', latitude: 'x' }), 2);
+	assert.equal(firstStepWithErrors({ title: 'x', latitude: 'x' }), 1);
 	assert.equal(firstStepWithErrors({}), -1);
 });

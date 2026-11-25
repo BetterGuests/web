@@ -1,5 +1,7 @@
 <script lang="ts">
+	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { onMount, tick } from 'svelte';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import {
 		getConversation,
@@ -12,7 +14,8 @@
 	} from '#lib/api/messages.ts';
 	import { isRecord } from '#lib/api/json.ts';
 	import { subscribeRealtime, realtime } from '#lib/api/realtime.svelte.ts';
-	import { Button, TopBar } from '#lib/brand/index.ts';
+	import { BrandLoader, Button, TopBar } from '#lib/brand/index.ts';
+	import { refreshMessages } from '#lib/notifications/notificationState.svelte.ts';
 	import { clockTime, dayLabel, sameDay } from '../messageTime.ts';
 
 	type Phase = 'loading' | 'ready' | 'error';
@@ -55,10 +58,13 @@
 	async function acknowledge() {
 		try {
 			await markRead(conversationId);
+			await refreshMessages();
 		} catch {
 			return;
 		}
 	}
+
+	let failure = $state<unknown>(null);
 
 	async function load() {
 		phase = 'loading';
@@ -73,7 +79,8 @@
 			phase = 'ready';
 			await scrollToBottom();
 			void acknowledge();
-		} catch {
+		} catch (error) {
+			failure = error;
 			phase = 'error';
 		}
 	}
@@ -138,7 +145,9 @@
 		const stick = nearBottom();
 		if (mergeIncoming([incoming])) {
 			if (stick) await scrollToBottom();
-			if (conversation && incoming.senderRole !== conversation.role) void acknowledge();
+			const fromThem =
+				incoming.senderRole !== 'system' && incoming.senderRole !== conversation?.role;
+			if (fromThem) void acknowledge();
 		}
 	}
 
@@ -159,12 +168,9 @@
 	<TopBar backHref="/messages" title={conversation?.counterpartyName ?? ''} />
 
 	{#if phase === 'loading'}
-		<p class="status" role="status">Loading your conversation…</p>
+		<BrandLoader />
 	{:else if phase === 'error'}
-		<div class="status" role="alert">
-			<p>We could not open this conversation.</p>
-			<Button onclick={load}>Try again</Button>
-		</div>
+		<ProblemScreen error={failure} onretry={load} />
 	{:else if conversation}
 		<p class="about">{conversation.listingTitle}</p>
 		{#if !realtime.connected}
@@ -186,10 +192,20 @@
 					{#if index === 0 || !sameDay(messages[index - 1]?.createdAt ?? '', message.createdAt)}
 						<li class="day" aria-hidden="true">{dayLabel(message.createdAt)}</li>
 					{/if}
-					<li class="bubble" class:mine={message.senderRole === conversation.role}>
-						<p>{message.body}</p>
-						<time datetime={message.createdAt}>{clockTime(message.createdAt)}</time>
-					</li>
+					{#if message.senderRole === 'system'}
+						<li class="update">
+							<p>{message.body}</p>
+							{#if message.bookingId}
+								<a href={resolve('/trips/[id]', { id: message.bookingId })}>View stay</a>
+							{/if}
+							<time datetime={message.createdAt}>{clockTime(message.createdAt)}</time>
+						</li>
+					{:else}
+						<li class="bubble" class:mine={message.senderRole === conversation.role}>
+							<p>{message.body}</p>
+							<time datetime={message.createdAt}>{clockTime(message.createdAt)}</time>
+						</li>
+					{/if}
 				{/each}
 			</ol>
 		</div>
@@ -226,15 +242,6 @@
 		height: 100dvh;
 		margin: 0 auto;
 		padding: 8px 20px 0;
-	}
-	.status {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 12px;
-		margin-top: 48px;
-		color: var(--bg-ink-2);
-		text-align: center;
 	}
 	.about,
 	.offline {
@@ -303,6 +310,34 @@
 		margin-top: 4px;
 		font-size: 11px;
 		opacity: 0.65;
+	}
+	.update {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		align-self: center;
+		gap: 2px;
+		max-width: 90%;
+		margin: 6px 0;
+		padding: 10px 16px;
+		border-radius: 16px;
+		background: var(--bg-sand);
+		color: var(--bg-sand-ink);
+		text-align: center;
+	}
+	.update p {
+		margin: 0;
+		font-size: 14px;
+		overflow-wrap: anywhere;
+	}
+	.update a {
+		color: inherit;
+		font-size: 14px;
+		font-weight: 600;
+	}
+	.update time {
+		font-size: 11px;
+		opacity: 0.75;
 	}
 	.composer {
 		padding: 10px 0 max(14px, env(safe-area-inset-bottom));

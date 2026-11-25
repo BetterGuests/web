@@ -38,7 +38,7 @@ export interface ListingForm {
 export type ListingFormErrors = Partial<Record<keyof ListingForm, string>>;
 
 export interface ListingStep {
-	id: 'place' | 'address' | 'pin' | 'space' | 'story';
+	id: 'place' | 'address' | 'space' | 'story';
 	heading: string;
 	lede: string;
 	fields: readonly (keyof ListingForm)[];
@@ -54,14 +54,17 @@ export const LISTING_STEPS: readonly [ListingStep, ...ListingStep[]] = [
 	{
 		id: 'address',
 		heading: 'Where is it?',
-		lede: 'Guests see the city and an approximate spot on the map.',
-		fields: ['line1', 'line2', 'city', 'region', 'postalCode', 'countryCode']
-	},
-	{
-		id: 'pin',
-		heading: 'Pin it on the map',
-		lede: 'Use your location if you are there now, or type the coordinates.',
-		fields: ['latitude', 'longitude']
+		lede: 'Search, use your location, or tap the map. Guests only see an approximate spot.',
+		fields: [
+			'line1',
+			'line2',
+			'city',
+			'region',
+			'postalCode',
+			'countryCode',
+			'latitude',
+			'longitude'
+		]
 	},
 	{
 		id: 'space',
@@ -76,6 +79,8 @@ export const LISTING_STEPS: readonly [ListingStep, ...ListingStep[]] = [
 		fields: ['title', 'description']
 	}
 ];
+
+export const PIN_MISSING = 'Search your address or tap the map to place the pin.';
 
 export interface CreateListingBody {
 	title: string;
@@ -189,8 +194,8 @@ export function validateListingForm(form: ListingForm): ListingFormResult {
 			region: text('region', 0, 120, 'That is too long.'),
 			postal_code: text('postalCode', 0, 32, 'That is too long.'),
 			country_code: countryCode,
-			latitude: amount('latitude', -90, 90, 'Enter a latitude from -90 to 90.'),
-			longitude: amount('longitude', -180, 180, 'Enter a longitude from -180 to 180.')
+			latitude: amount('latitude', -90, 90, PIN_MISSING),
+			longitude: amount('longitude', -180, 180, PIN_MISSING)
 		},
 		type: form.type,
 		property_type: form.propertyType,

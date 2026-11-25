@@ -6,7 +6,7 @@
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { readProfileDetails } from '#lib/auth/profileDetails.ts';
 	import { loadVerificationFor, verification } from '#lib/auth/verificationState.svelte.ts';
-	import { Avatar, Button, Segmented } from '#lib/brand/index.ts';
+	import { Avatar, Segmented } from '#lib/brand/index.ts';
 	import BannerCropper from '#lib/components/BannerCropper.svelte';
 	import HostListingsRow from '#lib/components/HostListingsRow.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -16,10 +16,10 @@
 	import WishlistGrid from '#lib/components/WishlistGrid.svelte';
 	import Stamp from '#lib/components/Stamp.svelte';
 	import { readHostListings } from '#lib/stays/hostListings.ts';
-	import { savedStayIds } from '#lib/stays/savedStays.ts';
+	import { hostState } from '#lib/stays/hostState.svelte.ts';
 	import type { Stay } from '#lib/stays/types.ts';
 	import { loadViewedStays, viewedStays } from '#lib/stays/viewedStays.svelte.ts';
-	import { loadWishlists, wishlists } from '#lib/stays/wishlists.svelte.ts';
+	import { loadWishlists } from '#lib/stays/wishlists.svelte.ts';
 	import { banner, clearBanner, loadBanner, saveBanner } from '#lib/ui/banner.svelte.ts';
 	import { openSettings } from '#lib/ui/settingsOverlay.svelte.ts';
 
@@ -61,11 +61,7 @@
 	const verified = $derived(verification.phase === 'verified');
 	const hostListings = $derived(ctx.auth.userId ? readHostListings(ctx.auth.userId) : []);
 	const staysById = $derived(new Map(stays.map((stay) => [stay.id, stay])));
-	const savedStays = $derived(
-		savedStayIds(wishlists.items).flatMap((id) => staysById.get(id) ?? [])
-	);
 	const viewedList = $derived(viewedStays.ids.flatMap((id) => staysById.get(id) ?? []));
-	const coverSrc = $derived(banner.src || (viewedList[0]?.photos[0] ?? savedStays[0]?.photos[0]));
 	const hasAbout = $derived(details.bio !== '' || details.work !== '' || details.lives !== '');
 	const showHint = $derived(!hasAbout && !hintDismissed);
 
@@ -158,7 +154,7 @@
 					type="button"
 					class="cover"
 					aria-label="Change your banner"
-					style:background-image={coverSrc ? `url("${coverSrc}")` : undefined}
+					style:background-image={banner.src ? `url("${banner.src}")` : undefined}
 					onclick={() => {
 						bannerOpen = true;
 					}}
@@ -216,6 +212,9 @@
 								openSettings('profile');
 							}}>Edit profile</button
 						>
+						{#if hostState.hosting}
+							<a class="pill" href={resolve('/hosting')}>Dashboard</a>
+						{/if}
 						{#if showHint}
 							<div class="hint" role="status">
 								<span class="hint-caret" aria-hidden="true"></span>
@@ -279,9 +278,6 @@
 				{#if publicTab === 'listings' && hostListings.length > 0}
 					<div class="private">
 						<HostListingsRow listings={hostListings} />
-						<div>
-							<Button href="/hosting/new" variant="secondary" size="md">List another place</Button>
-						</div>
 					</div>
 				{:else if publicTab === 'listings'}
 					<ProfileEmpty
@@ -369,12 +365,7 @@
 		border: 0;
 		border-radius: 32px;
 		cursor: pointer;
-		background-color: var(--bg-sand);
-		background-image: linear-gradient(
-			135deg,
-			var(--bg-sand),
-			color-mix(in srgb, var(--bg-accent) 38%, var(--bg-sand))
-		);
+		background-color: var(--bg-accent);
 		background-position: center;
 		background-size: cover;
 	}
@@ -675,6 +666,7 @@
 	}
 	.pill {
 		padding: 0 28px;
+		text-decoration: none;
 	}
 	.round {
 		width: 52px;

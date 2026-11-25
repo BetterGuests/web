@@ -13,6 +13,7 @@ export interface ToastItem {
 	readonly tone: ToastTone;
 	readonly action?: ToastAction;
 	readonly image?: string;
+	readonly badge?: number;
 }
 
 export interface ToastOptions {
@@ -20,6 +21,7 @@ export interface ToastOptions {
 	readonly ms?: number;
 	readonly action?: ToastAction;
 	readonly image?: string;
+	readonly badge?: number;
 }
 
 export interface ToastState {

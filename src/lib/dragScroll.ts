@@ -2,7 +2,7 @@ import type { Action } from 'svelte/action';
 
 const DRAG_THRESHOLD_PX = 5;
 
-export const dragScroll: Action<HTMLElement> = (node) => {
+export const dragScroll: Action = (node) => {
 	let down = false;
 	let moved = false;
 	let startX = 0;

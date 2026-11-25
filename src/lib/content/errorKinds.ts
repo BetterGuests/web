@@ -1,12 +1,12 @@
-import type { ErrorCopy, ErrorFamily, ErrorImage, ErrorKind } from '#lib/content/types.ts';
+import type { ErrorCopy, ErrorFamily, ErrorImage, ErrorKind, Problem } from '#lib/content/types.ts';
 
 const HTTP_REDIRECT_MIN = 300;
 const HTTP_CLIENT_ERROR_MIN = 400;
 const HTTP_SERVER_ERROR_MIN = 500;
 
-const KEY: ErrorImage = { image: '/icons/self-checkin.webp', alt: 'A brass key' };
-const DOG: ErrorImage = { image: '/icons/pets.webp', alt: 'A golden retriever sitting' };
-const PARKING: ErrorImage = { image: '/icons/parking.webp', alt: 'A green parking sign' };
+const COMPASS: ErrorImage = { image: '/icons/compass.webp', alt: 'A brass compass' };
+const LANTERN: ErrorImage = { image: '/icons/camp-lantern.webp', alt: 'A camp lantern' };
+const TRAIL_SIGN: ErrorImage = { image: '/icons/trail-sign.webp', alt: 'A hiking trail sign' };
 
 const CLIENT_COPY: Readonly<Record<number, ErrorCopy | undefined>> = {
 	401: {
@@ -18,7 +18,7 @@ const CLIENT_COPY: Readonly<Record<number, ErrorCopy | undefined>> = {
 		message: 'Your account does not have a key for this page.'
 	},
 	404: {
-		title: 'We sniffed everywhere',
+		title: 'We looked everywhere',
 		message: 'That page is not here. It may have moved, or the link may be off by a letter.'
 	},
 	410: {
@@ -66,12 +66,12 @@ export function errorFamily(status: number): ErrorFamily {
 export function errorKind(status: number, offline = false): ErrorKind {
 	const family = errorFamily(status);
 	if (offline) {
-		return { family: 'server', ...PARKING, ...OFFLINE_COPY, retry: true, offline: true };
+		return { family: 'server', ...LANTERN, ...OFFLINE_COPY, retry: true, offline: true };
 	}
 	if (family === 'redirect') {
 		return {
 			family,
-			...KEY,
+			...COMPASS,
 			title: 'This page has moved',
 			message: 'The address changed. Head home and we will point you to the right door.',
 			retry: false,
@@ -81,7 +81,7 @@ export function errorKind(status: number, offline = false): ErrorKind {
 	if (family === 'client') {
 		return {
 			family,
-			...DOG,
+			...COMPASS,
 			...(CLIENT_COPY[status] ?? CLIENT_FALLBACK),
 			retry: false,
 			offline: false
@@ -89,11 +89,23 @@ export function errorKind(status: number, offline = false): ErrorKind {
 	}
 	return {
 		family,
-		...PARKING,
-		title: 'We are parked for a moment',
+		...TRAIL_SIGN,
+		title: 'Something broke',
 		message: 'Something broke on our side. It is not you. Give it a few seconds and try again.',
 		...SERVER_COPY[status],
 		retry: true,
 		offline: false
 	};
+}
+
+const SIGN_IN_STATUS = 401;
+const UNREACHABLE_STATUS = 0;
+const OFFLINE_STATUS = 503;
+const FINAL_STATUSES: readonly number[] = [403, 404, 410];
+
+export function problemFor(status: number): Problem {
+	const unreachable = status === UNREACHABLE_STATUS;
+	const kind = errorKind(unreachable ? OFFLINE_STATUS : status, unreachable);
+	if (status === SIGN_IN_STATUS) return { ...kind, action: 'signIn' };
+	return { ...kind, action: FINAL_STATUSES.includes(status) ? 'none' : 'retry' };
 }

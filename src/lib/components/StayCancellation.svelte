@@ -1,0 +1,198 @@
+<script lang="ts">
+	import { cancelStay, getCancellationOptions, reportProblem } from '#lib/api/cancellations.ts';
+	import { formatMoney } from '#lib/api/bookings.ts';
+	import { Button } from '#lib/brand/index.ts';
+	import Modal from '#lib/components/Modal.svelte';
+	import { cancelledHeadline } from '#lib/trips/cancellation.ts';
+	import { formatMoment } from '#lib/trips/trips.ts';
+	import type { CancellationOptions, StayPhase } from '#lib/trips/types.ts';
+	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
+
+	interface Props {
+		bookingId: string;
+		phase: StayPhase;
+		timeZone: string;
+		onchanged: () => void;
+	}
+
+	let { bookingId, phase, timeZone, onchanged }: Props = $props();
+
+	let options = $state<CancellationOptions | null>(null);
+	let confirming = $state(false);
+	let reporting = $state(false);
+	let details = $state('');
+	let busy = $state(false);
+
+	const money = (cents: number) => formatMoney(cents, options?.currency ?? 'usd');
+	const isGuest = $derived(options?.role === 'guest');
+
+	async function load(id: string, _seenPhase: StayPhase) {
+		try {
+			options = await getCancellationOptions(id);
+		} catch {
+			options = null;
+		}
+	}
+
+	$effect(() => {
+		void load(bookingId, phase);
+	});
+
+	async function run(action: () => Promise<CancellationOptions>) {
+		if (busy) return;
+		busy = true;
+		try {
+			options = await action();
+			confirming = false;
+			reporting = false;
+			onchanged();
+		} catch (error) {
+			showToast(toastMessage(error));
+			await load(bookingId, phase);
+		} finally {
+			busy = false;
+		}
+	}
+</script>
+
+{#if options?.cancellation}
+	<section class="card">
+		<h2>{cancelledHeadline(options.cancellation.cancelledBy)}</h2>
+		<p>
+			{#if options.cancellation.refundCents > 0}
+				{money(options.cancellation.refundCents)}
+				{options.cancellation.refunded ? 'was refunded to' : 'is on its way back to'}
+				{isGuest ? 'your card' : 'the guest'}.
+			{:else if options.cancellation.cancelledBy === 'expired'}
+				No charge was made.
+			{:else}
+				No refund was due.
+			{/if}
+		</p>
+	</section>
+{/if}
+
+{#if options?.report}
+	<section class="card">
+		<h2>{options.report.resolved ? 'Report reviewed' : 'Problem reported'}</h2>
+		<p class="words">{options.report.details}</p>
+		<p>
+			{options.report.resolved
+				? `Refund: ${money(options.report.refundCents)}. ${options.report.note}`
+				: 'Our team is looking at it. The host payout waits until then.'}
+		</p>
+	</section>
+{/if}
+
+{#if options?.canReport && options.reportClosesAt}
+	<section class="card">
+		<h2>Something wrong?</h2>
+		<p>
+			If you cannot get in, or the place is not as described, report it by
+			{formatMoment(options.reportClosesAt, timeZone)}.
+		</p>
+		<Button variant="secondary" fullWidth onclick={() => (reporting = true)}>
+			Report a problem
+		</Button>
+	</section>
+{/if}
+
+{#if options?.canCancel}
+	<Button variant="ghost" onclick={() => (confirming = true)}>Cancel booking</Button>
+
+	<Modal bind:open={confirming} title="Cancel this booking?" small>
+		<div class="sheet">
+			{#if isGuest}
+				<p>
+					You get back <strong>{money(options.refundCents)}</strong> of {money(
+						options.amountCents
+					)}.
+				</p>
+				{#if options.freeUntil}
+					<p>Full refund until {formatMoment(options.freeUntil, timeZone)}.</p>
+				{/if}
+			{:else}
+				<p>Your guest gets back all {money(options.refundCents)}. These dates stay blocked.</p>
+				<p>Three cancellations in 12 months pause the listing.</p>
+			{/if}
+			<Button
+				variant="danger"
+				fullWidth
+				loading={busy}
+				onclick={() => run(() => cancelStay(bookingId, options?.refundCents ?? 0))}
+			>
+				Yes, cancel booking
+			</Button>
+			<Button variant="ghost" onclick={() => (confirming = false)}>Keep booking</Button>
+		</div>
+	</Modal>
+{/if}
+
+<Modal bind:open={reporting} title="Report a problem" narrow>
+	<form
+		class="sheet"
+		onsubmit={(event) => {
+			event.preventDefault();
+			void run(() => reportProblem(bookingId, details));
+		}}
+	>
+		<label>
+			<span>What happened?</span>
+			<textarea bind:value={details} rows="5" maxlength="4000" required></textarea>
+		</label>
+		<Button type="submit" fullWidth loading={busy} disabled={!details.trim()}>Send report</Button>
+	</form>
+</Modal>
+
+<style>
+	.card {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		padding: 20px;
+		border-radius: 22px;
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-rest);
+	}
+	h2 {
+		margin: 0;
+		font-size: 19px;
+		font-weight: 600;
+	}
+	p {
+		margin: 0;
+		font-size: 15px;
+		line-height: 1.5;
+		overflow-wrap: anywhere;
+	}
+	.words {
+		white-space: pre-line;
+	}
+	.sheet {
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+		gap: 12px;
+	}
+	label {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		font-size: 15px;
+	}
+	textarea {
+		box-sizing: border-box;
+		width: 100%;
+		padding: 14px 16px;
+		border: 0;
+		border-radius: var(--bg-radius-input);
+		background: var(--bg-sunken);
+		color: var(--bg-ink);
+		font: inherit;
+		font-size: 16px;
+		resize: vertical;
+	}
+	textarea:focus-visible {
+		outline: 2px solid var(--bg-focus);
+	}
+</style>

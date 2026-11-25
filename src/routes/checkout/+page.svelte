@@ -11,14 +11,16 @@
 		listMyBookings,
 		type BookingDetail
 	} from '#lib/api/bookings.ts';
+	import { cancelStay, getCancellationOptions } from '#lib/api/cancellations.ts';
 	import { readNumber, readOptionalString, readString } from '#lib/api/json.ts';
 	import { getStripe } from '#lib/api/stripe.ts';
 	import { requireAccount } from '#lib/auth/authOverlay.svelte.ts';
 	import { Button, Skeleton } from '#lib/brand/index.ts';
 	import { formatMoney } from '#lib/cashback/bundles.ts';
-	import { MAX_BACK } from '#lib/cashback/constants.ts';
+	import { maxBackFor } from '#lib/cashback/constants.ts';
+	import { nightlyPrice } from '#lib/stays/stayPricing.ts';
 	import { describeApiError, describeCardError, formatCents } from '#lib/checkout/errors.ts';
-	import { canStartAgain, findOverlapping } from '#lib/checkout/existingStay.ts';
+	import { findOverlapping, isPaidTrip } from '#lib/checkout/otherTrip.ts';
 	import { guestsLabel, nightsBetween } from '#lib/checkout/nights.ts';
 	import { brandAppearance } from '#lib/checkout/stripeAppearance.ts';
 	import type { ErrorMessage } from '#lib/checkout/types.ts';
@@ -28,8 +30,10 @@
 		type PaymentResult
 	} from '#lib/checkout/paymentResult.ts';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
+	import type { CancellationOptions } from '#lib/trips/types.ts';
 	import Footer from '#lib/components/Footer.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import OtherTripModal from '#lib/components/OtherTripModal.svelte';
 	import PaymentStatus from '#lib/components/PaymentStatus.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
 	import type { PageProps } from './$types';
@@ -44,6 +48,7 @@
 	}
 
 	const PENDING_KEY = 'checkout-pending-booking';
+	const TRIP_OVERLAP = 'trip_overlap';
 
 	let { data }: PageProps = $props();
 
@@ -53,8 +58,11 @@
 	let phase = $state<Phase>('preparing');
 	let problem = $state<ErrorMessage | null>(null);
 	let bookingId = $state('');
-	let existing = $state<BookingDetail | null>(null);
-	let restarting = $state(false);
+	let otherTrip = $state<BookingDetail | null>(null);
+	let otherPaid = $state<CancellationOptions | null>(null);
+	let otherOpen = $state(false);
+	let cancelling = $state(false);
+	let cancelError = $state('');
 	let hold = $state<Hold | null>(null);
 	let result = $state<PaymentResult | null>(null);
 	let resultDetail = $state('');
@@ -67,6 +75,9 @@
 	let elements: StripeElements | null = null;
 	let paymentElement: StripePaymentElement | null = null;
 
+	const maxBack = $derived(
+		maxBackFor(hold ? hold.amount_cents / 100 : nightlyPrice(data.stay) * nights)
+	);
 	const total = $derived(hold ? formatCents(hold.amount_cents, hold.currency) : '');
 	const perNight = $derived(
 		hold && nights > 0 ? formatCents(Math.round(hold.amount_cents / nights), hold.currency) : ''
@@ -114,43 +125,55 @@
 		void releaseDates(id);
 	}
 
-	async function explainConflict(error: ApiError) {
-		const created = bookingId !== '';
-		if (!created) {
-			try {
-				existing = findOverlapping(await listMyBookings(), stay.id, data.start, data.end) ?? null;
-			} catch {
-				existing = null;
-			}
-		}
-		if (existing) {
-			phase = 'error';
-			return;
-		}
-		fail(
-			created
-				? describeApiError(error)
-				: {
-						title: 'Those dates are taken.',
-						body: 'Pick other dates for this stay.',
-						canRetry: false
-					}
-		);
+	function datesTaken() {
+		fail({
+			title: 'Those dates are taken.',
+			body: 'Pick other dates for this stay.',
+			canRetry: false
+		});
 	}
 
-	async function startAgain() {
-		if (!existing || restarting) return;
-		restarting = true;
+	async function pauseForOtherTrip(error: ApiError) {
 		try {
-			await actOnBooking(existing.id, 'cancel');
+			const found = findOverlapping(await listMyBookings(), data.start, data.end);
+			if (!found) {
+				fail(describeApiError(error));
+				return;
+			}
+			otherPaid = isPaidTrip(found.status) ? await getCancellationOptions(found.id) : null;
+			otherTrip = found;
+			otherOpen = true;
+		} catch (failure) {
+			fail(describeApiError(failure));
+		}
+	}
+
+	async function cancelOtherTrip() {
+		const trip = otherTrip;
+		if (!trip || cancelling) return;
+		cancelling = true;
+		cancelError = '';
+		try {
+			if (otherPaid) await cancelStay(trip.id, otherPaid.refundCents);
+			else await actOnBooking(trip.id, 'cancel');
 		} catch (error) {
-			existing = null;
-			fail(describeApiError(error));
+			cancelError = describeApiError(error).body;
+			if (otherPaid) {
+				otherPaid = await getCancellationOptions(trip.id).catch(() => otherPaid);
+			}
 			return;
 		} finally {
-			restarting = false;
+			cancelling = false;
 		}
+		otherTrip = null;
+		otherOpen = false;
 		await begin();
+	}
+
+	function keepOtherTrip() {
+		if (!otherTrip) return;
+		otherTrip = null;
+		void leaveToStay();
 	}
 
 	async function begin() {
@@ -158,7 +181,9 @@
 		paymentElement = null;
 		hold = null;
 		problem = null;
-		existing = null;
+		otherTrip = null;
+		otherOpen = false;
+		cancelError = '';
 		paymentReady = false;
 		cardError = '';
 		result = null;
@@ -188,8 +213,12 @@
 				await goto(resolve(`/confirm-age?next=${encodeURIComponent(returnTo)}`));
 				return;
 			}
-			if (error instanceof ApiError && error.status === 409) {
-				await explainConflict(error);
+			if (error instanceof ApiError && error.code === TRIP_OVERLAP) {
+				await pauseForOtherTrip(error);
+				return;
+			}
+			if (error instanceof ApiError && error.status === 409 && !bookingId) {
+				datesTaken();
 				return;
 			}
 			fail(describeApiError(error));
@@ -302,6 +331,20 @@
 	}}
 />
 
+{#if otherTrip}
+	<OtherTripModal
+		bind:open={otherOpen}
+		trip={otherTrip}
+		paid={otherPaid}
+		busy={cancelling}
+		error={cancelError}
+		oncancel={() => {
+			void cancelOtherTrip();
+		}}
+		onkeep={keepOtherTrip}
+	/>
+{/if}
+
 <div class="shell">
 	<SiteBar />
 	<main class="page">
@@ -312,35 +355,7 @@
 
 		<div class="checkout">
 			<div class="pay">
-				{#if phase === 'error' && existing}
-					<section class="card" role="alert">
-						<h2>You already have a request for these dates.</h2>
-						<p class="muted">
-							{formatRange(existing.startsOn, existing.endsOn)} at {stay.title}. Open it to see
-							where it stands.
-						</p>
-						<div class="actions">
-							<Button fullWidth href={resolve('/book/[bookingId]', { bookingId: existing.id })}>
-								See your request
-							</Button>
-							{#if canStartAgain(existing.status)}
-								<Button
-									variant="ghost"
-									fullWidth
-									loading={restarting}
-									onclick={() => {
-										void startAgain();
-									}}
-								>
-									Cancel it and start again
-								</Button>
-							{/if}
-							<Button variant="ghost" fullWidth href={resolve('/stays/[id]', { id: stay.id })}>
-								Back to the stay
-							</Button>
-						</div>
-					</section>
-				{:else if phase === 'error' && problem}
+				{#if phase === 'error' && problem}
 					<section class="card" role="alert">
 						<h2>{problem.title}</h2>
 						<p class="muted">{problem.body}</p>
@@ -413,7 +428,7 @@
 				{#if stay.earnsMoneyBack}
 					<p class="bonus">
 						<img src="/icons/deal-tag.webp" alt="" width="40" height="51" draggable="false" />
-						<span>Get up to <b>{formatMoney(MAX_BACK)}</b> back, capped at 25% of your stay</span>
+						<span>Get up to {formatMoney(maxBack)} back</span>
 					</p>
 				{/if}
 				<section class="card">
@@ -430,9 +445,11 @@
 						</div>
 					</div>
 					<div class="block">
-						<h3>Free cancellation</h3>
+						<h3>Cancellation</h3>
 						<p class="muted">
-							Your host reviews your request first. Cancel any time before they approve.
+							Your host has 12 hours to answer. Full refund if you cancel within 4 hours of
+							approval, or 5 or more days before check-in. After that you get half back. No
+							automatic refund after check-in.
 						</p>
 					</div>
 					<div class="block">
@@ -581,6 +598,7 @@
 		background: var(--bg-verified-bg);
 		color: var(--bg-primary);
 		font-size: 16px;
+		font-weight: 500;
 	}
 	.bonus img {
 		flex: none;
@@ -697,17 +715,6 @@
 		gap: 20px;
 		align-self: start;
 	}
-	.field {
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-		min-width: 0;
-	}
-	.pair {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-		gap: 14px;
-	}
 	.actions {
 		display: flex;
 		flex-direction: column;
@@ -749,5 +756,16 @@
 		.foot {
 			padding: 0;
 		}
+	}
+	.field {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		min-width: 0;
+	}
+	.pair {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: 14px;
 	}
 </style>

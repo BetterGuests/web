@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -24,6 +25,8 @@
 	let confirmingCancel = $state(false);
 	let busy = $state(false);
 
+	let failure = $state<unknown>(null);
+
 	async function refresh() {
 		try {
 			const latest = await getBooking(bookingId);
@@ -35,6 +38,7 @@
 				await goto(resolve('/book/[bookingId]/done', { bookingId }), { replace: true });
 			}
 		} catch (error) {
+			failure = error;
 			problem = describeApiError(error);
 		}
 	}
@@ -91,15 +95,13 @@
 		<h1 class="serif">Checking your <em>request…</em></h1>
 		<p class="lede" role="status">This takes a moment.</p>
 	{:else if !booking && problem}
-		<h1 class="serif">{problem.title}</h1>
-		<p class="lede" role="alert">{problem.body}</p>
-		<Button fullWidth onclick={refresh}>Try again</Button>
+		<ProblemScreen error={failure} onretry={refresh} />
 	{:else if booking}
 		{#if waiting}
 			<h1 class="serif">Waiting for <em>your host.</em></h1>
 			<p class="lede" role="status">
-				{booking.hostName} has your request. You will not be charged until they approve. This page updates
-				on its own.
+				{booking.hostName} has your request and has 12 hours to answer, never past check-in. You will
+				not be charged until they approve. This page updates on its own.
 			</p>
 		{:else if booking.status === 'declined'}
 			<h1 class="serif">Your host <em>can not host</em> these dates.</h1>
@@ -134,7 +136,9 @@
 			</Button>
 			{#if confirmingCancel}
 				<p class="lede">Cancel this request? Your dates will be released.</p>
-				<Button fullWidth loading={busy} onclick={cancel}>Yes, cancel request</Button>
+				<Button variant="danger" fullWidth loading={busy} onclick={cancel}
+					>Yes, cancel request</Button
+				>
 				<Button
 					variant="ghost"
 					fullWidth
@@ -144,7 +148,7 @@
 				>
 			{:else}
 				<Button
-					variant="ghost"
+					variant="danger"
 					fullWidth
 					onclick={() => {
 						confirmingCancel = true;

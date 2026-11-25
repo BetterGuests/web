@@ -4,6 +4,7 @@
 	import { cubicOut } from 'svelte/easing';
 	import { toasts, dismissToast } from '#lib/ui/toast.svelte.ts';
 	import { motionMs } from '#lib/ui/motion.ts';
+	import NotificationBadge from '#lib/components/NotificationBadge.svelte';
 </script>
 
 <div class="stack" role="region" aria-label="Notifications">
@@ -32,6 +33,8 @@
 						</svg>
 					</span>
 				</span>
+			{:else if item.badge}
+				<NotificationBadge count={item.badge} />
 			{:else}
 				<span class="dot" aria-hidden="true"></span>
 			{/if}

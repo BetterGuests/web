@@ -6,6 +6,7 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import '#lib/brand/tokens.css';
 	import '#lib/ui/motion.css';
+	import '#lib/ui/leather.css';
 	import { ClerkProvider } from 'svelte-clerk';
 	import { setApiBaseUrl } from '#lib/api/api.ts';
 	import AuthCelebration from '#lib/components/AuthCelebration.svelte';
@@ -13,6 +14,7 @@
 	import BottomBar from '#lib/components/BottomBar.svelte';
 	import CookieNotice from '#lib/components/CookieNotice.svelte';
 	import GuideOverlay from '#lib/components/GuideOverlay.svelte';
+	import NotificationCenter from '#lib/components/NotificationCenter.svelte';
 	import RouteGate from '#lib/components/RouteGate.svelte';
 	import SaveToWishlist from '#lib/components/SaveToWishlist.svelte';
 	import Toast from '#lib/components/Toast.svelte';
@@ -56,6 +58,7 @@
 			{@render children()}
 		</RouteGate>
 		<BottomBar />
+		<NotificationCenter />
 		<CookieNotice />
 		<AuthOverlay />
 		<AuthCelebration />

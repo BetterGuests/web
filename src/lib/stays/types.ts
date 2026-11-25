@@ -18,13 +18,6 @@ export interface StayHost {
 	replies: string;
 }
 
-export interface StayReview {
-	name: string;
-	from: string;
-	date: string;
-	text: string;
-}
-
 export interface Stay {
 	id: string;
 	title: string;
@@ -55,7 +48,8 @@ export interface Stay {
 	amenities: readonly string[];
 	photos: string[];
 	photoAlts?: string[];
-	reviews: readonly StayReview[];
+	checkInTime: string;
+	checkOutTime: string;
 }
 
 export interface HostProfile extends StayHost {

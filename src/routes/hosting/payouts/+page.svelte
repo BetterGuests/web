@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import type { PageProps } from './$types';
 	import { refreshAll } from '$app/navigation';
 	import { Button, TopBar } from '#lib/brand/index.ts';
@@ -9,7 +10,6 @@
 
 	const payouts = $derived(data.payouts);
 	let opening = $state(false);
-	let retrying = $state(false);
 	let error = $state('');
 
 	async function setUp() {
@@ -22,29 +22,24 @@
 			opening = false;
 		}
 	}
-
-	async function retry() {
-		retrying = true;
-		await refreshAll();
-		retrying = false;
-	}
 </script>
 
 <svelte:head>
 	<title>Payouts · BetterGuests</title>
 </svelte:head>
 
-<div class="screen">
-	<TopBar backHref="/hosting/reviews-waiting" title="Payouts" />
+{#if !payouts}
+	<ProblemScreen
+		error={data.error}
+		onretry={refreshAll}
+		backHref="/hosting/reviews-waiting"
+		barTitle="Payouts"
+	/>
+{:else}
+	<div class="screen">
+		<TopBar backHref="/hosting/reviews-waiting" title="Payouts" />
 
-	<main class="content">
-		{#if !payouts}
-			<h1>We could not <em>load this.</em></h1>
-			<section class="card" role="alert">
-				<p class="lede">{describeError(data.error)}</p>
-				<Button size="md" loading={retrying} onclick={retry}>Try again</Button>
-			</section>
-		{:else}
+		<main class="content">
 			<h1>
 				{#if payouts.ready}Payouts are <em>on.</em>{:else}Get <em>paid.</em>{/if}
 			</h1>
@@ -72,9 +67,9 @@
 				</Button>
 				{#if error}<p class="error" role="alert">{error}</p>{/if}
 			</section>
-		{/if}
-	</main>
-</div>
+		</main>
+	</div>
+{/if}
 
 <style>
 	:global(body) {

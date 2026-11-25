@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -7,22 +8,24 @@
 	import {
 		fetchListingSetup,
 		removeListingPhoto,
-		setNightlyPrice,
 		uploadListingPhoto,
 		type ListingSetup
 	} from '#lib/api/listingMedia.ts';
 	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
-	import { Button, TopBar } from '#lib/brand/index.ts';
+	import { BrandLoader, Button } from '#lib/brand/index.ts';
+	import ListingStepBar from '#lib/components/ListingStepBar.svelte';
+	import ListingTopBar from '#lib/components/ListingTopBar.svelte';
+	import Modal from '#lib/components/Modal.svelte';
+	import PhotoGrid from '#lib/components/PhotoGrid.svelte';
+	import { mediaFills } from '#lib/stays/listingBar.ts';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import {
 		MAX_PHOTOS,
-		PHOTO_TYPES,
+		MIN_PHOTOS,
 		isRefusedPhoto,
+		photoRequirement,
 		refusedPhotoNotice,
-		nightlyCents,
-		photoChoiceProblem,
-		priceInput,
-		publishBlocker
+		photoChoiceProblem
 	} from '#lib/stays/listingMedia.ts';
 
 	type Phase = 'loading' | 'auth' | 'ready' | 'error';
@@ -31,15 +34,17 @@
 
 	let phase = $state<Phase>('loading');
 	let setup = $state<ListingSetup | null>(null);
-	let price = $state('');
-	let priceMessage = $state('');
 	let photoMessage = $state('');
-	let saving = $state(false);
 	let uploading = $state(false);
 	let removing = $state('');
+	let overlayOpen = $state(false);
+	let queued = $state(0);
+	let finished = $state(0);
 
-	const blocker = $derived(setup ? publishBlocker(setup) : '');
-	const full = $derived((setup?.photos.length ?? 0) >= MAX_PHOTOS);
+	const count = $derived(setup?.photos.length ?? 0);
+	const enough = $derived(count >= MIN_PHOTOS);
+
+	let failure = $state<unknown>(null);
 
 	async function load() {
 		if (!(await isSignedIn()) && !(await requestSignIn())) {
@@ -48,9 +53,9 @@
 		}
 		try {
 			setup = await fetchListingSetup(listingId);
-			price = priceInput(setup.nightlyCents);
 			phase = 'ready';
-		} catch {
+		} catch (error) {
+			failure = error;
 			phase = 'error';
 		}
 	}
@@ -64,36 +69,30 @@
 		return failureOf(error).message || 'That did not go through. Try again.';
 	}
 
-	async function savePrice(event: SubmitEvent) {
-		event.preventDefault();
-		if (saving) return;
-		const cents = nightlyCents(price);
-		if (cents === null) {
-			priceMessage = 'Enter a price from $1 to $100,000.';
-			return;
-		}
-		saving = true;
-		priceMessage = '';
-		try {
-			setup = await setNightlyPrice(listingId, cents);
-			price = priceInput(setup.nightlyCents);
-			priceMessage = 'Price saved.';
-		} catch (error) {
-			priceMessage = await explain(error);
-		} finally {
-			saving = false;
-		}
+	function exit() {
+		void goto(resolve('/account#listings'));
 	}
 
-	async function addPhotos(event: Event & { currentTarget: HTMLInputElement }) {
-		const files = [...(event.currentTarget.files ?? [])];
-		event.currentTarget.value = '';
+	async function toPrice() {
+		if (uploading || !enough) {
+			overlayOpen = true;
+			return;
+		}
+		overlayOpen = false;
+		await goto(resolve('/hosting/listings/[listingId]/price', { listingId }));
+	}
+
+	async function addPhotos(files: File[]) {
 		if (!files.length || uploading) return;
 		uploading = true;
 		photoMessage = '';
 		const room = MAX_PHOTOS - (setup?.photos.length ?? 0);
 		const refused: string[] = [];
-		for (const file of files.slice(0, room)) {
+		const batch = files.slice(0, room);
+		queued = batch.length;
+		finished = 0;
+		for (const [index, file] of batch.entries()) {
+			finished = index;
 			const problem = photoChoiceProblem(file.type, file.size);
 			if (problem) {
 				photoMessage = problem;
@@ -134,79 +133,76 @@
 </script>
 
 <svelte:head>
-	<title>Photos and price · BetterGuests</title>
+	<title>Photos · BetterGuests</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
 <div class="screen">
-	<TopBar backHref="/account#listings" title="Photos and price" />
+	<ListingTopBar onexit={exit} />
 	<main class="content">
-		<h1>Make it shine</h1>
+		{#if phase !== 'error' && phase !== 'loading'}<h1>Show your place</h1>{/if}
 
 		{#if phase === 'loading'}
-			<p class="lede" role="status">Loading…</p>
+			<BrandLoader />
 		{:else if phase === 'auth'}
 			<p class="lede">Log in to edit your listing.</p>
 			<Button onclick={load}>Log in or sign up</Button>
 		{:else if phase === 'error' || !setup}
-			<p class="lede" role="alert">We could not load this listing.</p>
-			<Button onclick={load}>Try again</Button>
+			<ProblemScreen error={failure} onretry={load} />
 		{:else}
-			<section class="block" aria-labelledby="photos-title">
-				<h2 id="photos-title">Photos</h2>
-				{#if setup.photos.length}
-					<ul class="photos">
-						{#each setup.photos as photo, index (photo.id)}
-							<li>
-								<img src={photo.url} alt={photo.altText || `Listing photo ${index + 1}`} />
-								<Button
-									variant="ghost"
-									size="sm"
-									loading={removing === photo.id}
-									disabled={!!removing}
-									onclick={() => remove(photo.id)}>Remove</Button
-								>
-							</li>
-						{/each}
-					</ul>
-				{:else}
-					<p class="lede">No photos yet. The first one you add is the cover.</p>
-				{/if}
-				<label class="field">
-					<span>Add photos (JPEG, PNG or WebP, up to {MAX_PHOTOS})</span>
-					<input
-						type="file"
-						multiple
-						accept={PHOTO_TYPES.join(',')}
-						disabled={uploading || full}
-						onchange={addPhotos}
-					/>
-				</label>
-				<p class="lede">Photos must show your place. We check each one before it is added.</p>
-				{#if uploading}<p class="lede" role="status">Uploading and checking…</p>{/if}
-				{#if photoMessage}<p class="error" role="alert">{photoMessage}</p>{/if}
+			<section class="block" aria-label="Photos">
+				<p class="lede" role="status">{photoRequirement(count)}</p>
+				<PhotoGrid
+					photos={setup.photos}
+					{uploading}
+					{removing}
+					onadd={addPhotos}
+					onremove={remove}
+				/>
+				<p class="lede">
+					Only photos of your house, inside or out. We check each one before it is added.
+				</p>
+				{#if photoMessage && !overlayOpen}<p class="error" role="alert">{photoMessage}</p>{/if}
 			</section>
-
-			<form class="block" onsubmit={savePrice} novalidate>
-				<h2>Nightly price</h2>
-				<label class="field">
-					<span>US dollars per night</span>
-					<input type="text" inputmode="decimal" autocomplete="off" bind:value={price} />
-				</label>
-				<Button type="submit" loading={saving}>Save price</Button>
-				{#if priceMessage}<p class="lede" role="status">{priceMessage}</p>{/if}
-			</form>
-
-			{#if blocker}<p class="lede">{blocker}</p>{/if}
-			<Button
-				variant="secondary"
-				href={resolve('/hosting/listings/[listingId]/proof', { listingId })}
-			>
-				{setup.status === 'published' ? 'Back to listing status' : 'Next: proof and publish'}
-			</Button>
 		{/if}
 	</main>
+
+	{#if phase === 'ready' && setup}
+		<div class="dock">
+			<ListingStepBar fills={mediaFills(setup.photos.length, setup.nightlyCents)} label="Photos">
+				{#snippet back()}
+					<Button variant="ghost" size="md" href={resolve('/account#listings')}>Back</Button>
+				{/snippet}
+				<Button variant="leather" size="md" onclick={toPrice}>Continue</Button>
+			</ListingStepBar>
+		</div>
+	{/if}
 </div>
+
+<Modal bind:open={overlayOpen} small title="Upload photos">
+	{#if setup}
+		<div class="overlay">
+			<p class="lede" role="status">
+				{uploading
+					? `Uploading and checking ${Math.min(finished + 1, queued)} of ${queued}…`
+					: photoRequirement(count)}
+			</p>
+			<PhotoGrid photos={setup.photos} {uploading} {removing} onadd={addPhotos} onremove={remove} />
+			{#if photoMessage}<p class="error" role="alert">{photoMessage}</p>{/if}
+			{#if enough}
+				<Button variant="leather" fullWidth disabled={uploading} onclick={toPrice}>Continue</Button>
+			{:else}
+				<Button
+					variant="secondary"
+					fullWidth
+					onclick={() => {
+						overlayOpen = false;
+					}}>Close</Button
+				>
+			{/if}
+		</div>
+	{/if}
+</Modal>
 
 <style>
 	:global(body) {
@@ -221,8 +217,35 @@
 		box-sizing: border-box;
 		width: 100%;
 		max-width: 100%;
-		padding: 8px var(--bg-page-x) 48px;
-		overflow-x: hidden;
+		display: flex;
+		flex-direction: column;
+		min-height: 100dvh;
+		padding: 0 var(--bg-page-x);
+		overflow-x: clip;
+	}
+	.screen :global(.listing-bar) {
+		margin-inline: calc(-1 * var(--bg-page-x));
+		width: auto;
+		align-self: stretch;
+	}
+	.content:has(:global(.state)),
+	.content:has(:global(.loader)) {
+		flex: 1;
+		justify-content: center;
+	}
+	.overlay {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+	}
+	.overlay .lede {
+		text-align: center;
+	}
+	.dock {
+		position: sticky;
+		bottom: 0;
+		margin: auto calc(-1 * var(--bg-page-x)) 0;
+		padding-top: 24px;
 	}
 	.content,
 	.block {
@@ -232,7 +255,8 @@
 		min-width: 0;
 	}
 	.content {
-		width: min(100%, 520px);
+		box-sizing: border-box;
+		width: min(100%, 640px);
 		margin: 0 auto;
 	}
 	h1 {
@@ -245,58 +269,11 @@
 		text-align: center;
 		text-wrap: balance;
 	}
-	h2 {
-		margin: 8px 0 0;
-		font-size: 18px;
-		font-weight: 500;
-	}
 	.lede {
 		margin: 0;
 		color: var(--bg-ink-2);
 		font-size: 15px;
 		line-height: 1.45;
-	}
-	.photos {
-		display: flex;
-		gap: 12px;
-		margin: 0;
-		padding: 0 0 4px;
-		overflow-x: auto;
-		scroll-snap-type: x mandatory;
-		list-style: none;
-	}
-	.photos li {
-		display: flex;
-		flex: 0 0 220px;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 6px;
-		scroll-snap-align: start;
-	}
-	.photos img {
-		width: 220px;
-		aspect-ratio: 4 / 3;
-		border-radius: 18px;
-		background: var(--bg-card);
-		object-fit: cover;
-	}
-	.field {
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-		color: var(--bg-ink-2);
-		font-size: 13px;
-	}
-	input {
-		box-sizing: border-box;
-		width: 100%;
-		padding: 10px 12px;
-		border: 1px solid var(--bg-ink-2);
-		border-radius: 12px;
-		background: var(--bg-ground);
-		color: var(--bg-ink);
-		font: inherit;
-		font-size: 16px;
 	}
 	.error {
 		white-space: pre-line;

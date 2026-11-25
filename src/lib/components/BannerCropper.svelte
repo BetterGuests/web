@@ -316,9 +316,7 @@
 				<Button variant="secondary" size="md" onclick={() => input?.click()}>Choose another</Button>
 				<Button size="md" loading={saving} onclick={save}>Save banner</Button>
 			{:else if hasBanner}
-				<Button variant="secondary" size="md" loading={saving} onclick={remove}>
-					Remove banner
-				</Button>
+				<Button variant="danger" size="md" loading={saving} onclick={remove}>Remove banner</Button>
 			{/if}
 		</div>
 	</div>

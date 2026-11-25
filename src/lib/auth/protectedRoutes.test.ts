@@ -6,6 +6,8 @@ void test('private pages and their children ask for sign in', () => {
 	for (const path of [
 		'/trips',
 		'/trips/abc/tasks',
+		'/reviews/abc',
+		'/notifications',
 		'/book/abc/pay',
 		'/hosting/requests',
 		'/admin/property-proofs',

@@ -1,0 +1,145 @@
+<script lang="ts">
+	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
+	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import { getArrivalGuide, saveArrivalGuide } from '#lib/api/stays.ts';
+	import { Button, Skeleton, TextField } from '#lib/brand/index.ts';
+	import PageShell from '#lib/components/PageShell.svelte';
+	import { US_TIME_ZONES } from '#lib/trips/trips.ts';
+	import type { ArrivalGuide } from '#lib/trips/types.ts';
+	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
+
+	const listingId = $derived(page.params.listingId ?? '');
+
+	let guide = $state<ArrivalGuide | null>(null);
+	let failed = $state(false);
+	let saving = $state(false);
+
+	let failure = $state<unknown>(null);
+
+	async function load() {
+		failed = false;
+		try {
+			guide = await getArrivalGuide(listingId);
+		} catch (error) {
+			failure = error;
+			failed = true;
+		}
+	}
+
+	async function save(event: SubmitEvent) {
+		event.preventDefault();
+		if (!guide || saving) return;
+		saving = true;
+		try {
+			guide = await saveArrivalGuide(listingId, guide);
+			showToast('Check-in details saved.', { tone: 'info' });
+		} catch (error) {
+			showToast(toastMessage(error));
+		} finally {
+			saving = false;
+		}
+	}
+
+	onMount(() => {
+		void load();
+	});
+</script>
+
+<PageShell title="Check-in details" narrow>
+	{#if failed}
+		<ProblemScreen error={failure} onretry={load} />
+	{:else if !guide}
+		<div aria-busy="true"><Skeleton height="240px" radius="22px" /></div>
+	{:else}
+		<p class="meta">
+			{guide.listingTitle}. Booked guests see the entry code and Wi-Fi from 48 hours before check-in
+			until checkout. Check-in times cannot change while a guest is staying.
+		</p>
+		<form onsubmit={save}>
+			<div class="pair">
+				<label>
+					<span>Check-in from</span>
+					<input type="time" bind:value={guide.checkInTime} required />
+				</label>
+				<label>
+					<span>Checkout by</span>
+					<input type="time" bind:value={guide.checkOutTime} required />
+				</label>
+			</div>
+			<label>
+				<span>Time zone</span>
+				<select bind:value={guide.timeZone}>
+					{#each US_TIME_ZONES as zone (zone.value)}
+						<option value={zone.value}>{zone.label}</option>
+					{/each}
+				</select>
+			</label>
+			<label>
+				<span>How to get in</span>
+				<textarea bind:value={guide.entryInstructions} rows="5" maxlength="4000" required
+				></textarea>
+			</label>
+			<TextField label="Entry code (optional)" bind:value={guide.entryCode} maxlength={60} />
+			<TextField label="Wi-Fi name (optional)" bind:value={guide.wifiName} maxlength={100} />
+			<TextField
+				label="Wi-Fi password (optional)"
+				bind:value={guide.wifiPassword}
+				maxlength={100}
+			/>
+			<label>
+				<span>Before they leave (optional)</span>
+				<textarea bind:value={guide.checkoutInstructions} rows="3" maxlength="2000"></textarea>
+			</label>
+			<Button type="submit" fullWidth loading={saving}>Save</Button>
+		</form>
+	{/if}
+</PageShell>
+
+<style>
+	.meta {
+		margin: 0;
+		color: var(--bg-ink-2);
+		font-size: 15px;
+		line-height: 1.45;
+	}
+	form {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+	}
+	.pair {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 12px;
+	}
+	label {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		min-width: 0;
+		font-size: 14px;
+	}
+	input,
+	select,
+	textarea {
+		box-sizing: border-box;
+		width: 100%;
+		min-height: 52px;
+		padding: 14px 16px;
+		border: 0;
+		border-radius: var(--bg-radius-input);
+		background: var(--bg-sunken);
+		color: var(--bg-ink);
+		font: inherit;
+		font-size: 16px;
+	}
+	textarea {
+		resize: vertical;
+	}
+	input:focus-visible,
+	select:focus-visible,
+	textarea:focus-visible {
+		outline: 2px solid var(--bg-focus);
+	}
+</style>

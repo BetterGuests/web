@@ -1,0 +1,123 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { decideReport, listOpenReports } from '#lib/api/cancellations.ts';
+	import { formatMoney } from '#lib/api/bookings.ts';
+	import { Button, Skeleton, TextField } from '#lib/brand/index.ts';
+	import PageShell from '#lib/components/PageShell.svelte';
+	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
+	import { refundCentsFrom } from '#lib/trips/cancellation.ts';
+	import type { StayReport } from '#lib/trips/types.ts';
+	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
+
+	let phase = $state<'loading' | 'ready' | 'error'>('loading');
+	let reports = $state<StayReport[]>([]);
+	let refunds = $state<Record<string, string>>({});
+	let notes = $state<Record<string, string>>({});
+	let busyId = $state<string | null>(null);
+
+	async function load() {
+		phase = 'loading';
+		try {
+			reports = await listOpenReports();
+			for (const report of reports) {
+				refunds[report.bookingId] ??= '';
+				notes[report.bookingId] ??= '';
+			}
+			phase = 'ready';
+		} catch {
+			phase = 'error';
+		}
+	}
+
+	async function decide(event: SubmitEvent, report: StayReport) {
+		event.preventDefault();
+		if (busyId) return;
+		const cents = refundCentsFrom(refunds[report.bookingId] ?? '', report.amountCents);
+		if (cents === null) {
+			showToast(`Enter a refund from 0 to ${formatMoney(report.amountCents, 'usd')}.`);
+			return;
+		}
+		busyId = report.bookingId;
+		try {
+			await decideReport(report.bookingId, cents, notes[report.bookingId] ?? '');
+			reports = reports.filter((open) => open.bookingId !== report.bookingId);
+			showToast('Decision saved.', { tone: 'info' });
+		} catch (error) {
+			showToast(toastMessage(error));
+		} finally {
+			busyId = null;
+		}
+	}
+
+	onMount(() => {
+		void load();
+	});
+</script>
+
+<PageShell title="Guest reports" narrow>
+	{#if phase === 'loading'}
+		<div aria-busy="true"><Skeleton height="180px" radius="22px" /></div>
+	{:else if phase === 'error'}
+		<ProfileEmpty
+			image="/icons/guests.png"
+			title="We could not load the reports"
+			message="This page is only for the Better Guests team."
+			actionLabel="Try again"
+			onaction={load}
+		/>
+	{:else if reports.length === 0}
+		<ProfileEmpty
+			image="/icons/guests.png"
+			title="No open reports"
+			message="Problems guests report during check-in show up here."
+		/>
+	{:else}
+		{#each reports as report (report.bookingId)}
+			<form onsubmit={(event) => decide(event, report)}>
+				<h2>{report.listingTitle}</h2>
+				<p class="meta">Guest paid {formatMoney(report.amountCents, 'usd')}</p>
+				<p class="words">{report.details}</p>
+				<TextField
+					label="Refund in dollars"
+					inputmode="decimal"
+					bind:value={refunds[report.bookingId]}
+					required
+				/>
+				<TextField
+					label="Note to guest and host (optional)"
+					bind:value={notes[report.bookingId]}
+					maxlength={1000}
+				/>
+				<Button type="submit" loading={busyId === report.bookingId}>Save decision</Button>
+			</form>
+		{/each}
+	{/if}
+</PageShell>
+
+<style>
+	form {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		padding: 20px;
+		border-radius: 22px;
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-rest);
+	}
+	h2 {
+		margin: 0;
+		font-size: 19px;
+		font-weight: 600;
+	}
+	.meta {
+		margin: 0;
+		color: var(--bg-ink-2);
+		font-size: 14px;
+	}
+	.words {
+		margin: 0;
+		line-height: 1.5;
+		overflow-wrap: anywhere;
+		white-space: pre-line;
+	}
+</style>

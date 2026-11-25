@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { Button, RowSkeleton, StayRow, StayTile } from '#lib/brand/index.ts';
 	import { refreshAll } from '$app/navigation';
 	import type { PageProps } from './$types';
@@ -161,13 +162,7 @@
 				{/each}
 			</div>
 		{:else if status === 'failed'}
-			<StateScreen
-				role="alert"
-				title="We couldn’t load stays"
-				message="Something went wrong on our side, not yours. Give it a moment and try again."
-				actionLabel="Try again"
-				onaction={() => refreshAll()}
-			/>
+			<ProblemScreen onretry={refreshAll} />
 		{:else if cityGroups.length === 0}
 			<StateScreen
 				title="No stays yet"
@@ -273,10 +268,6 @@
 		--shadow-primary: 0 6px 20px rgba(0, 0, 0, 0.2);
 		--shadow-secondary: 0 6px 16px rgba(0, 0, 0, 0.12);
 		--shadow-tertiary: 0 2px 4px rgba(0, 0, 0, 0.18);
-	}
-
-	a {
-		color: inherit;
 	}
 
 	.page {
@@ -416,25 +407,10 @@
 		padding-inline: var(--bleed);
 		scroll-padding-inline: var(--content-start);
 	}
-	.loading {
-		display: flex;
-		flex-direction: column;
-		gap: var(--section-gap);
-	}
 	h2 {
 		margin: 0;
 		font-size: clamp(36px, 4vw, 56px);
 		line-height: 1;
-	}
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		margin: -1px;
-		overflow: hidden;
-		clip: rect(0 0 0 0);
-		white-space: nowrap;
-		border: 0;
 	}
 
 	.trust-frame {
@@ -597,5 +573,20 @@
 			font-weight: 600;
 			letter-spacing: -0.01em;
 		}
+	}
+	.loading {
+		display: flex;
+		flex-direction: column;
+		gap: var(--section-gap);
+	}
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
+		border: 0;
 	}
 </style>

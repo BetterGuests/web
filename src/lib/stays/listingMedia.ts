@@ -1,3 +1,4 @@
+export const MIN_PHOTOS = 5;
 export const MAX_PHOTOS = 20;
 export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 export const MAX_PHOTO_EDGE = 2560;
@@ -38,11 +39,22 @@ export function publishBlocker(setup: {
 	photos: readonly unknown[];
 }): string {
 	const missingPrice = setup.nightlyCents <= 0;
-	const missingPhoto = setup.photos.length === 0;
-	if (missingPrice && missingPhoto) return 'Add a photo and a nightly price before publishing.';
+	const missingPhoto = setup.photos.length < MIN_PHOTOS;
+	if (missingPrice && missingPhoto) {
+		return `Add at least ${MIN_PHOTOS} photos and a nightly price before publishing.`;
+	}
 	if (missingPrice) return 'Set a nightly price before publishing.';
-	if (missingPhoto) return 'Add at least one photo before publishing.';
+	if (missingPhoto) return `Add at least ${MIN_PHOTOS} photos before publishing.`;
 	return '';
+}
+
+export function photoRequirement(count: number): string {
+	if (count >= MIN_PHOTOS) return `You have ${count} photos.`;
+	const missing = MIN_PHOTOS - count;
+	const progress = count
+		? `You have ${count}, add ${missing} more.`
+		: `Add ${missing} to continue.`;
+	return `We require at least ${MIN_PHOTOS} photos. ${progress}`;
 }
 
 export function isRefusedPhoto(error: unknown): boolean {

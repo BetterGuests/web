@@ -66,7 +66,6 @@
 		width: 160px;
 		height: 160px;
 		object-fit: contain;
-		mix-blend-mode: multiply;
 		user-select: none;
 	}
 	.title {

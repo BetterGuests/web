@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { fade, fly, type TransitionConfig } from 'svelte/transition';
 	import { cubicIn, cubicOut } from 'svelte/easing';
 	import { resolve } from '$app/paths';
@@ -10,6 +11,11 @@
 	import type { Search } from '#lib/stays/types.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import ProfileMenu from '#lib/components/ProfileMenu.svelte';
+	import { adminState } from '#lib/auth/adminState.svelte.ts';
+	import { sectionCounts } from '#lib/notifications/badges.ts';
+	import { notificationState } from '#lib/notifications/notificationState.svelte.ts';
+	import NotificationBadge from '#lib/components/NotificationBadge.svelte';
+	import { hostState } from '#lib/stays/hostState.svelte.ts';
 	import SearchBar from '#lib/components/SearchBar.svelte';
 	import SearchSheet from '#lib/components/SearchSheet.svelte';
 	import Stamp from '#lib/components/Stamp.svelte';
@@ -28,6 +34,7 @@
 		onclear?: () => void;
 		onfilters?: () => void;
 		filterCount?: number;
+		center?: Snippet;
 	}
 
 	const SCROLL_SOLID_PX = 24;
@@ -48,7 +55,8 @@
 		onsearch,
 		onclear,
 		onfilters,
-		filterCount = 0
+		filterCount = 0,
+		center
 	}: Props = $props();
 
 	const ctx = useClerkContext();
@@ -63,8 +71,13 @@
 		{ label: 'Wishlists', href: wishlistsHref() },
 		{ label: 'Trips', href: tripsHref() },
 		{ label: 'Messages', href: resolve('/messages') },
+		{ label: 'Notifications', href: resolve('/notifications') },
+		{ label: 'Reviews', href: resolve('/reviews') },
 		{ label: 'Profile', href: resolve('/account') }
 	];
+	const DASHBOARD_LINK = { label: 'Dashboard', href: resolve('/hosting') };
+	const ADMIN_LINK = { label: 'Verify homeowners', href: resolve('/admin/property-proofs') };
+	const REPORTS_LINK = { label: 'Guest reports', href: resolve('/admin/stay-reports') };
 
 	let mobile = $state(false);
 	let scrolled = $state(false);
@@ -75,6 +88,21 @@
 	const expanded = $derived(!barHidden && !searchHidden && !mobile && open !== null);
 	const sheetOpen = $derived(mobile && open !== null);
 	const menuVisible = $derived(mobile && menuOpen);
+	const sections = $derived(sectionCounts(notificationState.items));
+	const waiting = $derived(notificationState.unread + notificationState.messages);
+	const alertsByHref = $derived<Partial<Record<string, number>>>({
+		[DASHBOARD_LINK.href]: sections.dashboard,
+		[tripsHref()]: sections.trips,
+		[resolve('/messages')]: notificationState.messages,
+		[resolve('/notifications')]: notificationState.unread,
+		[resolve('/reviews')]: sections.reviews
+	});
+	const signedInLinks = $derived([
+		...(hostState.hosting ? [DASHBOARD_LINK] : []),
+		...SIGNED_IN_LINKS,
+		...(adminState.admin ? [ADMIN_LINK, REPORTS_LINK] : [])
+	]);
+	const menuLinks = $derived(signedIn ? signedInLinks : MENU_LINKS);
 	const overPhoto = $derived(overlay && !scrolled && !menuOpen && !expanded);
 	const hasSearch = $derived(
 		Boolean(search && (search.state.where || search.whenText || search.whoText))
@@ -202,6 +230,7 @@
 	class:flat={!scrolled}
 	class:hide-mobile={hideOnMobile}
 	class:no-search={!search}
+	class:has-center={center}
 	inert={barHidden}
 >
 	<div class="site-row" class:has-back={back}>
@@ -295,6 +324,9 @@
 				</div>
 			{/if}
 		{/if}
+		{#if center}
+			<div class="center">{@render center()}</div>
+		{/if}
 		<div class="row-actions">
 			{#if signedIn}
 				<ProfileMenu />
@@ -314,7 +346,7 @@
 			type="button"
 			class="menu-btn"
 			class:open={menuOpen}
-			aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+			aria-label={menuOpen ? 'Close menu' : waiting ? `Open menu, ${waiting} new` : 'Open menu'}
 			aria-expanded={menuOpen}
 			onclick={() => {
 				menuOpen = !menuOpen;
@@ -325,6 +357,9 @@
 				<span class="bar mid"></span>
 				<span class="bar bottom"></span>
 			</span>
+			{#if !menuOpen}
+				<span class="corner" aria-hidden="true"><NotificationBadge count={waiting} /></span>
+			{/if}
 		</button>
 	</div>
 </header>
@@ -332,7 +367,7 @@
 {#if menuVisible}
 	<nav class="mobile-menu" aria-label="Menu" in:dropIn out:liftOut>
 		<div class="menu-links">
-			{#each signedIn ? SIGNED_IN_LINKS : MENU_LINKS as link, index (link.label)}
+			{#each menuLinks as link, index (link.label)}
 				<a
 					href={link.href}
 					style:--i={index}
@@ -341,11 +376,12 @@
 					}}
 				>
 					{link.label}
+					<NotificationBadge count={alertsByHref[link.href] ?? 0} />
 				</a>
 			{/each}
 			<button
 				type="button"
-				style:--i={(signedIn ? SIGNED_IN_LINKS : MENU_LINKS).length}
+				style:--i={menuLinks.length}
 				onclick={() => {
 					menuOpen = false;
 					openHowItWorks();
@@ -425,6 +461,15 @@
 		grid-template-columns: auto auto;
 		justify-content: space-between;
 	}
+	.has-center .site-row {
+		grid-template-columns: 1fr auto 1fr;
+	}
+	.center {
+		display: flex;
+		grid-column: 2;
+		justify-content: center;
+		min-width: 0;
+	}
 	.brand {
 		display: flex;
 		grid-column: 1;
@@ -497,6 +542,7 @@
 		outline-offset: 3px;
 	}
 	.menu-btn {
+		position: relative;
 		display: none;
 		flex: 0 0 auto;
 		align-items: center;
@@ -531,6 +577,17 @@
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
+	}
+	.menu-btn .corner {
+		position: absolute;
+		top: 2px;
+		right: 0;
+		pointer-events: none;
+	}
+	.menu-links a {
+		display: flex;
+		align-items: center;
+		gap: 12px;
 	}
 	.menu-links a,
 	.menu-links button {
@@ -646,6 +703,9 @@
 	}
 	.no-search .row-actions {
 		grid-column: 2;
+	}
+	.no-search.has-center .row-actions {
+		grid-column: 3;
 	}
 	.sign-in {
 		display: flex;
@@ -849,65 +909,6 @@
 		width: min(760px, 56vw);
 	}
 
-	:global(.leather) {
-		position: relative;
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		min-width: 0;
-		padding: 0 24px;
-		overflow: hidden;
-		border: 1px solid rgba(255, 214, 186, 0.28);
-		border-radius: var(--bg-radius-pill);
-		background: radial-gradient(
-			120% 160% at 30% 0%,
-			#f0701f 0%,
-			var(--bg-accent) 55%,
-			#c74a08 100%
-		);
-		color: #ffffff;
-		font: inherit;
-		font-size: 17px;
-		font-weight: 500;
-		white-space: nowrap;
-		cursor: pointer;
-		user-select: none;
-		outline: 2px dashed rgba(255, 232, 210, 0.75);
-		outline-offset: -5px;
-		box-shadow:
-			inset 0 1px 0 rgba(255, 226, 205, 0.4),
-			inset 0 -2px 6px rgba(90, 30, 0, 0.35),
-			0 2px 4px rgba(0, 0, 0, 0.18);
-		transition:
-			background var(--bg-hover-time) var(--bg-hover-ease),
-			outline-color var(--bg-hover-time) var(--bg-hover-ease),
-			color var(--bg-hover-time) var(--bg-hover-ease);
-	}
-	:global(.leather)::before {
-		content: '';
-		position: absolute;
-		inset: 0;
-		background-image: url('/leather-grain.jpg');
-		background-size: 220px 220px;
-		mix-blend-mode: overlay;
-		opacity: 0.22;
-		pointer-events: none;
-	}
-	:global(.leather:hover) {
-		color: #ffffff;
-		background: radial-gradient(
-			120% 160% at 30% 0%,
-			#f0701f 0%,
-			var(--bg-accent) 55%,
-			#c74a08 100%
-		);
-		opacity: 0.9;
-	}
-	:global(.leather:focus-visible) {
-		outline: 2px solid #ffffff;
-		outline-offset: 2px;
-	}
-
 	@media (hover: hover) {
 		.mini-seg:hover {
 			background: color-mix(in srgb, var(--bg-ink) 7%, transparent);
@@ -931,9 +932,6 @@
 		.sign-in:active {
 			transform: scale(0.94);
 			transition-duration: 80ms;
-		}
-		:global(.leather:active) {
-			translate: 0 1px;
 		}
 	}
 
@@ -1043,6 +1041,10 @@
 		}
 		.start-search {
 			flex: 1 1 auto;
+		}
+		.center {
+			grid-column: 1 / -1;
+			grid-row: 2;
 		}
 	}
 	@media (min-width: 721px) and (max-width: 1060px) {

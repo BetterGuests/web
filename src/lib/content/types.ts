@@ -20,6 +20,12 @@ export interface ErrorKind extends ErrorImage, ErrorCopy {
 	readonly offline: boolean;
 }
 
+export type ProblemAction = 'signIn' | 'retry' | 'none';
+
+export interface Problem extends ErrorKind {
+	readonly action: ProblemAction;
+}
+
 export interface ConsentState {
 	choice: ConsentChoice;
 	ready: boolean;

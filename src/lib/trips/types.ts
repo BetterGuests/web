@@ -1,0 +1,131 @@
+export type TripRole = 'guest' | 'host';
+
+export type StayPhase =
+	| 'awaiting_confirmation'
+	| 'upcoming'
+	| 'arrival_ready'
+	| 'check_in_open'
+	| 'checked_in'
+	| 'checked_out'
+	| 'completed'
+	| 'cancelled';
+
+export interface ArrivalDetails {
+	readonly entryInstructions: string;
+	readonly entryCode: string;
+	readonly wifiName: string;
+	readonly wifiPassword: string;
+	readonly checkoutInstructions: string;
+}
+
+export interface TripStay {
+	readonly bookingId: string;
+	readonly listingId: string;
+	readonly listingTitle: string;
+	readonly role: TripRole;
+	readonly phase: StayPhase;
+	readonly startsOn: string;
+	readonly endsOn: string;
+	readonly checkInAt: string;
+	readonly checkOutAt: string;
+	readonly arrivalOpensAt: string;
+	readonly timeZone: string;
+	readonly checkedInAt?: string;
+	readonly checkedOutAt?: string;
+	readonly canCheckIn: boolean;
+	readonly canCheckOut: boolean;
+	readonly arrival?: ArrivalDetails;
+}
+
+export interface ArrivalGuideInput extends ArrivalDetails {
+	checkInTime: string;
+	checkOutTime: string;
+	timeZone: string;
+}
+
+export interface ArrivalGuide extends ArrivalGuideInput {
+	readonly listingTitle: string;
+	readonly saved: boolean;
+}
+
+export interface Review {
+	readonly id: string;
+	readonly listingTitle: string;
+	readonly authorRole: TripRole;
+	readonly authorName: string;
+	readonly rating: number;
+	readonly comment: string;
+	readonly createdAt: string;
+}
+
+export type CategoryKey =
+	'cleanliness' | 'accuracy' | 'check_in' | 'communication' | 'location' | 'value';
+
+export type CategoryScores = Partial<Record<CategoryKey, number>>;
+
+export interface ReviewList {
+	readonly count: number;
+	readonly average: number;
+	readonly reviews: Review[];
+}
+
+export interface ListingReviews extends ReviewList {
+	readonly categories: CategoryScores;
+}
+
+export interface BookingReviews {
+	readonly listingTitle: string;
+	readonly role: TripRole;
+	readonly subjectName: string;
+	readonly canReview: boolean;
+	readonly windowClosesAt?: string;
+	readonly mine?: Review;
+	readonly theirs?: Review;
+}
+
+export interface PendingReview {
+	readonly bookingId: string;
+	readonly listingTitle: string;
+	readonly role: TripRole;
+	readonly subjectName: string;
+	readonly windowClosesAt: string;
+}
+
+export interface TripNotification {
+	readonly id: string;
+	readonly bookingId: string;
+	readonly role: TripRole;
+	readonly kind: string;
+	readonly title: string;
+	readonly body: string;
+	readonly createdAt: string;
+	readonly read: boolean;
+}
+
+export interface StayReport {
+	readonly bookingId: string;
+	readonly listingTitle: string;
+	readonly details: string;
+	readonly amountCents: number;
+	readonly resolved: boolean;
+	readonly refundCents: number;
+	readonly note: string;
+	readonly createdAt: string;
+}
+
+export interface CancellationOptions {
+	readonly role: TripRole;
+	readonly canCancel: boolean;
+	readonly amountCents: number;
+	readonly refundCents: number;
+	readonly currency: string;
+	readonly freeUntil?: string;
+	readonly canReport: boolean;
+	readonly reportClosesAt?: string;
+	readonly cancellation?: {
+		readonly cancelledBy: 'guest' | 'host' | 'expired';
+		readonly refundCents: number;
+		readonly refunded: boolean;
+	};
+	readonly report?: StayReport;
+}

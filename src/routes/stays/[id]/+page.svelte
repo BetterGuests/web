@@ -10,7 +10,12 @@
 	import Stamp from '#lib/components/Stamp.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
-	import { BUNDLE_AMOUNT } from '#lib/cashback/constants.ts';
+	import CategoryBars from '#lib/components/CategoryBars.svelte';
+	import ReviewCard from '#lib/components/ReviewCard.svelte';
+	import ReviewRow from '#lib/components/ReviewRow.svelte';
+	import { formatClock } from '#lib/trips/trips.ts';
+	import { formatMoney } from '#lib/cashback/bundles.ts';
+	import { BUNDLE_AMOUNT, maxBackFor } from '#lib/cashback/constants.ts';
 	import { openHowItWorks } from '#lib/content/howItWorks.svelte.ts';
 	import PhotoTour from '#lib/components/PhotoTour.svelte';
 	import BookingFields from '#lib/components/BookingFields.svelte';
@@ -57,16 +62,7 @@
 	const MAX_MONEY_BACK = BUNDLE_AMOUNT * BUNDLES.length;
 	const VISIBLE_AMENITIES = 8;
 	const BEDROOM_STEP_PX = 212;
-	const VISIBLE_REVIEWS = 4;
 	const MS_PER_NIGHT = 86400000;
-	const CATEGORY_OFFSETS: [string, number][] = [
-		['Cleanliness', 0],
-		['Accuracy', 0],
-		['Check-in', 0],
-		['Communication', 0],
-		['Location', -0.1],
-		['Value', -0.1]
-	];
 	const RAY_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315];
 	const AMENITY_ICONS: Record<string, string> = {
 		wifi: 'wifi',
@@ -130,18 +126,13 @@
 		updateBedroomsMore();
 		const observer = new ResizeObserver(updateBedroomsMore);
 		observer.observe(bedroomRow);
-		return () => observer.disconnect();
+		return () => {
+			observer.disconnect();
+		};
 	});
-	const categories = $derived(
-		CATEGORY_OFFSETS.map(([label, offset]) => ({
-			label,
-			score: oneDecimal((stay.rating ?? 0) + offset),
-			width: Math.min(100, (((stay.rating ?? 0) + offset) / 5) * 100)
-		}))
-	);
 	const houseRules = $derived([
-		{ icon: 'checkin', text: 'Check-in after 4:00 PM' },
-		{ icon: 'checkout', text: 'Checkout before 11:00 AM' },
+		{ icon: 'checkin', text: `Check-in after ${formatClock(stay.checkInTime)}` },
+		{ icon: 'checkout', text: `Checkout before ${formatClock(stay.checkOutTime)}` },
 		{
 			icon: 'moon',
 			text: `Minimum stay: ${stay.minimumNights} ${stay.minimumNights === 1 ? 'night' : 'nights'}`
@@ -544,7 +535,9 @@
 										type="button"
 										class="bedroom"
 										aria-label="{room.name}, {room.beds}. View photos"
-										onclick={() => openBedroom(room.photoIndex)}
+										onclick={() => {
+											openBedroom(room.photoIndex);
+										}}
 									>
 										<Icon name="bed" size={26} />
 										<span class="bedroom-name">{room.name}</span>
@@ -606,36 +599,15 @@
 							<Icon name="star" size={28} filled />
 							{oneDecimal(stay.rating)} · {stay.reviewCount} reviews
 						</h2>
-						<ul class="categories">
-							{#each categories as category (category.label)}
-								<li>
-									<span class="cat-label">{category.label}</span>
-									<span class="cat-bar" aria-hidden="true">
-										<span class="cat-fill" style:width="{category.width}%"></span>
-									</span>
-									<span class="cat-score">{category.score}</span>
-								</li>
-							{/each}
-						</ul>
-						<ul class="reviews">
-							{#each stay.reviews.slice(0, VISIBLE_REVIEWS) as review (review.name)}
-								<li class="review">
-									<div class="review-head">
-										<Avatar name={review.name} size="sm" />
-										<span class="review-who">
-											<strong>{review.name}</strong>
-											<span class="muted-line">{review.from} · {review.date}</span>
-										</span>
-									</div>
-									<p>{review.text}</p>
-								</li>
-							{/each}
-						</ul>
-						<div>
-							<Button variant="secondary" size="md" onclick={() => (reviewsOpen = true)}>
-								Show all {stay.reviewCount} reviews
-							</Button>
-						</div>
+						<CategoryBars scores={data.reviews.categories} />
+						<ReviewRow reviews={data.reviews.reviews} />
+						{#if data.reviews.reviews.length > 1}
+							<div>
+								<Button variant="secondary" size="md" onclick={() => (reviewsOpen = true)}>
+									Read all reviews
+								</Button>
+							</div>
+						{/if}
 					</section>
 					<hr />
 				{/if}
@@ -681,7 +653,9 @@
 						<div class="know-col">
 							<strong>Money back</strong>
 							<ul>
-								<li><Icon name="coin" size={20} />Up to $150 back, capped at 25% of your stay</li>
+								<li class="earn">
+									<Icon name="coin" size={20} />Get up to {formatMoney(maxBackFor(subtotal))} back
+								</li>
 								<li><Icon name="check" size={20} />Optional, no penalty</li>
 								<li><Icon name="cal" size={20} />Send photos within 24 hours of checkout</li>
 							</ul>
@@ -797,17 +771,10 @@
 
 {#if hasRating}
 	<Modal bind:open={reviewsOpen} title="{oneDecimal(stay.rating)} · {stay.reviewCount} reviews">
-		<ul class="reviews stacked">
-			{#each stay.reviews as review (review.name)}
-				<li class="review">
-					<div class="review-head">
-						<Avatar name={review.name} size="sm" />
-						<span class="review-who">
-							<strong>{review.name}</strong>
-							<span class="muted-line">{review.from} · {review.date}</span>
-						</span>
-					</div>
-					<p>{review.text}</p>
+		<ul class="reviews">
+			{#each data.reviews.reviews as review (review.id)}
+				<li>
+					<ReviewCard {review} />
 				</li>
 			{/each}
 		</ul>
@@ -1422,63 +1389,10 @@
 	#reviews {
 		gap: 32px;
 	}
-	.categories {
-		padding-bottom: 32px;
-		border-bottom: 1px solid var(--bg-hairline);
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-		gap: 16px 48px;
-	}
-	.categories li {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) 96px 32px;
-		align-items: center;
-		gap: 12px;
-		font-size: 15px;
-	}
-	.cat-bar {
-		height: 4px;
-		overflow: hidden;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-clear);
-	}
-	.cat-fill {
-		display: block;
-		height: 100%;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-ink);
-	}
-	.cat-score {
-		font-size: 14px;
-		font-weight: 500;
-		text-align: right;
-	}
 	.reviews {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-		gap: 32px 48px;
-	}
-	.reviews.stacked {
-		grid-template-columns: minmax(0, 1fr);
-	}
-	.review {
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
-	}
-	.review p {
-		margin: 0;
-		font-size: 16px;
-		line-height: 1.55;
-	}
-	.review-head {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-	}
-	.review-who {
-		display: flex;
-		flex-direction: column;
+		gap: 32px;
 	}
 
 	.host-panel {
@@ -1575,6 +1489,9 @@
 	.bundle-amount {
 		color: var(--bg-verified-ink);
 		font-weight: 600;
+	}
+	.earn {
+		font-weight: 500;
 	}
 	.rules li {
 		display: flex;

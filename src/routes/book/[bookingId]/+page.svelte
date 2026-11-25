@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -6,7 +7,6 @@
 	import { isSignedIn } from '#lib/api/api.ts';
 	import { getBooking, type BookingDetail } from '#lib/api/bookings.ts';
 	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
-	import { Button } from '#lib/brand/index.ts';
 	import Shell from '../Shell.svelte';
 	import { describeApiError } from '#lib/checkout/errors.ts';
 	import type { ErrorMessage } from '#lib/checkout/types.ts';
@@ -20,12 +20,14 @@
 			await goto(resolve('/hosting/reservations/[bookingId]', { bookingId }), { replace: true });
 		} else if (booking.status === 'pending') {
 			await goto(resolve('/book/[bookingId]/pay', { bookingId }), { replace: true });
-		} else if (booking.status === 'confirmed' || booking.status === 'completed') {
-			await goto(resolve('/book/[bookingId]/done', { bookingId }), { replace: true });
+		} else if (['confirmed', 'completed', 'cancelled'].includes(booking.status)) {
+			await goto(resolve('/trips/[id]', { id: bookingId }), { replace: true });
 		} else {
 			await goto(resolve('/book/[bookingId]/awaiting', { bookingId }), { replace: true });
 		}
 	}
+
+	let failure = $state<unknown>(null);
 
 	async function route() {
 		problem = null;
@@ -40,6 +42,7 @@
 		try {
 			await open(await getBooking(bookingId));
 		} catch (error) {
+			failure = error;
 			problem = describeApiError(error);
 		}
 	}
@@ -55,12 +58,7 @@
 
 <Shell backHref="/trips">
 	{#if problem}
-		<h1 class="serif">{problem.title}</h1>
-		<p class="lede" role="alert">{problem.body}</p>
-		{#if problem.canRetry}
-			<Button fullWidth onclick={route}>Try again</Button>
-		{/if}
-		<Button variant="ghost" href="/trips">Go to my trips</Button>
+		<ProblemScreen error={failure} onretry={route} />
 	{:else}
 		<h1 class="serif">Opening your <em>booking…</em></h1>
 		<p class="lede" role="status">This takes a moment.</p>

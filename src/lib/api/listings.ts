@@ -23,3 +23,7 @@ export async function isListingPublished(id: string): Promise<boolean> {
 		throw error;
 	}
 }
+
+export async function deleteListing(id: string): Promise<void> {
+	await api(listingPath(id), { method: 'DELETE' });
+}

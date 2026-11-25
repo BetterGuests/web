@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -12,7 +13,7 @@
 		DOCUMENT_TYPES,
 		acceptedFile,
 		documentLabel,
-		fetchProofStatus,
+		fetchProofState,
 		uploadProof,
 		type DocumentType,
 		type ProofSummary
@@ -20,7 +21,11 @@
 	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
 	import { idCheckPath, needsIdCheck } from '#lib/auth/hostGate.ts';
 	import { getVerificationStatus } from '#lib/auth/persona.ts';
-	import { Button, TopBar } from '#lib/brand/index.ts';
+	import { BrandLoader, Button } from '#lib/brand/index.ts';
+	import DocumentCheck from '#lib/components/DocumentCheck.svelte';
+	import ListingStepBar from '#lib/components/ListingStepBar.svelte';
+	import ListingTopBar from '#lib/components/ListingTopBar.svelte';
+	import { proofFills } from '#lib/stays/listingBar.ts';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import { markHostListingPublished } from '#lib/stays/hostListings.ts';
 	import { publishBlocker } from '#lib/stays/listingMedia.ts';
@@ -39,11 +44,17 @@
 	let published = $state(false);
 	let publishing = $state(false);
 	let setup = $state<ListingSetup | null>(null);
+	let personaCheck = $state(false);
+	let uploadInstead = $state(false);
+
+	const usePersona = $derived(personaCheck && !uploadInstead);
 
 	const blocker = $derived(setup ? publishBlocker(setup) : '');
 
 	const waiting = $derived(proof?.status === 'submitted');
 	const approved = $derived(proof?.status === 'approved');
+
+	let failure = $state<unknown>(null);
 
 	async function load() {
 		if (!(await isSignedIn()) && !(await requestSignIn())) {
@@ -55,14 +66,19 @@
 				phase = 'id';
 				return;
 			}
-			proof = await fetchProofStatus(listingId);
+			({ proof, personaCheck } = await fetchProofState(listingId));
 			published = proof?.status === 'approved' && (await isListingPublished(listingId));
 			if (published) rememberPublished();
 			setup = await fetchListingSetup(listingId);
 			phase = 'ready';
-		} catch {
+		} catch (error) {
+			failure = error;
 			phase = 'error';
 		}
+	}
+
+	function exit() {
+		void goto(resolve('/account#listings'));
 	}
 
 	function choose(event: Event) {
@@ -83,6 +99,10 @@
 		} finally {
 			uploading = false;
 		}
+	}
+
+	function showProof(result: ProofSummary) {
+		proof = result;
 	}
 
 	function rememberPublished() {
@@ -120,12 +140,14 @@
 </svelte:head>
 
 <div class="screen">
-	<TopBar backHref="/account#listings" title="Proof of ownership" />
+	<ListingTopBar onexit={exit} />
 	<main class="content">
-		<h1>{phase === 'id' ? 'First, verify your ID' : 'Show us it’s yours'}</h1>
+		{#if phase !== 'error' && phase !== 'loading'}
+			<h1>{phase === 'id' ? 'First, verify your ID' : 'Show us it’s yours'}</h1>
+		{/if}
 
 		{#if phase === 'loading'}
-			<p class="lede" role="status">Loading…</p>
+			<BrandLoader />
 		{:else if phase === 'auth'}
 			<p class="lede">Log in to send a document.</p>
 			<Button onclick={load}>Log in or sign up</Button>
@@ -142,12 +164,13 @@
 				Add photos and price first
 			</Button>
 		{:else if phase === 'error'}
-			<p class="lede" role="alert">We could not load this listing.</p>
-			<Button onclick={load}>Try again</Button>
+			<ProblemScreen error={failure} onretry={load} />
 		{:else}
 			<p class="lede">
 				Send a utility bill, deed, lease, or property tax bill with your name and the listing
-				address. Only the Better Guests team can see it. We keep it in case of a dispute.
+				address. {usePersona
+					? 'Persona, our verification partner, checks it, and the Better Guests team can see it.'
+					: 'Only the Better Guests team can see it.'} We keep it in case of a dispute.
 			</p>
 
 			{#if proof}
@@ -170,16 +193,7 @@
 				<Button href={resolve('/stays/[id]', { id: listingId })}>View listing</Button>
 			{:else if approved}
 				{#if blocker}<p class="lede">{blocker}</p>{/if}
-				{#if message}<p class="error" role="alert">{message}</p>{/if}
-				<Button loading={publishing} disabled={!!blocker} onclick={publish}>Publish listing</Button>
 			{/if}
-
-			<Button
-				variant="secondary"
-				href={resolve('/hosting/listings/[listingId]/photos', { listingId })}
-			>
-				{published ? 'Edit photos and price' : 'Add photos and price'}
-			</Button>
 
 			{#if !approved && !waiting}
 				<label class="field">
@@ -190,15 +204,66 @@
 						{/each}
 					</select>
 				</label>
-				<label class="field">
-					<span>File (PDF or image, up to 15 MB)</span>
-					<input type="file" accept={ACCEPTED_TYPES.join(',')} onchange={choose} />
-				</label>
-				{#if message}<p class="error" role="alert">{message}</p>{/if}
-				<Button loading={uploading} disabled={!file} onclick={send}>Send for review</Button>
+				{#if usePersona}
+					<DocumentCheck
+						{listingId}
+						{documentType}
+						previousProofId={proof?.id}
+						onresult={showProof}
+					/>
+					<Button variant="ghost" size="md" onclick={() => (uploadInstead = true)}>
+						Upload it for manual review instead
+					</Button>
+				{:else}
+					<label class="field">
+						<span>File (PDF or image, up to 15 MB)</span>
+						<input type="file" accept={ACCEPTED_TYPES.join(',')} onchange={choose} />
+					</label>
+					{#if message}<p class="error" role="alert">{message}</p>{/if}
+					<Button loading={uploading} disabled={!file} onclick={send}>Send for review</Button>
+				{/if}
 			{/if}
 		{/if}
 	</main>
+
+	{#if phase === 'ready'}
+		<div class="dock">
+			<ListingStepBar
+				fills={proofFills(!blocker, proof?.status ?? null, published)}
+				label="Prove and publish"
+			>
+				{#snippet note()}
+					{#if approved && message}<p class="error" role="alert">{message}</p>{/if}
+				{/snippet}
+				{#snippet back()}
+					<Button
+						variant="ghost"
+						size="md"
+						href={published
+							? resolve('/hosting/listings/[listingId]/photos', { listingId })
+							: resolve('/hosting/listings/[listingId]/price', { listingId })}
+					>
+						{published ? 'Edit photos and price' : 'Back'}
+					</Button>
+				{/snippet}
+				{#if published}
+					<Button variant="leather" size="md" href={resolve('/stays/[id]', { id: listingId })}
+						>View listing</Button
+					>
+				{:else if approved}
+					<Button
+						variant="leather"
+						size="md"
+						loading={publishing}
+						disabled={!!blocker}
+						onclick={publish}
+					>
+						Publish listing
+					</Button>
+				{/if}
+			</ListingStepBar>
+		</div>
+	{/if}
 </div>
 
 <style>
@@ -214,14 +279,34 @@
 		box-sizing: border-box;
 		width: 100%;
 		max-width: 100%;
-		padding: 8px var(--bg-page-x) 48px;
-		overflow-x: hidden;
+		display: flex;
+		flex-direction: column;
+		min-height: 100dvh;
+		padding: 0 var(--bg-page-x);
+		overflow-x: clip;
+	}
+	.screen :global(.listing-bar) {
+		margin-inline: calc(-1 * var(--bg-page-x));
+		width: auto;
+		align-self: stretch;
+	}
+	.content:has(:global(.state)),
+	.content:has(:global(.loader)) {
+		flex: 1;
+		justify-content: center;
+	}
+	.dock {
+		position: sticky;
+		bottom: 0;
+		margin: auto calc(-1 * var(--bg-page-x)) 0;
+		padding-top: 24px;
 	}
 	.content {
 		display: flex;
 		flex-direction: column;
 		gap: 14px;
 		min-width: 0;
+		box-sizing: border-box;
 		width: min(100%, 520px);
 		margin: 0 auto;
 	}

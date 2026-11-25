@@ -10,6 +10,8 @@ import type { FetchOptions } from '#lib/api/types.ts';
 
 export type MessageRole = 'guest' | 'host';
 
+export type SenderRole = MessageRole | 'system';
+
 export interface Conversation {
 	readonly id: string;
 	readonly listingId: string;
@@ -25,9 +27,10 @@ export interface Conversation {
 export interface ChatMessage {
 	readonly id: string;
 	readonly conversationId: string;
-	readonly senderRole: MessageRole;
+	readonly senderRole: SenderRole;
 	readonly body: string;
 	readonly createdAt: string;
+	readonly bookingId?: string;
 }
 
 export interface MessagePage {
@@ -49,13 +52,19 @@ export function parseConversation(raw: unknown): Conversation {
 	};
 }
 
+function parseSender(value: string): SenderRole {
+	if (value === 'system') return 'system';
+	return value === 'host' ? 'host' : 'guest';
+}
+
 export function parseMessage(raw: unknown): ChatMessage {
 	return {
 		id: readString(raw, 'id'),
 		conversationId: readString(raw, 'conversation_id'),
-		senderRole: readString(raw, 'sender_role') === 'host' ? 'host' : 'guest',
+		senderRole: parseSender(readString(raw, 'sender_role')),
 		body: readString(raw, 'body'),
-		createdAt: readString(raw, 'created_at')
+		createdAt: readString(raw, 'created_at'),
+		bookingId: readOptionalString(raw, 'booking_id')
 	};
 }
 

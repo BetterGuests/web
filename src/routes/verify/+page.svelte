@@ -1,8 +1,9 @@
 <script lang="ts">
+	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import type { PageProps } from './$types';
 	import { page } from '$app/state';
 	import { onDestroy, onMount } from 'svelte';
-	import { Button, TopBar } from '#lib/brand/index.ts';
+	import { BrandLoader, Button, TopBar } from '#lib/brand/index.ts';
 	import { celebrateVerified } from '#lib/content/verifiedBadge.svelte.ts';
 	import { ApiError } from '#lib/api/api.ts';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
@@ -161,6 +162,8 @@
 		return true;
 	}
 
+	let failure = $state<unknown>(null);
+
 	async function loadStatus() {
 		phase = 'loading';
 		message = '';
@@ -169,6 +172,7 @@
 			if (!applyStatus(status)) phase = 'idle';
 		} catch (error) {
 			message = error instanceof Error ? error.message : 'Something went wrong. Try again.';
+			failure = error;
 			phase = 'loaderror';
 		}
 	}
@@ -220,11 +224,9 @@
 			<h1 class="serif">Verification is <em>not set up yet.</em></h1>
 			<p class="lede">Please try again later. We are still getting this ready.</p>
 		{:else if phase === 'loading'}
-			<h1 class="serif">One <em>moment.</em></h1>
-			<p class="lede" role="status">Looking up your ID check.</p>
+			<BrandLoader />
 		{:else if phase === 'loaderror'}
-			<h1 class="serif">We could not <em>load this.</em></h1>
-			<p class="lede" role="alert">{message}</p>
+			<ProblemScreen error={failure} onretry={loadStatus} />
 		{:else if phase === 'verified'}
 			<svg
 				class="seal"
@@ -296,11 +298,9 @@
 		{/if}
 	</main>
 
-	{#if environmentId}
+	{#if environmentId && phase !== 'loaderror'}
 		<div class="dock">
-			{#if phase === 'loaderror'}
-				<Button fullWidth onclick={loadStatus}>Try again</Button>
-			{:else if phase === 'handoff'}
+			{#if phase === 'handoff'}
 				<Button
 					fullWidth
 					variant="secondary"

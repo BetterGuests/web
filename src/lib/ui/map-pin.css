@@ -1,0 +1,46 @@
+.map-pin {
+	display: block;
+	width: 30px;
+	height: 39px;
+	padding: 0;
+	border: 0;
+	background: none;
+	line-height: 0;
+}
+
+.map-pin svg {
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+	filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
+	transform-origin: 50% 100%;
+}
+
+.map-pin .body {
+	fill: var(--bg-accent);
+	stroke: var(--bg-on-primary);
+	stroke-width: 1.4;
+}
+
+.map-pin .hole {
+	fill: var(--bg-on-primary);
+}
+
+button.map-pin {
+	cursor: pointer;
+}
+
+button.map-pin svg {
+	transition: scale var(--bg-hover-time) var(--bg-hover-ease);
+}
+
+button.map-pin:hover svg,
+button.map-pin.active svg {
+	scale: 1.3;
+}
+
+button.map-pin:focus-visible {
+	border-radius: var(--bg-radius-pill);
+	outline: 2px solid var(--bg-focus);
+	outline-offset: 3px;
+}

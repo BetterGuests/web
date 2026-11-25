@@ -18,6 +18,18 @@ const PROTECTED_ROUTES: (SignInPrompt & { prefix: string })[] = [
 		image: '/icons/leather-suitcase.png'
 	},
 	{
+		prefix: '/reviews',
+		title: 'Sign in to see your reviews',
+		message: 'Reviews are written by people who stayed or hosted.',
+		image: '/icons/guests.png'
+	},
+	{
+		prefix: '/notifications',
+		title: 'Sign in to see your updates',
+		message: 'Booking, check-in and review news lives here.',
+		image: '/icons/guests.png'
+	},
+	{
 		prefix: '/hosting',
 		title: 'Sign in to manage your hosting',
 		message: 'Requests, reservations and listings live here.',

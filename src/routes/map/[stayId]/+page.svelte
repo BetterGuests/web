@@ -8,6 +8,8 @@
 	import { debounce } from '#lib/ui/debounce.ts';
 	import { MAP_MAX_ZOOM, MAP_TRACKPAD_ZOOM_RATE, MAP_WHEEL_ZOOM_RATE } from '#lib/stays/mapZoom.ts';
 	import { appleMapPalette } from '#lib/stays/mapPalette.ts';
+	import { PIN_ICON } from '#lib/stays/mapPin.ts';
+	import '#lib/ui/map-pin.css';
 	import { MapTilt } from '#lib/stays/mapTilt.svelte.ts';
 	import { formatMiles } from '#lib/stays/geo.ts';
 	import { appleMapsUrl, googleMapsUrl } from '#lib/stays/mapLinks.ts';
@@ -120,14 +122,15 @@
 		for (const place of results) {
 			const dot = document.createElement('button');
 			dot.type = 'button';
-			dot.className = 'near';
+			dot.className = 'map-pin';
+			dot.innerHTML = PIN_ICON;
 			dot.setAttribute('aria-label', place.name);
 			dot.addEventListener('click', () => {
 				choose(place);
 			});
 			markers[place.id] = dot;
 			placed.push(
-				instance.addMarker({ lat: place.lat, lon: place.lon, element: dot, anchor: 'center' })
+				instance.addMarker({ lat: place.lat, lon: place.lon, element: dot, anchor: 'bottom' })
 			);
 		}
 		return () => {
@@ -137,8 +140,9 @@
 	});
 
 	$effect(() => {
+		const selected = selectedId;
 		for (const [id, dot] of Object.entries(markers)) {
-			dot.classList.toggle('active', id === selectedId);
+			dot.classList.toggle('active', id === selected);
 		}
 	});
 
@@ -803,24 +807,5 @@
 	}
 	:global(.house svg) {
 		fill: var(--bg-on-primary);
-	}
-	:global(.near) {
-		width: 16px;
-		height: 16px;
-		padding: 0;
-		border: 3px solid var(--bg-card);
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-accent);
-		box-shadow: var(--bg-shadow-raised);
-		cursor: pointer;
-		transition: transform var(--bg-hover-time) var(--bg-hover-ease);
-	}
-	:global(.near:hover),
-	:global(.near.active) {
-		transform: scale(1.5);
-	}
-	:global(.near:focus-visible) {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 3px;
 	}
 </style>

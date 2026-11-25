@@ -1,19 +1,11 @@
 <script lang="ts">
+	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import type { PageProps } from './$types';
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { Button, TopBar } from '#lib/brand/index.ts';
-	import { describeError } from '#lib/cashback/cashbackErrors.ts';
 
 	let { data }: PageProps = $props();
-
-	let retrying = $state(false);
-
-	async function retry() {
-		retrying = true;
-		await refreshAll();
-		retrying = false;
-	}
 
 	function when(iso: string) {
 		const date = new Date(iso);
@@ -34,17 +26,18 @@
 	<title>Photos waiting · BetterGuests</title>
 </svelte:head>
 
-<div class="screen">
-	<TopBar backHref="/hosting" title="Photos waiting" />
+{#if data.error}
+	<ProblemScreen
+		error={data.error}
+		onretry={refreshAll}
+		backHref="/hosting"
+		barTitle="Photos waiting"
+	/>
+{:else}
+	<div class="screen">
+		<TopBar backHref="/hosting" title="Photos waiting" />
 
-	<main class="content">
-		{#if data.error}
-			<h1 class="serif">We could not <em>load this.</em></h1>
-			<section class="card notice" role="alert">
-				<p class="lede">{describeError(data.error)}</p>
-				<Button size="md" loading={retrying} onclick={retry}>Try again</Button>
-			</section>
-		{:else}
+		<main class="content">
 			<h1 class="serif">Photos <em>waiting.</em></h1>
 			{#if data.items.length}
 				<p class="lede">
@@ -90,9 +83,9 @@
 				<p class="lede">Nothing is waiting for you. Nice and tidy.</p>
 			{/if}
 			<Button variant="secondary" size="md" href={resolve('/hosting/payouts')}>Payouts</Button>
-		{/if}
-	</main>
-</div>
+		</main>
+	</div>
+{/if}
 
 <style>
 	:global(body) {
@@ -143,13 +136,6 @@
 		border-radius: 22px;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
-	}
-	.notice {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 8px;
-		padding: 16px;
 	}
 	.list {
 		margin: 0;

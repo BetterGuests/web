@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -14,7 +15,8 @@
 	import { openConversation } from '#lib/api/messages.ts';
 	import { subscribeRealtime } from '#lib/api/realtime.svelte.ts';
 	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
-	import { Button, TopBar } from '#lib/brand/index.ts';
+	import { BrandLoader, Button, TopBar } from '#lib/brand/index.ts';
+	import GuestRating from '#lib/components/GuestRating.svelte';
 
 	type Phase = 'loading' | 'auth' | 'ready' | 'error';
 
@@ -24,6 +26,8 @@
 	let errors = $state<Record<string, string>>({});
 	let notice = $state('');
 
+	let failure = $state<unknown>(null);
+
 	async function load() {
 		if (!(await isSignedIn()) && !(await requestSignIn())) {
 			phase = 'auth';
@@ -32,7 +36,8 @@
 		try {
 			requests = await listHostRequests();
 			phase = 'ready';
-		} catch {
+		} catch (error) {
+			failure = error;
 			phase = 'error';
 		}
 	}
@@ -96,13 +101,12 @@
 		<h1 class="serif">Waiting for <em>you.</em></h1>
 
 		{#if phase === 'loading'}
-			<p class="lede" role="status">Loading requests…</p>
+			<BrandLoader />
 		{:else if phase === 'auth'}
 			<p class="lede">Log in to see your requests.</p>
 			<Button onclick={load}>Log in or sign up</Button>
 		{:else if phase === 'error'}
-			<p class="lede" role="alert">We could not load your requests.</p>
-			<Button onclick={load}>Try again</Button>
+			<ProblemScreen error={failure} onretry={load} />
 		{:else}
 			<p class="lede" role="status">
 				{requests.length
@@ -118,6 +122,7 @@
 							{request.guestName}
 							{#if request.guestVerified}<span class="badge">Verified</span>{/if}
 						</h2>
+						<GuestRating bookingId={request.id} guestName={request.guestName} />
 						<p class="meta">{request.listingTitle}</p>
 						<p class="dates">{formatRange(request.startsOn, request.endsOn)}</p>
 						<p class="meta">
@@ -136,7 +141,7 @@
 							>
 							<Button
 								size="md"
-								variant="secondary"
+								variant="danger"
 								disabled={busyId === request.id}
 								onclick={() => decide(request, 'decline')}>Decline</Button
 							>

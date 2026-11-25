@@ -1,5 +1,16 @@
 <script lang="ts">
+	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
+	import { onMount } from 'svelte';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { listMyBookings, type BookingDetail } from '#lib/api/bookings.ts';
+	import { subscribeRealtime } from '#lib/api/realtime.svelte.ts';
+	import { listPendingReviews } from '#lib/api/reviews.ts';
+	import { Skeleton } from '#lib/brand/index.ts';
+	import TripRow from '#lib/components/TripRow.svelte';
+	import { localDay } from '#lib/stays/hostDashboard.ts';
+	import { groupTrips } from '#lib/trips/trips.ts';
+	import type { PendingReview } from '#lib/trips/types.ts';
 	import Footer from '#lib/components/Footer.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
@@ -14,6 +25,43 @@
 	let tripsMenuOpen = $state(false);
 	let tripsMenu = $state<HTMLDivElement>();
 	const tripsLabel = $derived(TRIP_TABS.find((tab) => tab.value === tripsTab)?.label);
+
+	let phase = $state<'loading' | 'ready' | 'error'>('loading');
+	let bookings = $state<BookingDetail[]>([]);
+	let pending = $state<PendingReview[]>([]);
+	const groups = $derived(groupTrips(bookings, localDay(new Date())));
+	const upcomingCount = $derived(groups.now.length + groups.upcoming.length);
+
+	async function fetchTrips() {
+		const [found, waiting] = await Promise.all([
+			listMyBookings(),
+			listPendingReviews().catch(() => [])
+		]);
+		bookings = found;
+		pending = waiting;
+		phase = 'ready';
+	}
+
+	let failure = $state<unknown>(null);
+
+	async function load() {
+		phase = 'loading';
+		try {
+			await fetchTrips();
+		} catch (error) {
+			failure = error;
+			phase = 'error';
+		}
+	}
+
+	onMount(() => {
+		void load();
+		return subscribeRealtime((frame) => {
+			if (frame.type === 'booking' || frame.type === 'notification') {
+				void fetchTrips().catch(() => undefined);
+			}
+		});
+	});
 
 	$effect(() => {
 		const anchor = page.url.hash.slice(1);
@@ -85,23 +133,48 @@
 			</div>
 		</header>
 		<div class="trips">
-			{#if tripsTab === 'upcoming'}
+			{#if pending.length}
+				<ul class="nudges" aria-label="Reviews to write">
+					{#each pending as item (item.bookingId)}
+						<li>
+							<a href={resolve('/reviews/[bookingId]', { bookingId: item.bookingId })}>
+								<strong
+									>Review {item.role === 'guest' ? item.listingTitle : item.subjectName}</strong
+								>
+								<span>{item.role === 'guest' ? 'Your stay is finished' : item.listingTitle}</span>
+							</a>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+			{#if phase === 'loading'}
+				<div aria-busy="true"><Skeleton height="120px" radius="22px" /></div>
+			{:else if phase === 'error'}
+				<ProblemScreen error={failure} onretry={load} />
+			{:else if tripsTab === 'upcoming'}
+				{#if upcomingCount === 0}
+					<ProfileEmpty
+						minHeight="60vh"
+						image="/icons/leather-suitcase.png"
+						title="No upcoming trips"
+						message="When you book a stay, your dates, door code and host live here."
+						actionLabel="Find a stay"
+						href="/"
+					/>
+				{:else}
+					{#if groups.now.length}<TripRow title="Staying now" trips={groups.now} />{/if}
+					{#if groups.upcoming.length}<TripRow title="Coming up" trips={groups.upcoming} />{/if}
+				{/if}
+			{:else if groups.past.length === 0}
 				<ProfileEmpty
-					minHeight="80vh"
-					image="/icons/leather-suitcase.png"
-					title="No upcoming trips"
-					message="When you book a stay, your dates, door code and host live here."
-					actionLabel="Find a stay"
-					href="/"
-				/>
-			{:else}
-				<ProfileEmpty
-					minHeight="80vh"
+					minHeight="60vh"
 					image="/icons/leather-suitcase.png"
 					title="No past trips"
 					message="Stays you have finished will be listed here."
 					reserveAction
 				/>
+			{:else}
+				<TripRow title="Past stays" trips={groups.past} />
 			{/if}
 		</div>
 	</main>
@@ -123,6 +196,7 @@
 		flex-direction: column;
 		align-items: center;
 		width: 100%;
+		overflow-x: clip;
 	}
 	.trips-page {
 		box-sizing: border-box;
@@ -151,7 +225,36 @@
 	.trips {
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: 20px;
+		min-width: 0;
+	}
+	.nudges {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: min(300px, 82vw);
+		justify-content: start;
+		gap: 14px;
+		margin: 0;
+		padding: 4px 2px 8px;
+		overflow-x: auto;
+		list-style: none;
+		scrollbar-width: none;
+	}
+	.nudges a {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		box-sizing: border-box;
+		height: 100%;
+		padding: 18px;
+		border-radius: 22px;
+		background: var(--bg-sand);
+		color: var(--bg-sand-ink);
+		text-decoration: none;
+	}
+	.nudges a:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
 	}
 	.trips-menu {
 		position: relative;

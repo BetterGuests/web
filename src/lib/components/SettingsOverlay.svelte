@@ -28,6 +28,8 @@
 	import AddContactModal from '#lib/components/AddContactModal.svelte';
 	import IdCheck from '#lib/components/IdCheck.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
+	import { passesGuard } from '#lib/ui/typedGuard.ts';
 	import Modal from '#lib/components/Modal.svelte';
 	import Stamp from '#lib/components/Stamp.svelte';
 	import {
@@ -129,7 +131,7 @@
 		CONNECTABLE_PROVIDERS.filter((provider) => !connectedProviders.has(provider))
 	);
 	const canDelete = $derived(user?.deleteSelfEnabled ?? false);
-	const deleteConfirmed = $derived(deletePhrase.trim().toLowerCase() === DELETE_PHRASE);
+	const deleteConfirmed = $derived(passesGuard(deletePhrase, DELETE_PHRASE));
 	const saved = $derived(readProfileDetails(user?.unsafeMetadata));
 	const dirty = $derived(
 		firstName.trim() !== (user?.firstName ?? '') ||
@@ -587,35 +589,16 @@
 	{/if}
 </Modal>
 
-<Modal bind:open={deleteOpen} title="Delete account" narrow>
-	<div class="confirm">
-		<div class="danger-hero" role="alert">
-			<span class="danger-icon"><Icon name="warn" size={26} /></span>
-			<div class="danger-copy">
-				<p class="danger-title">This cannot be undone</p>
-				<ul class="danger-list">
-					<li>Your profile, banner and photo are removed</li>
-					<li>Your saved stays and wishlists are lost</li>
-					<li>Your ID check data is deleted from our provider</li>
-					<li>You are signed out everywhere</li>
-				</ul>
-			</div>
-		</div>
-		<TextField label="Type delete to confirm" bind:value={deletePhrase} autocomplete="off" />
-		{#if deleteError}<Banner tone="error">{deleteError}</Banner>{/if}
-		<button
-			type="button"
-			class="destroy"
-			disabled={!deleteConfirmed || deleting}
-			onclick={deleteAccount}
-		>
-			{deleting ? 'Deleting…' : 'Delete my account forever'}
-		</button>
-		<Button variant="secondary" disabled={deleting} onclick={() => (deleteOpen = false)}>
-			Keep my account
-		</Button>
-	</div>
-</Modal>
+<ConfirmDelete
+	bind:open={deleteOpen}
+	bind:typed={deletePhrase}
+	title="Delete account"
+	message="This cannot be undone. Your profile, photos, wishlists and ID check data are deleted, and you are signed out everywhere."
+	guard={DELETE_PHRASE}
+	busy={deleting}
+	error={deleteError}
+	onconfirm={deleteAccount}
+/>
 
 <style>
 	:global(body:has(dialog.overlay[open])) {
@@ -877,66 +860,6 @@
 	.delete-sub {
 		color: var(--bg-ink-2);
 		font-size: 13px;
-	}
-	.danger-hero {
-		display: flex;
-		gap: 14px;
-		padding: 16px;
-		border: 1px solid color-mix(in srgb, var(--bg-danger) 45%, transparent);
-		border-radius: 20px;
-		background: color-mix(in srgb, var(--bg-danger) 10%, transparent);
-	}
-	.danger-icon {
-		display: flex;
-		flex: 0 0 auto;
-		align-items: center;
-		justify-content: center;
-		width: 44px;
-		height: 44px;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-danger);
-		color: #ffffff;
-	}
-	.danger-title {
-		margin: 2px 0 6px;
-		font-size: 17px;
-		font-weight: 600;
-	}
-	.danger-list {
-		margin: 0;
-		padding-left: 18px;
-		color: var(--bg-ink-2);
-		font-size: 14px;
-		line-height: 1.5;
-	}
-	.destroy {
-		height: 56px;
-		border: 0;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-danger);
-		color: #ffffff;
-		font: inherit;
-		font-size: 17px;
-		font-weight: 600;
-		cursor: pointer;
-		transition: opacity var(--bg-hover-time) var(--bg-hover-ease);
-	}
-	.destroy:disabled {
-		opacity: 0.4;
-		cursor: not-allowed;
-	}
-	.destroy:not(:disabled):hover {
-		opacity: 0.9;
-	}
-	.destroy:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 3px;
-	}
-	.confirm {
-		--bg-danger: #c62d1f;
-		display: flex;
-		flex-direction: column;
-		gap: 14px;
 	}
 
 	@media (max-width: 720px) {

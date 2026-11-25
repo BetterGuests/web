@@ -11,7 +11,7 @@
 	import { getStripe } from '#lib/api/stripe.ts';
 	import { formatMoney } from '#lib/cashback/bundles.ts';
 	import { BUNDLE_AMOUNT } from '#lib/cashback/constants.ts';
-	import { Button, Row } from '#lib/brand/index.ts';
+	import { BrandLoader, Button, Row } from '#lib/brand/index.ts';
 	import Shell from '../../Shell.svelte';
 	import { describeApiError, describeCardError, formatCents } from '#lib/checkout/errors.ts';
 	import type { ErrorMessage } from '#lib/checkout/types.ts';
@@ -165,8 +165,7 @@
 
 <Shell backHref="/trips">
 	{#if phase === 'loading'}
-		<h1 class="serif">Getting your <em>total…</em></h1>
-		<p class="lede" role="status">This takes a moment.</p>
+		<BrandLoader />
 	{:else if phase === 'auth'}
 		<h1 class="serif">Log in to <em>pay.</em></h1>
 		<p class="lede">You need to be logged in to see your total.</p>
@@ -207,7 +206,7 @@
 		<form class="card pay" onsubmit={pay} aria-label="Payment">
 			<div bind:this={mount} class="element" class:ready={paymentReady}></div>
 			{#if !paymentReady}
-				<p class="meta" role="status">Loading the card form…</p>
+				<BrandLoader minHeight="160px" />
 			{/if}
 			{#if cardError}
 				<p class="error" role="alert">{cardError}</p>

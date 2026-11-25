@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { dependOn } from '#lib/ui/dependOn.ts';
+	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { isNewListing } from '#lib/stays/newListing.ts';
 	import { onMount, untrack } from 'svelte';
 	import type { COETMap } from '@coet/map';
@@ -7,7 +9,7 @@
 	import { goto, refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { SvelteURLSearchParams } from 'svelte/reactivity';
+	import { SvelteSet, SvelteURLSearchParams } from 'svelte/reactivity';
 	import { Button, ListingCard } from '#lib/brand/index.ts';
 	import { toggleSavedStay } from '#lib/stays/saveToWishlist.svelte.ts';
 	import { isSaved } from '#lib/stays/wishlists.svelte.ts';
@@ -86,7 +88,7 @@
 	const hasMoreResults = $derived(resultsLimit < listed.length);
 
 	$effect(() => {
-		void listed;
+		dependOn(listed);
 		untrack(() => {
 			resultsLimit = RESULTS_PAGE_SIZE;
 		});
@@ -96,7 +98,7 @@
 		const sentinel = moreSentinel;
 		const root = resultsEl;
 		if (!sentinel || !root) return;
-		void resultsLimit;
+		dependOn(resultsLimit);
 		const observer = new IntersectionObserver(
 			(entries) => {
 				if (entries.some((entry) => entry.isIntersecting)) resultsLimit += RESULTS_PAGE_SIZE;
@@ -416,7 +418,7 @@
 		const wide = window.innerWidth >= TRAY_MIN_VIEWPORT;
 		const left = trayOpen && wide ? TRAY_WIDTH + TRAY_GUTTER * 2 : 0;
 		const bounds = map.map.getBounds();
-		const ids = new Set<string>();
+		const ids = new SvelteSet<string>();
 		for (const stay of stays) {
 			const { lat, lon } = stay.coords;
 			if (!bounds.contains([lon, lat])) continue;
@@ -770,15 +772,7 @@
 	{#if stays.length === 0}
 		<div class="no-stays">
 			{#if data.failed}
-				<StateScreen
-					role="alert"
-					title="We couldn’t load stays"
-					message="Something went wrong on our side, not yours. Give it a moment and try again."
-					actionLabel="Try again"
-					onaction={() => {
-						void refreshAll();
-					}}
-				/>
+				<ProblemScreen onretry={refreshAll} />
 			{:else}
 				<StateScreen
 					title="No stays yet"

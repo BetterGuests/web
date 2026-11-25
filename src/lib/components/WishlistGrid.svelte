@@ -3,14 +3,23 @@
 	import type { Stay, Wishlist } from '#lib/stays/types.ts';
 	import { Button, TextField } from '#lib/brand/index.ts';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
+	import CardMenu from '#lib/components/CardMenu.svelte';
+	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
+	import CreateCard from '#lib/components/CreateCard.svelte';
+	import SelectionControls from '#lib/components/SelectionControls.svelte';
+	import SelectMark from '#lib/components/SelectMark.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import {
 		WISHLIST_NAME_MAX,
 		cleanWishlistName,
 		createWishlist,
+		deleteWishlist,
+		renameWishlist,
 		wishlists
 	} from '#lib/stays/wishlists.svelte.ts';
+	import { toggleAll, toggleOne } from '#lib/ui/selection.ts';
+	import { showToast } from '#lib/ui/toast.svelte.ts';
 
 	const COLLAGE_MIN_PHOTOS = 4;
 	const PLACEHOLDER_COUNT = 4;
@@ -30,6 +39,50 @@
 	let attempted = $state(false);
 	const clean = $derived(cleanWishlistName(name));
 	const error = $derived(attempted && !clean ? 'Give your wishlist a name' : undefined);
+
+	let selecting = $state(false);
+	let selected = $state<string[]>([]);
+	let doomed = $state<string[]>([]);
+	let confirming = $state(false);
+	let renaming = $state('');
+	let renameOpen = $state(false);
+	let newName = $state('');
+	const ids = $derived(wishlists.items.map((list) => list.id));
+	const cleanNew = $derived(cleanWishlistName(newName));
+	const doomedTitle = $derived(doomed.length === 1 ? 'Delete wishlist' : 'Delete wishlists');
+
+	function ask(targets: string[]) {
+		doomed = targets;
+		confirming = true;
+	}
+
+	function toggleSelecting() {
+		selecting = !selecting;
+		selected = [];
+	}
+
+	function openRename(list: Wishlist) {
+		renaming = list.id;
+		newName = list.name;
+		renameOpen = true;
+	}
+
+	function rename(event: SubmitEvent) {
+		event.preventDefault();
+		if (!cleanNew) return;
+		renameWishlist(renaming, cleanNew);
+		renameOpen = false;
+	}
+
+	function destroy() {
+		const count = doomed.length;
+		for (const listId of doomed) deleteWishlist(listId);
+		showToast(count === 1 ? 'Wishlist deleted' : `${count} wishlists deleted`, { tone: 'info' });
+		doomed = [];
+		selected = [];
+		selecting = false;
+		confirming = false;
+	}
 
 	function coverOf(list: Wishlist) {
 		const photos = list.stayIds.map((id) => photosByStay[id]).filter(Boolean);
@@ -68,10 +121,20 @@
 			href="/"
 		/>
 	{:else}
+		<SelectionControls
+			active={selecting}
+			count={selected.length}
+			total={wishlists.items.length}
+			ontoggle={toggleSelecting}
+			onall={() => (selected = toggleAll(selected, ids))}
+			ondelete={() => {
+				ask([...selected]);
+			}}
+		/>
 		<ul class="grid">
 			{#each wishlists.items as list (list.id)}
 				{@const cover = coverOf(list)}
-				<li>
+				<li class="card">
 					<a class="list" href={resolve('/saved/[id]', { id: list.id })}>
 						<span class="cover" class:collage={cover.length > 1}>
 							{#if cover.length === 0}
@@ -85,17 +148,55 @@
 						<span class="name">{list.name}</span>
 						<span class="count">{list.stayIds.length} saved</span>
 					</a>
+					{#if selecting}
+						<SelectMark
+							label={list.name}
+							selected={selected.includes(list.id)}
+							onclick={() => (selected = toggleOne(selected, list.id))}
+						/>
+					{:else}
+						<div class="menu-spot">
+							<CardMenu
+								label={list.name}
+								editLabel="Rename"
+								onedit={() => {
+									openRename(list);
+								}}
+								ondelete={() => {
+									ask([list.id]);
+								}}
+							/>
+						</div>
+					{/if}
 				</li>
 			{/each}
-			<li class="add-item">
-				<button type="button" class="add" onclick={openCreate}>
-					<span class="add-cover"><Icon name="plus" size={32} /></span>
-					<span class="name">Create wishlist</span>
-				</button>
+			<li>
+				<CreateCard label="Create wishlist" onclick={openCreate} />
 			</li>
 		</ul>
 	{/if}
 </section>
+
+<ConfirmDelete
+	bind:open={confirming}
+	title={doomedTitle}
+	message="This cannot be undone. The stays themselves are not affected."
+	onconfirm={destroy}
+/>
+
+<Modal bind:open={renameOpen} narrow title="Rename wishlist">
+	<form class="create" onsubmit={rename} novalidate>
+		<TextField
+			label="Name"
+			bind:value={newName}
+			maxlength={WISHLIST_NAME_MAX}
+			required
+			autocomplete="off"
+			helper={`${newName.length}/${WISHLIST_NAME_MAX}`}
+		/>
+		<Button type="submit" fullWidth disabled={!cleanNew}>Save</Button>
+	</form>
+</Modal>
 
 <Modal bind:open={createOpen} narrow title="Create wishlist">
 	<form class="create" onsubmit={create} novalidate>
@@ -118,44 +219,6 @@
 		flex-direction: column;
 		gap: 20px;
 	}
-	.add {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		width: 100%;
-		padding: 0;
-		border: 0;
-		background: none;
-		color: inherit;
-		font: inherit;
-		text-align: left;
-		cursor: pointer;
-	}
-	.add-cover {
-		display: grid;
-		place-items: center;
-		aspect-ratio: 1;
-		margin-bottom: 8px;
-		border: 1.5px dashed color-mix(in srgb, var(--bg-ink) 22%, transparent);
-		border-radius: var(--bg-radius-photo);
-		color: var(--bg-ink-3);
-		transition:
-			background-color var(--bg-hover-time) var(--bg-hover-ease),
-			border-color var(--bg-hover-time) var(--bg-hover-ease),
-			color var(--bg-hover-time) var(--bg-hover-ease);
-	}
-	.add:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 4px;
-		border-radius: var(--bg-radius-photo);
-	}
-	@media (hover: hover) {
-		.add:hover .add-cover {
-			border-color: color-mix(in srgb, var(--bg-ink) 40%, transparent);
-			background: var(--bg-sunken);
-			color: var(--bg-ink-2);
-		}
-	}
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr));
@@ -163,6 +226,15 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
+	}
+	.card {
+		position: relative;
+		align-self: start;
+	}
+	.menu-spot {
+		position: absolute;
+		top: 8px;
+		right: 8px;
 	}
 	.list {
 		display: flex;
@@ -232,5 +304,16 @@
 		display: flex;
 		flex-direction: column;
 		gap: 16px;
+	}
+	@media (hover: hover) {
+		.menu-spot {
+			opacity: 0;
+			transition: opacity var(--bg-hover-time) var(--bg-hover-ease);
+		}
+		.card:hover .menu-spot,
+		.menu-spot:focus-within,
+		.menu-spot:has(:global([aria-expanded='true'])) {
+			opacity: 1;
+		}
 	}
 </style>

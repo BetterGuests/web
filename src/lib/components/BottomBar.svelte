@@ -2,6 +2,9 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
+	import NotificationBadge from '#lib/components/NotificationBadge.svelte';
+	import { sectionCounts } from '#lib/notifications/badges.ts';
+	import { notificationState } from '#lib/notifications/notificationState.svelte.ts';
 	import { tripsHref } from '#lib/stays/wishlistRoutes.ts';
 
 	const LINE_HEIGHT = 20;
@@ -13,7 +16,8 @@
 		'/verify',
 		'/design',
 		'/map',
-		'/hosting/new'
+		'/hosting/new',
+		'/hosting/listings/'
 	];
 
 	const tabs = [
@@ -22,6 +26,10 @@
 		{ key: 'inbox', label: 'Inbox', href: resolve('/messages'), icon: 'chat' },
 		{ key: 'profile', label: 'Profile', href: resolve('/account'), icon: 'profile' }
 	];
+	const alerts = $derived<Partial<Record<string, number>>>({
+		trips: sectionCounts(notificationState.items).trips,
+		inbox: notificationState.messages
+	});
 	const path = $derived(page.url.pathname);
 	const activeIndex = $derived(tabs.findIndex((tab) => isActive(tab.href)));
 	const hidden = $derived(HIDDEN_PREFIXES.some((prefix) => path.startsWith(prefix)));
@@ -42,6 +50,7 @@
 				<a class="tab" class:active href={tab.href} aria-current={active ? 'page' : undefined}>
 					<Icon name={tab.icon} size={LINE_HEIGHT} />
 					<span class="label">{tab.label}</span>
+					<span class="corner"><NotificationBadge count={alerts[tab.key] ?? 0} /></span>
 				</a>
 			{/each}
 		</nav>
@@ -135,6 +144,11 @@
 		.pill {
 			transition: opacity var(--motion-quick) linear;
 		}
+	}
+	.corner {
+		position: absolute;
+		top: 4px;
+		left: calc(50% + 6px);
 	}
 	.label {
 		overflow: hidden;

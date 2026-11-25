@@ -60,7 +60,9 @@
 		aria-label="Scroll left"
 		disabled={inert || !canPrev}
 		tabindex={inert ? -1 : undefined}
-		onclick={() => page(-1)}
+		onclick={() => {
+			page(-1);
+		}}
 	>
 		<svg width="16" height="16" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6" /></svg>
 	</button>
@@ -70,7 +72,9 @@
 		aria-label="Scroll right"
 		disabled={inert || !canNext}
 		tabindex={inert ? -1 : undefined}
-		onclick={() => page(1)}
+		onclick={() => {
+			page(1);
+		}}
 	>
 		<svg width="16" height="16" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6" /></svg>
 	</button>

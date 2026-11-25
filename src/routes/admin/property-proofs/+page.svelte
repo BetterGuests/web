@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { onMount } from 'svelte';
 	import { isSignedIn, failureOf } from '#lib/api/api.ts';
 	import {
@@ -8,7 +9,9 @@
 		type ReviewItem
 	} from '#lib/api/proofs.ts';
 	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
-	import { BrandLoader, Button, TopBar } from '#lib/brand/index.ts';
+	import { BrandLoader, Button } from '#lib/brand/index.ts';
+	import DashboardPage from '#lib/components/DashboardPage.svelte';
+	import { ADMIN_TABS } from '#lib/content/dashboardTabs.ts';
 
 	type Phase = 'loading' | 'auth' | 'forbidden' | 'ready' | 'error';
 
@@ -37,6 +40,8 @@
 	let errors = $state<Record<string, string>>({});
 	let notice = $state('');
 
+	let failure = $state<unknown>(null);
+
 	async function load() {
 		if (!(await isSignedIn()) && !(await requestSignIn())) {
 			phase = 'auth';
@@ -46,6 +51,7 @@
 			items = await listSubmittedProofs();
 			phase = 'ready';
 		} catch (error) {
+			failure = error;
 			phase = failureOf(error).status === FORBIDDEN ? 'forbidden' : 'error';
 		}
 	}
@@ -117,17 +123,11 @@
 </script>
 
 <svelte:head>
-	<title>Verify homeowners · BetterGuests</title>
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
-<div class="screen">
-	<TopBar backHref="/" title="Admin" />
-	<main class="content">
-		{#if phase !== 'loading'}
-			<h1 class="serif">Prove they <em>own it.</em></h1>
-		{/if}
-
+<DashboardPage title="Verify homeowners" area="Admin" tabs={ADMIN_TABS}>
+	<div class="content">
 		{#if phase === 'loading'}
 			<BrandLoader />
 		{:else if phase === 'auth'}
@@ -136,8 +136,7 @@
 		{:else if phase === 'forbidden'}
 			<p class="lede" role="alert">This page is only for the Better Guests team.</p>
 		{:else if phase === 'error'}
-			<p class="lede" role="alert">We could not load the documents.</p>
-			<Button onclick={load}>Try again</Button>
+			<ProblemScreen error={failure} onretry={load} />
 		{:else}
 			<p class="lede" role="status">
 				{items.length
@@ -178,6 +177,12 @@
 							<a class="doc" href={item.documentUrl} target="_blank" rel="noopener noreferrer">
 								Open document
 							</a>
+							{#each item.extraDocumentUrls as url, index (url)}
+								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+								<a class="doc" href={url} target="_blank" rel="noopener noreferrer">
+									Open file {index + 2}
+								</a>
+							{/each}
 							<p class="hint">The link works for 5 minutes. Refresh for a new one.</p>
 						{:else}
 							<p class="hint" role="alert">The document link is unavailable. Refresh to retry.</p>
@@ -197,7 +202,12 @@
 
 						<div class="actions">
 							{#if rejectingId === item.id}
-								<Button size="md" loading={busyId === item.id} onclick={() => reject(item)}>
+								<Button
+									variant="danger"
+									size="md"
+									loading={busyId === item.id}
+									onclick={() => reject(item)}
+								>
 									Send rejection
 								</Button>
 								<Button
@@ -214,7 +224,7 @@
 								</Button>
 								<Button
 									size="md"
-									variant="secondary"
+									variant="danger"
 									disabled={busyId === item.id}
 									onclick={() => (rejectingId = item.id)}
 								>
@@ -226,42 +236,15 @@
 				{/each}
 			</ul>
 		{/if}
-	</main>
-</div>
+	</div>
+</DashboardPage>
 
 <style>
-	:global(body) {
-		margin: 0;
-		background: var(--bg-ground);
-		color: var(--bg-ink);
-		font-family: var(--bg-sans);
-		-webkit-font-smoothing: antialiased;
-		overflow-x: hidden;
-	}
-	.screen {
-		box-sizing: border-box;
-		width: 100%;
-		max-width: 100%;
-		padding: 8px var(--bg-page-x) 48px;
-		overflow-x: hidden;
-	}
 	.content {
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
 		min-width: 0;
-	}
-	.serif {
-		margin: 4px 0 4px;
-		font-family: var(--bg-serif);
-		font-size: 36px;
-		font-weight: 400;
-		line-height: 1;
-		letter-spacing: -0.03em;
-	}
-	em {
-		color: var(--bg-accent);
-		font-style: italic;
 	}
 	.lede {
 		margin: 0;

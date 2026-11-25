@@ -108,7 +108,8 @@ export function toStay(listing: unknown): Stay {
 			.map(amenityLabel),
 		photos: photos.map((photo) => photo.url),
 		photoAlts: photos.map((photo) => photo.alt),
-		reviews: []
+		checkInTime: readString(listing, 'check_in_time') || '16:00',
+		checkOutTime: readString(listing, 'check_out_time') || '11:00'
 	};
 }
 

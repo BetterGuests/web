@@ -7,7 +7,7 @@
 		HTMLAttributes<HTMLElement>,
 		'children' | 'onclick' | 'onpointerenter'
 	> {
-		variant?: 'primary' | 'secondary' | 'accent' | 'ghost';
+		variant?: 'primary' | 'secondary' | 'accent' | 'ghost' | 'leather' | 'danger';
 		size?: 'lg' | 'md' | 'sm';
 		loading?: boolean;
 		disabled?: boolean;
@@ -162,6 +162,14 @@
 		color: var(--bg-on-accent);
 		font-weight: 600;
 	}
+	.bg-button.leather {
+		border: 1px solid rgba(255, 214, 186, 0.28);
+	}
+	.danger {
+		background: transparent;
+		color: var(--bg-error);
+		box-shadow: inset 0 0 0 1.5px var(--bg-error);
+	}
 	.ghost {
 		background: transparent;
 		color: var(--bg-ink);
@@ -181,6 +189,9 @@
 		}
 		.secondary:not(:disabled):not([aria-disabled]):hover {
 			box-shadow: inset 0 0 0 1px var(--bg-secondary-border-hover);
+		}
+		.danger:not(:disabled):not([aria-disabled]):hover {
+			background: color-mix(in srgb, var(--bg-error) 12%, transparent);
 		}
 		.accent:not(:disabled):not([aria-disabled]):hover {
 			background: var(--bg-accent-hover);

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import type { PageProps } from './$types';
 	import type { ReviewDecision } from '#lib/cashback/types.ts';
 	import { refreshAll } from '$app/navigation';
@@ -25,7 +26,6 @@
 	let noteError = $state('');
 	let errors = $state<Record<string, string>>({});
 	let result = $state<{ label: string; text: string } | null>(null);
-	let retrying = $state(false);
 
 	const NOTE_REQUIRED = 'Tell your guest why.';
 
@@ -64,12 +64,6 @@
 		noteError = '';
 	}
 
-	async function retry() {
-		retrying = true;
-		await refreshAll();
-		retrying = false;
-	}
-
 	let brokenPhotos = $state<Record<string, boolean>>({});
 </script>
 
@@ -77,17 +71,18 @@
 	<title>{trip ? `${trip.listingTitle} · ` : ''}Task photos · BetterGuests</title>
 </svelte:head>
 
-<div class="screen">
-	<TopBar backHref="/hosting" title="Task photos" />
+{#if !trip}
+	<ProblemScreen
+		error={data.error}
+		onretry={refreshAll}
+		backHref="/hosting"
+		barTitle="Task photos"
+	/>
+{:else}
+	<div class="screen">
+		<TopBar backHref="/hosting" title="Task photos" />
 
-	<main class="content">
-		{#if !trip}
-			<h1 class="serif">We could not <em>load this.</em></h1>
-			<section class="card notice" role="alert">
-				<p class="lede">{describeError(data.error)}</p>
-				<Button size="md" loading={retrying} onclick={retry}>Try again</Button>
-			</section>
-		{:else}
+		<main class="content">
 			<h1 class="serif">Photos <em>waiting.</em></h1>
 			<p class="lede">
 				{#if !reviewOpen}
@@ -101,6 +96,9 @@
 			</p>
 
 			<p class="meta">{trip.listingTitle}</p>
+			<Button variant="secondary" size="md" href="/trips/{data.bookingId}">
+				Check-in status and guest
+			</Button>
 
 			{#if result}
 				<section class="card notice" role="status">
@@ -146,7 +144,9 @@
 									required
 								/>
 								<div class="actions">
-									<Button type="submit" size="md" loading={busyKey === t.key}>Reject photo</Button>
+									<Button variant="danger" type="submit" size="md" loading={busyKey === t.key}
+										>Reject photo</Button
+									>
 									<Button
 										variant="ghost"
 										size="sm"
@@ -165,7 +165,7 @@
 								>
 								<Button
 									size="md"
-									variant="secondary"
+									variant="danger"
 									disabled={!!busyKey}
 									onclick={() => {
 										openNote(t.key);
@@ -187,9 +187,9 @@
 				<p class="meta">Capped at {formatMoney(trip.cap)} for this stay.</p>
 				<Button variant="secondary" size="md" href={resolve('/hosting/payouts')}>Payouts</Button>
 			</section>
-		{/if}
-	</main>
-</div>
+		</main>
+	</div>
+{/if}
 
 <style>
 	:global(body) {

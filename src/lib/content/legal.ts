@@ -92,8 +92,19 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				list: [
 					'A booking is confirmed when payment is confirmed by our payment processor.',
 					'Prices shown include any fees and are calculated by us, not in your browser.',
-					'Cancellation and refund terms are shown on each listing before you book.',
 					'Credits, promo codes and cashback are single use and have no cash value unless stated.'
+				]
+			},
+			{
+				heading: 'Cancellations and refunds',
+				list: [
+					'A host has 12 hours to answer a request, never past check-in. If they do not, the request ends and you are not charged.',
+					'Before approval you can cancel for free.',
+					'After approval you get a full refund if you cancel within 4 hours, or 5 or more days before check-in. The 4 hours end at check-in.',
+					'Any other cancellation before check-in refunds half of what you paid.',
+					'After check-in there is no automatic refund, including if you do not arrive.',
+					'If a host cancels, you get a full refund. Hosts cannot cancel after check-in without our team. Three host cancellations in 12 months pause the listing.',
+					'If you cannot get in or the place is not as described, report it on your trip page within 24 hours of check-in. Our team decides the refund.'
 				]
 			},
 			{
@@ -397,7 +408,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				heading: 'Bookings',
 				list: [
 					'Find your trips under Trips after signing in.',
-					'Cancellation and refund terms are on each listing before you book.',
+					'Cancel from your trip page. It shows your refund before you confirm.',
 					'Not paid yet? A booking is confirmed only after payment succeeds.'
 				]
 			},

@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { formatClock, formatMoment, groupTrips, notificationPath } from './trips.ts';
+
+const booking = (
+	status: 'requested' | 'confirmed' | 'completed' | 'cancelled',
+	startsOn: string,
+	endsOn: string,
+	role: 'guest' | 'host' = 'guest'
+) => ({ status, startsOn, endsOn, role });
+
+void test('trips split into now, upcoming and past', () => {
+	const staying = booking('confirmed', '2026-12-01', '2026-12-05');
+	const later = booking('confirmed', '2026-12-20', '2026-12-22');
+	const asked = booking('requested', '2026-12-02', '2026-12-04');
+	const done = booking('completed', '2026-11-01', '2026-11-03');
+	const dropped = booking('cancelled', '2027-01-01', '2027-01-03');
+	const hosted = booking('confirmed', '2026-12-01', '2026-12-05', 'host');
+
+	const groups = groupTrips([later, staying, asked, done, dropped, hosted], '2026-12-03');
+
+	assert.deepEqual(groups.now, [staying]);
+	assert.deepEqual(groups.upcoming, [asked, later]);
+	assert.deepEqual(groups.past, [dropped, done]);
+});
+
+void test('a stay is still current on its checkout day', () => {
+	const leaving = booking('confirmed', '2026-12-01', '2026-12-05');
+	assert.deepEqual(groupTrips([leaving], '2026-12-05').now, [leaving]);
+});
+
+void test('each notification opens the screen that handles it', () => {
+	const at = (kind: string) => notificationPath({ kind, bookingId: 'b1' });
+	assert.equal(at('booking_requested'), '/hosting/requests');
+	assert.equal(at('review_invite'), '/reviews/b1');
+	assert.equal(at('review_published'), '/reviews/b1');
+	assert.equal(at('check_in_open'), '/trips/b1');
+});
+
+void test('times read like a clock', () => {
+	assert.equal(formatClock('00:05'), '12:05 AM');
+	assert.equal(formatClock('12:00'), '12:00 PM');
+	assert.equal(formatClock('16:30'), '4:30 PM');
+	assert.equal(formatClock(''), '');
+});
+
+void test('a check-in time is shown in the listing time zone', () => {
+	assert.match(formatMoment('2026-12-10T23:00:00Z', 'America/Phoenix'), /Dec 10.*4:00 PM/);
+	assert.equal(formatMoment('', 'America/Phoenix'), '');
+});

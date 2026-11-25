@@ -14,12 +14,15 @@ export function dismissToast(id: number): void {
 
 export function showToast(
 	message: string,
-	{ tone = 'error', ms = DEFAULT_MS, action, image }: ToastOptions = {}
+	{ tone = 'error', ms = DEFAULT_MS, action, image, badge }: ToastOptions = {}
 ): number {
 	const duplicate = toasts.items.find((item) => item.message === message);
-	if (duplicate) return duplicate.id;
+	if (duplicate) {
+		toasts.items = toasts.items.map((item) => (item === duplicate ? { ...item, badge } : item));
+		return duplicate.id;
+	}
 	const id = nextId++;
-	toasts.items = [...toasts.items, { id, message, tone, action, image }].slice(-MAX_VISIBLE);
+	toasts.items = [...toasts.items, { id, message, tone, action, image, badge }].slice(-MAX_VISIBLE);
 	setTimeout(() => {
 		dismissToast(id);
 	}, ms);

@@ -1,9 +1,13 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { Avatar } from '#lib/brand/index.ts';
 	import { adminState, refreshAdmin } from '#lib/auth/adminState.svelte.ts';
+	import { hostState, refreshHosting } from '#lib/stays/hostState.svelte.ts';
+	import { sectionCounts } from '#lib/notifications/badges.ts';
+	import { notificationState } from '#lib/notifications/notificationState.svelte.ts';
+	import NotificationBadge from '#lib/components/NotificationBadge.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import SettingsOverlay from '#lib/components/SettingsOverlay.svelte';
 	import { popIn, popOut } from '#lib/ui/motion.ts';
@@ -18,6 +22,7 @@
 		hash: string;
 		icon: string;
 		count?: number;
+		alerts?: number;
 	}
 
 	const ctx = useClerkContext();
@@ -28,8 +33,15 @@
 		void refreshAdmin(ctx.auth.userId);
 	});
 
+	$effect(() => {
+		const userId = ctx.auth.userId;
+		untrack(() => void refreshHosting(userId));
+	});
+
 	const wishlistCount = $derived(wishlists.items.length);
 	const viewedCount = $derived(viewedStays.ids.length);
+	const sections = $derived(sectionCounts(notificationState.items));
+	const waiting = $derived(notificationState.unread + notificationState.messages);
 
 	const entries = $derived<Entry[]>([
 		{
@@ -46,7 +58,7 @@
 			icon: 'pin',
 			count: viewedCount
 		},
-		{ label: 'Trips', path: '/trips', hash: '', icon: 'cal' }
+		{ label: 'Trips', path: '/trips', hash: '', icon: 'cal', alerts: sections.trips }
 	]);
 
 	const THEMES: { value: ThemePreference; label: string; icon: string }[] = [
@@ -78,6 +90,7 @@
 
 	async function openMenu(fromKeyboard: boolean) {
 		open = true;
+		void refreshHosting(ctx.auth.userId);
 		await tick();
 		if (fromKeyboard) focusItem(0);
 		else menu?.focus();
@@ -144,7 +157,7 @@
 	<button
 		class="trigger"
 		type="button"
-		aria-label="Your profile menu"
+		aria-label={waiting ? `Your profile menu, ${waiting} new` : 'Your profile menu'}
 		aria-haspopup="menu"
 		aria-expanded={open}
 		bind:this={trigger}
@@ -152,6 +165,7 @@
 		onkeydown={handleTriggerKey}
 	>
 		<Avatar name={fullName} src={photoSrc} size="sm" />
+		<span class="corner" aria-hidden="true"><NotificationBadge count={waiting} /></span>
 	</button>
 	<button
 		class="chevron"
@@ -182,6 +196,19 @@
 					<span class="label">View profile</span>
 					<Avatar name={fullName} src={photoSrc} size="sm" />
 				</a>
+				{#if hostState.hosting}
+					<a
+						class="item"
+						role="menuitem"
+						tabindex="-1"
+						href={resolve('/hosting')}
+						onclick={closeMenu}
+					>
+						<span class="label">Dashboard</span>
+						<NotificationBadge count={sections.dashboard} />
+						<Icon name="cal" size={22} />
+					</a>
+				{/if}
 				<a
 					class="item"
 					role="menuitem"
@@ -190,7 +217,30 @@
 					onclick={closeMenu}
 				>
 					<span class="label">Messages</span>
+					<NotificationBadge count={notificationState.messages} />
 					<Icon name="chat" size={22} />
+				</a>
+				<a
+					class="item"
+					role="menuitem"
+					tabindex="-1"
+					href={resolve('/notifications')}
+					onclick={closeMenu}
+				>
+					<span class="label">Notifications</span>
+					<NotificationBadge count={notificationState.unread} />
+					<Icon name="bell" size={22} />
+				</a>
+				<a
+					class="item"
+					role="menuitem"
+					tabindex="-1"
+					href={resolve('/reviews')}
+					onclick={closeMenu}
+				>
+					<span class="label">Reviews</span>
+					<NotificationBadge count={sections.reviews} />
+					<Icon name="star" size={22} />
 				</a>
 				<!-- eslint-disable svelte/no-navigation-without-resolve -->
 				{#each entries as entry (entry.label)}
@@ -203,6 +253,7 @@
 					>
 						<span class="label">{entry.label}</span>
 						{#if entry.count}<span class="count">{entry.count}</span>{/if}
+						<NotificationBadge count={entry.alerts ?? 0} />
 						<Icon name={entry.icon} size={22} />
 					</a>
 				{/each}
@@ -240,6 +291,16 @@
 					>
 						<span class="label">Verify homeowners</span>
 						<Icon name="shield" size={22} />
+					</a>
+					<a
+						class="item"
+						role="menuitem"
+						tabindex="-1"
+						href={resolve('/admin/stay-reports')}
+						onclick={closeMenu}
+					>
+						<span class="label">Guest reports</span>
+						<Icon name="help" size={22} />
 					</a>
 				{/if}
 				<button
@@ -288,6 +349,7 @@
 		gap: 6px;
 	}
 	.trigger {
+		position: relative;
 		display: flex;
 		flex: 0 0 auto;
 		width: 40px;
@@ -299,6 +361,12 @@
 		cursor: pointer;
 		aspect-ratio: 1;
 		box-sizing: border-box;
+	}
+	.corner {
+		position: absolute;
+		top: -6px;
+		right: -6px;
+		pointer-events: none;
 	}
 	.trigger :global(.bg-avatar) {
 		width: 100%;

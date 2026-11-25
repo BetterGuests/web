@@ -200,7 +200,7 @@
 			</button>
 		</li>
 		<li>
-			<button type="button" class="action" onclick={openDelete}>
+			<button type="button" class="action destructive" onclick={openDelete}>
 				<Icon name="trash" size={22} />
 				<span>Delete</span>
 				<Icon name="chevron" size={18} />
@@ -234,15 +234,14 @@
 	</form>
 </Modal>
 
-<Modal bind:open={deleteOpen} narrow title="Delete wishlist">
+<Modal bind:open={deleteOpen} narrow small title="Delete wishlist">
 	<div class="form">
 		<p class="confirm">
-			Delete <strong>{list?.name}</strong>? Stays you saved here stay on Better Guests, but this
-			wishlist will be gone.
+			Stays you saved here stay on Better Guests, but this wishlist will be gone.
 		</p>
 		<div class="buttons">
 			<Button variant="ghost" onclick={() => (deleteOpen = false)}>Cancel</Button>
-			<Button onclick={remove}>Delete</Button>
+			<Button variant="danger" onclick={remove}>Delete</Button>
 		</div>
 	</div>
 </Modal>
@@ -326,11 +325,6 @@
 		padding: 0;
 		list-style: none;
 	}
-	.skeleton {
-		aspect-ratio: 1;
-		border-radius: var(--bg-radius-photo);
-		background: var(--bg-sunken);
-	}
 	.missing {
 		display: flex;
 		flex-direction: column;
@@ -375,6 +369,13 @@
 		text-align: left;
 		cursor: pointer;
 	}
+	.action.destructive {
+		margin-top: 12px;
+		padding-inline: 18px;
+		border-radius: var(--bg-radius-pill);
+		box-shadow: inset 0 0 0 1.5px var(--bg-error);
+		color: var(--bg-error);
+	}
 	.action span {
 		flex: 1 1 auto;
 	}
@@ -393,12 +394,14 @@
 		font-size: 17px;
 		line-height: 1.5;
 	}
-	.confirm strong {
-		color: var(--bg-ink);
-	}
 	.buttons {
 		display: flex;
 		justify-content: space-between;
 		gap: 12px;
+	}
+	.skeleton {
+		aspect-ratio: 1;
+		border-radius: var(--bg-radius-photo);
+		background: var(--bg-sunken);
 	}
 </style>

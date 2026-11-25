@@ -1,11 +1,13 @@
 <script lang="ts">
+	import { dependOn } from '#lib/ui/dependOn.ts';
 	import '#lib/brand/components/stay-row.css';
 	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import type { PageProps } from './$types';
-	import { Avatar, Button, Segmented, StayTile } from '#lib/brand/index.ts';
+	import { Avatar, Segmented, StayTile } from '#lib/brand/index.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
+	import ReviewRow from '#lib/components/ReviewRow.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
 	import Stamp from '#lib/components/Stamp.svelte';
 	import StayFiltersPanel from '#lib/components/StayFiltersPanel.svelte';
@@ -41,7 +43,7 @@
 	const shown = $derived(filtered.slice(0, listingsLimit));
 	const hasMore = $derived(listingsLimit < filtered.length);
 	const activeFilterCount = $derived(countActiveFilters(filters));
-	const reviews = $derived(host.stays.flatMap((stay) => stay.reviews));
+	const reviews = $derived(data.reviews);
 
 	$effect(() => {
 		const anchor = page.url.hash.slice(1);
@@ -49,7 +51,7 @@
 	});
 
 	$effect(() => {
-		void filtered;
+		dependOn(filtered);
 		untrack(() => {
 			listingsLimit = LISTINGS_PAGE_SIZE;
 		});
@@ -58,7 +60,7 @@
 	$effect(() => {
 		const sentinel = moreSentinel;
 		if (!sentinel) return;
-		void listingsLimit;
+		dependOn(listingsLimit);
 		const observer = new IntersectionObserver(
 			(entries) => {
 				if (entries.some((entry) => entry.isIntersecting)) listingsLimit += LISTINGS_PAGE_SIZE;
@@ -252,17 +254,7 @@
 					message="Every review here comes from a verified stay."
 				/>
 			{:else}
-				<ul class="reviews">
-					{#each reviews as review (`${review.name}-${review.date}`)}
-						<li class="review">
-							<div class="review-head">
-								<strong>{review.name}</strong>
-								<span class="meta">{review.from} · {review.date}</span>
-							</div>
-							<p>{review.text}</p>
-						</li>
-					{/each}
-				</ul>
+				<ReviewRow {reviews} label="Reviews of this host's places" showListing />
 			{/if}
 		</div>
 	</main>
@@ -583,30 +575,5 @@
 	.listing {
 		flex: 0 0 var(--stay-column);
 		min-width: 0;
-	}
-	.reviews {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-		gap: 20px;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-	.review {
-		padding: 24px;
-		border-radius: var(--bg-radius-card);
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-raised);
-	}
-	.review-head {
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-		margin-bottom: 12px;
-	}
-	.review p {
-		margin: 0;
-		font-size: 16px;
-		line-height: 1.45;
 	}
 </style>

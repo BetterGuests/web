@@ -1,5 +1,6 @@
 import { api } from '#lib/api/api.ts';
 import { readBoolean, readNumber, readString } from '#lib/api/json.ts';
+import { createFlowLayer, identityFlow } from '#lib/auth/flowLayer.ts';
 import type {
 	IdentityFlowOptions,
 	Inquiry,
@@ -113,23 +114,28 @@ export async function openIdentityFlow({
 	onError
 }: IdentityFlowOptions): Promise<PersonaClient> {
 	const Persona = await loadPersonaSdk();
-	const client: PersonaClient = new Persona.Client({
+	const layer = createFlowLayer(document);
+	const widget: PersonaClient = new Persona.Client({
 		environmentId,
 		inquiryId: inquiry.inquiryId,
 		sessionToken: inquiry.sessionToken,
+		parent: layer.element,
 		onReady: () => {
-			client.open();
+			flow.open();
 		},
 		onComplete: (result) => {
-			client.destroy();
+			flow.destroy();
 			onComplete(result.status);
 		},
 		onCancel: () => {
+			layer.hide();
 			onCancel();
 		},
 		onError: () => {
+			layer.hide();
 			onError(FLOW_FAILURE);
 		}
 	});
-	return client;
+	const flow = identityFlow(widget, layer);
+	return flow;
 }

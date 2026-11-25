@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import {
@@ -85,7 +86,6 @@
 	let draft = $state<Draft | null>(null);
 	let sending = $state(false);
 	let sendError = $state('');
-	let retrying = $state(false);
 
 	let view = $state<'tasks' | 'done'>('tasks');
 
@@ -181,12 +181,6 @@
 		else closeSheet();
 	}
 
-	async function retry() {
-		retrying = true;
-		await refreshAll();
-		retrying = false;
-	}
-
 	async function finish() {
 		view = 'done';
 		await tick();
@@ -204,14 +198,7 @@
 
 <div class="screen">
 	{#if !trip}
-		<TopBar backHref="/trips/{data.id}" />
-		<main class="content">
-			<h1 class="serif">We could not <em>load this.</em></h1>
-			<section class="card notice" role="alert">
-				<p class="lede">{describeError(data.error)}</p>
-				<Button size="md" loading={retrying} onclick={retry}>Try again</Button>
-			</section>
-		</main>
+		<ProblemScreen error={data.error} onretry={refreshAll} backHref="/trips/{data.id}" />
 	{:else if view === 'tasks'}
 		<TopBar backHref="/trips/{trip.id}" actionLabel="Optional" />
 
