@@ -182,9 +182,9 @@
 
 <style>
 	.serif {
-		font-family: var(--bg-serif);
-		font-weight: 400;
-		letter-spacing: -0.03em;
+		font-family: var(--bg-sans);
+		font-weight: 500;
+		letter-spacing: -0.06em;
 	}
 
 	.tiles {

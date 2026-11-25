@@ -138,10 +138,10 @@
 	.head h2 {
 		margin: 0;
 		overflow: hidden;
-		font-family: var(--bg-serif);
+		font-family: var(--bg-sans);
 		font-size: 24px;
-		font-weight: 400;
-		letter-spacing: -0.03em;
+		font-weight: 500;
+		letter-spacing: -0.06em;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}

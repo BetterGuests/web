@@ -77,10 +77,11 @@
 		min-width: 0;
 		overflow: hidden;
 		line-height: 44px;
-		font-family: var(--bg-serif);
+		font-family: var(--bg-sans);
 		font-size: 24px;
 		font-optical-sizing: auto;
-		letter-spacing: -0.03em;
+		font-weight: 500;
+		letter-spacing: -0.06em;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}

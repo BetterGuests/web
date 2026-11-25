@@ -41,10 +41,23 @@ export function loadPersonaSdk(): Promise<PersonaSdk> {
 	return sdkPromise;
 }
 
+function startUrl(replace: boolean, handoff: boolean): string {
+	const params = new URLSearchParams();
+	if (replace) params.set('replace', 'true');
+	if (handoff) params.set('handoff', 'true');
+	const query = params.toString();
+	return query ? `${START_PATH}?${query}` : START_PATH;
+}
+
+export async function startHandoff({ replace = false }: StartInquiryOptions = {}): Promise<string> {
+	const raw = await api(startUrl(replace, true), { method: 'POST' });
+	return readString(raw, 'one_time_link');
+}
+
 export async function startInquiry({
 	replace = false
 }: StartInquiryOptions = {}): Promise<Inquiry> {
-	const raw = await api(replace ? `${START_PATH}?replace=true` : START_PATH, { method: 'POST' });
+	const raw = await api(startUrl(replace, false), { method: 'POST' });
 	return {
 		inquiryId: readString(raw, 'inquiry_id'),
 		sessionToken: readString(raw, 'session_token')

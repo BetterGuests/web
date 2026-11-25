@@ -3,7 +3,15 @@
 	import { resolve } from '$app/paths';
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { readField } from '#lib/api/json.ts';
-	import { Avatar, Banner, Button, Row, TextField, Toggle } from '#lib/brand/index.ts';
+	import {
+		Avatar,
+		Banner,
+		Button,
+		ProviderMark,
+		Row,
+		TextField,
+		Toggle
+	} from '#lib/brand/index.ts';
 	import { clerkMessage } from '#lib/auth/errors.ts';
 	import { connectProvider } from '#lib/auth/linkMethods.ts';
 	import { getPersonaEnvironmentId } from '#lib/auth/personaConfig.ts';
@@ -45,7 +53,7 @@
 	const DELETE_PHRASE = 'delete';
 	const VERIFY_URL = '/verify?next=/account';
 	const SAVED_NOTICE_MS = 4000;
-	const CONNECTABLE_PROVIDERS: Provider[] = ['google', 'apple'];
+	const CONNECTABLE_PROVIDERS: Provider[] = ['google', 'apple', 'facebook'];
 
 	const NAV: NavItem[] = [
 		{ tab: 'profile', label: 'Profile', icon: 'profile' },
@@ -109,6 +117,8 @@
 	const phones = $derived(user?.phoneNumbers ?? []);
 	const providers = $derived(user?.externalAccounts ?? []);
 	const hasSignInMethods = $derived(emails.length + phones.length + providers.length > 0);
+	const canAddEmail = $derived(emails.length === 0);
+	const canAddPhone = $derived(phones.length === 0);
 	const connectedProviders = $derived(
 		new Set(providers.map((account) => providerKey(account.provider)))
 	);
@@ -440,7 +450,9 @@
 									sub={email.id === user.primaryEmailAddressId ? 'Email, primary' : 'Email'}
 									value={email.verification.status === 'verified' ? 'Verified' : 'Not verified'}
 									tone={email.verification.status === 'verified' ? 'green' : 'muted'}
-								/>
+								>
+									{#snippet leading()}<Icon name="mail" />{/snippet}
+								</Row>
 							{/each}
 							{#each phones as phone, index (phone.id)}
 								<Row
@@ -449,7 +461,9 @@
 									sub={phone.id === user.primaryPhoneNumberId ? 'Phone, primary' : 'Phone'}
 									value={phone.verification.status === 'verified' ? 'Verified' : 'Not verified'}
 									tone={phone.verification.status === 'verified' ? 'green' : 'muted'}
-								/>
+								>
+									{#snippet leading()}<Icon name="phone" />{/snippet}
+								</Row>
 							{/each}
 							{#each providers as account, index (account.id)}
 								<Row
@@ -458,7 +472,11 @@
 									sub={account.emailAddress || 'Connected login'}
 									value="Connected"
 									tone="green"
-								/>
+								>
+									{#snippet leading()}
+										<ProviderMark provider={providerKey(account.provider) as Provider} />
+									{/snippet}
+								</Row>
 							{/each}
 							{#if !hasSignInMethods}
 								<Row divider={false} label="No sign-in methods yet" sub="Add one below." />
@@ -467,28 +485,40 @@
 
 						<h3 class="subhead">Add another way to sign in</h3>
 						<div class="card list">
-							<Row
-								divider={false}
-								label="Add an email"
-								sub="Sign in with a code sent to it."
-								onclick={() => {
-									openAdd('email');
-								}}
-							/>
-							<Row
-								label="Add a phone number"
-								sub="Sign in with a text code."
-								onclick={() => {
-									openAdd('phone');
-								}}
-							/>
-							{#each connectableProviders as provider (provider)}
+							{#if canAddEmail}
 								<Row
+									divider={false}
+									label="Add an email"
+									sub="Sign in with a code sent to it."
+									onclick={() => {
+										openAdd('email');
+									}}
+								>
+									{#snippet leading()}<Icon name="mail" />{/snippet}
+								</Row>
+							{/if}
+							{#if canAddPhone}
+								<Row
+									divider={canAddEmail}
+									label="Add a phone number"
+									sub="Sign in with a text code."
+									onclick={() => {
+										openAdd('phone');
+									}}
+								>
+									{#snippet leading()}<Icon name="phone" />{/snippet}
+								</Row>
+							{/if}
+							{#each connectableProviders as provider, index (provider)}
+								<Row
+									divider={canAddEmail || canAddPhone || index > 0}
 									label="Connect {providerLabel(provider)}"
 									sub="Sign in with one tap."
 									disabled={linkingProvider !== ''}
 									onclick={() => connect(provider)}
-								/>
+								>
+									{#snippet leading()}<ProviderMark {provider} />{/snippet}
+								</Row>
 							{/each}
 						</div>
 						{#if linkError}<Banner tone="error">{linkError}</Banner>{/if}

@@ -1,8 +1,14 @@
 import type { AgeGate, AgeResult, DateParts } from '#lib/auth/types.ts';
 
 export const AGE_STORAGE_KEY = 'bg:age-gate';
-const MS_PER_YEAR = 365.2425 * 24 * 60 * 60 * 1000;
 const MIN_YEAR = 1900;
+
+function completedYears(birth: Date, today: Date): number {
+	const years = today.getFullYear() - birth.getFullYear();
+	const monthDelta = today.getMonth() - birth.getMonth();
+	const beforeBirthday = monthDelta < 0 || (monthDelta === 0 && today.getDate() < birth.getDate());
+	return beforeBirthday ? years - 1 : years;
+}
 
 export function ageFromParts({ month, day, year }: DateParts, today: Date = new Date()): AgeResult {
 	const m = Number(month);
@@ -13,7 +19,7 @@ export function ageFromParts({ month, day, year }: DateParts, today: Date = new 
 	const birth = new Date(y, m - 1, d);
 	const sameDate = birth.getFullYear() === y && birth.getMonth() === m - 1 && birth.getDate() === d;
 	if (!sameDate || birth > today) return { ok: false, reason: 'invalid' };
-	return { ok: true, age: Math.floor((today.getTime() - birth.getTime()) / MS_PER_YEAR) };
+	return { ok: true, age: completedYears(birth, today) };
 }
 
 export function readAgeGate(): AgeGate | null {

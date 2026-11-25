@@ -32,6 +32,32 @@
 	const isTabs = $derived(mode === 'tabs');
 
 	let buttons = $state<HTMLButtonElement[]>([]);
+	let root = $state<HTMLDivElement>();
+	let thumb = $state({ x: 0, width: 0, ready: false, animate: false });
+
+	const selectedIndex = $derived(options.findIndex((option) => option.value === value));
+
+	function measure() {
+		if (options.length === 0) return;
+		const button = buttons[selectedIndex];
+		if (!button) return;
+		const next = { x: button.offsetLeft, width: button.offsetWidth };
+		if (next.x === thumb.x && next.width === thumb.width && thumb.ready) return;
+		thumb = { ...next, ready: true, animate: thumb.ready };
+	}
+
+	$effect(() => {
+		measure();
+	});
+
+	$effect(() => {
+		if (!root) return;
+		const observer = new ResizeObserver(measure);
+		observer.observe(root);
+		return () => {
+			observer.disconnect();
+		};
+	});
 
 	function select(optionValue: string) {
 		if (optionValue === value) return;
@@ -68,12 +94,23 @@
 </script>
 
 <div
+	bind:this={root}
 	class="bg-segmented"
 	class:full={fullWidth}
+	class:has-thumb={thumb.ready}
 	role={isTabs ? 'tablist' : 'radiogroup'}
 	aria-label={label}
 	style:--count={options.length}
 >
+	{#if thumb.ready && selectedIndex >= 0}
+		<span
+			class="thumb"
+			class:animate={thumb.animate}
+			aria-hidden="true"
+			style:width="{thumb.width}px"
+			style:translate="{thumb.x}px 0"
+		></span>
+	{/if}
 	{#each options as option, index (option.value)}
 		{@const selected = option.value === value}
 		<button
@@ -101,6 +138,7 @@
 
 <style>
 	.bg-segmented {
+		position: relative;
 		display: inline-grid;
 		grid-template-columns: repeat(var(--count), minmax(min-content, 1fr));
 		gap: 4px;
@@ -114,7 +152,24 @@
 		display: grid;
 		width: 100%;
 	}
+	.thumb {
+		position: absolute;
+		top: 4px;
+		bottom: 4px;
+		left: 0;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-primary);
+		pointer-events: none;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.thumb.animate {
+			transition:
+				translate var(--spring-smooth-time) var(--spring-smooth),
+				width var(--spring-smooth-time) var(--spring-smooth);
+		}
+	}
 	button {
+		position: relative;
 		height: 44px;
 		margin: 0;
 		padding: 0 14px;
@@ -139,12 +194,13 @@
 		}
 	}
 	button.selected {
-		background: var(--bg-primary);
 		color: var(--bg-on-primary);
 	}
+	.bg-segmented:not(.has-thumb) button.selected {
+		background: var(--bg-primary);
+	}
 	button:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
+		outline: none;
 	}
 	button:disabled {
 		opacity: 0.35;

@@ -1,15 +1,90 @@
 <script lang="ts">
+	import '#lib/brand/components/stay-row.css';
+	import { untrack } from 'svelte';
+	import { page } from '$app/state';
 	import type { PageProps } from './$types';
-	import { ListingCard } from '#lib/brand/index.ts';
-	import Stamp from '#lib/components/Stamp.svelte';
+	import { Avatar, Button, Segmented, StayTile } from '#lib/brand/index.ts';
+	import Icon from '#lib/components/Icon.svelte';
+	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
-	import { formatUsd } from '#lib/stays/stayPricing.ts';
+	import Stamp from '#lib/components/Stamp.svelte';
+	import StayFiltersPanel from '#lib/components/StayFiltersPanel.svelte';
+	import { fade, fly } from 'svelte/transition';
+	import { cubicOut } from 'svelte/easing';
+	import { motionMs } from '#lib/ui/motion.ts';
+	import { DEFAULT_FILTERS, countActiveFilters, matchesFilters } from '#lib/stays/stayFilters.ts';
+	import { tileFields } from '#lib/stays/stayPricing.ts';
+	import { toggleSavedStay } from '#lib/stays/saveToWishlist.svelte.ts';
+	import { isSaved } from '#lib/stays/wishlists.svelte.ts';
+
+	const PUBLIC_TABS = [
+		{ value: 'listings', label: 'Listings' },
+		{ value: 'reviews', label: 'Reviews' }
+	];
+	const COPIED_NOTICE_MS = 2000;
+	const LISTINGS_PAGE_SIZE = 10;
+	const LISTINGS_PREFETCH_MARGIN = '480px';
 
 	let { data }: PageProps = $props();
 
+	let publicTab = $state('listings');
+	let copied = $state(false);
+	let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+	const filters = $state({ ...DEFAULT_FILTERS });
+	let filtersOpen = $state(false);
+	let listingsLimit = $state(LISTINGS_PAGE_SIZE);
+	let moreSentinel = $state<HTMLElement>();
+
 	const host = $derived(data.host);
-	const initial = $derived(host.name.charAt(0));
-	const totalReviews = $derived(host.stays.reduce((sum, stay) => sum + stay.reviewCount, 0));
+	const coverSrc = $derived(host.stays[0]?.photos[0]);
+	const filtered = $derived(host.stays.filter((stay) => matchesFilters(stay, filters)));
+	const shown = $derived(filtered.slice(0, listingsLimit));
+	const hasMore = $derived(listingsLimit < filtered.length);
+	const activeFilterCount = $derived(countActiveFilters(filters));
+	const reviews = $derived(host.stays.flatMap((stay) => stay.reviews));
+
+	$effect(() => {
+		const anchor = page.url.hash.slice(1);
+		if (PUBLIC_TABS.some((tab) => tab.value === anchor)) publicTab = anchor;
+	});
+
+	$effect(() => {
+		void filtered;
+		untrack(() => {
+			listingsLimit = LISTINGS_PAGE_SIZE;
+		});
+	});
+
+	$effect(() => {
+		const sentinel = moreSentinel;
+		if (!sentinel) return;
+		void listingsLimit;
+		const observer = new IntersectionObserver(
+			(entries) => {
+				if (entries.some((entry) => entry.isIntersecting)) listingsLimit += LISTINGS_PAGE_SIZE;
+			},
+			{ rootMargin: `0px 0px ${LISTINGS_PREFETCH_MARGIN} 0px` }
+		);
+		observer.observe(sentinel);
+		return () => {
+			observer.disconnect();
+		};
+	});
+
+	function clearFilters() {
+		Object.assign(filters, DEFAULT_FILTERS, { amenities: [] });
+	}
+
+	async function share() {
+		try {
+			await navigator.clipboard.writeText(window.location.href);
+			copied = true;
+			clearTimeout(copiedTimer);
+			copiedTimer = setTimeout(() => (copied = false), COPIED_NOTICE_MS);
+		} catch {
+			return;
+		}
+	}
 </script>
 
 <svelte:head>
@@ -19,55 +94,205 @@
 <div class="page">
 	<SiteBar back />
 
-	<main class="main">
-		<section class="profile">
-			<span class="serif avatar" aria-hidden="true">{initial}</span>
-			<div class="who">
-				<h1 class="serif">{host.name}</h1>
-				<span class="meta"
-					>Hosting since {host.since}{host.replies ? ` · ${host.replies}` : ''}</span
+	<main class="content">
+		<section class="hero" aria-label={host.name}>
+			<div class="cover" style:background-image={coverSrc ? `url("${coverSrc}")` : undefined}></div>
+			<div class="id">
+				<span class="ring"
+					><Avatar name={host.name} src={host.avatarUrl || undefined} size="lg" /></span
 				>
-				<span class="verified">
-					<Stamp size={16} color="var(--bg-verified-ink)" />
-					Verified host
-				</span>
+				<div class="who">
+					<h1 class="serif name">
+						<span class="name-text">{host.name}</span>
+						<span class="verified-badge" role="img" aria-label="Verified host">
+									<Stamp size={28} color="var(--bg-verified-ink)" />
+									<span class="verified-tip" aria-hidden="true">Verified host</span>
+								</span>
+					</h1>
+					<span class="meta"
+						>Hosting since {host.since}{host.replies ? ` · ${host.replies}` : ''}</span
+					>
+				</div>
 			</div>
-			<dl class="stats">
-				<div>
-					<dt>Stays</dt>
-					<dd class="serif">{host.stays.length}</dd>
+
+			<div class="bar">
+				<div class="bar-left">
+					{#if publicTab === 'listings' && host.stays.length > 0}
+						<button
+							type="button"
+							class="round"
+							aria-label="Filters{activeFilterCount ? `, ${activeFilterCount} active` : ''}"
+							onclick={() => {
+								filtersOpen = true;
+							}}
+						>
+							<Icon name="sliders" size={20} />
+							{#if activeFilterCount}
+								<span class="filter-badge" aria-hidden="true">{activeFilterCount}</span>
+							{/if}
+						</button>
+					{/if}
 				</div>
-				<div>
-					<dt>Reviews</dt>
-					<dd class="serif">{totalReviews}</dd>
+				<div class="bar-mid">
+					<Segmented
+						options={PUBLIC_TABS}
+						bind:value={publicTab}
+						label="Profile sections"
+						fullWidth={false}
+					/>
 				</div>
-			</dl>
+				<div class="bar-right">
+					<button
+						type="button"
+						class="round share"
+						aria-label={copied ? 'Link copied' : 'Share profile'}
+						onclick={() => {
+							void share();
+						}}
+					>
+						<Icon name={copied ? 'check' : 'share'} size={20} />
+						<span class="share-label">{copied ? 'Copied' : 'Share'}</span>
+					</button>
+				</div>
+			</div>
 		</section>
 
-		<section class="listings" aria-labelledby="listings-title">
-			<h2 id="listings-title" class="serif">Stays by {host.name}</h2>
-			<ul class="grid">
-				{#each host.stays as stay (stay.id)}
-					<li>
-						<ListingCard
-							href={`/stays/${stay.id}`}
-							title={stay.title}
-							imageUrl={stay.photos[0]}
-							meta={stay.meta}
-							rating={stay.rating}
-							reviewCount={stay.reviewCount}
-							was={stay.totalWas === null ? undefined : formatUsd(stay.totalWas)}
-							price={stay.total === null ? undefined : formatUsd(stay.total)}
-							priceUnit="· 3 nights"
+		<div
+			id="profile-panel"
+			class="public"
+			role="tabpanel"
+			aria-label={PUBLIC_TABS.find((tab) => tab.value === publicTab)?.label}
+		>
+			{#if publicTab === 'listings'}
+				{#if host.stays.length === 0}
+					<ProfileEmpty
+						image="/icons/oak-leaf.png"
+						title="No listings yet"
+						message="This host has no listings right now."
+					/>
+				{:else}
+					{#if filtered.length === 0}
+						<ProfileEmpty
+							image="/icons/oak-leaf.png"
+							title="No listings match"
+							message="Try loosening your filters."
+							actionLabel="Clear filters"
+							onaction={clearFilters}
 						/>
-					</li>
-				{/each}
-			</ul>
-		</section>
+					{:else}
+						<ul class="listings">
+							{#each shown as stay, index (stay.id)}
+								{@const fields = tileFields(stay)}
+								<li class="listing">
+									<StayTile
+										href={`/stays/${stay.id}`}
+										title={stay.title}
+										imageUrl={fields.imageUrl}
+										images={fields.images}
+										meta={fields.meta}
+										price={fields.price}
+										was={fields.was}
+										saving={fields.saving}
+										favorite={isSaved(stay.id)}
+										onfavoritetoggle={(celebrate: () => void) =>
+											toggleSavedStay(stay.id, { onsaved: celebrate, image: fields.imageUrl })}
+										rating={fields.rating}
+										reviewCount={fields.reviewCount}
+										badge={fields.badge}
+										loading={index < 4 ? 'eager' : 'lazy'}
+									/>
+								</li>
+							{/each}
+						</ul>
+						{#if hasMore}
+							<div bind:this={moreSentinel} class="more" aria-hidden="true"></div>
+						{/if}
+					{/if}
+					{#if filtersOpen}
+						<div
+							class="filters-scrim"
+							role="presentation"
+							transition:fade={{ duration: motionMs(240), easing: cubicOut }}
+							onclick={() => {
+								filtersOpen = false;
+							}}
+							onkeydown={(event) => {
+								if (event.key === 'Escape') filtersOpen = false;
+							}}
+						>
+							<div
+								class="filters-sheet"
+								role="presentation"
+								in:fly={{ y: 24, duration: motionMs(380), easing: cubicOut }}
+								out:fade={{ duration: motionMs(180) }}
+								onclick={(event) => {
+									event.stopPropagation();
+								}}
+								onkeydown={(event) => {
+									event.stopPropagation();
+								}}
+							>
+								<StayFiltersPanel
+									{filters}
+									stays={host.stays}
+									count={filtered.length}
+									onclose={() => {
+										filtersOpen = false;
+									}}
+								/>
+							</div>
+						</div>
+					{/if}
+				{/if}
+			{:else if reviews.length === 0}
+				<ProfileEmpty
+					image="/icons/guests.png"
+					title="No reviews yet"
+					message="Every review here comes from a verified stay."
+				/>
+			{:else}
+				<ul class="reviews">
+					{#each reviews as review (`${review.name}-${review.date}`)}
+						<li class="review">
+							<div class="review-head">
+								<strong>{review.name}</strong>
+								<span class="meta">{review.from} · {review.date}</span>
+							</div>
+							<p>{review.text}</p>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</div>
 	</main>
 </div>
 
 <style>
+	.filters-scrim {
+		position: fixed;
+		inset: 0;
+		z-index: 40;
+		display: grid;
+		place-items: center;
+		background: rgba(31, 27, 22, 0.5);
+	}
+	.filters-sheet {
+		width: min(780px, calc(100% - 32px));
+		height: min(780px, calc(100dvh - 64px));
+		border-radius: var(--bg-radius-card);
+		overflow: hidden;
+		box-shadow: var(--bg-shadow-floating);
+	}
+	@media (max-width: 700px) {
+		.filters-scrim {
+			place-items: end center;
+		}
+		.filters-sheet {
+			width: 100%;
+			height: 92dvh;
+			border-radius: var(--bg-radius-sheet) var(--bg-radius-sheet) 0 0;
+		}
+	}
 	:global(body) {
 		margin: 0;
 		background: var(--bg-ground);
@@ -75,117 +300,308 @@
 		font-family: var(--bg-sans);
 		-webkit-font-smoothing: antialiased;
 	}
-
 	.page {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		width: 100%;
+		min-height: 100dvh;
+		overflow-x: clip;
 	}
-	.main {
+	.content {
 		display: flex;
 		flex-direction: column;
-		gap: 64px;
+		gap: 28px;
 		box-sizing: border-box;
 		width: 100%;
-		max-width: none;
-		padding: 24px var(--bg-page-x) 96px;
+		padding: 8px var(--bg-page-x) 64px;
 	}
 	.serif {
-		font-family: var(--bg-serif);
-		font-weight: 400;
+		margin: 0;
+		font-family: var(--bg-sans);
+		font-weight: 500;
 		font-optical-sizing: auto;
-		letter-spacing: -0.03em;
+		letter-spacing: -0.06em;
 	}
-
-	.profile {
+	.hero {
 		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 28px;
-		padding: 32px;
-		border-radius: var(--bg-radius-card);
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-raised);
+		flex-direction: column;
+		gap: 20px;
 	}
-	.avatar {
-		display: grid;
+	.cover {
+		position: relative;
+		box-sizing: border-box;
+		width: 100%;
+		height: 220px;
+		overflow: hidden;
+		border-radius: 32px;
+		background-color: var(--bg-sand);
+		background-image: linear-gradient(
+			135deg,
+			var(--bg-sand),
+			color-mix(in srgb, var(--bg-accent) 38%, var(--bg-sand))
+		);
+		background-position: center;
+		background-size: cover;
+	}
+	.id {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		align-items: center;
+		gap: 16px;
+		margin: -35px 0 0 0;
+	}
+	.ring {
+		display: flex;
 		flex: 0 0 auto;
-		place-items: center;
-		width: 112px;
-		height: 112px;
+		padding: 4px;
 		border-radius: var(--bg-radius-pill);
-		background: var(--bg-sand);
-		color: var(--bg-sand-ink);
-		font-size: 52px;
-		line-height: 1;
-		text-align: center;
+		background: var(--bg-ground);
 	}
 	.who {
 		display: flex;
-		flex: 1 1 280px;
 		flex-direction: column;
-		align-items: flex-start;
-		gap: 10px;
+		gap: 4px;
 		min-width: 0;
+		padding-top: 12px;
 	}
-	h1 {
-		margin: 0;
-		font-size: clamp(36px, 4vw, 56px);
-		line-height: 1;
+	.name {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 12px;
+		overflow-wrap: anywhere;
+		font-size: 24px;
+		line-height: 1.15;
 	}
-	.meta {
-		color: var(--bg-ink-2);
-		font-size: 15px;
-	}
-	.verified {
+	.verified-badge {
+		position: relative;
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
-		height: 30px;
-		padding: 0 12px 0 9px;
+		justify-content: center;
+		flex: 0 0 auto;
 		border-radius: var(--bg-radius-pill);
-		background: var(--bg-verified-bg);
-		color: var(--bg-verified-ink);
+		cursor: default;
+	}
+	.verified-badge:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 3px;
+	}
+	.verified-tip {
+		position: absolute;
+		top: calc(100% + 10px);
+		left: 50%;
+		z-index: 5;
+		padding: 6px 12px;
+		border-radius: 10px;
+		background: var(--bg-verified-ink);
+		color: #ffffff;
+		font-family: var(--bg-sans);
 		font-size: 13px;
 		font-weight: 500;
-		user-select: none;
+		letter-spacing: 0;
+		line-height: 1.2;
+		white-space: nowrap;
+		pointer-events: none;
+		opacity: 0;
+		transform: translate(-50%, -4px);
+		transition:
+			opacity var(--bg-hover-time) var(--bg-hover-ease),
+			transform var(--bg-hover-time) var(--bg-hover-ease);
 	}
-	.stats {
-		display: flex;
-		gap: 40px;
-		margin: 0;
+	.verified-tip::before {
+		content: '';
+		position: absolute;
+		top: -4px;
+		left: 50%;
+		width: 10px;
+		height: 10px;
+		border-radius: 2px;
+		background: var(--bg-verified-ink);
+		transform: translateX(-50%) rotate(45deg);
 	}
-	.stats dt {
-		color: var(--bg-ink-2);
+	.verified-badge:hover .verified-tip,
+	.verified-badge:focus-visible .verified-tip {
+		opacity: 1;
+		transform: translate(-50%, 0);
+	}
+	.meta {
+		color: var(--bg-ink-3);
 		font-size: 13px;
 	}
-	.stats dd {
-		margin: 4px 0 0;
-		font-size: 36px;
-		line-height: 1;
+	.bar {
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
+		align-items: center;
+		gap: 8px;
 	}
-
+	.bar-left {
+		display: flex;
+		grid-column: 1;
+		justify-content: flex-end;
+	}
+	.bar-left .round {
+		position: relative;
+	}
+	.filter-badge {
+		position: absolute;
+		top: -2px;
+		right: -2px;
+		min-width: 18px;
+		height: 18px;
+		padding: 0 5px;
+		box-sizing: border-box;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-primary);
+		color: var(--bg-on-primary);
+		font-size: 11px;
+		font-weight: 600;
+		line-height: 18px;
+		text-align: center;
+	}
+	.bar-mid {
+		grid-column: 2;
+	}
+	.bar-right {
+		display: flex;
+		grid-column: 3;
+		justify-content: flex-end;
+		gap: 10px;
+	}
+	.round {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		box-sizing: border-box;
+		width: 52px;
+		height: 52px;
+		padding: 0;
+		border: 1px solid var(--bg-secondary-border);
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-card);
+		color: var(--bg-ink);
+		cursor: pointer;
+		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.share-label {
+		display: none;
+	}
+	@media (min-width: 641px) {
+		.round.share {
+			gap: 8px;
+			width: auto;
+			padding: 0 22px;
+			font-size: 16px;
+			font-weight: 500;
+		}
+		.share-label {
+			display: inline;
+		}
+	}
+	.round:hover {
+		background: var(--bg-sunken);
+	}
+	.round:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 3px;
+	}
+	@media (max-width: 640px) {
+		.cover {
+			height: 160px;
+			border-radius: 24px;
+		}
+		.id {
+			gap: 12px;
+			margin: -27px 0 0 0;
+		}
+		.ring :global(.bg-avatar) {
+			width: 72px;
+			height: 72px;
+			font-size: 32px;
+		}
+		.who {
+			flex: 1 1 auto;
+		}
+		.name {
+			flex-wrap: nowrap;
+			gap: 8px;
+			font-size: 18px;
+		}
+		.name-text {
+			min-width: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		.meta {
+			font-size: 12px;
+		}
+		.content {
+			gap: 56px;
+		}
+		.bar {
+			grid-template-columns: 52px 1fr 52px;
+			grid-template-areas: 'left mid right';
+			gap: 12px;
+		}
+		.bar-left {
+			grid-area: left;
+			grid-column: auto;
+			justify-content: flex-start;
+		}
+		.bar-mid {
+			grid-area: mid;
+			grid-column: auto;
+			display: flex;
+			justify-content: center;
+		}
+		.bar-right {
+			grid-area: right;
+			grid-column: auto;
+		}
+	}
+	.public {
+		scroll-margin-top: 96px;
+	}
+	.more {
+		height: 1px;
+	}
 	.listings {
 		display: flex;
-		flex-direction: column;
-		gap: 28px;
-	}
-	h2 {
-		margin: 0;
-		font-size: clamp(32px, 3.6vw, 48px);
-		font-weight: 400;
-		line-height: 1;
-	}
-	.grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-		gap: 28px;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: var(--stay-column-gap);
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
-	.grid :global(.price strong) {
-		color: var(--bg-verified-ink);
+	.listing {
+		flex: 0 0 var(--stay-column);
+		min-width: 0;
+	}
+	.reviews {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+		gap: 20px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.review {
+		padding: 24px;
+		border-radius: var(--bg-radius-card);
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-raised);
+	}
+	.review-head {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		margin-bottom: 12px;
+	}
+	.review p {
+		margin: 0;
+		font-size: 16px;
+		line-height: 1.45;
 	}
 </style>

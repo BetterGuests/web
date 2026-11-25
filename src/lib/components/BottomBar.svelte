@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
+	import { tripsHref } from '#lib/stays/wishlistRoutes.ts';
 
 	const LINE_HEIGHT = 20;
 	const HIDDEN_PREFIXES = [
@@ -16,8 +17,8 @@
 
 	const tabs = [
 		{ key: 'explore', label: 'Explore', href: resolve('/'), icon: 'search' },
-		{ key: 'trips', label: 'Trips', href: resolve('/[slug]', { slug: 'trips' }), icon: 'cal' },
-		{ key: 'inbox', label: 'Inbox', href: resolve('/[slug]', { slug: 'messages' }), icon: 'chat' },
+		{ key: 'trips', label: 'Trips', href: tripsHref(), icon: 'cal' },
+		{ key: 'inbox', label: 'Inbox', href: resolve('/messages'), icon: 'chat' },
 		{ key: 'profile', label: 'Profile', href: resolve('/account'), icon: 'profile' }
 	];
 	const path = $derived(page.url.pathname);

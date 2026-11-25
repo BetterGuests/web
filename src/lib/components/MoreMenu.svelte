@@ -5,8 +5,10 @@
 	import type { ResolvedPathname } from '$app/types';
 	import { useClerkContext } from 'svelte-clerk/client';
 	import Icon from '#lib/components/Icon.svelte';
+	import { adminState, refreshAdmin } from '#lib/auth/adminState.svelte.ts';
 	import { openAuth } from '#lib/auth/authOverlay.svelte.ts';
 	import { openHowItWorks } from '#lib/content/howItWorks.svelte.ts';
+	import { tripsHref } from '#lib/stays/wishlistRoutes.ts';
 	import { popIn, popOut } from '#lib/ui/motion.ts';
 
 	type Style = 'bold' | 'icon' | 'promo' | 'plain' | 'action';
@@ -16,7 +18,7 @@
 		sub?: string;
 		href?: ResolvedPathname;
 		icon?: string;
-		action?: 'login' | 'logout' | 'cashback';
+		action?: 'login' | 'logout' | 'cashback' | 'verification' | 'disputes';
 		style: Style;
 	}
 
@@ -41,7 +43,8 @@
 				style: 'promo'
 			},
 			{ label: 'How cashback works', action: 'cashback', style: 'plain' },
-			{ label: 'How it works', href: resolve('/[slug]', { slug: 'how-it-works' }), style: 'plain' },
+			{ label: 'How verification works', action: 'verification', style: 'plain' },
+			{ label: 'How disputes get resolved', action: 'disputes', style: 'plain' },
 			{ label: 'Trust & safety', href: resolve('/[slug]', { slug: 'trust' }), style: 'plain' }
 		],
 		[{ label: 'Log in or sign up', action: 'login', style: 'action' }]
@@ -50,10 +53,10 @@
 	const SIGNED_IN: Item[][] = [
 		[
 			{ label: 'Wishlists', href: wishlistsHref(), icon: 'bookmark', style: 'bold' },
-			{ label: 'Trips', href: resolve('/[slug]', { slug: 'trips' }), icon: 'cal', style: 'bold' },
+			{ label: 'Trips', href: tripsHref(), icon: 'cal', style: 'bold' },
 			{
 				label: 'Messages',
-				href: resolve('/[slug]', { slug: 'messages' }),
+				href: resolve('/messages'),
 				icon: 'chat',
 				style: 'bold'
 			},
@@ -91,6 +94,20 @@
 		[{ label: 'Log out', action: 'logout', style: 'action' }]
 	];
 
+	const ADMIN_GROUP: Item[] = [
+		{
+			label: 'Verify homeowners',
+			sub: 'Review proof of ownership',
+			href: resolve('/admin/property-proofs'),
+			icon: 'shield',
+			style: 'icon'
+		}
+	];
+
+	$effect(() => {
+		void refreshAdmin(ctx.auth.userId);
+	});
+
 	const GHOST_LINKS: Item[] = [
 		{ label: 'List on Better Guests', href: resolve('/[slug]', { slug: 'host' }), style: 'plain' },
 		{ label: 'Win direct bookings', href: resolve('/[slug]', { slug: 'host' }), style: 'plain' },
@@ -103,8 +120,12 @@
 		GHOST_LINKS
 	];
 
+	const signedInGroups = $derived(
+		adminState.admin ? [...SIGNED_IN.slice(0, -1), ADMIN_GROUP, ...SIGNED_IN.slice(-1)] : SIGNED_IN
+	);
+
 	const groups = $derived(
-		ghost ? (signedIn ? [GHOST_LINKS] : GHOST_SIGNED_OUT) : signedIn ? SIGNED_IN : SIGNED_OUT
+		ghost ? (signedIn ? [GHOST_LINKS] : GHOST_SIGNED_OUT) : signedIn ? signedInGroups : SIGNED_OUT
 	);
 
 	let root = $state<HTMLElement>();
@@ -193,7 +214,9 @@
 	async function runAction(item: Item) {
 		closeMenu();
 		if (item.action === 'login') openAuth();
-		else if (item.action === 'cashback') openHowItWorks();
+		else if (item.action === 'cashback') openHowItWorks('cashback');
+		else if (item.action === 'verification') openHowItWorks('verification');
+		else if (item.action === 'disputes') openHowItWorks('disputes');
 		else if (item.action === 'logout') await ctx.clerk?.signOut({ redirectUrl: '/' });
 	}
 </script>

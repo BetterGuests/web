@@ -1,0 +1,191 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import {
+		actOnBooking,
+		formatMoney,
+		formatRange,
+		getBooking,
+		type BookingDetail
+	} from '#lib/api/bookings.ts';
+	import { openConversation } from '#lib/api/messages.ts';
+	import { subscribeRealtime } from '#lib/api/realtime.svelte.ts';
+	import { Button, Row } from '#lib/brand/index.ts';
+	import Shell from '../../Shell.svelte';
+	import { describeApiError } from '#lib/checkout/errors.ts';
+	import type { ErrorMessage } from '#lib/checkout/types.ts';
+
+	const bookingId = $derived(page.params.bookingId ?? '');
+
+	let booking = $state<BookingDetail | null>(null);
+	let problem = $state<ErrorMessage | null>(null);
+	let confirmingCancel = $state(false);
+	let busy = $state(false);
+
+	async function refresh() {
+		try {
+			const latest = await getBooking(bookingId);
+			booking = latest;
+			problem = null;
+			if (latest.status === 'pending') {
+				await goto(resolve('/book/[bookingId]/pay', { bookingId }), { replace: true });
+			} else if (latest.status === 'confirmed' || latest.status === 'completed') {
+				await goto(resolve('/book/[bookingId]/done', { bookingId }), { replace: true });
+			}
+		} catch (error) {
+			problem = describeApiError(error);
+		}
+	}
+
+	async function cancel() {
+		if (busy) return;
+		busy = true;
+		try {
+			booking = await actOnBooking(bookingId, 'cancel');
+			confirmingCancel = false;
+			problem = null;
+		} catch (error) {
+			problem = describeApiError(error);
+		} finally {
+			busy = false;
+		}
+	}
+
+	async function messageHost() {
+		if (busy) return;
+		busy = true;
+		try {
+			const conversation = await openConversation({ bookingId });
+			await goto(resolve('/messages/[conversationId]', { conversationId: conversation.id }));
+		} catch (error) {
+			problem = describeApiError(error);
+		} finally {
+			busy = false;
+		}
+	}
+
+	onMount(() => {
+		void refresh();
+		return subscribeRealtime((frame) => {
+			if (frame.type === 'ready' || frame.type === 'booking') void refresh();
+		});
+	});
+
+	const waiting = $derived(booking?.status === 'requested');
+</script>
+
+<svelte:head>
+	<title>
+		{booking?.status === 'declined'
+			? 'Request declined'
+			: booking?.status === 'cancelled'
+				? 'Request cancelled'
+				: 'Waiting for your host'} · BetterGuests
+	</title>
+</svelte:head>
+
+<Shell backHref="/trips">
+	{#if !booking && !problem}
+		<h1 class="serif">Checking your <em>request…</em></h1>
+		<p class="lede" role="status">This takes a moment.</p>
+	{:else if !booking && problem}
+		<h1 class="serif">{problem.title}</h1>
+		<p class="lede" role="alert">{problem.body}</p>
+		<Button fullWidth onclick={refresh}>Try again</Button>
+	{:else if booking}
+		{#if waiting}
+			<h1 class="serif">Waiting for <em>your host.</em></h1>
+			<p class="lede" role="status">
+				{booking.hostName} has your request. You will not be charged until they approve. This page updates
+				on its own.
+			</p>
+		{:else if booking.status === 'declined'}
+			<h1 class="serif">Your host <em>can not host</em> these dates.</h1>
+			<p class="lede" role="status">
+				The hold on your card is released. Try other dates or another stay.
+			</p>
+		{:else}
+			<h1 class="serif">Request <em>cancelled.</em></h1>
+			<p class="lede" role="status">
+				Your dates are free again and the hold on your card is released.
+			</p>
+		{/if}
+
+		<section class="card rows" aria-label="Your request">
+			<Row label="Stay" value={booking.listingTitle} divider={false} />
+			{#if booking.listingPlace}<Row label="Where" value={booking.listingPlace} />{/if}
+			<Row label="Dates" value={formatRange(booking.startsOn, booking.endsOn)} />
+			<Row
+				label="{booking.nights} {booking.nights === 1 ? 'night' : 'nights'}"
+				value={formatMoney(booking.totalCents, booking.currency)}
+				tone="serif"
+			/>
+		</section>
+
+		{#if problem}
+			<p class="error" role="alert">{problem.body}</p>
+		{/if}
+
+		{#if waiting}
+			<Button fullWidth variant="secondary" loading={busy} onclick={messageHost}>
+				Message {booking.hostName}
+			</Button>
+			{#if confirmingCancel}
+				<p class="lede">Cancel this request? Your dates will be released.</p>
+				<Button fullWidth loading={busy} onclick={cancel}>Yes, cancel request</Button>
+				<Button
+					variant="ghost"
+					fullWidth
+					onclick={() => {
+						confirmingCancel = false;
+					}}>Keep waiting</Button
+				>
+			{:else}
+				<Button
+					variant="ghost"
+					fullWidth
+					onclick={() => {
+						confirmingCancel = true;
+					}}>Cancel request</Button
+				>
+			{/if}
+		{:else}
+			<Button fullWidth href={`/stays/${booking.listingId}`}>Back to the stay</Button>
+			<Button variant="ghost" fullWidth href="/trips">Go to my trips</Button>
+		{/if}
+	{/if}
+</Shell>
+
+<style>
+	.serif {
+		margin: 4px 0 8px;
+		font-family: var(--bg-serif);
+		font-size: 36px;
+		font-weight: 400;
+		line-height: 1;
+		letter-spacing: -0.03em;
+	}
+	em {
+		font-style: normal;
+	}
+	.lede {
+		margin: 0 0 12px;
+		color: var(--bg-ink-2);
+		font-size: 15px;
+		line-height: 1.45;
+	}
+	.card {
+		margin: 0 0 12px;
+		padding: 0 16px;
+		border-radius: 22px;
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-rest);
+	}
+	.error {
+		margin: 0;
+		color: var(--bg-error);
+		font-size: 14px;
+	}
+</style>

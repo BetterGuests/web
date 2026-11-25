@@ -1,30 +1,31 @@
 <script lang="ts">
 	import { Button, RowSkeleton, StayRow, StayTile } from '#lib/brand/index.ts';
 	import { refreshAll } from '$app/navigation';
-	import { resolve } from '$app/paths';
-	import type { ResolvedPathname } from '$app/types';
 	import type { PageProps } from './$types';
 	import type { Stay } from '#lib/stays/types.ts';
 	import Icon from '#lib/components/Icon.svelte';
-	import Stamp from '#lib/components/Stamp.svelte';
+	import Footer from '#lib/components/Footer.svelte';
 	import StateScreen from '#lib/components/StateScreen.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
 	import { createSearch } from '#lib/stays/search.svelte.ts';
 	import LazyRow from '#lib/components/LazyRow.svelte';
 	import { groupByMacroRegion } from '#lib/stays/macroRegions.ts';
 	import type { MacroRegionGroup } from '#lib/stays/types.ts';
-	import { legalFooterLinks } from '#lib/content/legal.ts';
-	import { openCookieSettings } from '#lib/content/consent.svelte.ts';
+	import { openHowItWorks } from '#lib/content/howItWorks.svelte.ts';
 	import { tileFields } from '#lib/stays/stayPricing.ts';
 	import { toggleSavedStay } from '#lib/stays/saveToWishlist.svelte.ts';
 	import { isSaved } from '#lib/stays/wishlists.svelte.ts';
 
 	const search = createSearch();
 
-	let mobile = $state(false);
 	let heroVideo = $state<HTMLVideoElement>();
 
 	const HERO_PLAYBACK_RATE = 0.8;
+	const HERO_LOOP_SECONDS = 30;
+
+	const loopHeroVideo = () => {
+		if (heroVideo && heroVideo.currentTime >= HERO_LOOP_SECONDS) heroVideo.currentTime = 0;
+	};
 
 	$effect(() => {
 		if (heroVideo) heroVideo.playbackRate = HERO_PLAYBACK_RATE;
@@ -49,18 +50,6 @@
 		observer.observe(trustRow);
 		return () => {
 			observer.disconnect();
-		};
-	});
-
-	$effect(() => {
-		const query = matchMedia('(max-width: 720px)');
-		mobile = query.matches;
-		const update = (event: MediaQueryListEvent) => {
-			mobile = event.matches;
-		};
-		query.addEventListener('change', update);
-		return () => {
-			query.removeEventListener('change', update);
 		};
 	});
 
@@ -101,53 +90,24 @@
 		};
 	});
 
-	interface FooterLink {
-		href: ResolvedPathname;
-		label: string;
-	}
-	const legalSlugLink = (link: { href: string; label: string }): FooterLink => ({
-		href: resolve('/[slug]', { slug: link.href.slice(1) }),
-		label: link.label
-	});
-	const footerColumns = [
-		{
-			title: 'Company',
-			links: [
-				legalSlugLink({ href: '/trust', label: 'Trust and safety' }),
-				legalSlugLink({ href: '/how-it-works', label: 'How verification works' }),
-				legalSlugLink({ href: '/help', label: 'Help' })
-			]
-		},
-		{
-			title: 'Guests',
-			links: [
-				{ href: resolve('/map'), label: 'Stays' },
-				{ href: resolve('/[slug]', { slug: 'trips' }), label: 'Trips' },
-				{ href: resolve('/account'), label: 'Account' }
-			]
-		},
-		{
-			title: 'Hosts',
-			links: [legalSlugLink({ href: '/host', label: 'For hosts' })]
-		},
-		{
-			title: 'Legal',
-			links: legalFooterLinks.map(legalSlugLink)
-		}
-	];
 	const trustCards = [
 		{
 			art: '/icons/verified-shield.png',
 			title: 'Verified once. Welcome everywhere.',
-			href: '/how-it-works',
-			action: 'How it works'
+			guide: 'verification',
+			action: 'How verification works'
+		},
+		{
+			art: '/icons/leather-suitcase.png',
+			title: 'Get paid back for being a better guest',
+			guide: 'cashback',
+			action: 'How cashback works'
 		},
 		{
 			art: '/icons/guests.png',
-			title: 'What hosts see',
-			detail: 'ID matched · 6 stays · ★ 5.0',
-			href: '/host',
-			action: 'For hosts'
+			title: 'Disagreements, settled fairly',
+			guide: 'disputes',
+			action: 'How disputes get resolved'
 		},
 		{
 			art: '/icons/key-tag.png',
@@ -156,8 +116,7 @@
 			href: '/trust',
 			action: 'Trust and safety'
 		}
-	];
-	const copyrightYear = new Date().getFullYear();
+	] as const;
 </script>
 
 <svelte:head>
@@ -168,7 +127,7 @@
 	/>
 </svelte:head>
 
-<SiteBar {search} placement={mobile ? 'fixed' : 'sticky'} overlay />
+<SiteBar {search} placement="fixed" overlay />
 
 <div class="page">
 	<div class="top">
@@ -182,12 +141,13 @@
 					autoplay
 					muted
 					loop
+					ontimeupdate={loopHeroVideo}
 					playsinline
 					preload="metadata"
 				></video>
 			</div>
 			<div class="headline">
-				<h1 class="serif">Get <em>rewarded</em> for<br /> being a better guest</h1>
+				<h1 class="serif">Better guests<br /> Get <em>rewarded</em> here</h1>
 			</div>
 		</header>
 	</div>
@@ -263,9 +223,19 @@
 						<img class="trust-art" src={card.art} alt="" width="96" height="96" loading="lazy" />
 						<div class="trust-text">
 							<h2 class="trust-title">{card.title}</h2>
-							{#if card.detail}<p class="trust-detail">{card.detail}</p>{/if}
+							{#if 'detail' in card}<p class="trust-detail">{card.detail}</p>{/if}
 						</div>
-						<Button href={card.href} variant="secondary" size="sm">{card.action}</Button>
+						{#if 'guide' in card}
+							<Button
+								variant="secondary"
+								size="sm"
+								onclick={() => {
+									openHowItWorks(card.guide);
+								}}>{card.action}</Button
+							>
+						{:else}
+							<Button href={card.href} variant="secondary" size="sm">{card.action}</Button>
+						{/if}
 					</article>
 				{/each}
 			</section>
@@ -277,37 +247,7 @@
 		</div>
 	</main>
 
-	<footer class="footer">
-		<div class="footer-top">
-			<a class="footer-logo" href={resolve('/')} aria-label="Better Guests">
-				<Stamp size={44} color="var(--bg-ink)" />
-			</a>
-			<div class="footer-columns">
-				{#each footerColumns as column (column.title)}
-					<nav class="footer-column" aria-label={column.title}>
-						<h2>{column.title}</h2>
-						{#each column.links as link (link.href)}
-							<a href={link.href}>{link.label}</a>
-						{/each}
-						{#if column.title === 'Company'}
-							<a href="mailto:support@better-guests.com">Contact</a>
-						{/if}
-						{#if column.title === 'Legal'}
-							<button type="button" class="cookie-settings" onclick={openCookieSettings}>
-								Cookie settings
-							</button>
-						{/if}
-					</nav>
-				{/each}
-			</div>
-		</div>
-		<div class="footer-bottom">
-			<div class="footer-meta">
-				<span>Stay where you’re already trusted</span>
-				<span>© {copyrightYear} Better Guests</span>
-			</div>
-		</div>
-	</footer>
+	<Footer />
 </div>
 
 <style>
@@ -340,6 +280,8 @@
 
 	.page {
 		--page-padding: var(--bg-page-x);
+		--footer-bleed: var(--page-padding);
+		--footer-bleed-bottom: -16px;
 		display: flex;
 		flex-direction: column;
 		justify-content: flex-start;
@@ -349,9 +291,15 @@
 		padding: 16px var(--page-padding);
 	}
 	@media (min-width: 721px) {
+		.page {
+			padding-top: 0;
+		}
 		.top .hero {
 			justify-content: center;
+			min-height: 360px;
 			max-height: 33.333vh;
+			padding-top: 104px;
+			border-radius: 0 0 24px 24px;
 		}
 		h1 {
 			font-size: clamp(30px, min(4.4vw, 6.2vh), 56px);
@@ -600,88 +548,6 @@
 		line-height: 1.4;
 	}
 
-	.footer {
-		box-sizing: border-box;
-		width: 100%;
-		background: var(--bg-sunken);
-		border-radius: 24px;
-		font-size: 17px;
-	}
-	.footer-top {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
-		gap: 32px;
-		padding: 64px clamp(24px, 5vw, 70px) 120px;
-	}
-	.footer-logo {
-		display: inline-flex;
-		align-self: start;
-		width: fit-content;
-		margin-top: -4px;
-	}
-	.footer-columns {
-		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr));
-		gap: 24px clamp(24px, 5vw, 80px);
-	}
-	.footer-column {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 16px;
-	}
-	.footer-column h2 {
-		margin: 0 0 8px;
-		font-family: var(--bg-sans);
-		font-size: 17px;
-		font-weight: 500;
-		color: var(--bg-ink);
-	}
-	.footer-bottom {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 16px;
-		padding: 40px clamp(24px, 5vw, 70px) 32px;
-		border-top: 1px solid var(--bg-hairline);
-		color: var(--bg-ink-2);
-	}
-	.footer-meta {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 12px 32px;
-	}
-	.cookie-settings {
-		padding: 0;
-		border: 0;
-		background: transparent;
-		color: inherit;
-		font: inherit;
-		white-space: nowrap;
-		cursor: pointer;
-		user-select: none;
-	}
-	.cookie-settings:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 3px;
-	}
-	.footer-column a,
-	.cookie-settings {
-		color: var(--bg-ink-2);
-	}
-	.footer a {
-		user-select: none;
-		text-decoration: none;
-		transition: color var(--bg-hover-time) var(--bg-hover-ease);
-	}
-
-	@media (hover: hover) {
-		.footer-column a:hover,
-		.cookie-settings:hover {
-			color: var(--bg-ink);
-		}
-	}
-
 	@media (max-width: 720px) {
 		.page {
 			gap: 64px;
@@ -729,18 +595,6 @@
 			font-size: 19px;
 			font-weight: 600;
 			letter-spacing: -0.01em;
-		}
-		.footer-top {
-			grid-template-columns: 1fr;
-			gap: 40px;
-			padding: 24px 24px 56px;
-		}
-		.footer-columns {
-			grid-template-columns: 1fr;
-			gap: 40px;
-		}
-		.footer-bottom {
-			padding: 32px 24px;
 		}
 	}
 </style>

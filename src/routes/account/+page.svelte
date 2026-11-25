@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import type { PageProps } from './$types';
 	import { useClerkContext } from 'svelte-clerk/client';
@@ -22,17 +23,12 @@
 	import { openSettings } from '#lib/ui/settingsOverlay.svelte.ts';
 
 	const PUBLIC_TABS = [
-		{ value: 'listings', label: 'Listings' },
-		{ value: 'reviews', label: 'Reviews' },
 		{ value: 'wishlists', label: 'Wishlists' },
-		{ value: 'trips', label: 'Trips' }
+		{ value: 'trips', label: 'Trips' },
+		{ value: 'listings', label: 'Listings' },
+		{ value: 'reviews', label: 'Reviews' }
 	];
 	const WISHLIST_ANCHORS = ['saved', 'viewed', 'wishlists'];
-	const TRIP_TABS = [
-		{ value: 'upcoming', label: 'Upcoming' },
-		{ value: 'past', label: 'Past' }
-	];
-	const TRIP_ANCHORS = ['upcoming', 'past'];
 	const COPIED_NOTICE_MS = 2000;
 	const HINT_KEY = 'bg.hint.profile-details';
 
@@ -45,26 +41,7 @@
 
 	let stays = $state<Stay[]>([]);
 	let staysLoaded = $state(false);
-	let publicTab = $state('listings');
-	let tripsTab = $state('upcoming');
-	let tripsMenuOpen = $state(false);
-	let tripsMenu = $state<HTMLDivElement>();
-	const tripsLabel = $derived(TRIP_TABS.find((tab) => tab.value === tripsTab)?.label);
-
-	function pickTrips(value: string) {
-		tripsTab = value;
-		tripsMenuOpen = false;
-	}
-
-	function closeTripsMenuOnOutside(event: PointerEvent) {
-		if (tripsMenuOpen && tripsMenu && !tripsMenu.contains(event.target as Node)) {
-			tripsMenuOpen = false;
-		}
-	}
-
-	function closeTripsMenuOnEscape(event: KeyboardEvent) {
-		if (event.key === 'Escape') tripsMenuOpen = false;
-	}
+	let publicTab = $state('wishlists');
 	let copied = $state(false);
 	let bannerOpen = $state(false);
 	let hintDismissed = $state(true);
@@ -89,9 +66,7 @@
 	const viewedList = $derived(viewedStays.ids.flatMap((id) => staysById.get(id) ?? []));
 	const coverSrc = $derived(banner.src || (viewedList[0]?.photos[0] ?? savedStays[0]?.photos[0]));
 	const stayRowsLoading = $derived(!staysLoaded || !wishlists.loaded || !viewedStays.loaded);
-	const hasAbout = $derived(
-		details.bio !== '' || details.work !== '' || details.lives !== '' || verified
-	);
+	const hasAbout = $derived(details.bio !== '' || details.work !== '' || details.lives !== '');
 	const showHint = $derived(!hasAbout && !hintDismissed);
 
 	$effect(() => {
@@ -137,8 +112,7 @@
 
 	$effect(() => {
 		const anchor = page.url.hash.slice(1);
-		if (TRIP_ANCHORS.includes(anchor)) {
-			tripsTab = anchor;
+		if (anchor === 'trips') {
 			publicTab = 'trips';
 		} else if (WISHLIST_ANCHORS.includes(anchor)) {
 			publicTab = 'wishlists';
@@ -176,8 +150,6 @@
 	<title>{fullName} · Better Guests</title>
 </svelte:head>
 
-<svelte:window onpointerdown={closeTripsMenuOnOutside} onkeydown={closeTripsMenuOnEscape} />
-
 <div class="page">
 	<SiteBar back />
 
@@ -207,16 +179,29 @@
 						bannerOpen = true;
 					}}
 				>
-					<span class="cover-tag"><Icon name="pencil" size={16} />Change banner</span>
+					<span class="cover-label" aria-hidden="true">Change banner</span>
 				</button>
 				<div class="id">
-					<span class="ring"><Avatar name={fullName} src={photoSrc} size="lg" /></span>
+					<span class="ring">
+						<Avatar name={fullName} src={photoSrc} size="lg" />
+						<button
+							type="button"
+							class="avatar-edit"
+							aria-label="Change your photo"
+							onclick={() => {
+								openSettings('profile');
+							}}
+						>
+							<span class="edit-chip" aria-hidden="true"><Icon name="pencil" size={18} /></span>
+						</button>
+					</span>
 					<div class="who">
 						<h1 class="serif name">
-							{fullName}
+							<span class="name-text">{fullName}</span>
 							{#if verified}
-								<span class="tick" role="img" aria-label="Identity verified">
-									<Stamp size={22} color="var(--bg-verified-ink)" />
+								<span class="verified-badge" role="img" aria-label="ID verified">
+									<Stamp size={28} color="var(--bg-verified-ink)" />
+									<span class="verified-tip" aria-hidden="true">ID verified</span>
 								</span>
 							{/if}
 						</h1>
@@ -233,9 +218,6 @@
 							{/if}
 							{#if details.lives}
 								<li><Icon name="pin" size={20} />Lives in {details.lives}</li>
-							{/if}
-							{#if verified}
-								<li><Icon name="shield" size={20} />Identity verified</li>
 							{/if}
 						</ul>
 					</div>
@@ -284,13 +266,14 @@
 					<div class="bar-right">
 						<button
 							type="button"
-							class="round"
+							class="round share"
 							aria-label={copied ? 'Link copied' : 'Share profile'}
 							onclick={() => {
 								void share();
 							}}
 						>
 							<Icon name={copied ? 'check' : 'share'} size={20} />
+							<span class="share-label">{copied ? 'Copied' : 'Share'}</span>
 						</button>
 					</div>
 				</div>
@@ -337,58 +320,13 @@
 						/>
 					</div>
 				{:else}
-					<div class="trips">
-						<div class="trips-menu" bind:this={tripsMenu}>
-							<button
-								type="button"
-								class="trips-title"
-								aria-haspopup="listbox"
-								aria-expanded={tripsMenuOpen}
-								onclick={() => {
-									tripsMenuOpen = !tripsMenuOpen;
-								}}
-							>
-								<span class="serif">{tripsLabel}</span>
-								<span class="trips-caret" class:open={tripsMenuOpen} aria-hidden="true"></span>
-							</button>
-							{#if tripsMenuOpen}
-								<ul class="trips-options" role="listbox" aria-label="Trips">
-									{#each TRIP_TABS as tab (tab.value)}
-										<li role="presentation">
-											<button
-												type="button"
-												role="option"
-												aria-selected={tab.value === tripsTab}
-												class="trips-option"
-												class:on={tab.value === tripsTab}
-												onclick={() => {
-													pickTrips(tab.value);
-												}}
-											>
-												{tab.label}
-												{#if tab.value === tripsTab}<Icon name="check" size={18} />{/if}
-											</button>
-										</li>
-									{/each}
-								</ul>
-							{/if}
-						</div>
-						{#if tripsTab === 'upcoming'}
-							<ProfileEmpty
-								image="/icons/leather-suitcase.png"
-								title="No upcoming trips"
-								message="When you book a stay, your dates, door code and host live here."
-								actionLabel="Find a stay"
-								href="/"
-							/>
-						{:else}
-							<ProfileEmpty
-								image="/icons/leather-suitcase.png"
-								title="No past trips"
-								message="Stays you have finished will be listed here."
-							/>
-						{/if}
-					</div>
+					<ProfileEmpty
+						image="/icons/leather-suitcase.png"
+						title="No upcoming trips"
+						message="When you book a stay, your dates, door code and host live here."
+						actionLabel="See all trips"
+						href={resolve('/trips')}
+					/>
 				{/if}
 			</div>
 		{/if}
@@ -420,16 +358,16 @@
 	}
 	.serif {
 		margin: 0;
-		font-family: var(--bg-serif);
-		font-weight: 400;
+		font-family: var(--bg-sans);
+		font-weight: 500;
 		font-optical-sizing: auto;
-		letter-spacing: -0.03em;
+		letter-spacing: -0.06em;
 	}
 	em {
 		font-style: italic;
 		color: var(--bg-accent);
 	}
-	h1.serif {
+	h1.serif:not(.name) {
 		font-size: 36px;
 		line-height: 1;
 	}
@@ -465,44 +403,80 @@
 		background-position: center;
 		background-size: cover;
 	}
-	.cover::after {
-		content: '';
-		position: absolute;
-		inset: auto 0 0;
-		height: 55%;
-		pointer-events: none;
-		background: linear-gradient(to bottom, transparent, var(--bg-ground));
-		backdrop-filter: blur(14px);
-		mask-image: linear-gradient(to bottom, transparent, #000 85%);
-	}
-	.cover-tag {
-		position: absolute;
-		top: 16px;
-		right: 16px;
-		z-index: 1;
-		display: inline-flex;
-		align-items: center;
-		gap: 8px;
-		padding: 8px 14px;
+	.edit-chip {
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-glass);
 		backdrop-filter: blur(12px);
+		-webkit-backdrop-filter: blur(12px);
 		color: var(--bg-ink);
-		font-size: 14px;
-		font-weight: 500;
 		opacity: 0;
 		transition: opacity var(--bg-hover-time) var(--bg-hover-ease);
 	}
-	.cover:hover .cover-tag,
-	.cover:focus-visible .cover-tag {
+	.cover-label {
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		display: grid;
+		place-items: center;
+		background: color-mix(in srgb, var(--bg-ground) 28%, transparent);
+		backdrop-filter: blur(14px);
+		-webkit-backdrop-filter: blur(14px);
+		color: #ffffff;
+		font-size: 17px;
+		font-weight: 500;
+		opacity: 0;
+		transition: opacity 260ms var(--bg-card-ease);
+	}
+	.cover:hover .cover-label,
+	.cover:focus-visible .cover-label {
 		opacity: 1;
+	}
+	.avatar-edit:hover .edit-chip,
+	.avatar-edit:focus-visible .edit-chip {
+		opacity: 1;
+	}
+	.ring {
+		position: relative;
+	}
+	.avatar-edit {
+		position: absolute;
+		inset: 4px;
+		display: grid;
+		place-items: center;
+		padding: 0;
+		border: 0;
+		border-radius: var(--bg-radius-pill);
+		background: transparent;
+		cursor: pointer;
+		transition:
+			background-color var(--bg-hover-time) var(--bg-hover-ease),
+			backdrop-filter var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.avatar-edit:hover,
+	.avatar-edit:focus-visible {
+		background: color-mix(in srgb, var(--bg-ground) 30%, transparent);
+		backdrop-filter: blur(6px);
+		-webkit-backdrop-filter: blur(6px);
+	}
+	.avatar-edit .edit-chip {
+		background: transparent;
+		backdrop-filter: none;
+		color: #ffffff;
+	}
+	.avatar-edit:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
 	}
 	.cover:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 3px;
 	}
 	@media (hover: none) {
-		.cover-tag {
+		.avatar-edit .edit-chip {
 			opacity: 1;
 		}
 	}
@@ -510,9 +484,9 @@
 		position: relative;
 		z-index: 1;
 		display: flex;
-		align-items: flex-end;
+		align-items: center;
 		gap: 16px;
-		margin: -64px 0 0 24px;
+		margin: -35px 0 0 0;
 	}
 	.ring {
 		display: flex;
@@ -526,22 +500,71 @@
 		flex-direction: column;
 		gap: 4px;
 		min-width: 0;
-		padding-bottom: 8px;
+		padding-top: 12px;
 	}
 	.name {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: 8px;
+		gap: 4px 12px;
 		overflow-wrap: anywhere;
-		font-size: 34px;
-		line-height: 1.05;
+		font-size: 24px;
+		line-height: 1.15;
 	}
-	.tick {
+	.verified-badge {
+		position: relative;
 		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex: 0 0 auto;
+		border-radius: var(--bg-radius-pill);
+		cursor: default;
+	}
+	.verified-badge:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 3px;
+	}
+	.verified-tip {
+		position: absolute;
+		top: calc(100% + 10px);
+		left: 50%;
+		z-index: 5;
+		padding: 6px 12px;
+		border-radius: 10px;
+		background: var(--bg-verified-ink);
+		color: #ffffff;
+		font-family: var(--bg-sans);
+		font-size: 13px;
+		font-weight: 500;
+		letter-spacing: 0;
+		line-height: 1.2;
+		white-space: nowrap;
+		pointer-events: none;
+		opacity: 0;
+		transform: translate(-50%, -4px);
+		transition:
+			opacity var(--bg-hover-time) var(--bg-hover-ease),
+			transform var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.verified-tip::before {
+		content: '';
+		position: absolute;
+		top: -4px;
+		left: 50%;
+		width: 10px;
+		height: 10px;
+		border-radius: 2px;
+		background: var(--bg-verified-ink);
+		transform: translateX(-50%) rotate(45deg);
+	}
+	.verified-badge:hover .verified-tip,
+	.verified-badge:focus-visible .verified-tip {
+		opacity: 1;
+		transform: translate(-50%, 0);
 	}
 	.meta {
 		color: var(--bg-ink-3);
-		font-size: 15px;
+		font-size: 13px;
 	}
 	.about {
 		display: flex;
@@ -664,7 +687,7 @@
 		align-items: center;
 		justify-content: center;
 		box-sizing: border-box;
-		height: 56px;
+		height: 52px;
 		border: 1px solid var(--bg-secondary-border);
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-card);
@@ -679,8 +702,21 @@
 		padding: 0 28px;
 	}
 	.round {
-		width: 56px;
+		width: 52px;
 		padding: 0;
+	}
+	.share-label {
+		display: none;
+	}
+	@media (min-width: 641px) {
+		.round.share {
+			gap: 8px;
+			width: auto;
+			padding: 0 22px;
+		}
+		.share-label {
+			display: inline;
+		}
 	}
 	.pill:hover,
 	.round:hover {
@@ -698,21 +734,35 @@
 		}
 		.id {
 			gap: 12px;
-			margin: -48px 0 0 12px;
+			margin: -27px 0 0 0;
 		}
 		.ring :global(.bg-avatar) {
 			width: 72px;
 			height: 72px;
 			font-size: 32px;
 		}
+		.who {
+			flex: 1 1 auto;
+		}
 		.name {
-			font-size: 24px;
+			flex-wrap: nowrap;
+			gap: 8px;
+			font-size: 18px;
+		}
+		.name-text {
+			min-width: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
 		}
 		.meta {
-			font-size: 14px;
+			font-size: 12px;
+		}
+		.content {
+			gap: 56px;
 		}
 		.bar {
-			gap: 24px 12px;
+			gap: 56px 12px;
 			grid-template-columns: 1fr auto;
 			grid-template-areas:
 				'left right'
@@ -745,90 +795,6 @@
 	.public {
 		scroll-margin-top: 96px;
 	}
-	.trips {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 12px;
-		scroll-margin-top: 96px;
-	}
-	.trips-menu {
-		position: relative;
-	}
-	.trips-title {
-		display: inline-flex;
-		align-items: center;
-		gap: 10px;
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--bg-ink);
-		font: inherit;
-		font-size: 28px;
-		line-height: 1.1;
-		cursor: pointer;
-	}
-	.trips-title:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 4px;
-		border-radius: 8px;
-	}
-	.trips-caret {
-		width: 10px;
-		height: 10px;
-		margin-top: -4px;
-		border-right: 2px solid currentColor;
-		border-bottom: 2px solid currentColor;
-		transform: rotate(45deg);
-		transition: transform 200ms ease-out;
-	}
-	.trips-caret.open {
-		margin-top: 4px;
-		transform: rotate(225deg);
-	}
-	.trips-options {
-		position: absolute;
-		top: calc(100% + 10px);
-		left: 0;
-		z-index: 20;
-		box-sizing: border-box;
-		min-width: 200px;
-		margin: 0;
-		padding: 8px;
-		border-radius: 20px;
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-floating);
-		list-style: none;
-	}
-	.trips-option {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		box-sizing: border-box;
-		width: 100%;
-		padding: 12px 14px;
-		border: 0;
-		border-radius: 12px;
-		background: none;
-		color: var(--bg-ink);
-		font: inherit;
-		font-size: 16px;
-		cursor: pointer;
-	}
-	.trips-option.on,
-	.trips-option:hover {
-		background: var(--bg-sunken);
-	}
-	.trips-option:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: -2px;
-	}
-	@media (max-width: 640px) {
-		.trips-title {
-			font-size: 22px;
-		}
-	}
-
 	.skeleton {
 		display: flex;
 		flex-direction: column;

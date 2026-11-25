@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 
 	interface Props {
@@ -10,6 +11,7 @@
 		onclick?: () => void;
 		disabled?: boolean;
 		divider?: boolean;
+		leading?: Snippet;
 	}
 
 	let {
@@ -20,11 +22,13 @@
 		href,
 		onclick,
 		disabled = false,
-		divider = true
+		divider = true,
+		leading
 	}: Props = $props();
 </script>
 
 {#snippet inner()}
+	{#if leading}<span class="lead">{@render leading()}</span>{/if}
 	<span class="text">
 		<span class="label">{label}</span>
 		{#if sub}<span class="sub">{sub}</span>{/if}
@@ -99,6 +103,14 @@
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 		border-radius: var(--bg-radius-chip);
+	}
+	.lead {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex: 0 0 auto;
+		width: 24px;
+		color: var(--bg-ink-2);
 	}
 	.text {
 		display: flex;

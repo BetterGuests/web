@@ -82,6 +82,11 @@
 		flex-shrink: 0;
 		gap: 8px;
 	}
+	@media (max-width: 720px) {
+		.arrows {
+			display: none;
+		}
+	}
 	.arrow {
 		padding: 0;
 		border: 0;

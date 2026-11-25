@@ -74,6 +74,10 @@
 			{ t: 'circle', cx: 12, cy: 10, r: 2, m: true }
 		],
 		check: [{ t: 'path', d: 'M5 12.5l4.5 4.5L19 7.5', m: true }],
+		plus: [
+			{ t: 'path', d: 'M12 5v14', m: true },
+			{ t: 'path', d: 'M5 12h14', m: true }
+		],
 		play: [{ t: 'path', d: 'M8 5.5v13l10-6.5z', m: true }],
 		close: [
 			{ t: 'path', d: 'M6 6l12 12', m: true },
@@ -85,6 +89,14 @@
 				d: 'M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 10h16'
 			},
 			{ t: 'path', d: 'M9 3v4M15 3v4', m: true }
+		],
+		mail: [
+			{ t: 'rect', x: 3.5, y: 5.5, w: 17, h: 13, rx: 2.5, m: true },
+			{ t: 'path', d: 'M4 7.5l8 6 8-6' }
+		],
+		phone: [
+			{ t: 'rect', x: 6.5, y: 3, w: 11, h: 18, rx: 2.5, m: true },
+			{ t: 'path', d: 'M10.5 18h3' }
 		],
 		chat: [{ t: 'path', d: 'M4 5h16v11H9l-5 4z', m: true }],
 		back: [{ t: 'path', d: 'M15 5l-7 7 7 7', m: true }],

@@ -127,9 +127,16 @@ function ensureCanvas(): void {
 		width: '100vw',
 		height: '100vh',
 		pointerEvents: 'none',
-		zIndex: '2147483000'
+		zIndex: '2147483000',
+		margin: '0',
+		padding: '0',
+		border: '0',
+		background: 'transparent',
+		overflow: 'visible'
 	});
+	canvas.setAttribute('popover', 'manual');
 	document.body.appendChild(canvas);
+	if (typeof canvas.showPopover === 'function') canvas.showPopover();
 	ctx = canvas.getContext('2d');
 	resize();
 	window.addEventListener('resize', resize);

@@ -8,12 +8,15 @@
 		actionLabel?: string;
 		href?: string;
 		onaction?: () => void;
+		minHeight?: string;
+		reserveAction?: boolean;
 	}
 
-	let { image, title, message, actionLabel, href, onaction }: Props = $props();
+	let { image, title, message, actionLabel, href, onaction, minHeight, reserveAction }: Props =
+		$props();
 </script>
 
-<div class="empty">
+<div class="empty" style:min-height={minHeight}>
 	<img class="art" src={image} alt="" width="160" height="160" draggable="false" />
 	<h3 class="title">{title}</h3>
 	<p class="message">{message}</p>
@@ -21,10 +24,17 @@
 		<div class="action">
 			<Button {href} onclick={onaction} variant="secondary" size="md">{actionLabel}</Button>
 		</div>
+	{:else if reserveAction}
+		<div class="action hidden" aria-hidden="true" inert>
+			<Button variant="secondary" size="md">Placeholder</Button>
+		</div>
 	{/if}
 </div>
 
 <style>
+	.hidden {
+		visibility: hidden;
+	}
 	.empty {
 		display: flex;
 		flex-direction: column;
@@ -45,10 +55,10 @@
 	}
 	.title {
 		margin: 8px 0 6px;
-		font-family: var(--bg-serif);
+		font-family: var(--bg-sans);
 		font-size: 28px;
-		font-weight: 400;
-		letter-spacing: -0.03em;
+		font-weight: 500;
+		letter-spacing: -0.06em;
 		line-height: 1.1;
 	}
 	.message {

@@ -3,18 +3,18 @@
 	import { resolve } from '$app/paths';
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { Avatar } from '#lib/brand/index.ts';
+	import { adminState, refreshAdmin } from '#lib/auth/adminState.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import SettingsOverlay from '#lib/components/SettingsOverlay.svelte';
 	import { popIn, popOut } from '#lib/ui/motion.ts';
 	import { openSettings } from '#lib/ui/settingsOverlay.svelte.ts';
 	import { initTheme, setTheme, theme, type ThemePreference } from '#lib/ui/theme.svelte.ts';
-	import { savedStayCount } from '#lib/stays/savedStays.ts';
 	import { loadViewedStays, viewedStays } from '#lib/stays/viewedStays.svelte.ts';
 	import { loadWishlists, wishlists } from '#lib/stays/wishlists.svelte.ts';
 
 	interface Entry {
 		label: string;
-		path: '/account';
+		path: '/account' | '/trips';
 		hash: string;
 		icon: string;
 		count?: number;
@@ -24,7 +24,11 @@
 	const fullName = $derived(ctx.user?.fullName?.trim() ?? '');
 	const photoSrc = $derived(ctx.user?.hasImage ? ctx.user.imageUrl : undefined);
 
-	const savedCount = $derived(savedStayCount(wishlists.items));
+	$effect(() => {
+		void refreshAdmin(ctx.auth.userId);
+	});
+
+	const wishlistCount = $derived(wishlists.items.length);
 	const viewedCount = $derived(viewedStays.ids.length);
 
 	const entries = $derived<Entry[]>([
@@ -33,7 +37,7 @@
 			path: '/account',
 			hash: '#wishlists',
 			icon: 'bookmark',
-			count: savedCount
+			count: wishlistCount
 		},
 		{
 			label: 'Recently viewed',
@@ -42,8 +46,7 @@
 			icon: 'pin',
 			count: viewedCount
 		},
-		{ label: 'Upcoming trips', path: '/account', hash: '#upcoming', icon: 'cal' },
-		{ label: 'Past trips', path: '/account', hash: '#past', icon: 'cal' }
+		{ label: 'Trips', path: '/trips', hash: '', icon: 'cal' }
 	]);
 
 	const THEMES: { value: ThemePreference; label: string; icon: string }[] = [
@@ -179,6 +182,16 @@
 					<span class="label">View profile</span>
 					<Avatar name={fullName} src={photoSrc} size="sm" />
 				</a>
+				<a
+					class="item"
+					role="menuitem"
+					tabindex="-1"
+					href={resolve('/messages')}
+					onclick={closeMenu}
+				>
+					<span class="label">Messages</span>
+					<Icon name="chat" size={22} />
+				</a>
 				<!-- eslint-disable svelte/no-navigation-without-resolve -->
 				{#each entries as entry (entry.label)}
 					<a
@@ -217,6 +230,18 @@
 					<span class="label">Help center</span>
 					<Icon name="help" size={22} />
 				</a>
+				{#if adminState.admin}
+					<a
+						class="item"
+						role="menuitem"
+						tabindex="-1"
+						href={resolve('/admin/property-proofs')}
+						onclick={closeMenu}
+					>
+						<span class="label">Verify homeowners</span>
+						<Icon name="shield" size={22} />
+					</a>
+				{/if}
 				<button
 					class="item"
 					type="button"

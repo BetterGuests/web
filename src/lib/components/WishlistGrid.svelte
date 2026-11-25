@@ -53,10 +53,6 @@
 </script>
 
 <section id="wishlists-list" class="wishlists" aria-label="Wishlists">
-	<div class="actions">
-		<Button variant="secondary" size="md" onclick={openCreate}>Create wishlist</Button>
-	</div>
-
 	{#if busy}
 		<div class="grid" aria-busy="true">
 			{#each Array.from({ length: PLACEHOLDER_COUNT }, (_, index) => index) as placeholder (placeholder)}
@@ -91,6 +87,12 @@
 					</a>
 				</li>
 			{/each}
+			<li class="add-item">
+				<button type="button" class="add" onclick={openCreate}>
+					<span class="add-cover"><Icon name="plus" size={32} /></span>
+					<span class="name">Create wishlist</span>
+				</button>
+			</li>
 		</ul>
 	{/if}
 </section>
@@ -116,9 +118,43 @@
 		flex-direction: column;
 		gap: 20px;
 	}
-	.actions {
+	.add {
 		display: flex;
-		justify-content: flex-end;
+		flex-direction: column;
+		gap: 4px;
+		width: 100%;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+	.add-cover {
+		display: grid;
+		place-items: center;
+		aspect-ratio: 1;
+		margin-bottom: 8px;
+		border: 1.5px dashed color-mix(in srgb, var(--bg-ink) 22%, transparent);
+		border-radius: var(--bg-radius-photo);
+		color: var(--bg-ink-3);
+		transition:
+			background-color var(--bg-hover-time) var(--bg-hover-ease),
+			border-color var(--bg-hover-time) var(--bg-hover-ease),
+			color var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.add:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 4px;
+		border-radius: var(--bg-radius-photo);
+	}
+	@media (hover: hover) {
+		.add:hover .add-cover {
+			border-color: color-mix(in srgb, var(--bg-ink) 40%, transparent);
+			background: var(--bg-sunken);
+			color: var(--bg-ink-2);
+		}
 	}
 	.grid {
 		display: grid;

@@ -85,8 +85,7 @@
 	{/if}
 	{#if far}
 		<div class="toast" role="status">
-			<span>You’ve moved away from the home.</span>
-			<button type="button" onclick={flyHome}>Return to the home</button>
+			<button type="button" onclick={flyHome}>Return to home</button>
 		</div>
 	{/if}
 	{#if failed}
@@ -164,14 +163,7 @@
 		z-index: 1;
 		display: flex;
 		align-items: center;
-		gap: 12px;
 		max-width: calc(100% - 32px);
-		padding: 8px 8px 8px 16px;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-glass);
-		box-shadow: var(--bg-shadow-floating);
-		backdrop-filter: blur(12px);
-		-webkit-backdrop-filter: blur(12px);
 		color: var(--bg-ink);
 		font-size: 14px;
 		font-weight: 500;
@@ -184,6 +176,7 @@
 		border: 0;
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-primary);
+		box-shadow: var(--bg-shadow-raised);
 		color: var(--bg-on-primary);
 		font: inherit;
 		cursor: pointer;

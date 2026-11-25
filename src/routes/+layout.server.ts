@@ -3,7 +3,7 @@ import {
 	CLERK_PUBLISHABLE_KEY,
 	PERSONA_ENVIRONMENT_ID,
 	STRIPE_PUBLISHABLE_KEY
-} from '$env/static/private';
+} from '$app/env/private';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = () => ({

@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { fade, type TransitionConfig } from 'svelte/transition';
+	import { fade, fly, type TransitionConfig } from 'svelte/transition';
 	import { cubicIn, cubicOut } from 'svelte/easing';
 	import { resolve } from '$app/paths';
-	import { wishlistsHref } from '#lib/stays/wishlistRoutes.ts';
+	import { tripsHref, wishlistsHref } from '#lib/stays/wishlistRoutes.ts';
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { openAuth, openAuthFromLink } from '#lib/auth/authOverlay.svelte.ts';
 	import { openHowItWorks } from '#lib/content/howItWorks.svelte.ts';
@@ -13,6 +13,7 @@
 	import SearchBar from '#lib/components/SearchBar.svelte';
 	import SearchSheet from '#lib/components/SearchSheet.svelte';
 	import Stamp from '#lib/components/Stamp.svelte';
+	import Wordmark from '#lib/components/Wordmark.svelte';
 
 	interface Props {
 		search?: Search | null;
@@ -24,6 +25,9 @@
 		back?: boolean;
 		mobileQuery?: string;
 		onsearch?: (event: SubmitEvent) => void;
+		onclear?: () => void;
+		onfilters?: () => void;
+		filterCount?: number;
 	}
 
 	const SCROLL_SOLID_PX = 24;
@@ -40,7 +44,10 @@
 		overlay = false,
 		back = false,
 		mobileQuery = '(max-width: 720px)',
-		onsearch
+		onsearch,
+		onclear,
+		onfilters,
+		filterCount = 0
 	}: Props = $props();
 
 	const ctx = useClerkContext();
@@ -53,20 +60,24 @@
 	];
 	const SIGNED_IN_LINKS = [
 		{ label: 'Wishlists', href: wishlistsHref() },
-		{ label: 'Trips', href: resolve('/[slug]', { slug: 'trips' }) },
-		{ label: 'Messages', href: resolve('/[slug]', { slug: 'messages' }) },
+		{ label: 'Trips', href: tripsHref() },
+		{ label: 'Messages', href: resolve('/messages') },
 		{ label: 'Profile', href: resolve('/account') }
 	];
 
 	let mobile = $state(false);
 	let scrolled = $state(false);
 	let menuOpen = $state(false);
+	let flipping = $state(false);
 	const open = $derived(search?.state.open ?? null);
 	const barHidden = $derived(hidden && !mobile);
 	const expanded = $derived(!barHidden && !searchHidden && !mobile && open !== null);
 	const sheetOpen = $derived(mobile && open !== null);
 	const menuVisible = $derived(mobile && menuOpen);
-	const overPhoto = $derived(overlay && mobile && !scrolled && !menuOpen);
+	const overPhoto = $derived(overlay && !scrolled && !menuOpen && !expanded);
+	const hasSearch = $derived(
+		Boolean(search && (search.state.where || search.whenText || search.whoText))
+	);
 	const typedWhere = $derived(search?.state.where ?? '');
 	const startLabel = $derived(typedWhere === '' ? 'Start your search' : typedWhere);
 
@@ -87,7 +98,6 @@
 	});
 
 	$effect(() => {
-		if (!overlay) return;
 		const update = () => {
 			scrolled = window.scrollY > SCROLL_SOLID_PX;
 		};
@@ -99,11 +109,19 @@
 	});
 
 	$effect(() => {
-		document.body.style.overflow = sheetOpen || menuVisible ? 'hidden' : '';
+		document.documentElement.style.overflow = sheetOpen || menuVisible ? 'hidden' : '';
 		return () => {
-			document.body.style.overflow = '';
+			document.documentElement.style.overflow = '';
 		};
 	});
+
+	function startFlip() {
+		flipping = true;
+	}
+
+	function endFlip() {
+		flipping = false;
+	}
 
 	function goBack() {
 		if (window.history.length > 1) window.history.back();
@@ -147,6 +165,20 @@
 	}
 </script>
 
+{#snippet filterButton()}
+	<button
+		type="button"
+		class="filter-btn"
+		aria-label="Filters{filterCount ? `, ${filterCount} active` : ''}"
+		onclick={onfilters}
+	>
+		<Icon name="sliders" size={20} />
+		{#if filterCount}
+			<span class="filter-badge" aria-hidden="true">{filterCount}</span>
+		{/if}
+	</button>
+{/snippet}
+
 <svelte:window onpointerdown={closeOnOutsideClick} onkeydown={closeOnEscape} />
 
 {#if search && sheetOpen}
@@ -166,7 +198,7 @@
 	class:hidden={barHidden}
 	class:expanded
 	class:over-photo={overPhoto}
-	class:flat={overlay && !scrolled}
+	class:flat={!scrolled}
 	class:hide-mobile={hideOnMobile}
 	class:no-search={!search}
 	inert={barHidden}
@@ -177,9 +209,15 @@
 				<Icon name="back" size={22} />
 			</button>
 		{/if}
-		<a class="brand" href={resolve('/')}>
-			<Stamp size={30} color="currentColor" />
-			<span class="wordmark">Better Guests</span>
+		<a
+			class="brand"
+			class:flipping
+			href={resolve('/')}
+			onpointerenter={startFlip}
+			onfocus={startFlip}
+		>
+			<span class="coin"><Stamp size={30} color="currentColor" stamping={flipping} /></span>
+			<span class="wordmark"><Wordmark drawing={flipping} ondrawend={endFlip} /></span>
 		</a>
 		{#if search}
 			{#if mobile}
@@ -207,6 +245,10 @@
 					inert={searchHidden}
 					in:fade={{ duration: motionMs(260), delay: motionMs(80), easing: cubicOut }}
 				>
+					{#if onfilters}
+						{@render filterButton()}
+						<span class="rule"></span>
+					{/if}
 					<button
 						type="button"
 						class="mini-seg strong"
@@ -236,6 +278,14 @@
 					>
 						{search.whoText || 'Add guests'}
 					</button>
+					{#if onclear && hasSearch}
+						<button
+							type="button"
+							class="mini-clear"
+							onclick={onclear}
+							transition:fly={{ x: -8, duration: motionMs(220), easing: cubicOut }}>Clear</button
+						>
+					{/if}
 					<a class="leather dot" href={resolve('/map')}>
 						<Icon name="search" size="lh" />Search
 					</a>
@@ -383,14 +433,15 @@
 		user-select: none;
 		-webkit-user-select: none;
 	}
+	.coin {
+		display: flex;
+	}
 	.wordmark {
-		font-family: var(--bg-sans);
+		display: flex;
 		font-size: 26px;
-		font-weight: 700;
-		letter-spacing: -0.04em;
-		text-transform: lowercase;
-		white-space: nowrap;
 		color: var(--bg-accent);
+		user-select: none;
+		-webkit-user-select: none;
 	}
 	.sign-in-icon {
 		display: none;
@@ -624,13 +675,14 @@
 		translate: 0 -12px;
 	}
 	.mini-search {
+		position: relative;
 		display: flex;
 		grid-column: 2;
 		align-items: center;
 		gap: 4px;
 		box-sizing: border-box;
 		height: 56px;
-		padding: 0 8px 0 10px;
+		padding: 0 5.5px;
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-raised);
@@ -694,10 +746,85 @@
 	.muted {
 		color: var(--bg-ink-3);
 	}
+	.filter-btn {
+		position: relative;
+		display: inline-flex;
+		flex: 0 0 auto;
+		align-items: center;
+		justify-content: center;
+		box-sizing: border-box;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		border: 0;
+		border-radius: var(--bg-radius-pill);
+		background: transparent;
+		color: var(--bg-ink);
+		cursor: pointer;
+	}
+	.filter-btn:hover {
+		background: var(--bg-sunken);
+	}
+	.filter-btn:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
+	}
+	.filter-badge {
+		position: absolute;
+		top: 0;
+		right: 0;
+		min-width: 18px;
+		height: 18px;
+		padding: 0 5px;
+		box-sizing: border-box;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-primary);
+		color: var(--bg-on-primary);
+		font-size: 11px;
+		font-weight: 600;
+		line-height: 18px;
+		text-align: center;
+	}
+	.mini-search > .rule {
+		margin-inline: 4px;
+	}
 	.rule {
+		flex: 0 0 auto;
 		width: 1px;
 		height: 22px;
 		background: var(--bg-hairline);
+	}
+	.mini-clear {
+		position: absolute;
+		top: 50%;
+		left: calc(100% + 12px);
+		height: 36px;
+		padding: 0 14px;
+		border: 0;
+		border-radius: var(--bg-radius-pill);
+		background: transparent;
+		color: var(--bg-ink);
+		font: inherit;
+		font-size: 14px;
+		font-weight: 500;
+		cursor: pointer;
+		translate: 0 -50%;
+		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.mini-clear:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
+	}
+	.over-photo .mini-clear {
+		color: #ffffff;
+	}
+	@media (hover: hover) {
+		.mini-clear:hover {
+			background: var(--bg-sunken);
+		}
+		.over-photo .mini-clear:hover {
+			background: rgba(255, 255, 255, 0.16);
+		}
 	}
 	.dot {
 		display: flex;
@@ -812,8 +939,31 @@
 		box-shadow: 0 1px 0 transparent;
 	}
 	.over-photo .menu-btn,
-	.over-photo .brand {
+	.over-photo .brand,
+	.over-photo .wordmark {
 		color: #ffffff;
+	}
+	.over-photo .mini-search {
+		padding-inline: 4.5px;
+		border: 1px solid rgba(255, 255, 255, 0.22);
+		background: rgba(255, 255, 255, 0.14);
+		box-shadow:
+			inset 0 1px 0 rgba(255, 255, 255, 0.25),
+			0 8px 24px -8px rgba(0, 0, 0, 0.35);
+		color: #ffffff;
+		backdrop-filter: blur(18px) saturate(1.4);
+		-webkit-backdrop-filter: blur(18px) saturate(1.4);
+	}
+	.over-photo .mini-search .muted {
+		color: rgba(255, 255, 255, 0.78);
+	}
+	.over-photo .mini-search .rule {
+		background: rgba(255, 255, 255, 0.25);
+	}
+	@media (min-width: 721px) {
+		.site-bar.over-photo {
+			padding-inline: calc(var(--bg-page-x) + 24px);
+		}
 	}
 	.over-photo .start-search {
 		border-color: transparent;
@@ -890,6 +1040,13 @@
 		}
 		.start-search {
 			flex: 1 1 auto;
+		}
+	}
+	@media (min-width: 721px) and (max-width: 1060px) {
+		.over-photo .brand,
+		.over-photo .brand:hover {
+			border-color: transparent;
+			background: transparent;
 		}
 	}
 </style>

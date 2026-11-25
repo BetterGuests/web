@@ -42,6 +42,14 @@ async function sessionToken(): Promise<string | null> {
 	return (await clerk?.session?.getToken()) ?? null;
 }
 
+export function authToken(): Promise<string | null> {
+	return sessionToken();
+}
+
+export function apiWebSocketUrl(path: string): string {
+	return `${apiBaseUrl.replace(/^http/, 'ws')}${path}`;
+}
+
 export function signedInNow(): boolean {
 	if (!browser) return false;
 	const clerk = browserClerk();
@@ -63,7 +71,7 @@ function parseJson(text: string): unknown {
 
 export async function api(
 	path: string,
-	{ method = 'GET', body, fetch: fetchImpl }: ApiOptions = {}
+	{ method = 'GET', body, fetch: fetchImpl, signal }: ApiOptions = {}
 ): Promise<unknown> {
 	const doFetch = fetchImpl ?? fetch;
 	const headers: Record<string, string> = { Accept: 'application/json' };
@@ -76,7 +84,8 @@ export async function api(
 		response = await doFetch(`${apiBaseUrl}${path}`, {
 			method,
 			headers,
-			body: body === undefined ? undefined : JSON.stringify(body)
+			body: body === undefined ? undefined : JSON.stringify(body),
+			signal
 		});
 	} catch {
 		throw new ApiError(0, 'We could not reach the server.');

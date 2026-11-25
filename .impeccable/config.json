@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "/Users/jasoncoawette/COET/Projects/BetterGuests/apps/web/src/routes/+page.svelte"
+        ],
+        "createdAt": "2026-11-22T19:41:35.448Z",
+        "reason": "Gold text on leather button is specified by the Leather board of the design canvas (gold text on chocolate buttons); user requested the leather button"
+      }
+    ]
+  }
+}

@@ -7,8 +7,10 @@
 	import { MAP_MAX_ZOOM, MAP_TRACKPAD_ZOOM_RATE, MAP_WHEEL_ZOOM_RATE } from '#lib/stays/mapZoom.ts';
 	import { appleMapPalette } from '#lib/stays/mapPalette.ts';
 	import { formatMiles } from '#lib/stays/geo.ts';
+	import { appleMapsUrl, googleMapsUrl } from '#lib/stays/mapLinks.ts';
 	import { NEARBY_MIN_QUERY_LENGTH, searchNearby } from '#lib/stays/nearby.ts';
-	import type { NearbyPlace } from '#lib/stays/types.ts';
+	import { fetchRoute, routeBounds, routeLine, straightRoute } from '#lib/stays/route.ts';
+	import type { LatLon, NearbyPlace } from '#lib/stays/types.ts';
 	import type { PageData } from './$types';
 
 	const HOME_ZOOM = 14.5;
@@ -16,6 +18,9 @@
 	const MIN_ZOOM = 9;
 	const FLY_SECONDS = 1.2;
 	const PLACE_ZOOM = 16;
+	const NARROW_VIEWPORT_PX = 720;
+	const ROUTE_PADDING = { top: 96, right: 56, bottom: 176, left: 56 };
+	const ROUTE_PADDING_NARROW = { top: 88, right: 32, bottom: 232, left: 32 };
 	const HOUSE_ICON =
 		'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3.2 2.8 11.1a.8.8 0 0 0 .5 1.4H5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-7.5h1.7a.8.8 0 0 0 .5-1.4z"/></svg>';
 
@@ -26,6 +31,7 @@
 	let { data }: Props = $props();
 
 	const stay = $derived(data.stay);
+	const origin = $derived({ lat: stay.lat, lon: stay.lon });
 	const home = $derived({ lat: stay.lat, lon: stay.lon, zoom: HOME_ZOOM, pitch: HOME_PITCH });
 
 	let mapEl = $state<HTMLElement>();
@@ -39,6 +45,12 @@
 	let markers: Record<string, HTMLButtonElement> = {};
 	const cache: Record<string, NearbyPlace[]> = {};
 	let inflight: AbortController | undefined;
+	let routing: AbortController | undefined;
+	let route = $state<LatLon[] | null>(null);
+	let routeShown = false;
+	let resultsOpen = $state(true);
+	const selectedPlace = $derived(results.find((place) => place.id === selectedId));
+	const listShown = $derived(resultsOpen && text.trim().length >= NEARBY_MIN_QUERY_LENGTH);
 
 	const commitQuery = debounce((value: string) => {
 		query = value.trim();
@@ -51,7 +63,6 @@
 
 	$effect(() => {
 		const term = query;
-		const origin = { lat: stay.lat, lon: stay.lon };
 		inflight?.abort();
 		if (term.length < NEARBY_MIN_QUERY_LENGTH) {
 			results = [];
@@ -68,14 +79,15 @@
 		const controller = new AbortController();
 		inflight = controller;
 		status = 'loading';
-		searchNearby(term, origin, controller.signal)
+		searchNearby(term, origin, stay.id, controller.signal)
 			.then((places) => {
+				if (controller.signal.aborted) return;
 				cache[key] = places;
 				results = places;
 				status = 'done';
 			})
-			.catch((error: unknown) => {
-				if (error instanceof Error && error.name === 'AbortError') return;
+			.catch(() => {
+				if (controller.signal.aborted) return;
 				results = [];
 				status = 'error';
 			});
@@ -113,19 +125,65 @@
 		}
 	});
 
+	$effect(() => {
+		const instance = coetMap;
+		if (!instance) return;
+		const points = route;
+		if (!points && !routeShown) return;
+		routeShown = points !== null;
+		instance.setOverlays(points ? [{ id: 'route', type: 'line', data: routeLine(points) }] : []);
+	});
+
+	function fitRoute(points: readonly LatLon[]) {
+		const padding = window.innerWidth <= NARROW_VIEWPORT_PX ? ROUTE_PADDING_NARROW : ROUTE_PADDING;
+		coetMap?.map.fitBounds(routeBounds(points), {
+			padding,
+			maxZoom: PLACE_ZOOM,
+			bearing: 0,
+			pitch: 0,
+			duration: FLY_SECONDS * 1000,
+			essential: true
+		});
+	}
+
+	function showRoute(points: LatLon[]) {
+		route = points;
+		fitRoute(points);
+	}
+
+	function clearRoute() {
+		routing?.abort();
+		route = null;
+		selectedId = null;
+	}
+
 	function choose(place: NearbyPlace) {
 		selectedId = place.id;
-		coetMap?.fly({ lat: place.lat, lon: place.lon, zoom: PLACE_ZOOM }, { duration: FLY_SECONDS });
+		resultsOpen = false;
+		routing?.abort();
+		const controller = new AbortController();
+		routing = controller;
+		showRoute(straightRoute(origin, place));
+		fetchRoute(origin, place, controller.signal)
+			.then((points) => {
+				if (!controller.signal.aborted) showRoute(points);
+			})
+			.catch(() => undefined);
 	}
 
 	function recenter() {
-		selectedId = null;
+		clearRoute();
 		coetMap?.fly(home, { duration: FLY_SECONDS, altitudeStyle: 'overviewFirst' });
 	}
 
 	function clearSearch() {
 		text = '';
-		selectedId = null;
+		clearRoute();
+	}
+
+	function onSearchInput() {
+		resultsOpen = true;
+		if (selectedId) clearRoute();
 	}
 
 	onMount(() => {
@@ -157,6 +215,7 @@
 		return () => {
 			cancelled = true;
 			inflight?.abort();
+			routing?.abort();
 			scheme.removeEventListener('change', repaint);
 			coetMap?.destroy();
 		};
@@ -189,9 +248,10 @@
 				placeholder="Search near {stay.title}"
 				autocomplete="off"
 				spellcheck="false"
-				aria-controls="nearby-results"
-				aria-expanded={text.trim().length >= NEARBY_MIN_QUERY_LENGTH}
+				aria-controls={listShown ? 'nearby-results' : undefined}
 				bind:value={text}
+				oninput={onSearchInput}
+				onfocus={() => (resultsOpen = true)}
 			/>
 			{#if text}
 				<button type="button" class="clear" aria-label="Clear search" onclick={clearSearch}>
@@ -200,7 +260,7 @@
 			{/if}
 		</label>
 
-		{#if text.trim().length >= NEARBY_MIN_QUERY_LENGTH}
+		{#if listShown}
 			<ul id="nearby-results" class="results" aria-busy={status === 'loading'}>
 				{#if status === 'loading' || (status === 'idle' && text.trim() !== query)}
 					{#each [1, 2, 3] as n (n)}
@@ -234,8 +294,38 @@
 					{/each}
 				{/if}
 			</ul>
+			<p class="credit">
+				<!-- eslint-disable svelte/no-navigation-without-resolve -->
+				Places by
+				<a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer">Geoapify</a>
+				· ©
+				<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
+					OpenStreetMap
+				</a>
+				contributors
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			</p>
 		{/if}
 	</div>
+
+	{#if selectedPlace && !listShown}
+		<div class="place-card" role="group" aria-label="Directions to {selectedPlace.name}">
+			<div class="place-text">
+				<strong>{selectedPlace.name}</strong>
+				<span>{formatMiles(selectedPlace.distanceKm)} from {stay.title}</span>
+			</div>
+			<!-- eslint-disable svelte/no-navigation-without-resolve -->
+			<div class="place-links">
+				<a href={appleMapsUrl(origin, selectedPlace)} target="_blank" rel="noopener noreferrer">
+					Apple Maps
+				</a>
+				<a href={googleMapsUrl(origin, selectedPlace)} target="_blank" rel="noopener noreferrer">
+					Google Maps
+				</a>
+			</div>
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
+		</div>
+	{/if}
 </div>
 
 <style>
@@ -368,6 +458,20 @@
 		scrollbar-width: thin;
 		scrollbar-color: var(--bg-clear) transparent;
 	}
+	.credit {
+		margin: 8px 0 0;
+		padding: 6px 12px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-raised);
+		color: var(--bg-ink-3);
+		font-size: 11px;
+		text-align: center;
+	}
+	.credit a {
+		color: inherit;
+		text-decoration: underline;
+	}
 	.results::-webkit-scrollbar {
 		width: 6px;
 	}
@@ -486,6 +590,14 @@
 			background: var(--bg-sunken);
 			box-shadow: none;
 		}
+		.place-card {
+			bottom: calc(120px + env(safe-area-inset-bottom));
+		}
+		.credit {
+			margin: 0 0 8px;
+			background: transparent;
+			box-shadow: none;
+		}
 		.results {
 			max-height: 45dvh;
 			margin: 0 0 12px;
@@ -494,6 +606,68 @@
 			background: transparent;
 			box-shadow: none;
 		}
+	}
+
+	.place-card {
+		position: absolute;
+		bottom: 24px;
+		left: 50%;
+		z-index: 2;
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		box-sizing: border-box;
+		width: min(420px, calc(100% - 32px));
+		padding: 14px 16px;
+		border-radius: var(--bg-radius-card, 16px);
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-raised);
+		color: var(--bg-ink);
+		transform: translateX(-50%);
+	}
+	.place-text {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+	}
+	.place-text strong,
+	.place-text span {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.place-text strong {
+		font-size: 15px;
+		font-weight: 600;
+	}
+	.place-text span {
+		color: var(--bg-ink-2);
+		font-size: 13px;
+	}
+	.place-links {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 8px;
+	}
+	.place-links a {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		height: 40px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-sunken);
+		color: var(--bg-ink);
+		font-size: 14px;
+		font-weight: 500;
+		text-decoration: none;
+	}
+	.place-links a:hover {
+		background: var(--bg-clear);
+	}
+	.place-links a:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
 	}
 
 	:global(.house) {

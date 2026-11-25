@@ -21,6 +21,14 @@ async function prepareVerification(resource: ContactResource): Promise<void> {
 	else await resource.prepareVerification();
 }
 
+export function isAlreadyLinked(user: ClerkUser, kind: ContactKind, identifier: string): boolean {
+	if (isVerified(findExisting(user, kind, identifier))) return true;
+	if (kind !== 'email') return false;
+	return user.externalAccounts.some(
+		(account) => account.emailAddress?.toLowerCase() === identifier.toLowerCase()
+	);
+}
+
 export async function startAddContact(
 	user: ClerkUser,
 	kind: ContactKind,

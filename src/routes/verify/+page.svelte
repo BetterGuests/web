@@ -3,16 +3,26 @@
 	import { page } from '$app/state';
 	import { onDestroy, onMount } from 'svelte';
 	import { Button, TopBar } from '#lib/brand/index.ts';
+	import { celebrateVerified } from '#lib/content/verifiedBadge.svelte.ts';
 	import { ApiError } from '#lib/api/api.ts';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
-	import { BIOMETRIC_CONSENT_TEXT, grantBiometricConsent } from '#lib/content/biometricConsent.ts';
+	import { grantBiometricConsent } from '#lib/content/biometricConsent.ts';
 	import { resolve } from '$app/paths';
 	import { goto } from '$app/navigation';
 	import { safeNextPath } from '#lib/auth/paths.ts';
-	import { getVerificationStatus, openIdentityFlow, startInquiry } from '#lib/auth/persona.ts';
+	import {
+		getVerificationStatus,
+		openIdentityFlow,
+		startHandoff,
+		startInquiry
+	} from '#lib/auth/persona.ts';
+	import SandQr from '#lib/components/SandQr.svelte';
+	import IdOnboarding from '#lib/components/IdOnboarding.svelte';
 	import type { PersonaClient, VerificationStatus } from '#lib/auth/types.ts';
 
 	const CHECK_DELAYS_MS = [2000, 4000, 8000, 16000];
+	const HANDOFF_POLL_MS = 3000;
+	const DESKTOP_QUERY = '(pointer: fine) and (min-width: 768px)';
 	const HTTP_CONFLICT = 409;
 
 	let { data }: PageProps = $props();
@@ -23,6 +33,7 @@
 		| 'idle'
 		| 'starting'
 		| 'inprogress'
+		| 'handoff'
 		| 'checking'
 		| 'slow'
 		| 'verified'
@@ -33,13 +44,18 @@
 	let message = $state('');
 	let cancelled = $state(false);
 	let consented = $state(false);
+	let desktop = $state(false);
+	let handoffLink = $state('');
+	let vanishing = $state(false);
 	let stopped = false;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let client: PersonaClient | undefined;
 
 	const next = $derived(safeNextPath(page.url.searchParams.get('next')));
+	const backLabel = $derived(
+		next?.startsWith('/account') ? 'Back to my profile' : 'Back to my trip'
+	);
 	const environmentId = $derived(data.personaEnvironmentId);
-	const busy = $derived(phase === 'starting' || phase === 'checking');
 
 	const FAILURE_COPY: Partial<Record<VerificationStatus, string>> = {
 		failed: 'We could not check your ID this time.',
@@ -53,13 +69,49 @@
 		client?.destroy();
 	});
 
-	async function start() {
+	function watchHandoff() {
+		timer = setTimeout(() => {
+			void pollHandoff();
+		}, HANDOFF_POLL_MS);
+	}
+
+	async function pollHandoff() {
+		if (stopped || phase !== 'handoff') return;
+		try {
+			const { status } = await getVerificationStatus();
+			if (status === 'completed') {
+				vanishing = true;
+				return;
+			}
+			if (applyStatus(status)) return;
+		} catch {
+			message = '';
+		}
+		watchHandoff();
+	}
+
+	function reopen() {
+		if (client) client.open();
+		else void start(true);
+	}
+
+	async function start(onThisComputer: boolean) {
 		if (!consented) return;
+		client?.destroy();
+		client = undefined;
 		message = '';
 		cancelled = false;
+		clearTimeout(timer);
+		vanishing = false;
 		phase = 'starting';
 		try {
 			await grantBiometricConsent();
+			if (desktop && !onThisComputer) {
+				handoffLink = await startHandoff({ replace: true });
+				phase = 'handoff';
+				watchHandoff();
+				return;
+			}
 			const inquiry = await startInquiry({ replace: true });
 			if (!environmentId) throw new Error('Verification is not set up yet.');
 			client = await openIdentityFlow({
@@ -91,10 +143,17 @@
 		}
 	}
 
-	function applyStatus(status: VerificationStatus) {
+	function celebrate() {
+		phase = 'verified';
+		void celebrateVerified();
+	}
+
+	function applyStatus(status: VerificationStatus, fresh = false) {
 		const failureCopy = FAILURE_COPY[status];
-		if (status === 'completed') phase = 'verified';
-		else if (status === 'needs_review') phase = 'review';
+		if (status === 'completed') {
+			if (fresh) celebrate();
+			else phase = 'verified';
+		} else if (status === 'needs_review') phase = 'review';
 		else if (failureCopy) {
 			message = failureCopy;
 			phase = 'failed';
@@ -115,6 +174,7 @@
 	}
 
 	onMount(() => {
+		desktop = window.matchMedia(DESKTOP_QUERY).matches;
 		if (environmentId) void loadStatus();
 	});
 
@@ -127,7 +187,7 @@
 		if (stopped) return;
 		try {
 			const { status } = await getVerificationStatus();
-			if (applyStatus(status)) return;
+			if (applyStatus(status, true)) return;
 		} catch (error) {
 			message = error instanceof Error ? error.message : '';
 		}
@@ -183,6 +243,20 @@
 			>
 			<h1 class="serif" tabindex="-1">You are <em>verified.</em></h1>
 			<p class="lede">You can now earn cash back on your stays.</p>
+		{:else if phase === 'handoff'}
+			<h1 class="serif">Scan with <em>your phone.</em></h1>
+			<p class="lede" role="status">
+				Point your phone camera at this code. Finish the steps there. This page updates when you are
+				done.
+			</p>
+			<SandQr
+				link={handoffLink}
+				vanish={vanishing}
+				onvanished={() => {
+					vanishing = false;
+					celebrate();
+				}}
+			/>
 		{:else if phase === 'checking'}
 			<h1 class="serif">We are <em>checking your ID.</em></h1>
 			<p class="lede" role="status">This usually takes a few minutes. You can stay here.</p>
@@ -200,37 +274,21 @@
 			<h1 class="serif">That did not <em>work.</em></h1>
 			<p class="lede" role="alert">{message || 'We could not check your ID this time.'}</p>
 			<p class="lede">Use a clear photo in good light. Then try again.</p>
-		{:else}
-			<h1 class="serif">Verify to <em>earn it back.</em></h1>
-			<p class="lede">
-				We check that you are you. This keeps hosts and guests safe. It takes about 3 minutes.
-			</p>
+		{:else if phase === 'idle' || phase === 'starting'}
 			{#if cancelled}
 				<p class="lede">You closed the window. You can start again any time.</p>
 			{/if}
-		{/if}
-
-		{#if environmentId && (phase === 'idle' || phase === 'starting' || phase === 'inprogress')}
-			<ol class="card steps" aria-label="What you will do">
-				<li><span class="n">1</span><span>Confirm your phone, if asked</span></li>
-				<li><span class="n">2</span><span>Take a photo of your ID</span></li>
-				<li><span class="n">3</span><span>Take a selfie</span></li>
-			</ol>
-			{#if phase === 'inprogress'}
-				<p class="meta" role="status">Finish the steps in the window that opened.</p>
-			{:else}
-				<label class="consent">
-					<input type="checkbox" bind:checked={consented} />
-					<span
-						>{BIOMETRIC_CONSENT_TEXT}
-						<a
-							href={resolve('/[slug]', { slug: 'identity-verification' })}
-							target="_blank"
-							rel="noopener">Read the notice</a
-						></span
-					>
-				</label>
-			{/if}
+			<IdOnboarding
+				bind:consented
+				busy={phase === 'starting'}
+				startLabel={desktop ? 'Show QR code' : 'Start verifying'}
+				onstart={() => {
+					void start(false);
+				}}
+			/>
+		{:else}
+			<h1 class="serif">Verify to <em>earn it back.</em></h1>
+			<p class="meta" role="status">Finish the steps in the window that opened.</p>
 		{/if}
 	</main>
 
@@ -238,14 +296,23 @@
 		<div class="dock">
 			{#if phase === 'loaderror'}
 				<Button fullWidth onclick={loadStatus}>Try again</Button>
-			{:else if phase === 'idle' || phase === 'starting'}
-				<Button fullWidth loading={busy} disabled={!consented} onclick={start}
-					>Start verifying</Button
+			{:else if phase === 'handoff'}
+				<Button
+					fullWidth
+					variant="secondary"
+					onclick={() => {
+						void start(true);
+					}}>Use this computer instead</Button
 				>
 			{:else if phase === 'inprogress'}
-				<Button fullWidth variant="secondary" onclick={start}>Open the window again</Button>
+				<Button fullWidth variant="secondary" onclick={reopen}>Open the window again</Button>
 			{:else if phase === 'failed'}
-				<Button fullWidth onclick={start}>Try again</Button>
+				<Button
+					fullWidth
+					onclick={() => {
+						void start(false);
+					}}>Try again</Button
+				>
 			{:else if phase === 'slow'}
 				<Button fullWidth onclick={checkAgain}>Check again</Button>
 			{/if}
@@ -255,14 +322,14 @@
 						fullWidth={phase === 'verified'}
 						variant={phase === 'verified' ? 'primary' : 'ghost'}
 						size={phase === 'verified' ? 'lg' : 'sm'}
-						href={next}>Back to my trip</Button
+						href={next}>{backLabel}</Button
 					>
 				</div>
 			{/if}
 		</div>
 	{:else if next}
 		<div class="dock">
-			<Button fullWidth variant="secondary" href={next}>Back to my trip</Button>
+			<Button fullWidth variant="secondary" href={next}>{backLabel}</Button>
 		</div>
 	{/if}
 </div>
@@ -276,10 +343,10 @@
 		-webkit-font-smoothing: antialiased;
 	}
 	.serif {
-		font-family: var(--bg-serif);
-		font-weight: 400;
+		font-family: var(--bg-sans);
+		font-weight: 500;
 		font-optical-sizing: auto;
-		letter-spacing: -0.03em;
+		letter-spacing: -0.06em;
 	}
 	em {
 		font-style: italic;
@@ -329,59 +396,12 @@
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}
-	.steps {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		margin: 8px 0 0;
-		padding: 8px 16px;
-		list-style: none;
-	}
-	.steps li {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-		min-height: 48px;
-		font-size: 15px;
-	}
-	.n {
-		display: flex;
-		flex: 0 0 auto;
-		align-items: center;
-		justify-content: center;
-		width: 28px;
-		height: 28px;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-sunken);
-		font-size: 13px;
-		font-variant-numeric: tabular-nums;
-	}
 	.dock {
 		position: sticky;
 		bottom: 0;
 		margin: 0 -20px;
 		padding: 16px 20px max(24px, env(safe-area-inset-bottom));
 		background: linear-gradient(to top, var(--bg-ground) 70%, transparent);
-	}
-	.consent {
-		display: flex;
-		align-items: flex-start;
-		gap: 12px;
-		color: var(--bg-ink-2);
-		font-size: 14px;
-		line-height: 1.45;
-		cursor: pointer;
-	}
-	.consent input {
-		flex-shrink: 0;
-		width: 20px;
-		height: 20px;
-		margin: 1px 0 0;
-		accent-color: var(--bg-accent);
-	}
-	.consent a {
-		color: inherit;
-		text-underline-offset: 3px;
 	}
 	.back {
 		display: flex;

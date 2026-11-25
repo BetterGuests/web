@@ -237,13 +237,14 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 					'Purpose: to confirm you are who you say you are and keep guests and hosts safe.',
 					'We keep the pass or fail result and a provider reference.',
 					'Biometric templates and ID images are deleted within 30 days of verification, or sooner when you ask, and never kept longer than 3 years.',
+					'One exception: if police, a court, or a safety report tied to a stay requires it, we ask our provider to keep that one ID check until the matter closes. We use it only for that matter, then it is deleted. While it is held, a deletion request waits until the matter closes.',
 					'We never sell, rent or trade biometric data.'
 				]
 			},
 			{
 				heading: 'Who sees it',
 				body: [
-					'Only our verification provider processes the scan. Hosts see only a confirmation such as “ID matched”, never your ID or face data.'
+					'Only our verification provider processes the scan. Hosts see only a confirmation such as “ID matched”, never your ID or face data. We share a held ID only with police or a court after a valid legal request.'
 				]
 			},
 			{ heading: 'Contact', body: [`Questions or deletion requests: ${CONTACT_PRIVACY}`] }
@@ -328,36 +329,6 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				heading: 'Contact us',
 				body: [
 					`Email ${CONTACT_SUPPORT}. We reply within one business day. To report a listing, use the Report this listing link on the stay page.`
-				]
-			}
-		]
-	},
-	'how-it-works': {
-		title: 'How verification works',
-		lead: 'Verified once. Welcome everywhere.',
-		sections: [
-			{
-				heading: 'One quick check',
-				body: [
-					'You scan a government ID and take a selfie. It takes about two minutes. We confirm the ID is real and matches you.'
-				]
-			},
-			{
-				heading: 'What hosts see',
-				body: [
-					'Hosts see a short confirmation such as “ID matched · 6 stays · 5.0”. They never see your ID, your selfie or your address.'
-				]
-			},
-			{
-				heading: 'Your data',
-				body: [
-					'Scans are processed by our verification provider and deleted on a fixed schedule. Read the identity verification notice for details and your consent choices.'
-				]
-			},
-			{
-				heading: 'Why it matters',
-				body: [
-					'Verified guests mean fewer cancellations and safer stays for hosts, and verified hosts mean the place you book is real.'
 				]
 			}
 		]

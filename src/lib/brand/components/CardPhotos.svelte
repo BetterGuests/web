@@ -132,6 +132,14 @@
 	.arrow:disabled {
 		cursor: default;
 	}
+	@media (prefers-color-scheme: dark) {
+		:global(:root:not([data-theme='light'])) .arrow {
+			color: #fff;
+		}
+	}
+	:global(:root[data-theme='dark']) .arrow {
+		color: #fff;
+	}
 	.prev {
 		left: 12px;
 	}

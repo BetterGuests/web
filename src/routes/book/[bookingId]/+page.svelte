@@ -1,215 +1,69 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import type { Stripe, StripeElements, StripePaymentElement } from '@stripe/stripe-js';
-	import { apiParsed, isSignedIn } from '#lib/api/api.ts';
-	import { readNumber, readString } from '#lib/api/json.ts';
+	import { isSignedIn } from '#lib/api/api.ts';
+	import { getBooking, type BookingDetail } from '#lib/api/bookings.ts';
 	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
-	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
-	import { getStripe } from '#lib/api/stripe.ts';
-	import { formatMoney } from '#lib/cashback/bundles.ts';
-	import { BUNDLE_AMOUNT } from '#lib/cashback/constants.ts';
-	import { Button, Row } from '#lib/brand/index.ts';
+	import { Button } from '#lib/brand/index.ts';
 	import Shell from '../Shell.svelte';
-	import { describeApiError, describeCardError, formatCents } from '../messages.ts';
-	import type { ErrorMessage } from '../types.ts';
-	import type { PageProps } from './$types';
+	import { describeApiError } from '#lib/checkout/errors.ts';
+	import type { ErrorMessage } from '#lib/checkout/types.ts';
 
-	type Phase = 'loading' | 'auth' | 'ready' | 'error';
+	const bookingId = $derived(page.params.bookingId ?? '');
 
-	interface Checkout {
-		payment_intent_id: string;
-		client_secret: string;
-		amount_cents: number;
-		currency: string;
-	}
-
-	function parseCheckout(json: unknown): Checkout {
-		return {
-			payment_intent_id: readString(json, 'payment_intent_id'),
-			client_secret: readString(json, 'client_secret'),
-			amount_cents: readNumber(json, 'amount_cents'),
-			currency: readString(json, 'currency')
-		};
-	}
-
-	let { data }: PageProps = $props();
-
-	const bookingId = $derived(page.params.bookingId);
-
-	let phase = $state<Phase>('loading');
 	let problem = $state<ErrorMessage | null>(null);
-	let checkout = $state<Checkout | null>(null);
-	let paying = $state(false);
-	let cardError = $state('');
-	let paymentReady = $state(false);
 
-	let mount = $state<HTMLDivElement>();
-	let stripe: Stripe | null = null;
-	let elements: StripeElements | null = null;
-	let paymentElement: StripePaymentElement | null = null;
-
-	const total = $derived(checkout ? formatCents(checkout.amount_cents, checkout.currency) : '');
-
-	function stripeAppearance() {
-		const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-		return {
-			theme: 'flat',
-			variables: {
-				fontFamily: 'Geist, system-ui, sans-serif',
-				colorPrimary: dark ? '#f2ede4' : '#1f1b16',
-				colorBackground: dark ? '#29241f' : '#f2ede4',
-				colorText: dark ? '#f2ede4' : '#1f1b16',
-				colorTextSecondary: dark ? '#b9b0a3' : '#5e574d',
-				colorDanger: dark ? '#e59a86' : '#9b3f2a',
-				borderRadius: '16px',
-				spacingUnit: '4px'
-			}
-		} as const;
+	async function open(booking: BookingDetail) {
+		if (booking.role === 'host') {
+			await goto(resolve('/hosting/reservations/[bookingId]', { bookingId }), { replace: true });
+		} else if (booking.status === 'pending') {
+			await goto(resolve('/book/[bookingId]/pay', { bookingId }), { replace: true });
+		} else if (booking.status === 'confirmed' || booking.status === 'completed') {
+			await goto(resolve('/book/[bookingId]/done', { bookingId }), { replace: true });
+		} else {
+			await goto(resolve('/book/[bookingId]/awaiting', { bookingId }), { replace: true });
+		}
 	}
 
-	async function start() {
-		phase = 'loading';
+	async function route() {
 		problem = null;
-		cardError = '';
-		paymentReady = false;
-		paymentElement?.destroy();
-		paymentElement = null;
-
 		if (!(await isSignedIn()) && !(await requestSignIn())) {
-			phase = 'auth';
+			problem = {
+				title: 'Please sign in.',
+				body: 'You need to sign in to see this booking.',
+				canRetry: true
+			};
 			return;
 		}
-
-		let created: Checkout;
 		try {
-			created = await apiParsed(
-				'/api/v1/payments/checkout',
-				{ method: 'POST', body: { booking_id: bookingId } },
-				parseCheckout
-			);
+			await open(await getBooking(bookingId));
 		} catch (error) {
-			const returnTo = page.url.pathname;
-			if (ageConfirmationPath(error, returnTo)) {
-				await goto(resolve(`/confirm-age?next=${encodeURIComponent(returnTo)}`), { replace: true });
-				return;
-			}
 			problem = describeApiError(error);
-			phase = 'error';
-			return;
 		}
-
-		checkout = created;
-		stripe = await getStripe(data.stripePublishableKey);
-		if (!stripe) {
-			showCardFormProblem();
-			return;
-		}
-
-		phase = 'ready';
-		try {
-			elements = stripe.elements({
-				clientSecret: created.client_secret,
-				appearance: stripeAppearance()
-			});
-			paymentElement = elements.create('payment', { layout: 'tabs' });
-			paymentElement.on('ready', () => (paymentReady = true));
-			paymentElement.on('change', () => (cardError = ''));
-			paymentElement.on('loaderror', showCardFormProblem);
-			await tick();
-			if (mount) paymentElement.mount(mount);
-		} catch {
-			showCardFormProblem();
-		}
-	}
-
-	function showCardFormProblem() {
-		problem = {
-			title: 'Payments are not ready.',
-			body: 'We could not load the card form. Please try again in a moment.',
-			canRetry: true
-		};
-		phase = 'error';
-	}
-
-	async function pay(event: SubmitEvent) {
-		event.preventDefault();
-		if (!stripe || !elements || paying) return;
-		paying = true;
-		cardError = '';
-
-		const result = await stripe.confirmPayment({
-			elements,
-			confirmParams: { return_url: `${window.location.origin}/book/${bookingId}/done` }
-		});
-
-		cardError = describeCardError(result.error);
-		paying = false;
 	}
 
 	onMount(() => {
-		void start();
-		return () => paymentElement?.destroy();
+		void route();
 	});
 </script>
 
 <svelte:head>
-	<title>Pay for your stay · BetterGuests</title>
+	<title>Your booking · BetterGuests</title>
 </svelte:head>
 
 <Shell backHref="/trips">
-	{#if phase === 'loading'}
-		<h1 class="serif">Getting your <em>total…</em></h1>
-		<p class="lede" role="status">This takes a moment.</p>
-	{:else if phase === 'auth'}
-		<h1 class="serif">Log in to <em>pay.</em></h1>
-		<p class="lede">You need to be logged in to see your total.</p>
-		<Button fullWidth onclick={start}>Log in or sign up</Button>
-	{:else if phase === 'error' && problem}
+	{#if problem}
 		<h1 class="serif">{problem.title}</h1>
 		<p class="lede" role="alert">{problem.body}</p>
-		<div class="actions">
-			{#if problem.canRetry}
-				<Button fullWidth onclick={start}>Try again</Button>
-			{/if}
-			<Button
-				variant={problem.canRetry ? 'ghost' : 'primary'}
-				fullWidth={!problem.canRetry}
-				href="/trips">Go to my trips</Button
-			>
-		</div>
-	{:else if checkout}
-		<h1 class="serif">Pay for <em>your stay.</em></h1>
-
-		<section class="card rows" aria-label="Your total">
-			<Row label="Total today" value={total} tone="serif" divider={false} />
-		</section>
-
-		<aside class="card nudge" aria-label="Earn money back">
-			<p class="nudge-title">
-				Earn back up to <b>{formatMoney(BUNDLE_AMOUNT)}</b> on every bundle.
-			</p>
-			<p class="meta">
-				Do a few small tasks before you leave. Snap a photo of each. Get money back. It is optional.
-			</p>
-			<Button variant="ghost" size="sm" href="/verify">Verify to earn it</Button>
-		</aside>
-
-		<form class="card pay" onsubmit={pay} aria-label="Payment">
-			<div bind:this={mount} class="element" class:ready={paymentReady}></div>
-			{#if !paymentReady}
-				<p class="meta" role="status">Loading the card form…</p>
-			{/if}
-			{#if cardError}
-				<p class="error" role="alert">{cardError}</p>
-			{/if}
-			<Button type="submit" fullWidth loading={paying} disabled={!paymentReady}>
-				{paying ? 'Paying' : `Pay ${total}`}
-			</Button>
-			<p class="meta fine">Cards are handled by Stripe. We never see your card number.</p>
-		</form>
+		{#if problem.canRetry}
+			<Button fullWidth onclick={route}>Try again</Button>
+		{/if}
+		<Button variant="ghost" href="/trips">Go to my trips</Button>
+	{:else}
+		<h1 class="serif">Opening your <em>booking…</em></h1>
+		<p class="lede" role="status">This takes a moment.</p>
 	{/if}
 </Shell>
 
@@ -223,72 +77,12 @@
 		letter-spacing: -0.03em;
 	}
 	em {
-		color: var(--bg-accent);
-		font-style: italic;
+		font-style: normal;
 	}
 	.lede {
 		margin: 0 0 12px;
 		color: var(--bg-ink-2);
 		font-size: 15px;
 		line-height: 1.45;
-	}
-	.meta {
-		margin: 0;
-		color: var(--bg-ink-2);
-		font-size: 13px;
-		line-height: 1.45;
-	}
-	.fine {
-		text-align: center;
-	}
-	.card {
-		border-radius: 22px;
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-rest);
-	}
-	.rows {
-		padding: 0 16px;
-	}
-	.nudge {
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-		padding: 16px;
-		background: var(--bg-sand);
-		color: var(--bg-sand-ink);
-	}
-	.nudge .meta {
-		color: inherit;
-	}
-	.nudge-title {
-		margin: 0;
-		font-size: 16px;
-	}
-	.pay {
-		display: flex;
-		flex-direction: column;
-		gap: 14px;
-		padding: 16px;
-		margin-bottom: 24px;
-	}
-	.element {
-		min-height: 0;
-		opacity: 0;
-	}
-	.element.ready {
-		opacity: 1;
-		transition: opacity var(--bg-card-time) var(--bg-card-ease);
-	}
-	.error {
-		margin: 0;
-		color: var(--bg-error);
-		font-size: 14px;
-		line-height: 1.4;
-	}
-	.actions {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 10px;
 	}
 </style>

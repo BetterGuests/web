@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { openAuthFromLink } from '#lib/auth/authOverlay.svelte.ts';
+	import { openCheckout } from '#lib/checkout/checkoutOverlay.svelte.ts';
+	import { openAuthFromLink, requireAccount } from '#lib/auth/authOverlay.svelte.ts';
 	import { toggleSavedStay } from '#lib/stays/saveToWishlist.svelte.ts';
 	import { isSaved } from '#lib/stays/wishlists.svelte.ts';
 	import { resolve } from '$app/paths';
@@ -9,6 +10,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import { BUNDLE_AMOUNT } from '#lib/cashback/constants.ts';
+	import { openHowItWorks } from '#lib/content/howItWorks.svelte.ts';
 	import PhotoTour from '#lib/components/PhotoTour.svelte';
 	import BookingFields from '#lib/components/BookingFields.svelte';
 	import RangeCalendar from '#lib/components/RangeCalendar.svelte';
@@ -152,11 +154,35 @@
 	const memberSavings = $derived(was > 0 ? (was - nightly) * nights : 0);
 	const isoDay = (day: Date) =>
 		`${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
-	const reserveHref = $derived(
-		`/book/new?listing=${stay.id}` +
-			(start && end ? `&start=${isoDay(start)}&end=${isoDay(end)}` : '') +
-			`&guests=${guests.adults + guests.children}`
-	);
+	let reserveHint = $state('');
+
+	async function reserve(event?: Event) {
+		event?.preventDefault();
+		if (!start || !end) {
+			reserveHint = 'Add your dates to continue.';
+			document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth' });
+			return;
+		}
+		reserveHint = '';
+		try {
+			if (!(await requireAccount())) return;
+		} catch {
+			reserveHint = 'We could not reach the server. Check your connection and try again.';
+			return;
+		}
+		openCheckout({
+			listingId: stay.id,
+			title: stay.title,
+			location: stay.location,
+			photo: stay.photos[0],
+			rating: stay.rating,
+			reviewCount: stay.reviewCount,
+			start: isoDay(start),
+			end: isoDay(end),
+			guests: guests.adults + guests.children,
+			earnsMoneyBack: stay.earnsMoneyBack
+		});
+	}
 	const dateSummary = $derived(
 		start && end ? `${formatShort(start)} – ${formatShort(end)}` : 'Add dates'
 	);
@@ -407,7 +433,14 @@
 								</li>
 							{/each}
 						</ul>
-						<Button href="/how-it-works" variant="secondary" size="md" fullWidth>
+						<Button
+							variant="secondary"
+							size="md"
+							fullWidth
+							onclick={() => {
+								openHowItWorks('cashback');
+							}}
+						>
 							How money back works
 						</Button>
 					</article>
@@ -647,10 +680,10 @@
 					{/if}
 				{/if}
 
-				<form class="book-form" method="GET" action="/book/new">
-					<input type="hidden" name="listing" value={stay.id} />
+				<form class="book-form" onsubmit={reserve}>
 					<BookingFields bind:start bind:end bind:guests maxGuests={stay.guests} {petsAllowed} />
 					<Button type="submit" variant="accent" fullWidth>Request to book</Button>
+					{#if reserveHint}<p class="reserve-hint" role="alert">{reserveHint}</p>{/if}
 				</form>
 
 				{#if nights}
@@ -703,7 +736,7 @@
 				<span class="muted-line">{dateSummary}</span>
 			{/if}
 		</div>
-		<Button href={reserveHref} variant="accent" size="md">Reserve</Button>
+		<Button onclick={reserve} variant="accent" size="md">Reserve</Button>
 	</div>
 </div>
 
@@ -830,10 +863,10 @@
 	}
 
 	.serif {
-		font-family: var(--bg-serif);
-		font-weight: 400;
+		font-family: var(--bg-sans);
+		font-weight: 500;
 		font-optical-sizing: auto;
-		letter-spacing: -0.03em;
+		letter-spacing: -0.06em;
 	}
 
 	.label {
@@ -881,7 +914,7 @@
 	.title-text {
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: 16px;
 		min-width: 0;
 	}
 	h1 {
@@ -1548,6 +1581,11 @@
 		font-size: 13px;
 		font-weight: 500;
 	}
+	.reserve-hint {
+		margin: 0;
+		color: var(--bg-error);
+		font-size: 13px;
+	}
 	.book-form {
 		display: flex;
 		flex-direction: column;
@@ -1813,7 +1851,7 @@
 			position: relative;
 			z-index: 1;
 			margin: -48px calc(-1 * var(--bg-page-x)) 0;
-			padding: 20px var(--bg-page-x) 0;
+			padding: 32px var(--bg-page-x) 0;
 			border-radius: var(--bg-radius-sheet) var(--bg-radius-sheet) 0 0;
 			background: var(--bg-ground);
 		}
@@ -1826,8 +1864,9 @@
 			display: none;
 		}
 		h1 {
-			font-size: 36px;
-			line-height: 1;
+			font-size: 30px;
+			line-height: 1.05;
+			text-wrap: balance;
 		}
 		.float {
 			position: absolute;
@@ -1841,6 +1880,7 @@
 		}
 		.main {
 			gap: 16px;
+			padding-top: 0;
 			padding-bottom: 120px;
 		}
 		.gallery-wrap {
@@ -1867,7 +1907,7 @@
 		.counter {
 			position: absolute;
 			right: 16px;
-			bottom: 16px;
+			bottom: 64px;
 			display: block;
 			padding: 6px 12px;
 			border-radius: var(--bg-radius-pill);

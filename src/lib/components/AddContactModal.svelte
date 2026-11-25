@@ -8,6 +8,7 @@
 	import { clerkMessage } from '#lib/auth/errors.ts';
 	import {
 		confirmAddContact,
+		isAlreadyLinked,
 		resendAddContactCode,
 		startAddContact
 	} from '#lib/auth/linkMethods.ts';
@@ -39,8 +40,11 @@
 	let sentTo = $state('');
 	let resource = $state<ContactResource | null>(null);
 
+	let openings = 0;
+
 	$effect(() => {
 		if (!open) return;
+		openings += 1;
 		step = 'enter';
 		value = '';
 		country = DEFAULT_COUNTRY;
@@ -66,16 +70,27 @@
 		}
 		fieldError = '';
 		busy = 'send';
+		const opening = openings;
 		try {
-			resource = await startAddContact(user, kind, identifier);
+			if (isAlreadyLinked(user, kind, identifier)) {
+				await user.reload();
+				if (opening !== openings) return;
+				open = false;
+				ondone?.();
+				return;
+			}
+			const started = await startAddContact(user, kind, identifier);
+			if (opening !== openings) return;
+			resource = started;
 			sentTo = identifier;
 			code = '';
 			attempt += 1;
 			step = 'code';
 		} catch (error) {
+			if (opening !== openings) return;
 			problem = clerkMessage(error, 'We could not send a code. Try again in a moment.');
 		} finally {
-			busy = '';
+			if (opening === openings) busy = '';
 		}
 	}
 
@@ -83,17 +98,20 @@
 		if (busy || !resource || !user) return;
 		problem = '';
 		busy = 'verify';
+		const opening = openings;
 		try {
 			await confirmAddContact(resource, entered);
 			await user.reload();
+			if (opening !== openings) return;
 			open = false;
 			ondone?.();
 		} catch (error) {
+			if (opening !== openings) return;
 			problem = clerkMessage(error, 'That code is not right. Check it and try again.');
 			code = '';
 			attempt += 1;
 		} finally {
-			busy = '';
+			if (opening === openings) busy = '';
 		}
 	}
 
@@ -101,14 +119,17 @@
 		if (busy || !resource) return;
 		problem = '';
 		busy = 'resend';
+		const opening = openings;
 		try {
 			await resendAddContactCode(resource, kind);
+			if (opening !== openings) return;
 			code = '';
 			attempt += 1;
 		} catch (error) {
+			if (opening !== openings) return;
 			problem = clerkMessage(error, 'We could not send a new code. Try again in a moment.');
 		} finally {
-			busy = '';
+			if (opening === openings) busy = '';
 		}
 	}
 

@@ -87,9 +87,9 @@
 		scroll-margin-top: 96px;
 	}
 	.bleed {
-		margin-inline: calc(50% - 50vw);
-		padding-inline: calc(50vw - 50%);
-		scroll-padding-inline: calc(50vw - 50%);
+		margin-inline: calc(-1 * var(--bg-page-x));
+		padding-inline: var(--bg-page-x);
+		scroll-padding-inline: var(--bg-page-x);
 		overscroll-behavior-x: auto;
 	}
 	.head {
@@ -100,11 +100,11 @@
 	}
 	.title {
 		margin: 0;
-		font-family: var(--bg-serif);
-		font-size: 24px;
-		font-weight: 400;
-		line-height: 1.1;
-		letter-spacing: -0.03em;
+		font-family: var(--bg-sans);
+		font-size: 19px;
+		font-weight: 500;
+		letter-spacing: -0.01em;
+		line-height: 1.2;
 	}
 	.loading {
 		display: flex;

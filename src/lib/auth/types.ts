@@ -4,7 +4,7 @@ export type Clerk = NonNullable<ClerkContext['clerk']>;
 export type ClerkUser = NonNullable<ClerkContext['user']>;
 
 export type ContactKind = 'email' | 'phone';
-export type Provider = 'google' | 'apple';
+export type Provider = 'google' | 'apple' | 'facebook';
 export type FlowKind = 'signIn' | 'signUp';
 
 export interface Verification {

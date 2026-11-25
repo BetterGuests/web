@@ -50,8 +50,9 @@
 	});
 
 	async function advance() {
+		const session = authOverlay.session;
 		const next = await nextOnboardingStep(ctx.user, { requireId: authOverlay.requireId });
-		if (!authOverlay.isOpen) return;
+		if (!authOverlay.isOpen || session !== authOverlay.session) return;
 		if (next) phase = next;
 		else await finishAuth();
 	}

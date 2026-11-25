@@ -1,3 +1,5 @@
+import type { GuideId } from '#lib/content/guides.ts';
+
 export type ErrorFamily = 'redirect' | 'client' | 'server';
 export type ConsentAnswer = 'accepted' | 'declined';
 export type ConsentChoice = ConsentAnswer | null;
@@ -15,6 +17,7 @@ export interface ErrorCopy {
 export interface ErrorKind extends ErrorImage, ErrorCopy {
 	readonly family: ErrorFamily;
 	readonly retry: boolean;
+	readonly offline: boolean;
 }
 
 export interface ConsentState {
@@ -25,6 +28,7 @@ export interface ConsentState {
 
 export interface HowItWorksState {
 	isOpen: boolean;
+	guide: GuideId;
 }
 
 export interface LegalSection {

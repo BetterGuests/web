@@ -92,6 +92,7 @@ export function toStay(listing: unknown): Stay {
 		host: {
 			id: hostId(hostName),
 			name: hostName,
+			avatarUrl: readOptionalString(listing, 'host_avatar_url') ?? '',
 			since: new Date(readString(listing, 'created_at')).getFullYear(),
 			replies: ''
 		},

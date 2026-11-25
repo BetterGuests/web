@@ -1,42 +1,49 @@
 <script lang="ts">
-	import { tick } from 'svelte';
 	import { Button } from '#lib/brand/index.ts';
-	import CashbackArt from '#lib/components/CashbackArt.svelte';
+	import GuideArt from '#lib/components/GuideArt.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
-	import { CASHBACK_STEPS } from '#lib/cashback/cashbackSteps.ts';
+	import { GUIDES } from '#lib/content/guides.ts';
 	import { closeHowItWorks, howItWorks } from '#lib/content/howItWorks.svelte.ts';
-	import { prefersReducedMotion } from '#lib/ui/motion.ts';
 
-	const LAST = CASHBACK_STEPS.length - 1;
+	const SWIPE_PX = 40;
 
-	let track = $state<HTMLElement>();
+	const guide = $derived(GUIDES[howItWorks.guide]);
+	const steps = $derived(guide.steps);
+	const last = $derived(steps.length - 1);
+
 	let current = $state(0);
+	let swipeStart: number | null = null;
 
 	$effect(() => {
-		if (!howItWorks.isOpen) return;
-		current = 0;
-		void tick().then(() => {
-			track?.scrollTo({ left: 0, behavior: 'instant' });
-		});
+		if (howItWorks.isOpen) current = 0;
 	});
 
-	function handleScroll() {
-		if (!track || track.clientWidth === 0) return;
-		current = Math.round(track.scrollLeft / track.clientWidth);
+	function stateOf(index: number) {
+		if (index === current) return 'current';
+		return index < current ? 'before' : 'after';
 	}
 
 	function goTo(index: number) {
-		if (!track) return;
-		const target = Math.min(LAST, Math.max(0, index));
-		track.scrollTo({
-			left: target * track.clientWidth,
-			behavior: prefersReducedMotion() ? 'instant' : 'smooth'
-		});
+		current = Math.min(last, Math.max(0, index));
+	}
+
+	function startSwipe(event: PointerEvent) {
+		const target = event.target;
+		const onControl = target instanceof Element && target.closest('button') !== null;
+		swipeStart = onControl ? null : event.clientX;
+	}
+
+	function endSwipe(event: PointerEvent) {
+		if (swipeStart === null) return;
+		const delta = event.clientX - swipeStart;
+		swipeStart = null;
+		if (Math.abs(delta) < SWIPE_PX) return;
+		goTo(current + (delta < 0 ? 1 : -1));
 	}
 
 	function advance() {
-		if (current === LAST) closeHowItWorks();
+		if (current === last) closeHowItWorks();
 		else goTo(current + 1);
 	}
 
@@ -49,20 +56,26 @@
 
 <svelte:window onkeydown={handleKey} />
 
-<Modal bare title="How cashback works" bind:open={howItWorks.isOpen} onclose={closeHowItWorks}>
-	<div class="deck">
-		<div class="track" bind:this={track} onscroll={handleScroll}>
-			{#each CASHBACK_STEPS as step, index (step.key)}
+<Modal bare title={guide.title} bind:open={howItWorks.isOpen} onclose={closeHowItWorks}>
+	<div class="deck" role="presentation" onpointerdown={startSwipe} onpointerup={endSwipe}>
+		<div class="art-frame" aria-hidden="true">
+			{#each steps as step, index (step.key)}
+				<div class="art" data-state={stateOf(index)}>
+					<GuideArt name={step.art} />
+				</div>
+			{/each}
+		</div>
+		<div class="stage">
+			{#each steps as step, index (step.key)}
 				<section
 					class="slide"
+					data-state={stateOf(index)}
+					inert={index !== current}
 					aria-roledescription="slide"
-					aria-label="{index + 1} of {CASHBACK_STEPS.length}"
+					aria-label="{index + 1} of {steps.length}"
 				>
-					<div class="art">
-						<CashbackArt name={step.art} />
-					</div>
 					<div class="copy">
-						<p class="kicker">Step {index + 1} of {CASHBACK_STEPS.length}</p>
+						<p class="kicker">Step {index + 1} of {steps.length}</p>
 						<h2 class="title">{step.title}</h2>
 						<p class="text">{step.body}</p>
 					</div>
@@ -72,7 +85,7 @@
 
 		<footer class="footer">
 			<div class="dots" role="tablist" aria-label="Steps">
-				{#each CASHBACK_STEPS as step, index (step.key)}
+				{#each steps as step, index (step.key)}
 					<button
 						class="dot"
 						class:on={index === current}
@@ -102,7 +115,7 @@
 				{:else}
 					<span></span>
 				{/if}
-				<Button size="md" onclick={advance}>{current === LAST ? 'Got it' : 'Next'}</Button>
+				<Button size="md" onclick={advance}>{current === last ? 'Got it' : 'Next'}</Button>
 			</div>
 		</footer>
 	</div>
@@ -111,43 +124,69 @@
 <style>
 	.deck {
 		position: relative;
+		touch-action: pan-y;
 		display: flex;
 		flex: 1 1 auto;
 		flex-direction: column;
 		min-height: 0;
 	}
-	.track {
-		display: flex;
+	.stage {
+		position: relative;
 		flex: 1 1 auto;
-		min-height: 0;
-		overflow-x: auto;
-		overflow-y: hidden;
-		overscroll-behavior-x: contain;
-		scroll-snap-type: x mandatory;
-		scrollbar-width: none;
+		min-height: 520px;
 	}
-	.slide {
-		display: grid;
-		flex: 0 0 100%;
-		grid-template-columns: 1fr 1fr;
-		box-sizing: border-box;
-		min-width: 0;
-		scroll-snap-align: start;
-		scroll-snap-stop: always;
+	.art-frame {
+		position: absolute;
+		inset: 0 50% 0 0;
+		overflow: hidden;
+		background: var(--bg-sand);
+		pointer-events: none;
 	}
 	.art {
+		position: absolute;
+		inset: 0;
 		display: grid;
 		place-items: center;
-		min-height: 460px;
-		padding: 40px 32px 88px;
-		background: var(--bg-sand);
+		box-sizing: border-box;
+		padding: 72px 32px;
+		opacity: 0;
+	}
+	.art[data-state='current'] {
+		opacity: 1;
+	}
+	.slide {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		opacity: 0;
+	}
+	.slide[data-state='current'] {
+		opacity: 1;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.art {
+			transition:
+				opacity 360ms linear,
+				transform 360ms linear;
+		}
+		.art[data-state='before'] {
+			transform: translate3d(-56px, 0, 0);
+		}
+		.art[data-state='after'] {
+			transform: translate3d(56px, 0, 0);
+		}
+		.slide {
+			transition: opacity 360ms ease-out;
+		}
 	}
 	.copy {
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
 		justify-content: center;
-		padding: 64px 48px 112px;
+		grid-column: 2;
+		padding: 72px 48px;
 	}
 	.kicker {
 		margin: 0;
@@ -159,11 +198,11 @@
 	}
 	.title {
 		margin: 0;
-		font-family: var(--bg-serif);
+		font-family: var(--bg-sans);
 		font-size: clamp(32px, 4vw, 42px);
-		font-weight: 400;
+		font-weight: 500;
 		line-height: 1.05;
-		letter-spacing: -0.03em;
+		letter-spacing: -0.06em;
 		text-wrap: balance;
 	}
 	.text {
@@ -235,18 +274,26 @@
 	}
 
 	@media (max-width: 720px) {
-		.slide {
-			grid-template-columns: 1fr;
-			grid-template-rows: minmax(180px, 40%) 1fr;
+		.art-frame {
+			inset: 0 0 auto 0;
+			height: max(180px, 40%);
 		}
 		.art {
-			min-height: 0;
 			padding: 56px 24px 16px;
 		}
 		.art :global(.art) {
 			max-height: 100%;
 		}
+		.stage {
+			min-height: 0;
+		}
+		.slide {
+			grid-template-columns: 1fr;
+			grid-template-rows: max(180px, 40%) 1fr;
+		}
 		.copy {
+			grid-column: 1;
+			grid-row: 2;
 			justify-content: flex-start;
 			padding: 24px 20px 104px;
 			overflow-y: auto;

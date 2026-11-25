@@ -1,9 +1,8 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
+	import Footer from '#lib/components/Footer.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
-	import { UPDATED, legalFooterLinks } from '#lib/content/legal.ts';
-	import { openCookieSettings } from '#lib/content/consent.svelte.ts';
+	import { UPDATED } from '#lib/content/legal.ts';
 
 	let { data }: PageProps = $props();
 	const page = $derived(data.page);
@@ -40,16 +39,9 @@
 			</section>
 		{/each}
 	</main>
-	<footer class="foot">
-		<nav aria-label="Policies">
-			{#each legalFooterLinks as link (link.href)}
-				<a href={resolve('/[slug]', { slug: link.href.slice(1) })}>{link.label}</a>
-			{/each}
-			<button type="button" class="cookie-settings" onclick={openCookieSettings}>
-				Cookie settings
-			</button>
-		</nav>
-	</footer>
+	<div class="foot">
+		<Footer />
+	</div>
 </div>
 
 <style>
@@ -79,9 +71,9 @@
 		margin-bottom: 40px;
 	}
 	.serif {
-		font-family: var(--bg-serif);
-		font-weight: 400;
-		letter-spacing: -0.03em;
+		font-family: var(--bg-sans);
+		font-weight: 500;
+		letter-spacing: -0.06em;
 	}
 	h1 {
 		margin: 0;
@@ -126,38 +118,11 @@
 	.foot {
 		box-sizing: border-box;
 		width: 100%;
-		max-width: none;
-		padding: 32px var(--bg-page-x) 48px;
-		border-top: 1px solid var(--bg-hairline);
+		padding: 0 var(--bg-page-x) 16px;
 	}
-	.foot nav {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 12px 28px;
-		font-size: 14px;
-	}
-	.foot a {
-		color: inherit;
-		text-decoration: none;
-		white-space: nowrap;
-	}
-	.cookie-settings {
-		padding: 0;
-		border: 0;
-		background: transparent;
-		color: inherit;
-		font: inherit;
-		white-space: nowrap;
-		cursor: pointer;
-	}
-	.cookie-settings:focus-visible,
-	.foot a:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 3px;
-	}
-	@media (hover: hover) {
-		.foot a:hover {
-			color: var(--bg-ink-2);
+	@media (max-width: 720px) {
+		.foot {
+			padding: 0;
 		}
 	}
 </style>

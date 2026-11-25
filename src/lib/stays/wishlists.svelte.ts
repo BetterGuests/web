@@ -1,3 +1,4 @@
+import { untrack } from 'svelte';
 import type { Wishlist, WishlistStore } from '#lib/stays/types.ts';
 
 const STORAGE_KEY = 'bg.wishlists.v1';
@@ -25,9 +26,11 @@ function persist(): void {
 }
 
 export function loadWishlists(): void {
-	if (wishlists.loaded || typeof localStorage === 'undefined') return;
-	wishlists.items = readStored();
-	wishlists.loaded = true;
+	untrack(() => {
+		if (wishlists.loaded || typeof localStorage === 'undefined') return;
+		wishlists.items = readStored();
+		wishlists.loaded = true;
+	});
 }
 
 export function isSaved(stayId: string): boolean {

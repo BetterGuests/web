@@ -5,7 +5,7 @@
 	import { getStripe } from '#lib/api/stripe.ts';
 	import { Button } from '#lib/brand/index.ts';
 	import Shell from '../../Shell.svelte';
-	import { describeCardError, formatCents } from '../../messages.ts';
+	import { describeCardError, formatCents } from '#lib/checkout/errors.ts';
 
 	type Outcome = 'checking' | 'succeeded' | 'processing' | 'failed' | 'unknown';
 
@@ -132,11 +132,11 @@
 <style>
 	.serif {
 		margin: 4px 0 8px;
-		font-family: var(--bg-serif);
+		font-family: var(--bg-sans);
 		font-size: clamp(36px, 11vw, 44px);
-		font-weight: 400;
+		font-weight: 500;
 		line-height: 1;
-		letter-spacing: -0.03em;
+		letter-spacing: -0.06em;
 	}
 	em {
 		color: var(--bg-accent);

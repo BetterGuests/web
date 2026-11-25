@@ -13,6 +13,7 @@ export type StayTypeFilter = 'Any' | StayCategory;
 export interface StayHost {
 	id: string;
 	name: string;
+	avatarUrl: string;
 	since: number;
 	replies: string;
 }

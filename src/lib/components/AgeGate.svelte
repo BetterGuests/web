@@ -109,7 +109,9 @@
 						bind:value={day}
 						bind:ref={dayRef}
 						oninput={onDayInput}
-						onkeydown={(event) => stepBackOnEmptyBackspace(event, monthRef)}
+						onkeydown={(event: KeyEvent) => {
+							stepBackOnEmptyBackspace(event, monthRef);
+						}}
 					/>
 					<TextField
 						label="Year"
@@ -121,7 +123,9 @@
 						bind:value={year}
 						bind:ref={yearRef}
 						oninput={onYearInput}
-						onkeydown={(event) => stepBackOnEmptyBackspace(event, dayRef)}
+						onkeydown={(event: KeyEvent) => {
+							stepBackOnEmptyBackspace(event, dayRef);
+						}}
 					/>
 				</div>
 				{#if error}
@@ -162,9 +166,9 @@
 		padding-bottom: 12px;
 	}
 	.serif {
-		font-family: var(--bg-serif);
-		font-weight: 400;
-		letter-spacing: -0.03em;
+		font-family: var(--bg-sans);
+		font-weight: 500;
+		letter-spacing: -0.06em;
 	}
 	h1 {
 		margin: 4px 0;

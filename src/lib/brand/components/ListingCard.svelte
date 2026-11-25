@@ -133,11 +133,11 @@
 		margin: 0;
 		min-width: 0;
 		overflow: hidden;
-		font-family: var(--bg-serif);
+		font-family: var(--bg-sans);
 		font-size: 24px;
-		font-weight: 400;
+		font-weight: 500;
 		font-optical-sizing: auto;
-		letter-spacing: -0.03em;
+		letter-spacing: -0.06em;
 		line-height: 1.1;
 		text-overflow: ellipsis;
 		white-space: nowrap;

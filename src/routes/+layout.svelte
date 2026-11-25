@@ -9,18 +9,22 @@
 	import AuthCelebration from '#lib/components/AuthCelebration.svelte';
 	import AuthOverlay from '#lib/components/AuthOverlay.svelte';
 	import BottomBar from '#lib/components/BottomBar.svelte';
+	import CheckoutOverlay from '#lib/components/CheckoutOverlay.svelte';
 	import CookieNotice from '#lib/components/CookieNotice.svelte';
-	import HowCashbackWorks from '#lib/components/HowCashbackWorks.svelte';
+	import GuideOverlay from '#lib/components/GuideOverlay.svelte';
 	import SaveToWishlist from '#lib/components/SaveToWishlist.svelte';
 	import Toast from '#lib/components/Toast.svelte';
+	import VerifiedBadgeOverlay from '#lib/components/VerifiedBadgeOverlay.svelte';
 	import { setPersonaEnvironmentId } from '#lib/auth/personaConfig.ts';
 	import { isSignedIn } from '#lib/api/api.ts';
 	import { submitPendingAge } from '#lib/content/ageConfirmation.ts';
 
 	let { children, data }: { children: Snippet; data: LayoutData } = $props();
 
-	setApiBaseUrl(data.apiBaseUrl);
-	setPersonaEnvironmentId(data.personaEnvironmentId);
+	$effect.pre(() => {
+		setApiBaseUrl(data.apiBaseUrl);
+		setPersonaEnvironmentId(data.personaEnvironmentId);
+	});
 
 	$effect(() => {
 		void isSignedIn().then(async (signedIn) => {
@@ -44,9 +48,11 @@
 	<BottomBar />
 	<CookieNotice />
 	<AuthOverlay />
+	<CheckoutOverlay />
 	<AuthCelebration />
 	<SaveToWishlist />
-	<HowCashbackWorks />
+	<GuideOverlay />
+	<VerifiedBadgeOverlay />
 	<Toast />
 </ClerkProvider>
 
@@ -54,6 +60,11 @@
 	:global(button, [role='button'], a.bg-button) {
 		-webkit-user-select: none;
 		user-select: none;
+	}
+	:global(input),
+	:global(input::placeholder),
+	:global(select) {
+		text-overflow: ellipsis;
 	}
 	:global(*::-webkit-scrollbar) {
 		width: 1px;

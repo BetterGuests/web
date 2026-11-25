@@ -5,9 +5,11 @@
 	import Logo from '#lib/components/Logo.svelte';
 	import { errorKind } from '#lib/content/errorKinds.ts';
 
-	const kind = $derived(errorKind(page.status));
+	const kind = $derived(errorKind(page.status, page.error?.offline === true));
 	const detail = $derived(page.error?.message ?? '');
-	const showDetail = $derived(kind.family === 'server' && detail && detail !== 'Internal Error');
+	const showDetail = $derived(
+		kind.family === 'server' && !kind.offline && detail && detail !== 'Internal Error'
+	);
 
 	function retry() {
 		window.location.reload();
@@ -15,7 +17,7 @@
 </script>
 
 <svelte:head>
-	<title>{page.status} · {kind.title} · Better Guests</title>
+	<title>{kind.offline ? '' : `${page.status} · `}{kind.title} · Better Guests</title>
 </svelte:head>
 
 <main class="wrap" data-family={kind.family}>
@@ -33,7 +35,9 @@
 				draggable="false"
 			/>
 		</div>
-		<p class="code">{page.status}</p>
+		{#if !kind.offline}
+			<p class="code">{page.status}</p>
+		{/if}
 		<h1>{kind.title}</h1>
 		<p class="message">{kind.message}</p>
 		{#if showDetail}
@@ -153,9 +157,10 @@
 	}
 	h1 {
 		margin: 8px 0 12px;
-		font-family: var(--bg-serif);
+		font-family: var(--bg-sans);
+		letter-spacing: -0.06em;
 		font-size: clamp(32px, 6vw, 44px);
-		font-weight: 400;
+		font-weight: 500;
 		line-height: 1.1;
 		text-wrap: balance;
 	}

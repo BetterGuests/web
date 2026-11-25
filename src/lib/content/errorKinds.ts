@@ -31,6 +31,26 @@ const CLIENT_COPY: Readonly<Record<number, ErrorCopy | undefined>> = {
 	}
 };
 
+const SERVER_COPY: Readonly<Record<number, ErrorCopy | undefined>> = {
+	502: {
+		title: 'Our server is catching its breath',
+		message: 'We could not get a clean answer from our servers. Give it a few seconds and try again.'
+	},
+	503: {
+		title: 'Back in a moment',
+		message: 'Better Guests is briefly unavailable. Give it a few seconds and try again.'
+	},
+	504: {
+		title: 'That took too long',
+		message: 'Our servers did not answer in time. Try again in a moment.'
+	}
+};
+
+const OFFLINE_COPY: ErrorCopy = {
+	title: 'You seem to be offline',
+	message: 'We could not reach Better Guests. Check your connection and try again.'
+};
+
 const CLIENT_FALLBACK: ErrorCopy = {
 	title: 'That did not work',
 	message: 'Something about that request was off. Head back and try again.'
@@ -42,25 +62,31 @@ export function errorFamily(status: number): ErrorFamily {
 	return 'server';
 }
 
-export function errorKind(status: number): ErrorKind {
+export function errorKind(status: number, offline = false): ErrorKind {
 	const family = errorFamily(status);
+	if (offline) {
+		return { family: 'server', ...PARKING, ...OFFLINE_COPY, retry: true, offline: true };
+	}
 	if (family === 'redirect') {
 		return {
 			family,
 			...KEY,
 			title: 'This page has moved',
 			message: 'The address changed. Head home and we will point you to the right door.',
-			retry: false
+			retry: false,
+			offline: false
 		};
 	}
 	if (family === 'client') {
-		return { family, ...DOG, ...(CLIENT_COPY[status] ?? CLIENT_FALLBACK), retry: false };
+		return { family, ...DOG, ...(CLIENT_COPY[status] ?? CLIENT_FALLBACK), retry: false, offline: false };
 	}
 	return {
 		family,
 		...PARKING,
 		title: 'We are parked for a moment',
 		message: 'Something broke on our side. It is not you. Give it a few seconds and try again.',
-		retry: true
+		...SERVER_COPY[status],
+		retry: true,
+		offline: false
 	};
 }

@@ -49,7 +49,10 @@
 	function choose(list: Wishlist) {
 		if (isInWishlist(list.id, stayId)) {
 			removeFromWishlist(list.id, stayId);
-			showToast(`Removed from ${list.name}`, { tone: 'info', image: saveDialog.image ?? undefined });
+			showToast(`Removed from ${list.name}`, {
+				tone: 'info',
+				image: saveDialog.image ?? undefined
+			});
 			return;
 		}
 		addToWishlist(list.id, stayId);
@@ -207,10 +210,10 @@
 	}
 	.heading {
 		margin: 0;
-		font-family: var(--bg-serif);
+		font-family: var(--bg-sans);
 		font-size: 20px;
-		font-weight: 400;
-		letter-spacing: -0.02em;
+		font-weight: 500;
+		letter-spacing: -0.06em;
 	}
 
 	@media (prefers-reduced-motion: no-preference) {

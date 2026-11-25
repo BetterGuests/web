@@ -1,3 +1,5 @@
+import { untrack } from 'svelte';
+
 const STORAGE_KEY = 'bg.viewed-stays.v1';
 export const VIEWED_STAYS_MAX = 24;
 
@@ -28,18 +30,22 @@ function persist(): void {
 }
 
 export function loadViewedStays(): void {
-	if (viewedStays.loaded || typeof localStorage === 'undefined') return;
-	viewedStays.ids = readStored();
-	viewedStays.loaded = true;
+	untrack(() => {
+		if (viewedStays.loaded || typeof localStorage === 'undefined') return;
+		viewedStays.ids = readStored();
+		viewedStays.loaded = true;
+	});
 }
 
 export function recordViewedStay(stayId: string): void {
-	loadViewedStays();
-	viewedStays.ids = [stayId, ...viewedStays.ids.filter((id) => id !== stayId)].slice(
-		0,
-		VIEWED_STAYS_MAX
-	);
-	persist();
+	untrack(() => {
+		loadViewedStays();
+		viewedStays.ids = [stayId, ...viewedStays.ids.filter((id) => id !== stayId)].slice(
+			0,
+			VIEWED_STAYS_MAX
+		);
+		persist();
+	});
 }
 
 export function clearViewedStays(): void {

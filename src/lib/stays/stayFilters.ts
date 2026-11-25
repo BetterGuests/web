@@ -38,3 +38,13 @@ export function matchesFilters(stay: Stay, filters: StayFilters): boolean {
 		})
 	);
 }
+
+export function countActiveFilters(filters: StayFilters): number {
+	return [
+		filters.guests !== DEFAULT_FILTERS.guests,
+		filters.minNightly !== DEFAULT_FILTERS.minNightly ||
+			filters.maxNightly !== DEFAULT_FILTERS.maxNightly,
+		filters.type !== DEFAULT_FILTERS.type,
+		filters.amenities.length > 0
+	].filter(Boolean).length;
+}

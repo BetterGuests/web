@@ -37,6 +37,12 @@
 	type Busy = '' | Provider | 'identify' | 'verify' | 'resend';
 	type WayKey = ContactKind | Provider;
 
+	const PROVIDER_KEYS: readonly string[] = ['google', 'apple', 'facebook'];
+
+	function isProvider(key: WayKey): key is Provider {
+		return PROVIDER_KEYS.includes(key);
+	}
+
 	interface Way {
 		key: WayKey;
 		label: string;
@@ -85,6 +91,7 @@
 	let fieldRef = $state<HTMLInputElement | null>(null);
 
 	const value = $derived(kind === 'phone' ? phone : email);
+	const identifier = $derived(normalizeIdentifier(kind, value, country));
 	const secondsLeft = $derived(cooldownSecondsLeft(readyAt, now));
 	const sentTo = $derived(maskSent(verification));
 	const sentKind = $derived(kindOf(verification));
@@ -110,7 +117,8 @@
 			sub: sentKind === 'phone' ? `Send a new code to ${sentTo}` : 'Enter your number'
 		},
 		{ key: 'google', label: 'Continue with Google', sub: '' },
-		{ key: 'apple', label: 'Continue with Apple', sub: '' }
+		{ key: 'apple', label: 'Continue with Apple', sub: '' },
+		{ key: 'facebook', label: 'Continue with Facebook', sub: '' }
 	]);
 
 	function maskSent(current: Verification | null) {
@@ -151,6 +159,16 @@
 		problem = '';
 	}
 
+	function invalidMessage() {
+		return kind === 'phone'
+			? 'Enter your phone number with area code, like (555) 123-4567.'
+			: 'Enter an email like name@example.com.';
+	}
+
+	function validateOnBlur() {
+		if (value.trim() !== '' && !identifier) fieldError = invalidMessage();
+	}
+
 	function setValue(next: string) {
 		if (kind === 'phone') phone = next;
 		else email = next;
@@ -176,12 +194,8 @@
 		if (!clerk || !ready || working) return;
 		problem = '';
 		notice = '';
-		const identifier = normalizeIdentifier(kind, value, country);
 		if (!identifier) {
-			fieldError =
-				kind === 'phone'
-					? 'Enter your phone number with area code, like (555) 123-4567.'
-					: 'Enter an email like name@example.com.';
+			fieldError = invalidMessage();
 			fieldRef?.focus();
 			return;
 		}
@@ -260,7 +274,7 @@
 
 	async function pickWay(way: WayKey) {
 		moreOpen = false;
-		if (way === 'google' || way === 'apple') {
+		if (isProvider(way)) {
 			await signInWith(way);
 			return;
 		}
@@ -346,25 +360,6 @@
 						>
 					{/if}
 
-					<SocialButton
-						provider="google"
-						loading={busy === 'google'}
-						disabled={!ready || (working && busy !== 'google')}
-						onclick={() => {
-							void signInWith('google');
-						}}
-					/>
-					<SocialButton
-						provider="apple"
-						loading={busy === 'apple'}
-						disabled={!ready || (working && busy !== 'apple')}
-						onclick={() => {
-							void signInWith('apple');
-						}}
-					/>
-
-					<Divider label="or" />
-
 					<form
 						class="stack"
 						onsubmit={(event) => {
@@ -386,6 +381,7 @@
 									disabled={working}
 									bind:ref={fieldRef}
 									value={phone}
+									onblur={validateOnBlur}
 									oninput={(event: Event & { currentTarget: HTMLInputElement }) => {
 										setValue(event.currentTarget.value);
 									}}
@@ -403,6 +399,7 @@
 									disabled={working}
 									bind:ref={fieldRef}
 									value={email}
+									onblur={validateOnBlur}
 									oninput={(event: Event & { currentTarget: HTMLInputElement }) => {
 										setValue(event.currentTarget.value);
 									}}
@@ -414,11 +411,38 @@
 							type="submit"
 							fullWidth
 							loading={busy === 'identify' || !ready}
-							disabled={!value.trim() || (working && busy !== 'identify')}
+							disabled={!identifier || (working && busy !== 'identify')}
 						>
 							Continue
 						</Button>
 					</form>
+
+					<Divider label="or" />
+
+					<SocialButton
+						provider="google"
+						loading={busy === 'google'}
+						disabled={!ready || (working && busy !== 'google')}
+						onclick={() => {
+							void signInWith('google');
+						}}
+					/>
+					<SocialButton
+						provider="apple"
+						loading={busy === 'apple'}
+						disabled={!ready || (working && busy !== 'apple')}
+						onclick={() => {
+							void signInWith('apple');
+						}}
+					/>
+					<SocialButton
+						provider="facebook"
+						loading={busy === 'facebook'}
+						disabled={!ready || (working && busy !== 'facebook')}
+						onclick={() => {
+							void signInWith('facebook');
+						}}
+					/>
 				</div>
 			{:else}
 				<p class="lead">
@@ -482,7 +506,7 @@
 				label={way.label}
 				sub={way.sub || undefined}
 				divider={index > 0}
-				disabled={!ready && (way.key === 'google' || way.key === 'apple')}
+				disabled={!ready && isProvider(way.key)}
 				onclick={() => {
 					void pickWay(way.key);
 				}}
@@ -505,11 +529,11 @@
 	}
 	.serif {
 		margin: 4px 0 0;
-		font-family: var(--bg-serif);
+		font-family: var(--bg-sans);
 		font-size: 32px;
-		font-weight: 400;
+		font-weight: 500;
 		line-height: 1.05;
-		letter-spacing: -0.03em;
+		letter-spacing: -0.06em;
 	}
 	.lead {
 		margin: 0 0 8px;

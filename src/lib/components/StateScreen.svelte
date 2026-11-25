@@ -94,10 +94,10 @@
 	}
 	.serif {
 		margin: 8px 0 12px;
-		font-family: var(--bg-serif);
+		font-family: var(--bg-sans);
 		font-size: clamp(36px, 5vw, 56px);
-		font-weight: 400;
-		letter-spacing: -0.03em;
+		font-weight: 500;
+		letter-spacing: -0.06em;
 		line-height: 1.05;
 		text-wrap: balance;
 	}

@@ -125,7 +125,7 @@
 	.fill {
 		position: absolute;
 		inset: 0;
-		background: rgb(255 255 255 / 0.45);
+		background: var(--bg-glass);
 	}
 	.outline {
 		position: relative;

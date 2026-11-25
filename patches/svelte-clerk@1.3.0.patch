@@ -1,0 +1,10 @@
+diff --git a/dist/utils/getDynamicPublicEnvVariables.js b/dist/utils/getDynamicPublicEnvVariables.js
+index 85d3b369e0c6eea435ccfc31a6a0d19f4bbf96b4..f3c4e8769e59eca2210d488675f95dab5cafffcc 100644
+--- a/dist/utils/getDynamicPublicEnvVariables.js
++++ b/dist/utils/getDynamicPublicEnvVariables.js
+@@ -1,4 +1,4 @@
+-import { env } from '$env/dynamic/public';
++import * as env from "$app/env/public";
+ import { isTruthy } from '@clerk/shared/underscore';
+ export function getEnvVariable(name, defaultValue) {
+     // On SvelteKit 3 a variable declared in `src/env.ts` but left unset is present with an

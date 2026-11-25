@@ -49,11 +49,11 @@
 	}
 	.serif {
 		margin: 4px 0 0;
-		font-family: var(--bg-serif);
+		font-family: var(--bg-sans);
 		font-size: 36px;
-		font-weight: 400;
+		font-weight: 500;
 		line-height: 1;
-		letter-spacing: -0.03em;
+		letter-spacing: -0.06em;
 	}
 	em {
 		color: var(--bg-accent);

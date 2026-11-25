@@ -1,0 +1,263 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { isSignedIn } from '#lib/api/api.ts';
+	import {
+		actOnBooking,
+		formatMoney,
+		formatRange,
+		listHostRequests,
+		type BookingAction,
+		type BookingDetail
+	} from '#lib/api/bookings.ts';
+	import { openConversation } from '#lib/api/messages.ts';
+	import { subscribeRealtime } from '#lib/api/realtime.svelte.ts';
+	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
+	import { Button, TopBar } from '#lib/brand/index.ts';
+
+	type Phase = 'loading' | 'auth' | 'ready' | 'error';
+
+	let phase = $state<Phase>('loading');
+	let requests = $state<BookingDetail[]>([]);
+	let busyId = $state<string | null>(null);
+	let errors = $state<Record<string, string>>({});
+	let notice = $state('');
+
+	async function load() {
+		if (!(await isSignedIn()) && !(await requestSignIn())) {
+			phase = 'auth';
+			return;
+		}
+		try {
+			requests = await listHostRequests();
+			phase = 'ready';
+		} catch {
+			phase = 'error';
+		}
+	}
+
+	async function refreshQuietly() {
+		try {
+			requests = await listHostRequests();
+		} catch {
+			return;
+		}
+	}
+
+	async function decide(request: BookingDetail, action: BookingAction) {
+		if (busyId) return;
+		busyId = request.id;
+		errors = { ...errors, [request.id]: '' };
+		try {
+			await actOnBooking(request.id, action);
+			notice =
+				action === 'approve'
+					? `Approved. ${request.guestName} can pay now.`
+					: `Declined. ${request.guestName} was told.`;
+			await refreshQuietly();
+		} catch {
+			errors = { ...errors, [request.id]: 'That did not go through. Refresh and try again.' };
+			await refreshQuietly();
+		} finally {
+			busyId = null;
+		}
+	}
+
+	async function messageGuest(request: BookingDetail) {
+		if (busyId) return;
+		busyId = request.id;
+		try {
+			const conversation = await openConversation({ bookingId: request.id });
+			await goto(resolve('/messages/[conversationId]', { conversationId: conversation.id }));
+		} catch {
+			errors = { ...errors, [request.id]: 'We could not open the chat. Try again.' };
+		} finally {
+			busyId = null;
+		}
+	}
+
+	onMount(() => {
+		void load();
+		return subscribeRealtime((frame) => {
+			if (frame.type === 'booking' || frame.type === 'ready') void refreshQuietly();
+		});
+	});
+</script>
+
+<svelte:head>
+	<title>Booking requests · BetterGuests</title>
+	<meta name="robots" content="noindex" />
+</svelte:head>
+
+<div class="screen">
+	<TopBar backHref="/hosting" title="Booking requests" />
+	<main class="content">
+		<h1 class="serif">Waiting for <em>you.</em></h1>
+
+		{#if phase === 'loading'}
+			<p class="lede" role="status">Loading requests…</p>
+		{:else if phase === 'auth'}
+			<p class="lede">Log in to see your requests.</p>
+			<Button onclick={load}>Log in or sign up</Button>
+		{:else if phase === 'error'}
+			<p class="lede" role="alert">We could not load your requests.</p>
+			<Button onclick={load}>Try again</Button>
+		{:else}
+			<p class="lede" role="status">
+				{requests.length
+					? `${requests.length} ${requests.length === 1 ? 'request is' : 'requests are'} waiting. Guests are not charged until you approve.`
+					: 'No requests are waiting.'}
+			</p>
+			{#if notice}<p class="notice" role="status">{notice}</p>{/if}
+
+			<ul class="row">
+				{#each requests as request (request.id)}
+					<li class="card">
+						<h2 class="name">
+							{request.guestName}
+							{#if request.guestVerified}<span class="badge">Verified</span>{/if}
+						</h2>
+						<p class="meta">{request.listingTitle}</p>
+						<p class="dates">{formatRange(request.startsOn, request.endsOn)}</p>
+						<p class="meta">
+							{request.nights}
+							{request.nights === 1 ? 'night' : 'nights'} · {formatMoney(
+								request.totalCents,
+								request.currency
+							)}
+						</p>
+						{#if errors[request.id]}<p class="error" role="alert">{errors[request.id]}</p>{/if}
+						<div class="actions">
+							<Button
+								size="md"
+								loading={busyId === request.id}
+								onclick={() => decide(request, 'approve')}>Approve</Button
+							>
+							<Button
+								size="md"
+								variant="secondary"
+								disabled={busyId === request.id}
+								onclick={() => decide(request, 'decline')}>Decline</Button
+							>
+							<Button
+								size="md"
+								variant="ghost"
+								disabled={busyId === request.id}
+								onclick={() => messageGuest(request)}>Message</Button
+							>
+						</div>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</main>
+</div>
+
+<style>
+	:global(body) {
+		margin: 0;
+		background: var(--bg-ground);
+		color: var(--bg-ink);
+		font-family: var(--bg-sans);
+		-webkit-font-smoothing: antialiased;
+		overflow-x: hidden;
+	}
+	.screen {
+		box-sizing: border-box;
+		width: 100%;
+		max-width: 100%;
+		padding: 8px var(--bg-page-x) 48px;
+		overflow-x: hidden;
+	}
+	.content {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		min-width: 0;
+	}
+	.serif {
+		margin: 4px 0 4px;
+		font-family: var(--bg-serif);
+		font-size: 36px;
+		font-weight: 400;
+		line-height: 1;
+		letter-spacing: -0.03em;
+	}
+	em {
+		font-style: normal;
+	}
+	.lede {
+		margin: 0;
+		color: var(--bg-ink-2);
+		font-size: 15px;
+		line-height: 1.45;
+	}
+	.notice {
+		margin: 0;
+		color: var(--bg-ink-2);
+		font-size: 14px;
+	}
+	.row {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: min(320px, 85vw);
+		gap: 14px;
+		margin: 0;
+		padding: 4px 2px 12px;
+		overflow-x: auto;
+		list-style: none;
+		scrollbar-width: none;
+		scroll-snap-type: x proximity;
+	}
+	.row::-webkit-scrollbar {
+		display: none;
+	}
+	.card {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		padding: 18px;
+		border-radius: 22px;
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-rest);
+		scroll-snap-align: start;
+	}
+	.name {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin: 0;
+		font-size: 20px;
+		font-weight: 600;
+	}
+	.badge {
+		padding: 2px 8px;
+		border-radius: 999px;
+		background: var(--bg-sand);
+		color: var(--bg-sand-ink);
+		font-size: 12px;
+		font-weight: 500;
+	}
+	.meta,
+	.dates {
+		margin: 0;
+		color: var(--bg-ink-2);
+		font-size: 14px;
+	}
+	.dates {
+		color: var(--bg-ink);
+		font-size: 16px;
+	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin-top: 12px;
+	}
+	.error {
+		margin: 8px 0 0;
+		color: var(--bg-error);
+		font-size: 13px;
+	}
+</style>

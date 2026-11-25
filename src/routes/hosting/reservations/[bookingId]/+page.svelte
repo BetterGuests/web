@@ -214,10 +214,10 @@
 		-webkit-font-smoothing: antialiased;
 	}
 	.serif {
-		font-family: var(--bg-serif);
-		font-weight: 400;
+		font-family: var(--bg-sans);
+		font-weight: 500;
 		font-optical-sizing: auto;
-		letter-spacing: -0.03em;
+		letter-spacing: -0.06em;
 	}
 	em {
 		font-style: italic;
