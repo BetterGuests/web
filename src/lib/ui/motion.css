@@ -154,6 +154,17 @@
 	--motion-pop-scale: 0.96;
 	--motion-pop-rise: 4px;
 	--motion-pop-digit: 0.92;
+
+	--motion-page-out: 120ms;
+	--motion-page-in: 240ms;
+	--motion-page-travel: 28px;
+}
+
+@media (max-width: 720px) {
+	:root,
+	::backdrop {
+		--motion-page-travel: 56px;
+	}
 }
 
 @supports not (animation-timing-function: linear(0, 1)) {
@@ -314,5 +325,58 @@
 	}
 	80% {
 		translate: 2px 0;
+	}
+}
+
+:root[data-nav='forward'] {
+	--page-direction: 1;
+}
+
+:root[data-nav='back'] {
+	--page-direction: -1;
+}
+
+:root[data-nav] .site-bar {
+	view-transition-name: site-bar;
+}
+
+:root[data-nav] .bottom-bar {
+	view-transition-name: bottom-bar;
+}
+
+::view-transition {
+	background: var(--bg-ground);
+	pointer-events: none;
+}
+
+::view-transition-group(*) {
+	animation-duration: var(--motion-page-in);
+	animation-timing-function: var(--ease-out);
+}
+
+::view-transition-old(*),
+::view-transition-new(*) {
+	animation-duration: var(--motion-page-in);
+}
+
+::view-transition-old(root) {
+	animation: var(--motion-page-out) var(--ease-in) both bg-page-out;
+}
+
+::view-transition-new(root) {
+	animation: var(--motion-page-in) var(--ease-out) both bg-page-in;
+}
+
+@keyframes bg-page-out {
+	to {
+		opacity: 0;
+		translate: calc(var(--page-direction, 1) * var(--motion-page-travel) * -0.5) 0;
+	}
+}
+
+@keyframes bg-page-in {
+	from {
+		opacity: 0;
+		translate: calc(var(--page-direction, 1) * var(--motion-page-travel)) 0;
 	}
 }

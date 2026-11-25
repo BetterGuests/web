@@ -187,7 +187,7 @@
 		],
 		system: [
 			{ t: 'circle', cx: 12, cy: 12, r: 8 },
-			{ t: 'path', d: 'M12 4a8 8 0 0 1 0 16z', m: true }
+			{ t: 'path', d: 'M12 4a8 8 0 0 1 0 16z', m: true, fill: true }
 		],
 		warn: [
 			{ t: 'path', d: 'M12 4l9 16H3z', m: true },
@@ -202,7 +202,7 @@
 			{ t: 'path', d: 'M9 7V5h6v2M3 13h18' }
 		],
 		shield: [{ t: 'path', d: 'M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6zM9 12l2.2 2.2L15.5 10' }],
-		moon: [{ t: 'path', d: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z', m: true }],
+		moon: [{ t: 'path', d: 'M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a8.6 8.6 0 0 0 10.7 10.7z', m: true }],
 		quiet: [{ t: 'path', d: 'M4 9h4l5-4v14l-5-4H4zM17 9l4 6M21 9l-4 6' }],
 		idscan: [
 			{ t: 'path', d: 'M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4', m: true },
@@ -235,7 +235,11 @@
 >
 	{#each shapes as shape, index (index)}
 		{#if shape.t === 'path'}
-			<path class:m={shape.m} d={shape.d} fill={filled && shape.m ? 'currentColor' : 'none'} />
+			<path
+				class:m={shape.m}
+				d={shape.d}
+				fill={shape.fill || (filled && shape.m) ? 'currentColor' : 'none'}
+			/>
 		{:else if shape.t === 'circle'}
 			<circle class:m={shape.m} cx={shape.cx} cy={shape.cy} r={shape.r} />
 		{:else}
@@ -256,6 +260,10 @@
 	.icon {
 		flex: 0 0 auto;
 		overflow: visible;
+	}
+	.icon-moon {
+		stroke-linecap: round;
+		stroke-linejoin: round;
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
@@ -308,6 +316,9 @@
 		}
 		.icon {
 			transition: transform 0.3s var(--spring);
+		}
+		.icon-system .m {
+			transform-box: view-box;
 		}
 		:global(:is(button, a):is(:hover, :focus-visible)) .icon-gear .m:nth-child(1) {
 			transform: scale(1.3);

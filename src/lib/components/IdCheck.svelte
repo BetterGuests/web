@@ -53,7 +53,7 @@
 		try {
 			const result = await getVerificationStatus();
 			if (result.verified) {
-				void celebrateVerified();
+				celebrateVerified();
 				onverified();
 				return;
 			}

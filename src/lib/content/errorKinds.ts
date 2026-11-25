@@ -34,7 +34,8 @@ const CLIENT_COPY: Readonly<Record<number, ErrorCopy | undefined>> = {
 const SERVER_COPY: Readonly<Record<number, ErrorCopy | undefined>> = {
 	502: {
 		title: 'Our server is catching its breath',
-		message: 'We could not get a clean answer from our servers. Give it a few seconds and try again.'
+		message:
+			'We could not get a clean answer from our servers. Give it a few seconds and try again.'
 	},
 	503: {
 		title: 'Back in a moment',
@@ -78,7 +79,13 @@ export function errorKind(status: number, offline = false): ErrorKind {
 		};
 	}
 	if (family === 'client') {
-		return { family, ...DOG, ...(CLIENT_COPY[status] ?? CLIENT_FALLBACK), retry: false, offline: false };
+		return {
+			family,
+			...DOG,
+			...(CLIENT_COPY[status] ?? CLIENT_FALLBACK),
+			retry: false,
+			offline: false
+		};
 	}
 	return {
 		family,

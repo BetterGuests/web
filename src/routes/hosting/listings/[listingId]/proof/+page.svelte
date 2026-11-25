@@ -1,7 +1,12 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { useClerkContext } from 'svelte-clerk/client';
 	import { isSignedIn, failureOf } from '#lib/api/api.ts';
+	import { fetchListingSetup, type ListingSetup } from '#lib/api/listingMedia.ts';
+	import { isListingPublished, publishListing } from '#lib/api/listings.ts';
 	import {
 		ACCEPTED_TYPES,
 		DOCUMENT_TYPES,
@@ -13,10 +18,16 @@
 		type ProofSummary
 	} from '#lib/api/proofs.ts';
 	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
+	import { idCheckPath, needsIdCheck } from '#lib/auth/hostGate.ts';
+	import { getVerificationStatus } from '#lib/auth/persona.ts';
 	import { Button, TopBar } from '#lib/brand/index.ts';
+	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
+	import { markHostListingPublished } from '#lib/stays/hostListings.ts';
+	import { publishBlocker } from '#lib/stays/listingMedia.ts';
 
 	type Phase = 'loading' | 'auth' | 'ready' | 'error';
 
+	const ctx = useClerkContext();
 	const listingId = $derived(page.params.listingId ?? '');
 
 	let phase = $state<Phase>('loading');
@@ -25,6 +36,11 @@
 	let file = $state<File | null>(null);
 	let uploading = $state(false);
 	let message = $state('');
+	let published = $state(false);
+	let publishing = $state(false);
+	let setup = $state<ListingSetup | null>(null);
+
+	const blocker = $derived(setup ? publishBlocker(setup) : '');
 
 	const waiting = $derived(proof?.status === 'submitted');
 	const approved = $derived(proof?.status === 'approved');
@@ -35,7 +51,14 @@
 			return;
 		}
 		try {
+			if (needsIdCheck(await getVerificationStatus())) {
+				await goto(resolve(idCheckPath(page.url.pathname)), { replace: true });
+				return;
+			}
 			proof = await fetchProofStatus(listingId);
+			published = proof?.status === 'approved' && (await isListingPublished(listingId));
+			if (published) rememberPublished();
+			setup = await fetchListingSetup(listingId);
 			phase = 'ready';
 		} catch {
 			phase = 'error';
@@ -62,6 +85,30 @@
 		}
 	}
 
+	function rememberPublished() {
+		if (ctx.auth.userId) markHostListingPublished(ctx.auth.userId, listingId);
+	}
+
+	async function publish() {
+		if (publishing) return;
+		publishing = true;
+		message = '';
+		try {
+			await publishListing(listingId);
+			published = true;
+			rememberPublished();
+		} catch (error) {
+			const agePath = ageConfirmationPath(error, page.url.pathname);
+			if (agePath) {
+				await goto(resolve(agePath));
+				return;
+			}
+			message = failureOf(error).message || 'That did not go through. Try again.';
+		} finally {
+			publishing = false;
+		}
+	}
+
 	onMount(() => {
 		void load();
 	});
@@ -73,7 +120,7 @@
 </svelte:head>
 
 <div class="screen">
-	<TopBar backHref="/hosting" title="Proof of ownership" />
+	<TopBar backHref="/account#listings" title="Proof of ownership" />
 	<main class="content">
 		<h1 class="serif">Show us it's <em>yours.</em></h1>
 
@@ -93,7 +140,9 @@
 
 			{#if proof}
 				<div class="status" role="status">
-					{#if approved}
+					{#if published}
+						<strong>Published.</strong> Guests can see this listing.
+					{:else if approved}
 						<strong>Approved.</strong> You can publish this listing.
 					{:else if waiting}
 						<strong>Waiting for review.</strong>
@@ -104,6 +153,21 @@
 					{/if}
 				</div>
 			{/if}
+
+			{#if published}
+				<Button href={resolve('/stays/[id]', { id: listingId })}>View listing</Button>
+			{:else if approved}
+				{#if blocker}<p class="lede">{blocker}</p>{/if}
+				{#if message}<p class="error" role="alert">{message}</p>{/if}
+				<Button loading={publishing} disabled={!!blocker} onclick={publish}>Publish listing</Button>
+			{/if}
+
+			<Button
+				variant="secondary"
+				href={resolve('/hosting/listings/[listingId]/photos', { listingId })}
+			>
+				{published ? 'Edit photos and price' : 'Add photos and price'}
+			</Button>
 
 			{#if !approved && !waiting}
 				<label class="field">

@@ -1,5 +1,5 @@
 <script lang="ts">
-	type Status = 'todo' | 'checking' | 'approved' | 'retake' | 'off';
+	type Status = 'todo' | 'checking' | 'approved' | 'rejected' | 'off';
 
 	interface Props {
 		label: string;
@@ -31,11 +31,13 @@
 				todo: pct ? `Snap a photo · ${pct}` : 'Snap a photo',
 				checking: 'Checking photo…',
 				approved: 'Approved',
-				retake: note === undefined || note === '' ? 'Retake the photo' : note,
+				rejected: note === undefined || note === '' ? 'Not accepted' : note,
 				off: 'Not offered here'
 			}[status]
 	);
-	const hasPhoto = $derived(status === 'checking' || status === 'approved' || status === 'retake');
+	const hasPhoto = $derived(
+		status === 'checking' || status === 'approved' || status === 'rejected'
+	);
 	const actionable = $derived(!!onclick && status !== 'off' && status !== 'checking');
 </script>
 
@@ -132,8 +134,7 @@
 		transition: border-color var(--bg-hover-time) var(--bg-hover-ease);
 	}
 	@media (hover: hover) {
-		button.todo:hover .thumb,
-		button.retake:hover .thumb {
+		button.todo:hover .thumb {
 			border-color: var(--bg-secondary-border-hover);
 		}
 	}
@@ -149,8 +150,8 @@
 	.checking .thumb {
 		opacity: 0.6;
 	}
-	.retake .thumb img,
-	.retake .thumb.photo {
+	.rejected .thumb img,
+	.rejected .thumb.photo {
 		filter: brightness(0.45);
 	}
 	.seal {
@@ -185,7 +186,7 @@
 	.approved .sub {
 		color: var(--bg-verified-ink);
 	}
-	.retake .sub {
+	.rejected .sub {
 		color: var(--bg-error);
 	}
 	.off .sub {

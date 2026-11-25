@@ -1,4 +1,4 @@
-import type { CashbackBundle, RefundSummary, TaskStatus } from '#lib/cashback/types.ts';
+import type { CashbackBundle, CashbackMoney, TaskStatus } from '#lib/cashback/types.ts';
 
 export function formatMoney(amount: number): string {
 	const whole = Number.isInteger(amount);
@@ -16,15 +16,30 @@ export function isBundleDone(bundle: CashbackBundle): boolean {
 
 export function bundleStatus(bundle: CashbackBundle): TaskStatus {
 	if (isBundleDone(bundle)) return 'approved';
+	if (bundle.tasks.some((t) => t.status === 'rejected')) return 'rejected';
 	if (bundle.tasks.some((t) => t.status === 'checking')) return 'checking';
-	if (bundle.tasks.some((t) => t.status === 'retake')) return 'retake';
 	return 'todo';
 }
 
-export function refundLine({ amount, status }: RefundSummary): string {
-	const money = formatMoney(amount);
-	if (status === 'succeeded') return `${money} sent to your card`;
-	if (status === 'failed') return `${money} refund did not go through`;
-	if (status === 'pending') return `${money} on its way to your card`;
-	return '';
+export type PhotoWindow = 'before' | 'open' | 'closed';
+
+export function photoWindow(money: CashbackMoney, now: Date = new Date()): PhotoWindow {
+	if (now < new Date(money.photosOpenAt)) return 'before';
+	return now < new Date(money.photosCloseAt) ? 'open' : 'closed';
+}
+
+export function isReviewOpen(money: CashbackMoney, now: Date = new Date()): boolean {
+	return now < new Date(money.settlesAt);
+}
+
+export function formatWhen(iso: string): string {
+	const date = new Date(iso);
+	return Number.isNaN(date.getTime())
+		? ''
+		: date.toLocaleString('en-US', {
+				month: 'short',
+				day: 'numeric',
+				hour: 'numeric',
+				minute: '2-digit'
+			});
 }

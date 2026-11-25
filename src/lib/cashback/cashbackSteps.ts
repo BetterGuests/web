@@ -1,8 +1,6 @@
 import { BUNDLE_AMOUNT, BUNDLE_COUNT, MAX_BACK } from '#lib/cashback/constants.ts';
 import type { CashbackStep } from '#lib/cashback/types.ts';
 
-const BUNDLE_LOW_AMOUNT = 25;
-
 export const CASHBACK_STEPS: readonly CashbackStep[] = [
 	{
 		key: 'verify',
@@ -20,12 +18,12 @@ export const CASHBACK_STEPS: readonly CashbackStep[] = [
 		key: 'review',
 		art: 'review',
 		title: 'Your host checks the photos.',
-		body: 'They approve each one or ask for a retake. You see their answer right in your trip.'
+		body: 'They have 72 hours after checkout to reject one, with a reason. If they say nothing, it counts.'
 	},
 	{
 		key: 'refund',
 		art: 'refund',
 		title: 'Get money back for each bundle.',
-		body: `Finish a bundle and $${BUNDLE_LOW_AMOUNT} to $${BUNDLE_AMOUNT} or more goes back to the card you paid with. There are ${BUNDLE_COUNT} bundles: Kitchen, Beds & towels, and Lock-up.`
+		body: `Each finished bundle earns $${BUNDLE_AMOUNT}, up to 25% of what you paid. It goes back to your card after review closes. There are ${BUNDLE_COUNT} bundles: Kitchen, Beds & towels, and Lock-up.`
 	}
 ];

@@ -1,6 +1,6 @@
-export type TaskStatus = 'todo' | 'checking' | 'approved' | 'retake';
-export type RefundStatus = 'pending' | 'succeeded' | 'failed';
-export type ReviewDecision = 'approve' | 'retake';
+export type TaskStatus = 'todo' | 'checking' | 'approved' | 'rejected';
+export type SettlementStatus = 'processing' | 'awaiting_host' | 'blocked' | 'settled';
+export type ReviewDecision = 'approve' | 'reject';
 export type CashbackArt = 'verify' | 'tasks' | 'review' | 'refund';
 
 export interface CashbackTask {
@@ -18,38 +18,30 @@ export interface CashbackBundle {
 	readonly label: string;
 	readonly amount: number;
 	readonly status: TaskStatus;
-	readonly refundStatus?: RefundStatus;
 	readonly tasks: readonly CashbackTask[];
 }
 
-export interface CashbackTrip {
+export interface CashbackMoney {
+	readonly earned: number;
+	readonly expected: number;
+	readonly cap: number;
+	readonly photosOpenAt: string;
+	readonly photosCloseAt: string;
+	readonly settlesAt: string;
+	readonly settlement?: SettlementStatus;
+}
+
+export interface CashbackTrip extends CashbackMoney {
 	readonly id: string;
 	readonly verified: boolean;
 	readonly canEarn: boolean;
-	readonly earned: number;
 	readonly bundles: readonly CashbackBundle[];
 }
 
-export interface Refund {
-	readonly bundleKey: string;
-	readonly amount: number;
-	readonly status: RefundStatus;
-}
-
-export interface RefundSummary {
-	readonly amount: number;
-	readonly status?: RefundStatus;
-}
-
-export interface ReviewResult {
-	readonly refund?: Refund;
-}
-
-export interface HostBooking {
+export interface HostBooking extends CashbackMoney {
 	readonly id: string;
 	readonly guestId: string;
 	readonly listingTitle: string;
-	readonly earned: number;
 	readonly bundles: readonly CashbackBundle[];
 }
 

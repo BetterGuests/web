@@ -1,26 +1,20 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { isSignedIn } from '#lib/api/api.ts';
 	import { listConversations, type Conversation } from '#lib/api/messages.ts';
 	import { subscribeRealtime } from '#lib/api/realtime.svelte.ts';
-	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
 	import { Avatar, Button, Skeleton } from '#lib/brand/index.ts';
 	import Footer from '#lib/components/Footer.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
 	import { shortTime } from './messageTime.ts';
 
-	type Phase = 'loading' | 'auth' | 'ready' | 'error';
+	type Phase = 'loading' | 'ready' | 'error';
 
 	let phase = $state<Phase>('loading');
 	let conversations = $state<Conversation[]>([]);
 
 	async function load() {
-		if (!(await isSignedIn()) && !(await requestSignIn())) {
-			phase = 'auth';
-			return;
-		}
 		try {
 			conversations = await listConversations();
 			phase = 'ready';
@@ -53,21 +47,13 @@
 <div class="shell">
 	<SiteBar />
 	<main class="messages">
-		<h1 class="serif">Messages</h1>
+		<h1 class="heading">Messages</h1>
 		{#if phase === 'loading'}
 			<div class="list" aria-busy="true">
 				{#each [1, 2, 3] as placeholder (placeholder)}
 					<Skeleton height="72px" radius="18px" />
 				{/each}
 			</div>
-		{:else if phase === 'auth'}
-			<ProfileEmpty
-				image="/icons/guests.png"
-				title="Log in to see your messages"
-				message="Conversations with your hosts and guests live here."
-				actionLabel="Log in or sign up"
-				onaction={load}
-			/>
 		{:else if phase === 'error'}
 			<ProfileEmpty
 				image="/icons/guests.png"
@@ -142,21 +128,21 @@
 	.messages {
 		box-sizing: border-box;
 		width: 100%;
-		max-width: 720px;
 		padding: 32px var(--bg-page-x) 64px;
 	}
-	.serif {
+	.heading {
 		margin: 0 0 24px;
-		font-family: var(--bg-serif);
-		font-size: clamp(40px, 6vw, 64px);
-		font-weight: 400;
-		letter-spacing: -0.03em;
-		line-height: 1;
+		font-family: var(--bg-sans);
+		font-size: clamp(24px, 3vw, 32px);
+		font-weight: 600;
+		letter-spacing: -0.02em;
+		line-height: 1.1;
 	}
 	.list {
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
+		max-width: 720px;
 		margin: 0;
 		padding: 0;
 		list-style: none;

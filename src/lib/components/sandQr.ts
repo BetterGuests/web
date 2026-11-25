@@ -110,13 +110,13 @@ function sampleGrains(card: HTMLCanvasElement, size: number, ratio: number, acce
 			const centerX = cellX + SAMPLE_STEP / 2;
 			const centerY = cellY + SAMPLE_STEP / 2;
 			const offset = (Math.floor(centerY * ratio) * card.width + Math.floor(centerX * ratio)) * 4;
-			const alpha = data[offset + 3];
+			const alpha = data[offset + 3] ?? 0;
 			if (alpha < ALPHA_THRESHOLD) continue;
 			const distance = between(FORM_MIN_DISTANCE, FORM_MAX_DISTANCE);
 			grains.push({
 				homeX: centerX,
 				homeY: centerY,
-				color: sandColor(data[offset], data[offset + 1], data[offset + 2], accent),
+				color: sandColor(data[offset] ?? 0, data[offset + 1] ?? 0, data[offset + 2] ?? 0, accent),
 				alpha: alpha / 255,
 				vx: between(10, 55),
 				vy: between(-70, -8),
@@ -155,6 +155,7 @@ function drawDust(
 export function startSandQr(options: SandQrOptions): SandQr {
 	const { canvas, markup, size, onReady, onVanished } = options;
 	let destroyed = false;
+	let broken = false;
 	let vanishRequested = false;
 	let frameId = 0;
 	let stopObserving: (() => void) | undefined;
@@ -162,7 +163,7 @@ export function startSandQr(options: SandQrOptions): SandQr {
 	async function init() {
 		const ratio = window.devicePixelRatio || 1;
 		const context = canvas.getContext('2d');
-		if (!context) return;
+		if (!context) throw new Error('Canvas is not available.');
 		const accent = parseColor(options.accent);
 		const raster = await rasterizeSvgMarkup(markup, size, size, ratio);
 		if (destroyed) return;
@@ -172,7 +173,7 @@ export function startSandQr(options: SandQrOptions): SandQr {
 		remaining.width = card.width;
 		remaining.height = card.height;
 		const remainingContext = remaining.getContext('2d');
-		if (!remainingContext) return;
+		if (!remainingContext) throw new Error('Canvas is not available.');
 
 		const width = size + SAND_PAD.left + SAND_PAD.right;
 		const height = size + SAND_PAD.top + SAND_PAD.bottom;
@@ -184,7 +185,10 @@ export function startSandQr(options: SandQrOptions): SandQr {
 			(grain) => grain.homeY < size * EDGE_BAND || grain.homeX > size * (1 - EDGE_BAND)
 		);
 		const sources = edgeGrains.length > 0 ? edgeGrains : grains;
-		const pickSource = () => sources[Math.floor(Math.random() * sources.length)];
+		const [firstGrain] = grains;
+		if (!firstGrain) throw new Error('The code has nothing to animate.');
+		const pickSource = (): Grain =>
+			sources[Math.floor(Math.random() * sources.length)] ?? firstGrain;
 		const ghosts: Ghost[] = Array.from({ length: GHOST_COUNT }, () => {
 			const life = between(GHOST_MIN_LIFE, GHOST_MAX_LIFE);
 			return { grain: pickSource(), age: Math.random() * life, life };
@@ -294,7 +298,7 @@ export function startSandQr(options: SandQrOptions): SandQr {
 		}
 
 		const observer = new IntersectionObserver(([entry]) => {
-			if (entry.isIntersecting) play();
+			if (entry?.isIntersecting) play();
 			else pause();
 		});
 		observer.observe(canvas);
@@ -307,12 +311,14 @@ export function startSandQr(options: SandQrOptions): SandQr {
 	}
 
 	void init().catch(() => {
-		onReady();
+		broken = true;
+		if (vanishRequested && !destroyed) onVanished();
 	});
 
 	return {
 		vanish() {
 			vanishRequested = true;
+			if (broken) onVanished();
 		},
 		destroy() {
 			destroyed = true;

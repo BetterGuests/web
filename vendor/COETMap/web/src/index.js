@@ -278,7 +278,7 @@ export class COETMap {
 				: undefined,
 			attributionControl: false
 		});
-		this.map.addControl(new maplibregl.AttributionControl({ compact: true }), this.options.attributionPosition ?? 'bottom-left');
+		this.map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: this.options.credits }), this.options.attributionPosition ?? 'bottom-left');
 		this.map.on('move', () => this.options.onCameraChange?.(this.currentCameraPosition()));
 		this.map.on('movestart', (e) => {
 			if (e.originalEvent) this.options.onInteraction?.();

@@ -437,6 +437,7 @@
 					meta={l.meta}
 					rating={l.rating}
 					reviewCount={l.reviewCount}
+					isNew={l.reviewCount === 0}
 					price={l.price}
 					was={l.was}
 					saving={l.saving}
@@ -474,6 +475,7 @@
 								saving={l.saving ? `Get up to ${l.saving}` : undefined}
 								rating={l.rating}
 								reviewCount={l.reviewCount}
+								isNew={l.reviewCount === 0}
 								favorite={!!saved[l.id]}
 								onfavoritetoggle={(celebrate: () => void) => {
 									saved[l.id] = !saved[l.id];

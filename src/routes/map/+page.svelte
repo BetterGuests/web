@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isNewListing } from '#lib/stays/newListing.ts';
 	import { onMount, untrack } from 'svelte';
 	import type { COETMap } from '@coet/map';
 	import { fade, fly, scale } from 'svelte/transition';
@@ -26,6 +27,7 @@
 		MAP_WHEEL_ZOOM_RATE
 	} from '#lib/stays/mapZoom.ts';
 	import { appleMapPalette } from '#lib/stays/mapPalette.ts';
+	import { MapTilt } from '#lib/stays/mapTilt.svelte.ts';
 	import { DEFAULT_FILTERS, countActiveFilters, matchesFilters } from '#lib/stays/stayFilters.ts';
 	import { formatUsd, nightlyPrice, nightlyWas, savingLabel } from '#lib/stays/stayPricing.ts';
 
@@ -525,7 +527,7 @@
 				preview = null;
 			});
 			coetMap = instance;
-			instance.map.on('zoom', trackZoom);
+			tilt.attach(instance);
 		});
 		return () => {
 			cancelled = true;
@@ -557,44 +559,11 @@
 		});
 	}
 
-	const TILT_PITCH = 60;
-	const TILT_MS = 600;
-	const THREE_D_MIN_ZOOM = 12;
-	let tilted = $state(false);
-	let closeEnoughFor3d = $state(false);
-	let detailLoaded = false;
-
-	function loadDetail() {
-		if (detailLoaded) return;
-		detailLoaded = true;
-		if (!coetMap) return;
-		coetMap.options.terrain = true;
-		coetMap.options.buildings = true;
-		coetMap.setPalette(coetMap.palette);
-	}
-
-	function trackZoom() {
-		if (!coetMap) return;
-		const close = coetMap.map.getZoom() >= THREE_D_MIN_ZOOM;
-		if (close === closeEnoughFor3d) return;
-		closeEnoughFor3d = close;
-		if (close || !tilted) return;
-		tilted = false;
-		coetMap.map.easeTo({ pitch: 0, duration: TILT_MS });
-	}
-
-	function toggle3d() {
-		if (!coetMap) return;
-		const next = !tilted;
-		tilted = next;
-		if (next) loadDetail();
-		coetMap.map.easeTo({ pitch: next ? TILT_PITCH : 0, duration: TILT_MS });
-	}
+	const tilt = new MapTilt();
 
 	async function recenter() {
 		userCity ??= await currentPosition();
 		const camera = userCity ? { ...userCity, zoom: CITY_ZOOM, bearing: 0, pitch: 0 } : GLOBE_CAMERA;
-		tilted = false;
 		coetMap?.fly(camera, { duration: RECENTER_SECONDS, altitudeStyle: 'overviewFirst' });
 	}
 </script>
@@ -608,6 +577,7 @@
 		meta={stay.meta}
 		rating={stay.rating}
 		reviewCount={stay.reviewCount}
+		isNew={isNewListing(stay)}
 		price={stay.total === null ? undefined : formatUsd(nightlyPrice(stay))}
 		was={stay.totalWas === null ? undefined : formatUsd(nightlyWas(stay))}
 		saving={savingLabel(stay) || undefined}
@@ -651,20 +621,20 @@
 
 	<div class="controls">
 		<div class="bar-actions">
-			{#if closeEnoughFor3d || tilted}
-				<Button variant="secondary" size="sm" onclick={toggle3d} aria-pressed={tilted}>
-					{tilted ? '2D' : '3D'}
+			{#if tilt.offered}
+				<Button variant="secondary" size="sm" onclick={tilt.toggle} aria-pressed={tilt.tilted}>
+					{tilt.tilted ? '2D' : '3D'}
 				</Button>
 			{/if}
 			<Button variant="secondary" size="sm" onclick={recenter}>Recenter</Button>
 		</div>
-		{#if closeEnoughFor3d || tilted}
+		{#if tilt.offered}
 			<button
 				type="button"
 				class="round"
-				aria-label={tilted ? 'Switch to 2D' : 'Switch to 3D'}
-				aria-pressed={tilted}
-				onclick={toggle3d}
+				aria-label={tilt.tilted ? 'Switch to 2D' : 'Switch to 3D'}
+				aria-pressed={tilt.tilted}
+				onclick={tilt.toggle}
 			>
 				<Icon name="cube" size={18} />
 			</button>

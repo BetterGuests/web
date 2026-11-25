@@ -1,3 +1,4 @@
+import { isNewListing } from '#lib/stays/newListing.ts';
 import type { PhotoTourSection, Stay, StayTileFields } from '#lib/stays/types.ts';
 
 export const SAMPLE_NIGHTS = 3;
@@ -43,6 +44,7 @@ export function tileFields(stay: Stay): StayTileFields {
 		saving: percent > 0 ? `Get up to ${percent}% off` : undefined,
 		rating: stay.rating,
 		reviewCount: stay.reviewCount,
+		isNew: isNewListing(stay),
 		badge: stay.badge
 	};
 }

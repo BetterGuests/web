@@ -41,6 +41,7 @@ export interface LegalPage {
 	readonly title: string;
 	readonly lead: string;
 	readonly legal?: boolean;
+	readonly updated?: string;
 	readonly sections: readonly LegalSection[];
 }
 

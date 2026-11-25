@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { Button, fireworks, prefersReducedMotion } from '#lib/brand/index.ts';
 	import Stamp from '#lib/components/Stamp.svelte';
 	import { closeVerifiedBadge, verifiedBadge } from '#lib/content/verifiedBadge.svelte.ts';
@@ -7,7 +8,7 @@
 	const STAMP_SIZE = 176;
 
 	let layer = $state<HTMLElement | null>(null);
-	let action = $state<HTMLElement | null>(null);
+	let action = $state<HTMLDivElement | null>(null);
 	let stampReady = $state(false);
 
 	$effect(() => {
@@ -24,7 +25,9 @@
 		const delay = prefersReducedMotion() ? 0 : CONFIRM_BEAT_MS;
 		const timer = setTimeout(() => {
 			stampReady = true;
-			action?.focus();
+			void tick().then(() => {
+				action?.querySelector('button')?.focus();
+			});
 			void fireworks();
 		}, delay);
 		return () => {
@@ -61,9 +64,8 @@
 		<p class="sub">
 			{stampReady ? 'Your badge now shows on your profile.' : 'One moment while we finish up.'}
 		</p>
-		<div class="action">
-			<Button bind:ref={action} disabled={!stampReady} onclick={closeVerifiedBadge}>Continue</Button
-			>
+		<div class="action" bind:this={action}>
+			<Button disabled={!stampReady} onclick={closeVerifiedBadge}>Continue</Button>
 		</div>
 	</div>
 </div>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import RangeCalendar from '#lib/components/RangeCalendar.svelte';
+	import { isBookedNight, staysClear, type BookedRange } from '#lib/stays/availability.ts';
 	import type { GuestKey, Guests } from '#lib/stays/types.ts';
 
 	interface Props {
@@ -8,6 +9,7 @@
 		guests?: Guests;
 		maxGuests: number;
 		petsAllowed?: boolean;
+		booked?: readonly BookedRange[];
 	}
 
 	interface GuestKind {
@@ -22,7 +24,8 @@
 		end = $bindable(null),
 		guests = $bindable({ adults: 1, children: 0, infants: 0, pets: 0 }),
 		maxGuests,
-		petsAllowed = false
+		petsAllowed = false,
+		booked = []
 	}: Props = $props();
 
 	const MS_PER_DAY = 86400000;
@@ -93,12 +96,12 @@
 
 	function commitStart() {
 		const date = parseShort(startText);
-		if (!date) {
+		if (!date || isBookedNight(date, booked)) {
 			startText = start ? formatShort(start) : '';
 			return;
 		}
 		start = date;
-		if (end && end <= date) end = null;
+		if (end && (end <= date || !staysClear(date, end, booked))) end = null;
 	}
 
 	function focusCheckoutOnEnter(event: KeyboardEvent & { currentTarget: HTMLInputElement }) {
@@ -110,7 +113,7 @@
 
 	function commitEnd() {
 		const date = parseShort(endText);
-		if (!date || !start || date <= start) {
+		if (!date || !start || date <= start || !staysClear(start, date, booked)) {
 			endText = end ? formatShort(end) : '';
 			return;
 		}
@@ -266,7 +269,7 @@
 					</label>
 				</div>
 			</div>
-			<RangeCalendar bind:start bind:end />
+			<RangeCalendar bind:start bind:end {booked} />
 			<div class="foot">
 				<button type="button" class="link" onclick={clearStart}>Clear dates</button>
 				<button type="button" class="close" onclick={() => (open = null)}>Close</button>

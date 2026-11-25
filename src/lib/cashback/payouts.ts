@@ -1,0 +1,23 @@
+import { api } from '#lib/api/api.ts';
+import { readBoolean, readNumber, readString } from '#lib/api/json.ts';
+import type { FetchOptions } from '#lib/cashback/types.ts';
+
+export interface PayoutStatus {
+	readonly hasAccount: boolean;
+	readonly ready: boolean;
+	readonly feePercent: number;
+}
+
+export async function getPayoutStatus(options: FetchOptions = {}): Promise<PayoutStatus> {
+	const raw = await api('/api/v1/hosting/payouts', { fetch: options.fetch });
+	return {
+		hasAccount: readBoolean(raw, 'has_account'),
+		ready: readBoolean(raw, 'ready'),
+		feePercent: readNumber(raw, 'fee_percent')
+	};
+}
+
+export async function startPayoutOnboarding(): Promise<string> {
+	const raw = await api('/api/v1/hosting/payouts/onboarding', { method: 'POST' });
+	return readString(raw, 'url');
+}

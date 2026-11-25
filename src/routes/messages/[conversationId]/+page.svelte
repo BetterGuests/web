@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
-	import { isSignedIn } from '#lib/api/api.ts';
 	import {
 		getConversation,
 		listMessages,
@@ -13,11 +12,10 @@
 	} from '#lib/api/messages.ts';
 	import { isRecord } from '#lib/api/json.ts';
 	import { subscribeRealtime, realtime } from '#lib/api/realtime.svelte.ts';
-	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
 	import { Button, TopBar } from '#lib/brand/index.ts';
 	import { clockTime, dayLabel, sameDay } from '../messageTime.ts';
 
-	type Phase = 'loading' | 'auth' | 'ready' | 'error';
+	type Phase = 'loading' | 'ready' | 'error';
 
 	const MAX_BODY = 4000;
 	const NEAR_BOTTOM_PX = 120;
@@ -64,10 +62,6 @@
 
 	async function load() {
 		phase = 'loading';
-		if (!(await isSignedIn()) && !(await requestSignIn())) {
-			phase = 'auth';
-			return;
-		}
 		try {
 			const [summary, latest] = await Promise.all([
 				getConversation(conversationId),
@@ -166,11 +160,6 @@
 
 	{#if phase === 'loading'}
 		<p class="status" role="status">Loading your conversation…</p>
-	{:else if phase === 'auth'}
-		<div class="status">
-			<p>Log in to read this conversation.</p>
-			<Button onclick={load}>Log in or sign up</Button>
-		</div>
 	{:else if phase === 'error'}
 		<div class="status" role="alert">
 			<p>We could not open this conversation.</p>

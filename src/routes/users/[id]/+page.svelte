@@ -198,6 +198,7 @@
 											toggleSavedStay(stay.id, { onsaved: celebrate, image: fields.imageUrl })}
 										rating={fields.rating}
 										reviewCount={fields.reviewCount}
+										isNew={fields.isNew}
 										badge={fields.badge}
 										loading={index < 4 ? 'eager' : 'lazy'}
 									/>
@@ -508,7 +509,11 @@
 	@media (max-width: 640px) {
 		.cover {
 			height: 160px;
-			border-radius: 24px;
+		}
+		.cover {
+			width: calc(100% + 2 * var(--bg-page-x));
+			margin: -8px calc(-1 * var(--bg-page-x)) 0;
+			border-radius: 0;
 		}
 		.id {
 			gap: 12px;
@@ -525,7 +530,7 @@
 		.name {
 			flex-wrap: nowrap;
 			gap: 8px;
-			font-size: 18px;
+			font-size: 20px;
 		}
 		.name-text {
 			min-width: 0;
@@ -569,7 +574,7 @@
 	.listings {
 		display: flex;
 		flex-wrap: wrap;
-		justify-content: space-between;
+		justify-content: flex-start;
 		gap: var(--stay-column-gap);
 		margin: 0;
 		padding: 0;

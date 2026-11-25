@@ -1,13 +1,21 @@
+import { distanceKm } from '#lib/stays/geo.ts';
 import type { LatLon } from '#lib/stays/types.ts';
 
 const OSRM_URL = 'https://router.project-osrm.org/route/v1/driving';
-const ROUTE_COLOR = '#2f6fed';
+export const ROUTE_COLOR = '#2f6fed';
 const ROUTE_WIDTH_PX = 5;
+const SECONDS_PER_MINUTE = 60;
+const MINUTES_PER_HOUR = 60;
 
 type Corner = [number, number];
 
 interface OsrmResponse {
-	routes?: { geometry: { coordinates: Corner[] } }[];
+	routes?: { duration: number; geometry: { coordinates: Corner[] } }[];
+}
+
+export interface DrivingRoute {
+	points: LatLon[];
+	durationSeconds: number;
 }
 
 interface RouteFeatureCollection {
@@ -45,16 +53,48 @@ export function routeLine(points: readonly LatLon[]): RouteFeatureCollection {
 	};
 }
 
+export function routeMidpoint(points: readonly LatLon[]): LatLon {
+	const legs = points.slice(1).map((to, index) => {
+		const from = points[index] ?? to;
+		return { from, to, km: distanceKm(from, to) };
+	});
+	let remaining = legs.reduce((total, leg) => total + leg.km, 0) / 2;
+	for (const { from, to, km } of legs) {
+		if (km > 0 && remaining <= km) {
+			const share = remaining / km;
+			return {
+				lat: from.lat + (to.lat - from.lat) * share,
+				lon: from.lon + (to.lon - from.lon) * share
+			};
+		}
+		remaining -= km;
+	}
+	const [start] = points;
+	if (!start) throw new Error('A route needs at least one point');
+	return start;
+}
+
+export function formatMinutes(seconds: number): string {
+	const total = Math.max(1, Math.round(seconds / SECONDS_PER_MINUTE));
+	const hours = Math.floor(total / MINUTES_PER_HOUR);
+	const minutes = total % MINUTES_PER_HOUR;
+	if (hours === 0) return `${minutes} min`;
+	return minutes === 0 ? `${hours} hr` : `${hours} hr ${minutes} min`;
+}
+
 export async function fetchRoute(
 	from: LatLon,
 	to: LatLon,
 	signal?: AbortSignal
-): Promise<LatLon[]> {
+): Promise<DrivingRoute> {
 	const path = `${from.lon},${from.lat};${to.lon},${to.lat}`;
 	const response = await fetch(`${OSRM_URL}/${path}?overview=full&geometries=geojson`, { signal });
 	if (!response.ok) throw new Error(`Route lookup failed (${response.status})`);
 	const body = (await response.json()) as OsrmResponse;
-	const coordinates = body.routes?.[0]?.geometry.coordinates;
-	if (!coordinates || coordinates.length < 2) throw new Error('No route found');
-	return coordinates.map(([lon, lat]) => ({ lat, lon }));
+	const found = body.routes?.[0];
+	if (!found || found.geometry.coordinates.length < 2) throw new Error('No route found');
+	return {
+		points: found.geometry.coordinates.map(([lon, lat]) => ({ lat, lon })),
+		durationSeconds: found.duration
+	};
 }

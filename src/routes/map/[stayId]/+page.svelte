@@ -2,14 +2,25 @@
 	import { onMount } from 'svelte';
 	import type { COETMap } from '@coet/map';
 	import { resolve } from '$app/paths';
+	import appleMapsIcon from '#lib/assets/apple-maps.png';
+	import googleMapsIcon from '#lib/assets/google-maps.png';
 	import Icon from '#lib/components/Icon.svelte';
 	import { debounce } from '#lib/ui/debounce.ts';
 	import { MAP_MAX_ZOOM, MAP_TRACKPAD_ZOOM_RATE, MAP_WHEEL_ZOOM_RATE } from '#lib/stays/mapZoom.ts';
 	import { appleMapPalette } from '#lib/stays/mapPalette.ts';
+	import { MapTilt } from '#lib/stays/mapTilt.svelte.ts';
 	import { formatMiles } from '#lib/stays/geo.ts';
 	import { appleMapsUrl, googleMapsUrl } from '#lib/stays/mapLinks.ts';
 	import { NEARBY_MIN_QUERY_LENGTH, searchNearby } from '#lib/stays/nearby.ts';
-	import { fetchRoute, routeBounds, routeLine, straightRoute } from '#lib/stays/route.ts';
+	import {
+		fetchRoute,
+		formatMinutes,
+		routeBounds,
+		routeLine,
+		routeMidpoint,
+		ROUTE_COLOR,
+		straightRoute
+	} from '#lib/stays/route.ts';
 	import type { LatLon, NearbyPlace } from '#lib/stays/types.ts';
 	import type { PageData } from './$types';
 
@@ -18,9 +29,12 @@
 	const MIN_ZOOM = 9;
 	const FLY_SECONDS = 1.2;
 	const PLACE_ZOOM = 16;
+	const TOOLTIP_CARET_PX = 6;
 	const NARROW_VIEWPORT_PX = 720;
 	const ROUTE_PADDING = { top: 96, right: 56, bottom: 176, left: 56 };
 	const ROUTE_PADDING_NARROW = { top: 88, right: 32, bottom: 232, left: 32 };
+	const PLACES_CREDIT =
+		'Places by <a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer">Geoapify</a>';
 	const HOUSE_ICON =
 		'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3.2 2.8 11.1a.8.8 0 0 0 .5 1.4H5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-7.5h1.7a.8.8 0 0 0 .5-1.4z"/></svg>';
 
@@ -35,7 +49,9 @@
 	const home = $derived({ lat: stay.lat, lon: stay.lon, zoom: HOME_ZOOM, pitch: HOME_PITCH });
 
 	let mapEl = $state<HTMLElement>();
+	let searchHeight = $state(0);
 	let coetMap = $state<COETMap>();
+	const tilt = new MapTilt();
 
 	let text = $state('');
 	let query = $state('');
@@ -47,6 +63,7 @@
 	let inflight: AbortController | undefined;
 	let routing: AbortController | undefined;
 	let route = $state<LatLon[] | null>(null);
+	let driveSeconds = $state<number | null>(null);
 	let routeShown = false;
 	let resultsOpen = $state(true);
 	const selectedPlace = $derived(results.find((place) => place.id === selectedId));
@@ -134,6 +151,27 @@
 		instance.setOverlays(points ? [{ id: 'route', type: 'line', data: routeLine(points) }] : []);
 	});
 
+	$effect(() => {
+		const instance = coetMap;
+		const points = route;
+		const seconds = driveSeconds;
+		if (!instance || !points || seconds === null) return;
+		const tip = document.createElement('div');
+		tip.className = 'drive-time';
+		tip.style.setProperty('--route-color', ROUTE_COLOR);
+		tip.setAttribute('role', 'status');
+		tip.textContent = formatMinutes(seconds);
+		const marker = instance.addMarker({
+			...routeMidpoint(points),
+			element: tip,
+			anchor: 'bottom',
+			offset: [0, -TOOLTIP_CARET_PX]
+		});
+		return () => {
+			marker.remove();
+		};
+	});
+
 	function fitRoute(points: readonly LatLon[]) {
 		const padding = window.innerWidth <= NARROW_VIEWPORT_PX ? ROUTE_PADDING_NARROW : ROUTE_PADDING;
 		coetMap?.map.fitBounds(routeBounds(points), {
@@ -146,14 +184,16 @@
 		});
 	}
 
-	function showRoute(points: LatLon[]) {
+	function showRoute(points: LatLon[], seconds: number | null = null) {
 		route = points;
+		driveSeconds = seconds;
 		fitRoute(points);
 	}
 
 	function clearRoute() {
 		routing?.abort();
 		route = null;
+		driveSeconds = null;
 		selectedId = null;
 	}
 
@@ -165,8 +205,8 @@
 		routing = controller;
 		showRoute(straightRoute(origin, place));
 		fetchRoute(origin, place, controller.signal)
-			.then((points) => {
-				if (!controller.signal.aborted) showRoute(points);
+			.then(({ points, durationSeconds }) => {
+				if (!controller.signal.aborted) showRoute(points, durationSeconds);
 			})
 			.catch(() => undefined);
 	}
@@ -198,6 +238,7 @@
 			const options = {
 				camera: { lat: stay.lat, lon: stay.lon, zoom: HOME_ZOOM, bearing: 0, pitch: HOME_PITCH },
 				palette: appleMapPalette(),
+				credits: PLACES_CREDIT,
 				globe: false,
 				terrain: false,
 				hillshade: false,
@@ -210,6 +251,7 @@
 			house.className = 'house';
 			house.innerHTML = HOUSE_ICON;
 			instance.addMarker({ lat: stay.lat, lon: stay.lon, element: house, anchor: 'center' });
+			tilt.attach(instance);
 			coetMap = instance;
 		});
 		return () => {
@@ -226,7 +268,7 @@
 	<title>{stay.title} · Map · Better Guests</title>
 </svelte:head>
 
-<div class="page">
+<div class="page" style:--search-height="{searchHeight}px">
 	<div bind:this={mapEl} class="map" role="application" aria-label="Map around {stay.title}"></div>
 	{#if !coetMap}
 		<div class="map-skeleton" aria-hidden="true"></div>
@@ -237,10 +279,24 @@
 			<Icon name="arrow" size={16} />
 			Back to stay
 		</a>
-		<button type="button" class="back recenter" onclick={recenter}>Recenter</button>
+		<div class="actions">
+			{#if tilt.offered}
+				<button
+					type="button"
+					class="back control tilt"
+					aria-label={tilt.tilted ? 'Switch to 2D' : 'Switch to 3D'}
+					aria-pressed={tilt.tilted}
+					onclick={tilt.toggle}
+				>
+					<Icon name="cube" size={18} />
+					<span>{tilt.tilted ? '2D' : '3D'}</span>
+				</button>
+			{/if}
+			<button type="button" class="back control" onclick={recenter}>Recenter</button>
+		</div>
 	</header>
 
-	<div class="search">
+	<div class="search" bind:offsetHeight={searchHeight}>
 		<label class="field">
 			<Icon name="search" size={18} />
 			<input
@@ -294,17 +350,6 @@
 					{/each}
 				{/if}
 			</ul>
-			<p class="credit">
-				<!-- eslint-disable svelte/no-navigation-without-resolve -->
-				Places by
-				<a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer">Geoapify</a>
-				· ©
-				<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
-					OpenStreetMap
-				</a>
-				contributors
-				<!-- eslint-enable svelte/no-navigation-without-resolve -->
-			</p>
 		{/if}
 	</div>
 
@@ -317,9 +362,11 @@
 			<!-- eslint-disable svelte/no-navigation-without-resolve -->
 			<div class="place-links">
 				<a href={appleMapsUrl(origin, selectedPlace)} target="_blank" rel="noopener noreferrer">
+					<img src={appleMapsIcon} alt="" width="24" height="24" style:--tilt="-10deg" />
 					Apple Maps
 				</a>
 				<a href={googleMapsUrl(origin, selectedPlace)} target="_blank" rel="noopener noreferrer">
+					<img src={googleMapsIcon} alt="" width="24" height="24" style:--tilt="10deg" />
 					Google Maps
 				</a>
 			</div>
@@ -378,13 +425,20 @@
 		font-weight: 500;
 		text-decoration: none;
 	}
-	.recenter {
+	.actions {
+		display: flex;
+		gap: 8px;
+	}
+	.control {
 		border: 0;
 		font-family: inherit;
 		cursor: pointer;
 	}
-	.back :global(svg) {
+	a.back :global(svg) {
 		transform: rotate(-135deg);
+	}
+	.tilt :global(svg) {
+		display: none;
 	}
 	.back:focus-visible {
 		outline: 2px solid var(--bg-focus);
@@ -457,20 +511,6 @@
 		list-style: none;
 		scrollbar-width: thin;
 		scrollbar-color: var(--bg-clear) transparent;
-	}
-	.credit {
-		margin: 8px 0 0;
-		padding: 6px 12px;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-raised);
-		color: var(--bg-ink-3);
-		font-size: 11px;
-		text-align: center;
-	}
-	.credit a {
-		color: inherit;
-		text-decoration: underline;
 	}
 	.results::-webkit-scrollbar {
 		width: 6px;
@@ -558,6 +598,21 @@
 	}
 
 	@media (max-width: 720px) {
+		.tilt {
+			justify-content: center;
+			width: 44px;
+			padding: 0;
+		}
+		.tilt span {
+			display: none;
+		}
+		.tilt :global(svg) {
+			display: block;
+		}
+		.tilt[aria-pressed='true'] {
+			background: var(--bg-primary);
+			color: var(--bg-on-primary);
+		}
 		.search {
 			position: fixed;
 			top: auto;
@@ -590,13 +645,11 @@
 			background: var(--bg-sunken);
 			box-shadow: none;
 		}
-		.place-card {
-			bottom: calc(120px + env(safe-area-inset-bottom));
+		.page .place-card {
+			bottom: calc(var(--search-height) + 60px);
 		}
-		.credit {
-			margin: 0 0 8px;
-			background: transparent;
-			box-shadow: none;
+		.page :global(.maplibregl-ctrl-bottom-left) {
+			bottom: var(--search-height);
 		}
 		.results {
 			max-height: 45dvh;
@@ -654,6 +707,7 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
+		gap: 8px;
 		height: 40px;
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-sunken);
@@ -662,12 +716,78 @@
 		font-weight: 500;
 		text-decoration: none;
 	}
+	.place-links img {
+		flex-shrink: 0;
+		border-radius: 22%;
+		box-shadow:
+			0 0 0 1px var(--bg-secondary-border),
+			0 6px 16px rgba(0, 0, 0, 0.12);
+		transition:
+			rotate var(--bg-hover-time) var(--bg-hover-ease),
+			scale var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.place-links a:hover img,
+	.place-links a:focus-visible img {
+		rotate: var(--tilt);
+		scale: 1.05;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.place-links img {
+			transition: none;
+		}
+	}
 	.place-links a:hover {
 		background: var(--bg-clear);
 	}
 	.place-links a:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
+	}
+
+	.page :global(.maplibregl-ctrl-attrib.maplibregl-compact) {
+		margin: 0 0 8px 8px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-card);
+		box-shadow: none;
+		color: var(--bg-ink-3);
+	}
+	.page :global(.maplibregl-ctrl-attrib.maplibregl-compact a) {
+		color: inherit;
+		text-decoration: underline;
+	}
+	.page :global(.maplibregl-ctrl-attrib-button) {
+		background-color: var(--bg-ink-3);
+		background-image: none;
+		-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M12 11v5'/%3E%3Ccircle cx='12' cy='8' r='.6' fill='black'/%3E%3C/svg%3E")
+			center / 20px no-repeat;
+		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M12 11v5'/%3E%3Ccircle cx='12' cy='8' r='.6' fill='black'/%3E%3C/svg%3E")
+			center / 20px no-repeat;
+	}
+
+	:global(.drive-time) {
+		width: fit-content;
+		padding: 4px 8px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--route-color);
+		box-shadow: var(--bg-shadow-raised);
+		color: #fff;
+		font-family: var(--bg-sans);
+		font-size: 13px;
+		font-weight: 600;
+		line-height: 1.2;
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+		pointer-events: none;
+	}
+	:global(.drive-time::after) {
+		content: '';
+		position: absolute;
+		top: 100%;
+		left: 50%;
+		border: 6px solid transparent;
+		border-top-color: var(--route-color);
+		border-bottom: 0;
+		transform: translate(-50%, -1px);
 	}
 
 	:global(.house) {

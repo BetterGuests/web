@@ -94,9 +94,11 @@
 	}
 	@keyframes ring-draw {
 		from {
-			stroke-dashoffset: 1;
+			stroke-dasharray: 1.02 1.02;
+			stroke-dashoffset: 1.02;
 		}
 		to {
+			stroke-dasharray: 1.02 1.02;
 			stroke-dashoffset: 0;
 		}
 	}
@@ -171,8 +173,6 @@
 		}
 	}
 	.ring {
-		stroke-dasharray: 1;
-		stroke-dashoffset: 0;
 		transform: rotate(-90deg);
 		transform-origin: 12px 12px;
 	}

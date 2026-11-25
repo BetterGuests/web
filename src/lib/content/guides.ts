@@ -59,31 +59,31 @@ export const GUIDES: Readonly<Record<GuideId, Guide>> = {
 		]
 	},
 	disputes: {
-		title: 'How disputes get resolved',
+		title: 'How photo decisions work',
 		steps: [
 			{
 				key: 'flag',
 				art: 'flag',
-				title: 'Either side can raise a problem.',
-				body: 'A host who disagrees with a photo, or a guest who disagrees with a decision, can flag it from the trip.'
+				title: 'Your host decides on chore photos.',
+				body: 'A host can reject a photo, with a reason, up to 72 hours after checkout. That call is final.'
 			},
 			{
 				key: 'evidence',
 				art: 'evidence',
-				title: 'Both sides show their proof.',
-				body: 'Task photos, timestamps and messages are all in one place. Everyone sees the same record.'
+				title: 'You both see the same record.',
+				body: 'The photo and the reason stay with the trip.'
 			},
 			{
 				key: 'team',
 				art: 'team',
-				title: 'Our team takes a fresh look.',
-				body: 'A person on our team reviews it. Not the host alone, and not the guest alone.'
+				title: 'Silence counts as yes.',
+				body: 'A photo your host does not reject in time counts toward your cash back.'
 			},
 			{
 				key: 'decision',
 				art: 'decision',
-				title: 'You get a clear answer.',
-				body: 'We tell both sides what we decided and why. If the guest was right, the cashback goes back to their card.'
+				title: 'Money moves after review.',
+				body: 'Cash back goes to the card you paid with. Damage and theft are handled separately.'
 			}
 		]
 	}

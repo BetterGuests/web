@@ -8,12 +8,26 @@
 		type ReviewItem
 	} from '#lib/api/proofs.ts';
 	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
-	import { Button, TopBar } from '#lib/brand/index.ts';
+	import { BrandLoader, Button, TopBar } from '#lib/brand/index.ts';
 
 	type Phase = 'loading' | 'auth' | 'forbidden' | 'ready' | 'error';
 
 	const FORBIDDEN = 403;
 	const REASON_LIMIT = 500;
+	const NAME_RULES = [
+		{
+			result: 'Match',
+			when: 'First and last name agree. A middle name or initial can be missing on either one, and someone may go by their middle name next to a first initial (J. Michael Smith).'
+		},
+		{
+			result: 'Look closer',
+			when: 'Only the middle and last name appear, the middle initial differs, or Jr and Sr differ.'
+		},
+		{
+			result: 'No match',
+			when: 'A different person is named. Reject and ask for a second document showing the link, such as a spouse, LLC or property manager.'
+		}
+	] as const;
 
 	let phase = $state<Phase>('loading');
 	let items = $state<ReviewItem[]>([]);
@@ -110,10 +124,12 @@
 <div class="screen">
 	<TopBar backHref="/" title="Admin" />
 	<main class="content">
-		<h1 class="serif">Prove they <em>own it.</em></h1>
+		{#if phase !== 'loading'}
+			<h1 class="serif">Prove they <em>own it.</em></h1>
+		{/if}
 
 		{#if phase === 'loading'}
-			<p class="lede" role="status">Loading documents…</p>
+			<BrandLoader />
 		{:else if phase === 'auth'}
 			<p class="lede">Log in to review documents.</p>
 			<Button onclick={load}>Log in or sign up</Button>
@@ -130,11 +146,28 @@
 			</p>
 			{#if notice}<p class="notice" role="status">{notice}</p>{/if}
 
+			{#if items.length}
+				<details class="rules">
+					<summary>How to match names</summary>
+					<dl>
+						{#each NAME_RULES as rule (rule.result)}
+							<dt>{rule.result}</dt>
+							<dd>{rule.when}</dd>
+						{/each}
+					</dl>
+				</details>
+			{/if}
+
 			<ul class="row">
 				{#each items as item (item.id)}
 					<li class="card">
 						<h2 class="name">{item.listingTitle}</h2>
 						<p class="address">{item.address}</p>
+						{#if item.idName}
+							<p class="owner">Name on ID: <strong>{item.idName}</strong></p>
+						{:else}
+							<p class="hint">No ID name on file. Do not assume the name matches.</p>
+						{/if}
 						<p class="meta">
 							{documentLabel(item.documentType)} · {formatSize(item.sizeBytes)} · sent {formatDate(
 								item.createdAt
@@ -272,6 +305,30 @@
 		font-size: 20px;
 		font-weight: 600;
 		overflow-wrap: anywhere;
+	}
+	.owner {
+		margin: 0;
+		font-size: 16px;
+		overflow-wrap: anywhere;
+	}
+	.rules {
+		max-width: 520px;
+		color: var(--bg-ink-2);
+		font-size: 14px;
+		line-height: 1.45;
+	}
+	.rules summary {
+		color: var(--bg-accent);
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.rules dt {
+		margin-top: 8px;
+		color: var(--bg-ink);
+		font-weight: 600;
+	}
+	.rules dd {
+		margin: 0;
 	}
 	.address {
 		margin: 0;

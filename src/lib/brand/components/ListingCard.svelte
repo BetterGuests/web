@@ -13,6 +13,7 @@
 		meta?: string;
 		rating?: number | null;
 		reviewCount?: number;
+		isNew?: boolean;
 		price?: string;
 		was?: string;
 		saving?: string;
@@ -33,6 +34,7 @@
 		meta,
 		rating = null,
 		reviewCount = 0,
+		isNew = false,
 		price,
 		was,
 		saving,
@@ -46,7 +48,6 @@
 
 	const photos = $derived(images?.length ? images : imageUrl ? [imageUrl] : []);
 	const ratingText = $derived(rating != null && reviewCount > 0 ? rating.toFixed(1) : null);
-	const isNew = $derived(reviewCount === 0);
 </script>
 
 <article class="bg-listing-card">

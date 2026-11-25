@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { refreshAll } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import {
 		Button,
 		TopBar,
@@ -8,7 +9,13 @@
 		moneyRain,
 		prefersReducedMotion
 	} from '#lib/brand/index.ts';
-	import { bundleStatus, formatMoney, isBundleDone, refundLine } from '#lib/cashback/bundles.ts';
+	import {
+		bundleStatus,
+		formatMoney,
+		formatWhen,
+		isBundleDone,
+		photoWindow
+	} from '#lib/cashback/bundles.ts';
 	import { submitTaskPhoto } from '#lib/cashback/cashback.ts';
 	import { describeError } from '#lib/cashback/cashbackErrors.ts';
 	import { canPreviewPhoto, photoProblem } from '#lib/cashback/photos.ts';
@@ -28,22 +35,43 @@
 	const bundles = $derived(trip?.bundles ?? []);
 	const verifyHref = $derived(`/verify?next=${encodeURIComponent(`/trips/${data.id}/tasks`)}`);
 
-	const maxBack = $derived(bundles.reduce((sum, b) => sum + b.amount, 0));
-	const doneBundles = $derived(bundles.filter(isBundleDone));
+	const maxBack = $derived(
+		Math.min(
+			bundles.reduce((sum, b) => sum + b.amount, 0),
+			trip?.cap ?? 0
+		)
+	);
 	const earned = $derived(trip?.earned ?? 0);
-	const progress = $derived(maxBack ? Math.min(100, Math.round((earned / maxBack) * 100)) : 0);
-	const allDone = $derived(bundles.length > 0 && doneBundles.length === bundles.length);
+	const expected = $derived(trip?.expected ?? 0);
+	const paidOut = $derived(earned > 0 || trip?.settlement === 'settled');
+	const shown = $derived(paidOut ? earned : expected);
+	const progress = $derived(maxBack ? Math.min(100, Math.round((shown / maxBack) * 100)) : 0);
 	const waitingCount = $derived(bundles.filter((b) => bundleStatus(b) === 'checking').length);
+	const timing = $derived(trip ? photoWindow(trip) : 'before');
+	const windowNotice = $derived.by(() => {
+		if (!trip) return '';
+		if (timing === 'before')
+			return `Photos open on checkout day, ${formatWhen(trip.photosOpenAt)}.`;
+		if (timing === 'open') return `Send photos by ${formatWhen(trip.photosCloseAt)}.`;
+		return 'The photo window for this stay has closed.';
+	});
+	const payoutLine = $derived.by(() => {
+		if (!trip) return '';
+		if (paidOut) return `${formatMoney(earned)} sent to your card.`;
+		if (trip.settlement === 'blocked') return 'We are checking this payment before sending money.';
+		return `Money goes to your card after ${formatWhen(trip.settlesAt)}.`;
+	});
 
 	function bundleSub(bundle: CashbackBundle) {
 		const n = bundle.tasks.length;
 		const approved = bundle.tasks.filter((t) => t.status === 'approved').length;
 		const status = bundleStatus(bundle);
-		if (status === 'approved') {
-			return refundLine({ amount: bundle.amount, status: bundle.refundStatus }) || 'Done';
+		if (status === 'approved') return 'Accepted by your host';
+		if (status === 'rejected') return 'Your host did not accept a photo';
+		if (status === 'checking') {
+			const sent = bundle.tasks.filter((t) => t.status !== 'todo').length;
+			return sent === n ? 'All photos sent' : `${sent} of ${n} sent`;
 		}
-		if (status === 'checking') return 'Waiting for your host';
-		if (status === 'retake') return 'One photo needs a retake';
 		return approved ? `${approved} of ${n} done` : `${n} tasks · a photo of each`;
 	}
 
@@ -70,9 +98,7 @@
 	const bundle = $derived(bundles.find((b) => b.key === bundleKey) ?? null);
 	const task = $derived(bundle?.tasks.find((t) => t.key === taskKey) ?? null);
 	const nextInBundle = $derived(
-		bundle?.tasks.find(
-			(t) => t.key !== taskKey && t.status !== 'approved' && t.status !== 'checking'
-		) ?? null
+		bundle?.tasks.find((t) => t.key !== taskKey && t.status === 'todo') ?? null
 	);
 	const nextBundle = $derived(bundles.find((b) => b.key !== bundleKey && !isBundleDone(b)) ?? null);
 	const frameUrl = $derived.by(() => {
@@ -89,7 +115,7 @@
 		const b = bundles.find((x) => x.key === key);
 		if (!b) return;
 		bundleKey = key;
-		taskKey = (b.tasks.find((t) => t.status !== 'approved') ?? b.tasks[0])?.key ?? null;
+		taskKey = (b.tasks.find((t) => t.status === 'todo') ?? b.tasks[0])?.key ?? null;
 		sendError = '';
 		discardDraft();
 		if (!sheet?.open) sheet?.showModal();
@@ -136,7 +162,7 @@
 			await submitTaskPhoto(data.id, key, file);
 			if (url) previews[key] = url;
 			draft = null;
-			announcement = `Photo of ${label} sent. Waiting for your host.`;
+			announcement = `Photo of ${label} sent.`;
 		} catch (error) {
 			sendError = describeError(error);
 		} finally {
@@ -166,7 +192,7 @@
 		await tick();
 		window.scrollTo({ top: 0 });
 		document.getElementById('done-heading')?.focus();
-		if (earned > 0) void moneyRain();
+		if (shown > 0) void moneyRain();
 	}
 
 	const reduced = prefersReducedMotion();
@@ -198,24 +224,24 @@
 					<Button size="md" href={verifyHref}>Verify to earn this back</Button>
 				</section>
 			{:else if !trip.canEarn}
-				<section class="card notice" aria-label="Booking not ready">
+				<section class="card notice" aria-label="Photo timing">
 					<p class="lede">
-						This booking is not paid and confirmed yet. You can add photos once it is.
+						{timing === 'open'
+							? 'This booking is not paid and confirmed yet. You can add photos once it is.'
+							: windowNotice}
 					</p>
 				</section>
 			{/if}
 
 			<section class="card progress" aria-label="Cash back so far">
 				<div class="progress-top">
-					<span class="serif figure">{formatMoney(earned)}</span>
-					<span class="meta"
-						>of {formatMoney(maxBack)} · {doneBundles.length} of {bundles.length} done</span
-					>
+					<span class="serif figure">{formatMoney(shown)}</span>
+					<span class="meta">of {formatMoney(maxBack)} · {paidOut ? 'sent' : 'on track'}</span>
 				</div>
 				<div
 					class="bar"
 					role="progressbar"
-					aria-label="Cash back earned"
+					aria-label="Cash back"
 					aria-valuenow={progress}
 					aria-valuemin="0"
 					aria-valuemax="100"
@@ -241,14 +267,16 @@
 			</section>
 
 			<p class="meta fine">
-				Each bundle pays {formatMoney(bundles[0]?.amount ?? 0)} once every photo in it is approved by
-				your host. All optional.
+				Each bundle earns {formatMoney(bundles[0]?.amount ?? 0)} when every photo is sent and your host
+				does not reject one. Up to {formatMoney(maxBack)} for this stay. {windowNotice}
+				{payoutLine} All optional.
+				<a href={resolve('/[slug]', { slug: 'task-policy' })}>Task policy</a>
 			</p>
 		</main>
 
 		<div class="dock">
 			<Button fullWidth onclick={finish}>
-				{allDone ? `Finish checkout · ${formatMoney(earned)} back` : 'Finish checkout'}
+				{shown > 0 ? `Finish checkout · ${formatMoney(shown)} back` : 'Finish checkout'}
 			</Button>
 		</div>
 	{:else}
@@ -272,34 +300,26 @@
 				/><path pathLength="1" d="M8.6 12.2l2.3 2.3 4.6-4.7" /></svg
 			>
 
-			{#if earned > 0}
+			{#if shown > 0}
 				<h1 id="done-heading" class="serif figure-lg" tabindex="-1">
-					{formatMoney(earned)} <em>back.</em>
+					{formatMoney(shown)} <em>{paidOut ? 'back.' : 'on the way.'}</em>
 				</h1>
-				<p class="lede">
-					{allDone
-						? `All ${bundles.length} bundles done.`
-						: `${doneBundles.length} of ${bundles.length} bundles done.`}
-				</p>
+				<p class="lede">{payoutLine}</p>
 			{:else}
 				<h1 id="done-heading" class="serif figure-lg" tabindex="-1">All <em>checked out.</em></h1>
 				<p class="lede">
-					{waitingCount
-						? 'Your host is looking at your photos.'
-						: 'No cash back yet. You can still add photos.'}
+					{timing === 'open' ? 'No cash back yet. You can still add photos.' : 'No cash back yet.'}
 				</p>
 			{/if}
 
 			<section class="card rows" aria-label="Your cash back">
-				<Row label="Cash back earned" value={formatMoney(earned)} tone="green" divider={false} />
+				<Row
+					label={paidOut ? 'Cash back sent' : 'Cash back on track'}
+					value={formatMoney(shown)}
+					tone="green"
+					divider={false}
+				/>
 				<Row label="Waiting for your host" value="{waitingCount} of {bundles.length}" />
-				{#each bundles.filter((b) => b.refundStatus) as b (b.key)}
-					<Row
-						label={b.label}
-						sub={refundLine({ amount: b.amount, status: b.refundStatus })}
-						value={b.refundStatus === 'failed' ? 'Problem' : ''}
-					/>
-				{/each}
 			</section>
 		</main>
 
@@ -384,7 +404,7 @@
 				{/each}
 			</ol>
 
-			<div class="frame" class:dim={task.status === 'retake' && !drafting} class:busy={sending}>
+			<div class="frame" class:dim={task.status === 'rejected' && !drafting} class:busy={sending}>
 				{#if frameUrl}
 					{@const failedPhoto = task.photoUrl}
 					<img
@@ -414,7 +434,7 @@
 							><path
 								d="M12 2.5l2.4 1.7 2.9-.2.9 2.8 2.4 1.7-.9 2.8.9 2.8-2.4 1.7-.9 2.8-2.9-.2L12 21.5l-2.4-1.7-2.9.2-.9-2.8-2.4-1.7.9-2.8-.9-2.8 2.4-1.7.9-2.8 2.9.2z"
 							/><path d="M8.6 12.2l2.3 2.3 4.6-4.7" /></svg
-						>Approved
+						>Accepted
 					</span>
 				{/if}
 			</div>
@@ -434,32 +454,41 @@
 					{bundle.label} done. <em>+{formatMoney(bundle.amount)}</em>
 				</h2>
 				<p class="lede">
-					{refundLine({ amount: bundle.amount, status: bundle.refundStatus }) ||
-						(nextBundle
-							? `Next up: ${nextBundle.label.toLowerCase()}.`
-							: 'That was the last bundle.')}
+					{nextBundle ? `Next up: ${nextBundle.label.toLowerCase()}.` : 'That was the last bundle.'}
 				</p>
-				{#if bundle.refundStatus === 'failed'}
-					<p class="error" role="alert">We will look into it. You do not need to do anything.</p>
-				{/if}
 				<div class="sheet-actions">
 					<Button fullWidth onclick={goNextBundle}
 						>{nextBundle ? 'Next bundle' : 'Back to checkout'}</Button
 					>
+				</div>
+			{:else if task.status === 'rejected'}
+				<h2 id="sheet-title" class="serif sheet-title">Not <em>accepted.</em></h2>
+				<p class="lede">
+					{task.note ? `Your host said: ${task.note}` : 'Your host did not accept this photo.'}
+				</p>
+				<p class="lede">The host decides on chore photos, so this bundle will not pay.</p>
+				<div class="sheet-actions">
+					{#if nextInBundle}
+						<Button fullWidth onclick={goNextStep}>Next step</Button>
+					{:else}
+						<Button variant="ghost" size="sm" onclick={closeSheet}>Close</Button>
+					{/if}
 				</div>
 			{:else if task.status === 'approved'}
 				<h2 id="sheet-title" class="serif sheet-title">Looks <em>good.</em></h2>
 				<p class="lede">
 					{nextInBundle
 						? `Next: ${nextInBundle.label.toLowerCase()}.`
-						: 'Waiting on the last photo.'}
+						: 'Nothing else to send here.'}
 				</p>
 				<div class="sheet-actions">
 					<Button fullWidth onclick={goNextStep} disabled={!nextInBundle}>Next step</Button>
 				</div>
 			{:else if task.status === 'checking'}
-				<h2 id="sheet-title" class="serif sheet-title">Waiting for <em>your host.</em></h2>
-				<p class="lede">Your host will look at it soon. You will see the answer here.</p>
+				<h2 id="sheet-title" class="serif sheet-title">Photo <em>sent.</em></h2>
+				<p class="lede">
+					It counts unless your host rejects it before {formatWhen(trip?.settlesAt ?? '')}.
+				</p>
 				<div class="sheet-actions">
 					{#if nextInBundle}
 						<Button fullWidth onclick={goNextStep}>Next step</Button>
@@ -468,22 +497,18 @@
 					{/if}
 				</div>
 			{:else}
-				{#if task.status === 'retake'}
-					<h2 id="sheet-title" class="serif sheet-title">Please <em>retake it.</em></h2>
-					<p class="lede">
-						{task.note ? `Your host said: ${task.note}` : 'Your host asked for a new photo.'}
-					</p>
-					<p class="lede">{task.hint}</p>
-				{:else}
-					<h2 id="sheet-title" class="serif sheet-title">{task.label}</h2>
-					<p class="lede">{task.hint}</p>
-				{/if}
+				<h2 id="sheet-title" class="serif sheet-title">{task.label}</h2>
+				<p class="lede">{task.hint}</p>
 				{#if sendError}<p class="error" role="alert">{sendError}</p>{/if}
 				<div class="sheet-actions">
 					{#if !trip?.verified}
 						<Button fullWidth href={verifyHref}>Verify to earn this back</Button>
 					{:else if !trip.canEarn}
-						<p class="lede">You can add photos once your booking is paid and confirmed.</p>
+						<p class="lede">
+							{timing === 'open'
+								? 'You can add photos once your booking is paid and confirmed.'
+								: windowNotice}
+						</p>
 					{:else}
 						<Button fullWidth onclick={takePhoto}>
 							{#snippet leading()}
@@ -496,11 +521,8 @@
 									><path d="M4 8h3l2-2.5h6L17 8h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg
 								>
 							{/snippet}
-							{task.status === 'retake' ? 'Retake photo' : 'Take photo'}
+							Take photo
 						</Button>
-					{/if}
-					{#if task.status === 'retake'}
-						<Button variant="ghost" size="sm" onclick={closeSheet}>Do this later</Button>
 					{/if}
 				</div>
 			{/if}
@@ -563,6 +585,9 @@
 	}
 	.fine {
 		padding: 0 4px;
+	}
+	.fine a {
+		color: var(--bg-ink);
 	}
 
 	.progress {

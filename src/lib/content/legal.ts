@@ -5,9 +5,11 @@ import {
 	CONTACT_PRIVACY,
 	CONTACT_SUPPORT
 } from '#lib/content/contacts.ts';
+import { BUNDLE_AMOUNT, MAX_BACK } from '#lib/cashback/constants.ts';
 import type { FooterLink, LegalPage } from '#lib/content/types.ts';
 
 export const UPDATED = 'November 22, 2026';
+const TASK_POLICY_UPDATED = 'November 25, 2026';
 
 export const pages: Readonly<Record<string, LegalPage>> = {
 	privacy: {
@@ -130,6 +132,88 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 			{ heading: 'Contact', body: [`Legal questions: ${CONTACT_LEGAL}`] }
 		]
 	},
+	'task-policy': {
+		title: 'Task policy',
+		lead: 'The rules for optional checkout tasks and the cash back they earn.',
+		legal: true,
+		updated: TASK_POLICY_UPDATED,
+		sections: [
+			{
+				heading: 'Tasks are optional',
+				body: [
+					'You pay the normal price for your stay. You can do every bundle, some of them or none. Skipping a task costs you nothing.'
+				]
+			},
+			{
+				heading: 'Who can earn',
+				list: [
+					'Your identity check is complete before you send a photo.',
+					'Your booking is confirmed and paid.',
+					'Cancelled bookings earn nothing.'
+				]
+			},
+			{
+				heading: 'The tasks',
+				body: ['This is the full list. Hosts cannot add tasks or change what a bundle earns.'],
+				list: [
+					'Kitchen: run the dishwasher, empty the fridge and wipe the counters.',
+					'Beds & towels: strip the beds and put the used towels in the hamper.',
+					'Lock-up: take out the trash, turn the lights off and set the thermostat to 72°.'
+				]
+			},
+			{
+				heading: 'What a task can never ask',
+				list: [
+					'Cleaning bathrooms or toilets.',
+					'Getting the place ready for the next guest, including putting fresh sheets on beds.',
+					'Folding or putting away laundry.',
+					'Anything that needs tools, ladders or heavy lifting.',
+					'Looking after pets or children.',
+					'Shopping or errands.',
+					'Being home at a set time for a delivery or tradesperson.'
+				]
+			},
+			{
+				heading: 'Photos',
+				list: [
+					'Send one photo for each task, taken during this stay.',
+					'Photos open on checkout day and close 24 hours after checkout. Your trip shows the exact times.',
+					'Use a JPEG, PNG, WebP or HEIC image up to 10 MB.',
+					'Check the photo before you send it. You cannot replace it after it is sent.',
+					'Your host can see your photos.'
+				]
+			},
+			{
+				heading: 'Host review',
+				body: [
+					'Your host has until 72 hours after checkout to reject a photo, and must give a reason. A rejection is final. A photo your host does not reject in time counts.'
+				]
+			},
+			{
+				heading: 'Cash back',
+				list: [
+					`Each bundle earns $${BUNDLE_AMOUNT} when every photo in it counts. A partly finished bundle earns nothing.`,
+					`The most you can earn is $${MAX_BACK} per stay, and never more than 25% of what you paid.`,
+					'Cash back is refunded to the card you paid with after review closes.',
+					'It comes out of the host’s payout.',
+					'If a payment is disputed or was refunded another way, cash back waits while our team checks it.'
+				]
+			},
+			{
+				heading: 'Fair use',
+				body: [
+					'Do not send photos from another stay, edited photos or photos of work that was not done. We can refuse cash back and close accounts that do.'
+				]
+			},
+			{
+				heading: 'Stay safe',
+				body: [
+					'Skip any task that feels unsafe. Tasks do not change your responsibility for damage, which is handled separately.'
+				]
+			},
+			{ heading: 'Contact', body: [`Questions about a task: ${CONTACT_SUPPORT}`] }
+		]
+	},
 	cookies: {
 		title: 'Cookie policy',
 		lead: 'The cookies and similar tools we use, and how to control them.',
@@ -235,7 +319,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				heading: 'Why and how long',
 				list: [
 					'Purpose: to confirm you are who you say you are and keep guests and hosts safe.',
-					'We keep the pass or fail result and a provider reference.',
+					'We keep the pass or fail result, a provider reference and the name on your ID, which we use to check hosting documents. We delete the name when you ask us to delete your ID data.',
 					'Biometric templates and ID images are deleted within 30 days of verification, or sooner when you ask or delete your account, and never kept longer than 3 years.',
 					'One exception: if a court issues a valid warrant or subpoena that covers your ID check, we ask our provider to keep it until that matter closes, then it is deleted. While it is held, a deletion request waits until the matter closes.',
 					'We never sell, rent or trade biometric data.'
@@ -366,6 +450,7 @@ export const legalFooterLinks: readonly FooterLink[] = [
 	{ href: '/privacy', label: 'Privacy' },
 	{ href: '/terms', label: 'Terms' },
 	{ href: '/cookies', label: 'Cookies' },
+	{ href: '/task-policy', label: 'Task policy' },
 	{ href: '/dmca', label: 'Copyright' },
 	{ href: '/accessibility', label: 'Accessibility' },
 	{ href: '/identity-verification', label: 'Identity verification' },

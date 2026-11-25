@@ -1,4 +1,5 @@
 import { ApiError, api } from '#lib/api/api.ts';
+import { fullIdName } from '#lib/api/idName.ts';
 import {
 	isRecord,
 	readArray,
@@ -46,6 +47,7 @@ export interface ReviewItem {
 	readonly createdAt: string;
 	readonly listingTitle: string;
 	readonly address: string;
+	readonly idName?: string;
 	readonly documentUrl?: string;
 }
 
@@ -100,6 +102,12 @@ function parseReviewItem(raw: unknown): ReviewItem {
 		createdAt: readString(raw, 'created_at'),
 		listingTitle: readString(raw, 'listing_title'),
 		address,
+		idName: fullIdName({
+			first: readOptionalString(raw, 'id_first_name'),
+			middle: readOptionalString(raw, 'id_middle_name'),
+			last: readOptionalString(raw, 'id_last_name'),
+			suffix: readOptionalString(raw, 'id_name_suffix')
+		}),
 		documentUrl: readOptionalString(raw, 'document_url')
 	};
 }

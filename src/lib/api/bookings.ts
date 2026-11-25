@@ -79,6 +79,11 @@ export async function getBooking(id: string, options: FetchOptions = {}): Promis
 	return parseBooking(await api(`/api/v1/bookings/${encodeURIComponent(id)}`, options));
 }
 
+export async function listMyBookings(options: FetchOptions = {}): Promise<BookingDetail[]> {
+	const raw = await api('/api/v1/bookings', options);
+	return readArray(raw, 'bookings').map(parseBooking);
+}
+
 export async function listHostRequests(options: FetchOptions = {}): Promise<BookingDetail[]> {
 	const raw = await api('/api/v1/hosting/booking-requests', options);
 	return readArray(raw, 'bookings').map(parseBooking);

@@ -85,6 +85,7 @@ export function toStay(listing: unknown): Stay {
 		bedsLabel,
 		rating: isRecord(rating) ? readNumber(rating, 'average') : null,
 		reviewCount: isRecord(rating) ? readNumber(rating, 'count') : 0,
+		publishedAt: readOptionalString(listing, 'published_at') ?? '',
 		total: nightly === null ? null : nightly * SAMPLE_NIGHTS,
 		totalWas: null,
 		lat: latitude,

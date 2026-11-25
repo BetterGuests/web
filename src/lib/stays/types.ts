@@ -39,6 +39,7 @@ export interface Stay {
 	bedsLabel: string;
 	rating: number | null;
 	reviewCount: number;
+	publishedAt: string;
 	total: number | null;
 	totalWas: number | null;
 	lat: number;
@@ -96,6 +97,7 @@ export interface StayTileFields {
 	saving: string | undefined;
 	rating: number | null;
 	reviewCount: number;
+	isNew: boolean;
 	badge: string | undefined;
 }
 

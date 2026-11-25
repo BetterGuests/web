@@ -1,6 +1,5 @@
 import { api } from '#lib/api/api.ts';
 import {
-	isRecord,
 	readArray,
 	readBoolean,
 	readField,
@@ -11,27 +10,42 @@ import {
 import { uploadPhoto } from '#lib/cashback/photos.ts';
 import type {
 	CashbackBundle,
+	CashbackMoney,
 	CashbackTask,
 	CashbackTrip,
 	FetchOptions,
 	HostBooking,
 	PendingSubmission,
-	RefundStatus,
 	ReviewDecision,
-	ReviewResult,
+	SettlementStatus,
 	TaskStatus
 } from '#lib/cashback/types.ts';
 
 const CENTS_PER_DOLLAR = 100;
-const TASK_STATUSES: readonly TaskStatus[] = ['todo', 'checking', 'approved', 'retake'];
-const REFUND_STATUSES: readonly RefundStatus[] = ['pending', 'succeeded', 'failed'];
+const TASK_STATUSES: readonly TaskStatus[] = ['todo', 'checking', 'approved', 'rejected'];
+const SETTLEMENT_STATUSES: readonly SettlementStatus[] = [
+	'processing',
+	'awaiting_host',
+	'blocked',
+	'settled'
+];
 
 function parseTaskStatus(value: string): TaskStatus {
+	if (value === 'retake') return 'rejected';
 	return TASK_STATUSES.find((status) => status === value) ?? 'todo';
 }
 
-function parseRefundStatus(value: string): RefundStatus | undefined {
-	return REFUND_STATUSES.find((status) => status === value);
+function mapMoney(raw: unknown): CashbackMoney {
+	const settlement = readOptionalString(raw, 'settlement_status');
+	return {
+		earned: readNumber(raw, 'earned_cents') / CENTS_PER_DOLLAR,
+		expected: readNumber(raw, 'expected_cents') / CENTS_PER_DOLLAR,
+		cap: readNumber(raw, 'cap_cents') / CENTS_PER_DOLLAR,
+		photosOpenAt: readString(raw, 'photos_open_at'),
+		photosCloseAt: readString(raw, 'photos_close_at'),
+		settlesAt: readString(raw, 'settles_at'),
+		settlement: SETTLEMENT_STATUSES.find((status) => status === settlement)
+	};
 }
 
 function mapTask(raw: unknown): CashbackTask {
@@ -52,7 +66,6 @@ function mapBundle(raw: unknown): CashbackBundle {
 		label: readString(raw, 'label'),
 		amount: readNumber(raw, 'amount_cents') / CENTS_PER_DOLLAR,
 		status: parseTaskStatus(readString(raw, 'status')),
-		refundStatus: parseRefundStatus(readString(raw, 'refund_status')),
 		tasks: readArray(raw, 'tasks').map(mapTask)
 	};
 }
@@ -80,7 +93,7 @@ export async function getCashbackTrip(
 		id,
 		verified: readBoolean(raw, 'verified'),
 		canEarn: readBoolean(raw, 'can_earn'),
-		earned: readNumber(raw, 'earned_cents') / CENTS_PER_DOLLAR,
+		...mapMoney(raw),
 		bundles: readArray(raw, 'bundles').map(mapBundle)
 	};
 }
@@ -93,7 +106,7 @@ export async function getHostBooking(id: string, options: FetchOptions = {}): Pr
 		id,
 		guestId: readString(raw, 'guest_id'),
 		listingTitle: readString(raw, 'listing_title'),
-		earned: readNumber(raw, 'earned_cents') / CENTS_PER_DOLLAR,
+		...mapMoney(raw),
 		bundles: readArray(raw, 'bundles').map(mapBundle)
 	};
 }
@@ -121,18 +134,9 @@ export async function reviewSubmission(
 	submissionId: string,
 	decision: ReviewDecision,
 	note?: string
-): Promise<ReviewResult> {
-	const raw = await api(`/api/v1/cashback/submissions/${encodeURIComponent(submissionId)}/review`, {
+): Promise<void> {
+	await api(`/api/v1/cashback/submissions/${encodeURIComponent(submissionId)}/review`, {
 		method: 'POST',
 		body: { decision, note: note ?? '' }
 	});
-	const refund = readField(raw, 'refund');
-	if (!isRecord(refund)) return { refund: undefined };
-	return {
-		refund: {
-			bundleKey: readString(refund, 'bundle_key'),
-			amount: readNumber(refund, 'amount_cents') / CENTS_PER_DOLLAR,
-			status: parseRefundStatus(readString(refund, 'status')) ?? 'pending'
-		}
-	};
 }

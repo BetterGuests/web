@@ -1,0 +1,45 @@
+export const MAX_PHOTOS = 20;
+export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+export const MAX_PHOTO_EDGE = 2560;
+export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+
+const MIN_NIGHTLY_CENTS = 100;
+const MAX_NIGHTLY_CENTS = 10_000_000;
+const CENTS_PER_DOLLAR = 100;
+const PRICE_PATTERN = /^\d+(\.\d{1,2})?$/;
+
+export function nightlyCents(input: string): number | null {
+	const text = input.trim().replace(/^\$/, '').replaceAll(',', '');
+	if (!PRICE_PATTERN.test(text)) return null;
+	const cents = Math.round(Number(text) * CENTS_PER_DOLLAR);
+	return cents >= MIN_NIGHTLY_CENTS && cents <= MAX_NIGHTLY_CENTS ? cents : null;
+}
+
+export function priceInput(cents: number): string {
+	if (cents <= 0) return '';
+	const dollars = cents / CENTS_PER_DOLLAR;
+	return Number.isInteger(dollars) ? String(dollars) : dollars.toFixed(2);
+}
+
+export function photoChoiceProblem(type: string, size: number): string {
+	if (!(PHOTO_TYPES as readonly string[]).includes(type)) return 'Use a JPEG, PNG or WebP photo.';
+	if (size === 0) return 'That photo is empty.';
+	return '';
+}
+
+export function fittedSize(width: number, height: number): { width: number; height: number } {
+	const scale = Math.min(1, MAX_PHOTO_EDGE / Math.max(width, height));
+	return { width: Math.round(width * scale), height: Math.round(height * scale) };
+}
+
+export function publishBlocker(setup: {
+	nightlyCents: number;
+	photos: readonly unknown[];
+}): string {
+	const missingPrice = setup.nightlyCents <= 0;
+	const missingPhoto = setup.photos.length === 0;
+	if (missingPrice && missingPhoto) return 'Add a photo and a nightly price before publishing.';
+	if (missingPrice) return 'Set a nightly price before publishing.';
+	if (missingPhoto) return 'Add at least one photo before publishing.';
+	return '';
+}

@@ -26,7 +26,7 @@
 			<h1 class="serif">{page.title}</h1>
 			<p class="lead">{page.lead}</p>
 			{#if page.legal}
-				<span class="updated">Last updated {UPDATED}</span>
+				<span class="updated">Last updated {page.updated ?? UPDATED}</span>
 			{/if}
 		</header>
 		{#each page.sections as section (section.heading)}

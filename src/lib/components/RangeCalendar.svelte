@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isUnavailable, nextSelection, type BookedRange } from '#lib/stays/availability.ts';
 	import { buildMonth } from '#lib/stays/calendar.ts';
 	import type { MonthGrid } from '#lib/stays/types.ts';
 
@@ -7,13 +8,15 @@
 		end?: Date | null;
 		oncomplete?: () => void;
 		stacked?: boolean;
+		booked?: readonly BookedRange[];
 	}
 
 	let {
 		start = $bindable(null),
 		end = $bindable(null),
 		oncomplete,
-		stacked = false
+		stacked = false,
+		booked = []
 	}: Props = $props();
 
 	const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -41,13 +44,11 @@
 	}
 
 	function pickDay(day: Date) {
-		if (!start || end || day <= start) {
-			start = day;
-			end = null;
-			return;
-		}
-		end = day;
-		oncomplete?.();
+		const next = nextSelection(day, { start, end }, booked);
+		if (next.start === start && next.end === end) return;
+		start = next.start;
+		end = next.end;
+		if (end) oncomplete?.();
 	}
 
 	function dayKind(day: Date) {
@@ -62,17 +63,18 @@
 	{#each month.cells as day, index (index)}
 		{#if day}
 			{@const kind = dayKind(day)}
+			{@const taken = kind === 'none' && isUnavailable(day, { start, end }, booked)}
 			<div class="daycell {kind}" class:ranged={end && kind !== 'none'}>
 				<button
 					type="button"
 					class="day {kind}"
-					disabled={day < today}
+					disabled={day < today || taken}
 					aria-pressed={kind !== 'none'}
 					aria-label={day.toLocaleDateString('en-US', {
 						weekday: 'long',
 						month: 'long',
 						day: 'numeric'
-					})}
+					}) + (taken ? ', booked' : '')}
 					onclick={() => {
 						pickDay(day);
 					}}>{day.getDate()}</button

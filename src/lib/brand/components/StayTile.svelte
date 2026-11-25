@@ -20,6 +20,7 @@
 		onfavoritetoggle?: (celebrate: () => void) => unknown;
 		rating?: number | null;
 		reviewCount?: number;
+		isNew?: boolean;
 		badge?: string;
 		loading?: 'eager' | 'lazy';
 	}
@@ -39,13 +40,13 @@
 		onfavoritetoggle,
 		rating = null,
 		reviewCount = 0,
+		isNew = false,
 		badge,
 		loading = 'lazy'
 	}: Props = $props();
 
 	const photos = $derived(images?.length ? images : imageUrl ? [imageUrl] : []);
 	const metaSeparator = $derived(meta && price ? ' · ' : '');
-	const isNew = $derived(reviewCount === 0);
 	const ratingText = $derived(rating != null && reviewCount > 0 ? rating.toFixed(1) : null);
 </script>
 

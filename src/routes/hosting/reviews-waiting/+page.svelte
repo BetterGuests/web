@@ -89,6 +89,7 @@
 			{:else}
 				<p class="lede">Nothing is waiting for you. Nice and tidy.</p>
 			{/if}
+			<Button variant="secondary" size="md" href={resolve('/hosting/payouts')}>Payouts</Button>
 		{/if}
 	</main>
 </div>

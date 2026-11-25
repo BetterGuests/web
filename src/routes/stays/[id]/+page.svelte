@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import type { PageProps } from './$types';
 	import { goto } from '$app/navigation';
 	import { openAuthFromLink, requireAccount } from '#lib/auth/authOverlay.svelte.ts';
@@ -14,6 +15,8 @@
 	import PhotoTour from '#lib/components/PhotoTour.svelte';
 	import BookingFields from '#lib/components/BookingFields.svelte';
 	import RangeCalendar from '#lib/components/RangeCalendar.svelte';
+	import { loadBooked } from '#lib/api/availability.ts';
+	import { defaultSelection, type BookedRange } from '#lib/stays/availability.ts';
 	import SiteBar from '#lib/components/SiteBar.svelte';
 	import { recordCityVisit } from '#lib/stays/cityVisits.ts';
 	import { recordViewedStay } from '#lib/stays/viewedStays.svelte.ts';
@@ -91,7 +94,6 @@
 	const tourSections = $derived(photoTour(stay));
 	const hostHref = $derived(resolve('/users/[id]', { id: stay.host.id }));
 	const typeLabel = $derived(`Entire ${stay.type.toLowerCase()}`);
-	const city = $derived(stay.location.split(',')[0]);
 	const petsAllowed = $derived(stay.amenities.some((item) => item.toLowerCase().includes('pet')));
 	const bedroomCards = $derived(
 		Array.from({ length: stay.bedrooms }, (_, index) => ({
@@ -152,9 +154,33 @@
 	const saved = $derived(isSaved(stay.id));
 	let burstId = $state(0);
 	let shareNote = $state('');
-	let start = $state<Date | null>(new Date(2026, 11, 18));
-	let end = $state<Date | null>(new Date(2026, 11, 21));
+	let start = $state<Date | null>(null);
+	let end = $state<Date | null>(null);
 	let guests = $state({ adults: 1, children: 0, infants: 0, pets: 0 });
+	let booked = $state<BookedRange[]>([]);
+	let datesOpen = $state(false);
+
+	function showBooked(ranges: BookedRange[]) {
+		booked = ranges;
+		({ start, end } = defaultSelection({ start, end }, new Date(), ranges, stay.minimumNights));
+	}
+
+	$effect(() => {
+		const listingId = stay.id;
+		let stale = false;
+		booked = [];
+		untrack(() => loadBooked(listingId))
+			.then((ranges) => {
+				if (!stale) showBooked(ranges);
+			})
+			.catch((failure: unknown) => {
+				console.warn('Could not load booked dates', failure);
+				if (!stale) showBooked([]);
+			});
+		return () => {
+			stale = true;
+		};
+	});
 
 	let tourOpen = $state(false);
 	let viewerIndex = $state(-1);
@@ -182,7 +208,8 @@
 		event?.preventDefault();
 		if (!start || !end) {
 			reserveHint = 'Add your dates to continue.';
-			document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth' });
+			if (window.matchMedia(PHONE_QUERY).matches) datesOpen = true;
+			else document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth' });
 			return;
 		}
 		reserveHint = '';
@@ -453,7 +480,13 @@
 									<span class="bundle-tasks">
 										{#each bundle.tasks as task (task.label)}
 											<span class="bundle-task">
-												<img src="/icons/{task.image}.webp" alt="" width="24" height="24" loading="lazy" />
+												<img
+													src="/icons/{task.image}.webp"
+													alt=""
+													width="24"
+													height="24"
+													loading="lazy"
+												/>
 												{task.label}
 											</span>
 										{/each}
@@ -567,37 +600,6 @@
 				</section>
 				<hr />
 
-				<section class="block" aria-labelledby="calendar-title">
-					<div class="calendar-head">
-						<div class="calendar-titles">
-							<h2 id="calendar-title" class="serif">
-								{nights ? `${nights} night${nights === 1 ? '' : 's'} in ${city}` : `Select dates`}
-							</h2>
-							<span class="muted-line">
-								{start && end
-									? `${start.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} – ${end.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`
-									: 'Add your travel dates for exact pricing'}
-							</span>
-						</div>
-						{#if start}
-							<Button
-								variant="ghost"
-								size="md"
-								onclick={() => {
-									start = null;
-									end = null;
-								}}
-							>
-								Clear dates
-							</Button>
-						{/if}
-					</div>
-					<div class="calendar">
-						<RangeCalendar bind:start bind:end />
-					</div>
-				</section>
-				<hr />
-
 				{#if hasRating}
 					<section id="reviews" class="block" aria-labelledby="reviews-title">
 						<h2 id="reviews-title" class="serif reviews-title">
@@ -679,11 +681,11 @@
 						<div class="know-col">
 							<strong>Money back</strong>
 							<ul>
-								<li><Icon name="coin" size={20} />Up to $150 back per stay</li>
+								<li><Icon name="coin" size={20} />Up to $150 back, capped at 25% of your stay</li>
 								<li><Icon name="check" size={20} />Optional, no penalty</li>
-								<li><Icon name="cal" size={20} />Submit by checkout plus 2 hours</li>
+								<li><Icon name="cal" size={20} />Send photos within 24 hours of checkout</li>
 							</ul>
-							<Button href="/legal/task-policy" variant="ghost" size="md">
+							<Button href={resolve('/[slug]', { slug: 'task-policy' })} variant="ghost" size="md">
 								{#snippet trailing()}<Icon name="chevron" size={16} />{/snippet}
 								Task policy
 							</Button>
@@ -709,7 +711,14 @@
 				{/if}
 
 				<form class="book-form" onsubmit={reserve}>
-					<BookingFields bind:start bind:end bind:guests maxGuests={stay.guests} {petsAllowed} />
+					<BookingFields
+						bind:start
+						bind:end
+						bind:guests
+						maxGuests={stay.guests}
+						{petsAllowed}
+						{booked}
+					/>
 					<Button type="submit" variant="accent" fullWidth>Request to book</Button>
 					{#if reserveHint}<p class="reserve-hint" role="alert">{reserveHint}</p>{/if}
 				</form>
@@ -752,7 +761,7 @@
 	</main>
 
 	<div class="reserve-bar">
-		<div class="reserve-text">
+		<button type="button" class="reserve-text" onclick={() => (datesOpen = true)}>
 			{#if nights}
 				<span>
 					{#if was > 0}<s class="was-total">{formatUsd(was * nights)}</s>{/if}
@@ -763,7 +772,7 @@
 				<span><strong>{formatUsd(nightly)}</strong> night</span>
 				<span class="muted-line">{dateSummary}</span>
 			{/if}
-		</div>
+		</button>
 		<Button onclick={reserve} variant="accent" size="md">Reserve</Button>
 	</div>
 </div>
@@ -804,6 +813,25 @@
 		</ul>
 	</Modal>
 {/if}
+
+<Modal bind:open={datesOpen} title="Select dates">
+	<div class="dates-sheet">
+		<RangeCalendar bind:start bind:end {booked} stacked />
+	</div>
+	<div class="dates-foot">
+		<Button
+			variant="ghost"
+			size="md"
+			onclick={() => {
+				start = null;
+				end = null;
+			}}
+		>
+			Clear dates
+		</Button>
+		<Button size="md" onclick={() => (datesOpen = false)}>Done</Button>
+	</div>
+</Modal>
 
 <Modal bind:open={rulesOpen} title="House rules">
 	<ul class="amenity-list">
@@ -1276,6 +1304,7 @@
 		--shadow-room: 40px;
 		margin: calc(-1 * var(--shadow-room));
 		padding: var(--shadow-room);
+		scroll-padding-inline: var(--shadow-room);
 		overflow-x: auto;
 		list-style: none;
 		overscroll-behavior-x: contain;
@@ -1383,25 +1412,6 @@
 	}
 	.amenity-list li:last-child {
 		border-bottom: 0;
-	}
-
-	.calendar-head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
-		justify-content: space-between;
-		gap: 12px;
-	}
-	.calendar-head :global(.bg-button.ghost) {
-		padding: 0;
-	}
-	.calendar-titles {
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-	}
-	.calendar {
-		overflow-x: auto;
 	}
 
 	.reviews-title {
@@ -1603,6 +1613,7 @@
 	.booking {
 		position: sticky;
 		top: 96px;
+		z-index: 2;
 		display: flex;
 		flex: 0 0 clamp(300px, 36%, 420px);
 		flex-direction: column;
@@ -1738,6 +1749,17 @@
 	.reserve-bar {
 		display: none;
 	}
+	.dates-sheet {
+		display: flex;
+		flex-direction: column;
+		height: 64dvh;
+	}
+	.dates-foot {
+		display: flex;
+		justify-content: space-between;
+		gap: 12px;
+		padding-top: 16px;
+	}
 
 	.prose {
 		display: flex;
@@ -1771,8 +1793,16 @@
 		.reserve-text {
 			display: flex;
 			flex-direction: column;
+			align-items: flex-start;
 			gap: 2px;
+			padding: 0;
+			border: 0;
+			background: transparent;
+			color: inherit;
+			font: inherit;
 			font-size: 16px;
+			text-align: left;
+			cursor: pointer;
 		}
 		.host-panel {
 			grid-template-columns: minmax(0, 1fr);
@@ -1990,8 +2020,16 @@
 		.reserve-text {
 			display: flex;
 			flex-direction: column;
+			align-items: flex-start;
 			gap: 2px;
+			padding: 0;
+			border: 0;
+			background: transparent;
+			color: inherit;
+			font: inherit;
 			font-size: 16px;
+			text-align: left;
+			cursor: pointer;
 		}
 	}
 </style>

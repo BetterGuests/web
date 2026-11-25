@@ -486,7 +486,7 @@ export function fireworks(options: FireworksOptions = {}): Promise<void> {
 					vy,
 					age: 0,
 					life: Math.abs(vy) / gravity,
-					color: '#EA580C',
+					color: palette[0] ?? '#EA580C',
 					drag: 0,
 					gravity,
 					palette

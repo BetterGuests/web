@@ -13,7 +13,7 @@ const INTRO_BODY =
 const REPLACE_BODY =
 	'Use a different ID. Your current check stays active until the new one passes.';
 
-export function idCheckPages(replace: boolean): readonly IdCheckPage[] {
+export function idCheckPages(replace: boolean): readonly [IdCheckPage, ...IdCheckPage[]] {
 	return [
 		{
 			key: 'intro',

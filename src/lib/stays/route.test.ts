@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { routeBounds, routeLine, straightRoute } from '#lib/stays/route.ts';
+import {
+	formatMinutes,
+	routeBounds,
+	routeLine,
+	routeMidpoint,
+	straightRoute
+} from '#lib/stays/route.ts';
 
 const HOME = { lat: 20.7, lon: -156.4 };
 const BEACH = { lat: 20.75, lon: -156.45 };
@@ -32,4 +38,45 @@ void test('the line feature uses longitude then latitude', () => {
 		[-156.4, 20.7],
 		[-156.45, 20.75]
 	]);
+});
+
+const close = (actual: number, expected: number) => {
+	assert.ok(Math.abs(actual - expected) < 1e-6, `${actual} is not ${expected}`);
+};
+
+void test('the midpoint of a straight route is halfway between its ends', () => {
+	const middle = routeMidpoint([
+		{ lat: 0, lon: 0 },
+		{ lat: 0, lon: 2 }
+	]);
+	close(middle.lat, 0);
+	close(middle.lon, 1);
+});
+
+void test('the midpoint is halfway by distance, not by point count', () => {
+	const middle = routeMidpoint([
+		{ lat: 0, lon: 0 },
+		{ lat: 0, lon: 0.1 },
+		{ lat: 0, lon: 0.2 },
+		{ lat: 0, lon: 2 }
+	]);
+	close(middle.lon, 1);
+});
+
+void test('the midpoint of a route that never moves is its start', () => {
+	assert.deepEqual(routeMidpoint([HOME, HOME]), HOME);
+});
+
+void test('trip times round to whole minutes', () => {
+	assert.equal(formatMinutes(89), '1 min');
+	assert.equal(formatMinutes(91), '2 min');
+});
+
+void test('a very short trip still reads as one minute', () => {
+	assert.equal(formatMinutes(4), '1 min');
+});
+
+void test('long trips read in hours and minutes', () => {
+	assert.equal(formatMinutes(3600), '1 hr');
+	assert.equal(formatMinutes(3900), '1 hr 5 min');
 });

@@ -34,6 +34,7 @@
 	const DROP_IN_MS = 440;
 	const LIFT_OUT_MS = 220;
 	const DROP_TRAVEL = 28;
+	const LOGO_DRAW_PACE = 1.5;
 
 	let {
 		search = null,
@@ -217,7 +218,9 @@
 			onfocus={startFlip}
 		>
 			<span class="coin"><Stamp size={30} color="currentColor" stamping={flipping} /></span>
-			<span class="wordmark"><Wordmark drawing={flipping} ondrawend={endFlip} /></span>
+			<span class="wordmark"
+				><Wordmark drawing={flipping} pace={LOGO_DRAW_PACE} ondrawend={endFlip} /></span
+			>
 		</a>
 		{#if search}
 			{#if mobile}

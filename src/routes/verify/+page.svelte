@@ -10,6 +10,7 @@
 	import { resolve } from '$app/paths';
 	import { goto } from '$app/navigation';
 	import { safeNextPath } from '#lib/auth/paths.ts';
+	import { isHostingReturn, verifyBackLink } from '#lib/auth/hostGate.ts';
 	import {
 		getVerificationStatus,
 		openIdentityFlow,
@@ -52,10 +53,9 @@
 	let client: PersonaClient | undefined;
 
 	const next = $derived(safeNextPath(page.url.searchParams.get('next')));
-	const backLabel = $derived(
-		next?.startsWith('/account') ? 'Back to my profile' : 'Back to my trip'
-	);
 	const environmentId = $derived(data.personaEnvironmentId);
+
+	const back = $derived(next ? verifyBackLink(next, phase === 'verified') : null);
 
 	const FAILURE_COPY: Partial<Record<VerificationStatus, string>> = {
 		failed: 'We could not check your ID this time.',
@@ -145,7 +145,7 @@
 
 	function celebrate() {
 		phase = 'verified';
-		void celebrateVerified();
+		celebrateVerified();
 	}
 
 	function applyStatus(status: VerificationStatus, fresh = false) {
@@ -213,7 +213,7 @@
 </svelte:head>
 
 <div class="screen">
-	<TopBar backHref={next ?? '/'} />
+	<TopBar backHref={back?.href ?? '/'} />
 
 	<main class="content">
 		{#if !environmentId}
@@ -242,7 +242,11 @@
 				/><path d="M8.6 12.2l2.3 2.3 4.6-4.7" /></svg
 			>
 			<h1 class="serif" tabindex="-1">You are <em>verified.</em></h1>
-			<p class="lede">You can now earn cash back on your stays.</p>
+			<p class="lede">
+				{isHostingReturn(next)
+					? 'Next, show us the home is yours.'
+					: 'You can now earn cash back on your stays.'}
+			</p>
 		{:else if phase === 'handoff'}
 			<h1 class="serif">Scan with <em>your phone.</em></h1>
 			<p class="lede" role="status">
@@ -316,20 +320,20 @@
 			{:else if phase === 'slow'}
 				<Button fullWidth onclick={checkAgain}>Check again</Button>
 			{/if}
-			{#if next && phase !== 'checking'}
+			{#if back && phase !== 'checking'}
 				<div class="back">
 					<Button
 						fullWidth={phase === 'verified'}
 						variant={phase === 'verified' ? 'primary' : 'ghost'}
 						size={phase === 'verified' ? 'lg' : 'sm'}
-						href={next}>{backLabel}</Button
+						href={back.href}>{back.label}</Button
 					>
 				</div>
 			{/if}
 		</div>
-	{:else if next}
+	{:else if back}
 		<div class="dock">
-			<Button fullWidth variant="secondary" href={next}>{backLabel}</Button>
+			<Button fullWidth variant="secondary" href={back.href}>{back.label}</Button>
 		</div>
 	{/if}
 </div>
@@ -390,11 +394,6 @@
 	.seal {
 		color: var(--bg-verified);
 		margin-top: 32px;
-	}
-	.card {
-		border-radius: 22px;
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-rest);
 	}
 	.dock {
 		position: sticky;

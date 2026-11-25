@@ -168,13 +168,8 @@
 		color: #ffffff;
 	}
 	.footer-wordmark {
-		display: none;
+		display: flex;
 		font-size: 26px;
-	}
-	@media (min-width: 721px) {
-		.footer-wordmark {
-			display: flex;
-		}
 	}
 	.footer-columns {
 		display: grid;
@@ -271,6 +266,13 @@
 			transition:
 				background-size 420ms cubic-bezier(0.22, 1, 0.36, 1),
 				color var(--bg-hover-time) var(--bg-hover-ease);
+		}
+	}
+
+	@media (min-width: 721px) and (max-width: 1080px) {
+		.footer-top {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 40px;
 		}
 	}
 

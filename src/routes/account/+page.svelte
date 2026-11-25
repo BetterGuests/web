@@ -1,20 +1,21 @@
 <script lang="ts">
-	import { tick, untrack } from 'svelte';
+	import { tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import type { PageProps } from './$types';
 	import { useClerkContext } from 'svelte-clerk/client';
-	import { openAuth } from '#lib/auth/authOverlay.svelte.ts';
 	import { readProfileDetails } from '#lib/auth/profileDetails.ts';
 	import { loadVerificationFor, verification } from '#lib/auth/verificationState.svelte.ts';
 	import { Avatar, Button, Segmented } from '#lib/brand/index.ts';
 	import BannerCropper from '#lib/components/BannerCropper.svelte';
+	import HostListingsRow from '#lib/components/HostListingsRow.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import ProfileStaysRow from '#lib/components/ProfileStaysRow.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
 	import WishlistGrid from '#lib/components/WishlistGrid.svelte';
 	import Stamp from '#lib/components/Stamp.svelte';
+	import { readHostListings } from '#lib/stays/hostListings.ts';
 	import { savedStayIds } from '#lib/stays/savedStays.ts';
 	import type { Stay } from '#lib/stays/types.ts';
 	import { loadViewedStays, viewedStays } from '#lib/stays/viewedStays.svelte.ts';
@@ -36,7 +37,6 @@
 
 	const ctx = useClerkContext();
 	const user = $derived(ctx.user);
-	const signedOut = $derived(ctx.auth.userId === null);
 	const ready = $derived(ctx.auth.userId !== undefined && ctx.auth.userId !== null && !!user);
 
 	let stays = $state<Stay[]>([]);
@@ -59,13 +59,13 @@
 	);
 	const details = $derived(readProfileDetails(user?.unsafeMetadata));
 	const verified = $derived(verification.phase === 'verified');
+	const hostListings = $derived(ctx.auth.userId ? readHostListings(ctx.auth.userId) : []);
 	const staysById = $derived(new Map(stays.map((stay) => [stay.id, stay])));
 	const savedStays = $derived(
 		savedStayIds(wishlists.items).flatMap((id) => staysById.get(id) ?? [])
 	);
 	const viewedList = $derived(viewedStays.ids.flatMap((id) => staysById.get(id) ?? []));
 	const coverSrc = $derived(banner.src || (viewedList[0]?.photos[0] ?? savedStays[0]?.photos[0]));
-	const stayRowsLoading = $derived(!staysLoaded || !wishlists.loaded || !viewedStays.loaded);
 	const hasAbout = $derived(details.bio !== '' || details.work !== '' || details.lives !== '');
 	const showHint = $derived(!hasAbout && !hintDismissed);
 
@@ -92,14 +92,6 @@
 	$effect(() => {
 		loadWishlists();
 		loadViewedStays();
-	});
-
-	$effect(() => {
-		if (signedOut) {
-			untrack(() => {
-				openAuth();
-			});
-		}
 	});
 
 	$effect(() => {
@@ -154,15 +146,7 @@
 	<SiteBar back />
 
 	<main class="content">
-		{#if signedOut}
-			<h1 class="serif">Log in to see <em>your profile.</em></h1>
-			<p class="lead" role="status">You need to be logged in to see your profile.</p>
-			<Button
-				onclick={() => {
-					openAuth();
-				}}>Log in or sign up</Button
-			>
-		{:else if !ready}
+		{#if !ready}
 			<div class="skeleton" role="status" aria-label="Loading your profile">
 				<span class="bone banner"></span>
 				<span class="bone line wide"></span>
@@ -292,13 +276,20 @@
 				role="tabpanel"
 				aria-label={PUBLIC_TABS.find((tab) => tab.value === publicTab)?.label}
 			>
-				{#if publicTab === 'listings'}
+				{#if publicTab === 'listings' && hostListings.length > 0}
+					<div class="private">
+						<HostListingsRow listings={hostListings} />
+						<div>
+							<Button href="/hosting/new" variant="secondary" size="md">List another place</Button>
+						</div>
+					</div>
+				{:else if publicTab === 'listings'}
 					<ProfileEmpty
 						image="/icons/house.webp"
 						title="No listings yet"
-						message="Places you host will show up here for guests to book."
+						message="Places you list will show up here."
 						actionLabel="List your place"
-						href="/host"
+						href="/hosting/new"
 					/>
 				{:else if publicTab === 'reviews'}
 					<ProfileEmpty
@@ -309,15 +300,9 @@
 				{:else if publicTab === 'wishlists'}
 					<div class="private">
 						<WishlistGrid {stays} loading={!staysLoaded} />
-						<ProfileStaysRow
-							id="viewed"
-							title="Recently viewed"
-							stays={viewedList}
-							loading={stayRowsLoading}
-							emptyImage="/icons/binoculars.png"
-							emptyTitle="No stays viewed yet"
-							emptyText="Stays you open will show up here so you can find them again."
-						/>
+						{#if viewedList.length > 0}
+							<ProfileStaysRow id="viewed" title="Recently viewed" stays={viewedList} />
+						{/if}
 					</div>
 				{:else}
 					<ProfileEmpty
@@ -363,19 +348,9 @@
 		font-optical-sizing: auto;
 		letter-spacing: -0.06em;
 	}
-	em {
-		font-style: italic;
-		color: var(--bg-accent);
-	}
 	h1.serif:not(.name) {
 		font-size: 36px;
 		line-height: 1;
-	}
-	.lead {
-		margin: 0;
-		color: var(--bg-ink-2);
-		font-size: 15px;
-		line-height: 1.45;
 	}
 
 	.hero {
@@ -730,7 +705,12 @@
 	@media (max-width: 640px) {
 		.cover {
 			height: 160px;
-			border-radius: 24px;
+		}
+		.cover,
+		.skeleton .bone.banner {
+			width: calc(100% + 2 * var(--bg-page-x));
+			margin: -8px calc(-1 * var(--bg-page-x)) 0;
+			border-radius: 0;
 		}
 		.id {
 			gap: 12px;
@@ -747,7 +727,7 @@
 		.name {
 			flex-wrap: nowrap;
 			gap: 8px;
-			font-size: 18px;
+			font-size: 20px;
 		}
 		.name-text {
 			min-width: 0;

@@ -34,7 +34,7 @@
 	let tour = $state(!readOnboardingSeen());
 	let direction = $state(1);
 
-	const page = $derived(pages[index]);
+	const page = $derived(pages[index] ?? pages[0]);
 
 	function begin() {
 		saveOnboardingSeen();

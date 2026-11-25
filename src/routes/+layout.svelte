@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { LayoutData } from './$types';
 	import { page } from '$app/state';
+	import { onNavigate } from '$app/navigation';
 	import favicon from '#lib/assets/favicon.svg';
 	import '#lib/brand/tokens.css';
 	import '#lib/ui/motion.css';
@@ -12,6 +13,7 @@
 	import BottomBar from '#lib/components/BottomBar.svelte';
 	import CookieNotice from '#lib/components/CookieNotice.svelte';
 	import GuideOverlay from '#lib/components/GuideOverlay.svelte';
+	import RouteGate from '#lib/components/RouteGate.svelte';
 	import SaveToWishlist from '#lib/components/SaveToWishlist.svelte';
 	import Toast from '#lib/components/Toast.svelte';
 	import VerifiedBadgeOverlay from '#lib/components/VerifiedBadgeOverlay.svelte';
@@ -20,8 +22,11 @@
 	import { setPersonaEnvironmentId } from '#lib/auth/personaConfig.ts';
 	import { isSignedIn } from '#lib/api/api.ts';
 	import { submitPendingAge } from '#lib/content/ageConfirmation.ts';
+	import { pageTransition } from '#lib/ui/pageTransition.ts';
 
 	let { children, data }: { children: Snippet; data: LayoutData } = $props();
+
+	onNavigate(pageTransition);
 
 	$effect.pre(() => {
 		setApiBaseUrl(data.apiBaseUrl);
@@ -47,7 +52,9 @@
 
 <ClerkProvider publishableKey={data.clerkPublishableKey}>
 	{#if !data.visitor.waitlisted}
-		{@render children()}
+		<RouteGate>
+			{@render children()}
+		</RouteGate>
 		<BottomBar />
 		<CookieNotice />
 		<AuthOverlay />
@@ -56,12 +63,12 @@
 		<GuideOverlay />
 		<VerifiedBadgeOverlay />
 		<Toast />
-	{:else if isOpenAbroad(page.url.pathname)}
-		{@render children()}
-		<CookieNotice />
-		<Toast />
 	{:else}
-		<Waitlist />
+		{#if isOpenAbroad(page.url.pathname)}
+			{@render children()}
+		{:else}
+			<Waitlist />
+		{/if}
 		<CookieNotice />
 		<Toast />
 	{/if}

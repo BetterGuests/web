@@ -11,7 +11,7 @@
 
 <a class="brand" class:hide-mobile={hideOnMobile} href={resolve('/')}>
 	<Stamp size={30} color="var(--bg-accent)" />
-	<span class="wordmark">Better Guests</span>
+	<span class="wordmark">better-guests</span>
 </a>
 
 <style>

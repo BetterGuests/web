@@ -1,9 +1,10 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import type { Refund } from '#lib/cashback/types.ts';
+	import type { ReviewDecision } from '#lib/cashback/types.ts';
 	import { refreshAll } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { Button, TopBar, TextField } from '#lib/brand/index.ts';
-	import { formatMoney, refundLine } from '#lib/cashback/bundles.ts';
+	import { formatMoney, formatWhen, isReviewOpen } from '#lib/cashback/bundles.ts';
 	import { reviewSubmission } from '#lib/cashback/cashback.ts';
 	import { describeError } from '#lib/cashback/cashbackErrors.ts';
 
@@ -16,25 +17,25 @@
 		)
 	);
 
+	const reviewOpen = $derived(trip ? isReviewOpen(trip) : false);
+
 	let busyKey = $state<string | null>(null);
 	let noteKey = $state<string | null>(null);
 	let note = $state('');
 	let noteError = $state('');
 	let errors = $state<Record<string, string>>({});
-	let result = $state<{ label: string; text: string; bad: boolean } | null>(null);
+	let result = $state<{ label: string; text: string } | null>(null);
 	let retrying = $state(false);
 
-	type Decision = 'approve' | 'retake';
-
-	const NOTE_REQUIRED = 'Tell your guest what to fix.';
+	const NOTE_REQUIRED = 'Tell your guest why.';
 
 	async function review(
 		t: { key: string; label: string; submissionId?: string },
-		decision: Decision
+		decision: ReviewDecision
 	) {
 		if (!t.submissionId || busyKey) return;
 		const text = note.trim();
-		if (decision === 'retake' && !text) {
+		if (decision === 'reject' && !text) {
 			noteError = NOTE_REQUIRED;
 			return;
 		}
@@ -42,8 +43,11 @@
 		errors = {};
 		noteError = '';
 		try {
-			const { refund } = await reviewSubmission(t.submissionId, decision, text);
-			result = summarize(t.label, decision, refund);
+			await reviewSubmission(t.submissionId, decision, text);
+			result = {
+				label: t.label,
+				text: decision === 'reject' ? 'Rejected. This bundle will not pay cash back.' : 'Accepted.'
+			};
 			noteKey = null;
 			note = '';
 		} catch (error) {
@@ -52,24 +56,6 @@
 			busyKey = null;
 		}
 		await refreshAll();
-	}
-
-	function summarize(label: string, decision: Decision, refund: Refund | undefined) {
-		if (decision === 'retake') {
-			return { label, text: 'Your guest will be asked to retake it.', bad: false };
-		}
-		if (refund) {
-			return {
-				label,
-				text: `Bundle done. ${refundLine(refund)}.`,
-				bad: refund.status === 'failed'
-			};
-		}
-		return {
-			label,
-			text: 'Approved. The bundle is not complete yet, so no refund yet.',
-			bad: false
-		};
 	}
 
 	function openNote(key: string) {
@@ -104,21 +90,26 @@
 		{:else}
 			<h1 class="serif">Photos <em>waiting.</em></h1>
 			<p class="lede">
-				{waiting.length
-					? `${waiting.length} ${waiting.length === 1 ? 'photo is' : 'photos are'} waiting for you. Each finished bundle refunds your guest.`
-					: 'Nothing is waiting for you.'}
+				{#if !reviewOpen}
+					Review closed on {formatWhen(trip.settlesAt)}.
+				{:else if waiting.length}
+					Reject anything not done by {formatWhen(trip.settlesAt)}. After that, every photo you have
+					not rejected counts and its cash back comes out of your payout.
+				{:else}
+					Nothing is waiting for you.
+				{/if}
 			</p>
 
 			<p class="meta">{trip.listingTitle}</p>
 
 			{#if result}
-				<section class="card notice" class:bad={result.bad} role="status">
+				<section class="card notice" role="status">
 					<p class="lede"><b>{result.label}.</b> {result.text}</p>
 					<Button variant="ghost" size="sm" onclick={() => (result = null)}>Dismiss</Button>
 				</section>
 			{/if}
 
-			{#each waiting as t (t.key)}
+			{#each reviewOpen ? waiting : [] as t (t.key)}
 				<section class="card item" aria-label={t.label}>
 					<div class="frame">
 						{#if t.photoUrl && !brokenPhotos[t.photoUrl]}
@@ -144,18 +135,18 @@
 								class="note"
 								onsubmit={(e) => {
 									e.preventDefault();
-									void review(t, 'retake');
+									void review(t, 'reject');
 								}}
 							>
 								<TextField
-									label="What should they fix?"
+									label="Why are you rejecting it?"
 									bind:value={note}
 									error={noteError}
 									maxlength={500}
 									required
 								/>
 								<div class="actions">
-									<Button type="submit" size="md" loading={busyKey === t.key}>Send note</Button>
+									<Button type="submit" size="md" loading={busyKey === t.key}>Reject photo</Button>
 									<Button
 										variant="ghost"
 										size="sm"
@@ -170,7 +161,7 @@
 									size="md"
 									loading={busyKey === t.key}
 									disabled={!!busyKey}
-									onclick={() => review(t, 'approve')}>Approve</Button
+									onclick={() => review(t, 'approve')}>Accept</Button
 								>
 								<Button
 									size="md"
@@ -178,7 +169,7 @@
 									disabled={!!busyKey}
 									onclick={() => {
 										openNote(t.key);
-									}}>Not done well</Button
+									}}>Reject</Button
 								>
 							</div>
 						{/if}
@@ -187,20 +178,15 @@
 				</section>
 			{/each}
 
-			{#if trip.bundles.some((b) => b.refundStatus)}
-				<section class="card refunds" aria-label="Refunds">
-					<h2 class="serif">Refunds</h2>
-					{#each trip.bundles.filter((b) => b.refundStatus) as b (b.key)}
-						<p class="row">
-							<span>{b.label}</span>
-							<span class:error={b.refundStatus === 'failed'}
-								>{refundLine({ amount: b.amount, status: b.refundStatus })}</span
-							>
-						</p>
-					{/each}
-					<p class="meta">Total refunded to guest so far: {formatMoney(trip.earned)}</p>
-				</section>
-			{/if}
+			<section class="card refunds" aria-label="Cash back">
+				<h2 class="serif">Cash back</h2>
+				<p class="row">
+					<span>{trip.settlement === 'settled' ? 'Returned to your guest' : 'On track'}</span>
+					<span>{formatMoney(trip.settlement === 'settled' ? trip.earned : trip.expected)}</span>
+				</p>
+				<p class="meta">Capped at {formatMoney(trip.cap)} for this stay.</p>
+				<Button variant="secondary" size="md" href={resolve('/hosting/payouts')}>Payouts</Button>
+			</section>
 		{/if}
 	</main>
 </div>
@@ -275,9 +261,6 @@
 		align-items: flex-start;
 		gap: 8px;
 		padding: 16px;
-	}
-	.notice.bad {
-		box-shadow: inset 0 0 0 1.5px var(--bg-error);
 	}
 	.item .frame {
 		display: flex;

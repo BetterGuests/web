@@ -24,11 +24,6 @@
 
 	const ctx = useClerkContext();
 	const signedIn = $derived(Boolean(ctx.auth.userId));
-	const signedOut = $derived(ctx.auth.userId === null);
-
-	$effect(() => {
-		if (signedOut) void goto(wishlistsHref(), { replaceState: true });
-	});
 
 	const list = $derived(wishlists.items.find((item) => item.id === data.id));
 	let loadedStays = $state<Stay[]>([]);

@@ -199,6 +199,7 @@
 												toggleSavedStay(stay.id, { onsaved: celebrate, image: stay.imageUrl })}
 											rating={stay.rating}
 											reviewCount={stay.reviewCount}
+											isNew={stay.isNew}
 											badge={stay.badge}
 											loading={groupIndex === 0 && index < 4 ? 'eager' : 'lazy'}
 										/>

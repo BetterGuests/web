@@ -4,21 +4,33 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import type { Stripe, StripeElements, StripePaymentElement } from '@stripe/stripe-js';
-	import { api, apiParsed } from '#lib/api/api.ts';
-	import { actOnBooking, formatRange } from '#lib/api/bookings.ts';
-	import { readNumber, readString } from '#lib/api/json.ts';
+	import { api, ApiError, apiParsed } from '#lib/api/api.ts';
+	import {
+		actOnBooking,
+		formatRange,
+		listMyBookings,
+		type BookingDetail
+	} from '#lib/api/bookings.ts';
+	import { readNumber, readOptionalString, readString } from '#lib/api/json.ts';
 	import { getStripe } from '#lib/api/stripe.ts';
 	import { requireAccount } from '#lib/auth/authOverlay.svelte.ts';
 	import { Button, Skeleton } from '#lib/brand/index.ts';
 	import { formatMoney } from '#lib/cashback/bundles.ts';
 	import { MAX_BACK } from '#lib/cashback/constants.ts';
 	import { describeApiError, describeCardError, formatCents } from '#lib/checkout/errors.ts';
+	import { canStartAgain, findOverlapping } from '#lib/checkout/existingStay.ts';
 	import { guestsLabel, nightsBetween } from '#lib/checkout/nights.ts';
 	import { brandAppearance } from '#lib/checkout/stripeAppearance.ts';
 	import type { ErrorMessage } from '#lib/checkout/types.ts';
+	import {
+		resultForError,
+		resultForStatus,
+		type PaymentResult
+	} from '#lib/checkout/paymentResult.ts';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import Footer from '#lib/components/Footer.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import PaymentStatus from '#lib/components/PaymentStatus.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
 	import type { PageProps } from './$types';
 
@@ -28,6 +40,7 @@
 		amount_cents: number;
 		client_secret: string;
 		currency: string;
+		customer_session_client_secret?: string;
 	}
 
 	const PENDING_KEY = 'checkout-pending-booking';
@@ -40,8 +53,12 @@
 	let phase = $state<Phase>('preparing');
 	let problem = $state<ErrorMessage | null>(null);
 	let bookingId = $state('');
+	let existing = $state<BookingDetail | null>(null);
+	let restarting = $state(false);
 	let hold = $state<Hold | null>(null);
-	let paying = $state(false);
+	let result = $state<PaymentResult | null>(null);
+	let resultDetail = $state('');
+	const paying = $derived(result === 'processing');
 	let paymentReady = $state(false);
 	let cardError = $state('');
 	let confirmed = false;
@@ -59,7 +76,8 @@
 		return {
 			amount_cents: readNumber(json, 'amount_cents'),
 			client_secret: readString(json, 'client_secret'),
-			currency: readString(json, 'currency')
+			currency: readString(json, 'currency'),
+			customer_session_client_secret: readOptionalString(json, 'customer_session_client_secret')
 		};
 	}
 
@@ -96,13 +114,54 @@
 		void releaseDates(id);
 	}
 
+	async function explainConflict(error: ApiError) {
+		const created = bookingId !== '';
+		if (!created) {
+			try {
+				existing = findOverlapping(await listMyBookings(), stay.id, data.start, data.end) ?? null;
+			} catch {
+				existing = null;
+			}
+		}
+		if (existing) {
+			phase = 'error';
+			return;
+		}
+		fail(
+			created
+				? describeApiError(error)
+				: {
+						title: 'Those dates are taken.',
+						body: 'Pick other dates for this stay.',
+						canRetry: false
+					}
+		);
+	}
+
+	async function startAgain() {
+		if (!existing || restarting) return;
+		restarting = true;
+		try {
+			await actOnBooking(existing.id, 'cancel');
+		} catch (error) {
+			existing = null;
+			fail(describeApiError(error));
+			return;
+		} finally {
+			restarting = false;
+		}
+		await begin();
+	}
+
 	async function begin() {
 		paymentElement?.destroy();
 		paymentElement = null;
 		hold = null;
 		problem = null;
+		existing = null;
 		paymentReady = false;
 		cardError = '';
+		result = null;
 		phase = 'preparing';
 
 		if (!(await requireAccount())) {
@@ -129,6 +188,10 @@
 				await goto(resolve(`/confirm-age?next=${encodeURIComponent(returnTo)}`));
 				return;
 			}
+			if (error instanceof ApiError && error.status === 409) {
+				await explainConflict(error);
+				return;
+			}
 			fail(describeApiError(error));
 			return;
 		}
@@ -142,6 +205,7 @@
 		try {
 			elements = stripe.elements({
 				clientSecret: hold.client_secret,
+				customerSessionClientSecret: hold.customer_session_client_secret,
 				appearance: brandAppearance()
 			});
 			paymentElement = elements.create('payment', {
@@ -166,25 +230,46 @@
 
 	async function pay(event: SubmitEvent) {
 		event.preventDefault();
-		if (!stripe || !elements || paying || !bookingId) return;
-		paying = true;
+		if (!stripe || !elements || result || !bookingId) return;
 		cardError = '';
-		const id = bookingId;
+		resultDetail = '';
+		result = 'processing';
 
-		const result = await stripe.confirmPayment({
-			elements,
-			confirmParams: { return_url: `${window.location.origin}/book/${id}/awaiting` },
-			redirect: 'if_required'
-		});
+		let reached: PaymentResult | null;
+		try {
+			const outcome = await stripe.confirmPayment({
+				elements,
+				confirmParams: { return_url: `${window.location.origin}/book/${bookingId}/awaiting` },
+				redirect: 'if_required'
+			});
+			if (outcome.error) {
+				reached = resultForError(outcome.error);
+				if (!reached) cardError = describeCardError(outcome.error);
+				else if (reached === 'failed') resultDetail = describeCardError(outcome.error);
+			} else {
+				reached = resultForStatus(outcome.paymentIntent.status);
+			}
+		} catch {
+			reached = 'offline';
+		}
+		if (reached === 'success' || reached === 'delayed') {
+			confirmed = true;
+			sessionStorage.removeItem(PENDING_KEY);
+		}
+		result = reached;
+	}
 
-		if (result.error) {
-			cardError = describeCardError(result.error);
-			paying = false;
+	async function onResultPrimary() {
+		if (result === 'success' || result === 'delayed') {
+			await goto(resolve('/book/[bookingId]/awaiting', { bookingId }));
 			return;
 		}
-		confirmed = true;
-		sessionStorage.removeItem(PENDING_KEY);
-		await goto(resolve('/book/[bookingId]/awaiting', { bookingId: id }));
+		result = null;
+	}
+
+	async function leaveToStay() {
+		result = null;
+		await goto(resolve('/stays/[id]', { id: stay.id }));
 	}
 
 	beforeNavigate(() => {
@@ -206,19 +291,56 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
+<PaymentStatus
+	{result}
+	detail={resultDetail}
+	onprimary={() => {
+		void onResultPrimary();
+	}}
+	onsecondary={() => {
+		void leaveToStay();
+	}}
+/>
+
 <div class="shell">
 	<SiteBar />
 	<main class="page">
-		<header class="head">
-			<a class="back" href={resolve('/stays/[id]', { id: stay.id })} aria-label="Back to the stay">
-				<Icon name="back" size={18} />
-			</a>
-			<h1>Confirm and pay</h1>
-		</header>
+		<a class="back" href={resolve('/stays/[id]', { id: stay.id })} aria-label="Back to the stay">
+			<Icon name="back" size={20} />
+		</a>
+		<h1>Confirm and pay</h1>
 
 		<div class="checkout">
 			<div class="pay">
-				{#if phase === 'error' && problem}
+				{#if phase === 'error' && existing}
+					<section class="card" role="alert">
+						<h2>You already have a request for these dates.</h2>
+						<p class="muted">
+							{formatRange(existing.startsOn, existing.endsOn)} at {stay.title}. Open it to see
+							where it stands.
+						</p>
+						<div class="actions">
+							<Button fullWidth href={resolve('/book/[bookingId]', { bookingId: existing.id })}>
+								See your request
+							</Button>
+							{#if canStartAgain(existing.status)}
+								<Button
+									variant="ghost"
+									fullWidth
+									loading={restarting}
+									onclick={() => {
+										void startAgain();
+									}}
+								>
+									Cancel it and start again
+								</Button>
+							{/if}
+							<Button variant="ghost" fullWidth href={resolve('/stays/[id]', { id: stay.id })}>
+								Back to the stay
+							</Button>
+						</div>
+					</section>
+				{:else if phase === 'error' && problem}
 					<section class="card" role="alert">
 						<h2>{problem.title}</h2>
 						<p class="muted">{problem.body}</p>
@@ -230,9 +352,9 @@
 									}}>Try again</Button
 								>
 							{/if}
-							<Button variant="ghost" href={resolve('/stays/[id]', { id: stay.id })}
-								>Back to the stay</Button
-							>
+							<Button variant="ghost" fullWidth href={resolve('/stays/[id]', { id: stay.id })}>
+								Back to the stay
+							</Button>
 						</div>
 					</section>
 				{:else}
@@ -243,13 +365,28 @@
 								<div bind:this={mount} class="element" class:ready={paymentReady}></div>
 								{#if !paymentReady}
 									<div class="skeleton" role="status" aria-label="Loading the card form">
-										<Skeleton height="44px" radius="var(--bg-radius-input)" />
-										<Skeleton height="62px" radius="var(--bg-radius-input)" />
-										<div class="pair">
-											<Skeleton height="62px" radius="var(--bg-radius-input)" />
-											<Skeleton height="62px" radius="var(--bg-radius-input)" />
+										<div class="field">
+											<Skeleton width="104px" height="12px" />
+											<Skeleton height="60px" radius="var(--bg-radius-input)" />
 										</div>
-										<Skeleton height="62px" radius="var(--bg-radius-input)" />
+										<div class="pair">
+											<div class="field">
+												<Skeleton width="96px" height="12px" />
+												<Skeleton height="60px" radius="var(--bg-radius-input)" />
+											</div>
+											<div class="field">
+												<Skeleton width="72px" height="12px" />
+												<Skeleton height="60px" radius="var(--bg-radius-input)" />
+											</div>
+										</div>
+										<div class="field">
+											<Skeleton width="64px" height="12px" />
+											<Skeleton height="60px" radius="var(--bg-radius-input)" />
+										</div>
+										<div class="field">
+											<Skeleton width="72px" height="12px" />
+											<Skeleton height="60px" radius="var(--bg-radius-input)" />
+										</div>
 									</div>
 								{/if}
 							</div>
@@ -275,21 +412,8 @@
 			<aside class="summary" aria-label="Your stay">
 				{#if stay.earnsMoneyBack}
 					<p class="bonus">
-						<svg
-							width="22"
-							height="22"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.8"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-						>
-							<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9Z" />
-							<circle cx="8" cy="8" r="1.4" />
-						</svg>
-						<span>Get up to <b>{formatMoney(MAX_BACK)}</b> back for this stay</span>
+						<img src="/icons/deal-tag.webp" alt="" width="40" height="51" draggable="false" />
+						<span>Get up to <b>{formatMoney(MAX_BACK)}</b> back, capped at 25% of your stay</span>
 					</p>
 				{/if}
 				<section class="card">
@@ -336,8 +460,14 @@
 							<p class="muted">Your total will show here.</p>
 						{:else}
 							<div class="lines" role="status" aria-label="Working out your total">
-								<Skeleton height="18px" />
-								<Skeleton height="18px" />
+								<div class="line">
+									<Skeleton width="45%" height="14px" />
+									<Skeleton width="64px" height="14px" />
+								</div>
+								<div class="line sum">
+									<Skeleton width="88px" height="16px" />
+									<Skeleton width="72px" height="16px" />
+								</div>
 							</div>
 						{/if}
 					</div>
@@ -361,35 +491,45 @@
 		flex-direction: column;
 		align-items: center;
 		width: 100%;
-		overflow-x: hidden;
+		overflow-x: clip;
 	}
 	.page {
+		display: grid;
+		grid-template-columns: var(--back-size) minmax(0, 1fr);
+		column-gap: var(--back-gap);
 		box-sizing: border-box;
 		width: 100%;
-		max-width: 1120px;
+		max-width: 1184px;
 		padding: 24px var(--bg-page-x) 64px;
+		--back-size: 48px;
+		--back-gap: 20px;
+		--back-top: 84px;
 	}
-	.head {
+	h1 {
 		display: flex;
+		grid-column: 2;
+		grid-row: 1;
 		align-items: center;
-		gap: 16px;
-		margin-bottom: 28px;
-	}
-	.head h1 {
-		margin: 0;
+		min-height: var(--back-size);
+		margin: 0 0 28px;
 		font-family: var(--bg-sans);
 		font-size: clamp(28px, 4vw, 40px);
 		font-weight: 500;
 		letter-spacing: -0.04em;
-		line-height: 1.1;
+		line-height: 1;
 	}
 	.back {
+		position: sticky;
+		top: var(--back-top);
+		z-index: 5;
 		display: flex;
+		grid-column: 1;
+		grid-row: 1 / span 2;
 		align-items: center;
+		align-self: start;
 		justify-content: center;
-		flex: none;
-		width: 44px;
-		height: 44px;
+		width: var(--back-size);
+		height: var(--back-size);
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-sunken);
 		color: var(--bg-ink);
@@ -399,6 +539,8 @@
 		outline-offset: 2px;
 	}
 	.checkout {
+		grid-column: 2;
+		grid-row: 2;
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
 		gap: 48px;
@@ -432,13 +574,28 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: 10px;
+		gap: 14px;
 		margin: 0;
-		padding: 16px;
+		padding: 12px 16px;
 		border-radius: var(--bg-radius-photo);
 		background: var(--bg-verified-bg);
-		color: var(--bg-verified-ink);
+		color: var(--bg-primary);
 		font-size: 16px;
+	}
+	.bonus img {
+		flex: none;
+		width: 40px;
+		height: 51px;
+		object-fit: contain;
+	}
+	.pay .card {
+		border: 1.5px solid var(--bg-hairline);
+		background: transparent;
+		box-shadow: none;
+	}
+	.summary .card {
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-floating);
 	}
 	.stay {
 		display: flex;
@@ -497,6 +654,12 @@
 		display: flex;
 		flex-direction: column;
 		gap: 10px;
+		padding-top: 4px;
+	}
+	.line {
+		display: flex;
+		justify-content: space-between;
+		gap: 12px;
 	}
 	.muted {
 		margin: 0;
@@ -514,8 +677,12 @@
 		color: inherit;
 	}
 	.element-wrap {
-		position: relative;
-		min-height: 200px;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.element-wrap > * {
+		grid-area: 1 / 1;
+		min-width: 0;
 	}
 	.element {
 		opacity: 0;
@@ -525,21 +692,32 @@
 		transition: opacity var(--bg-card-time) var(--bg-card-ease);
 	}
 	.skeleton {
-		position: absolute;
-		inset: 0 0 auto 0;
 		display: flex;
 		flex-direction: column;
-		gap: 14px;
+		gap: 20px;
+		align-self: start;
+	}
+	.field {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		min-width: 0;
 	}
 	.pair {
 		display: grid;
-		grid-template-columns: 1fr 1fr;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		gap: 14px;
 	}
 	.actions {
 		display: flex;
-		flex-wrap: wrap;
+		flex-direction: column;
 		gap: 8px;
+	}
+	.actions :global(.bg-button.ghost) {
+		text-decoration: none;
+	}
+	.actions :global(.bg-button.ghost:hover) {
+		background: var(--bg-sunken);
 	}
 	.error {
 		margin: 0;
@@ -552,7 +730,16 @@
 		padding: 0 var(--bg-page-x) 16px;
 	}
 	@media (max-width: 820px) {
+		.page {
+			--back-size: 44px;
+			--back-gap: 12px;
+			--back-top: 76px;
+		}
+		.back {
+			box-shadow: var(--bg-shadow-floating);
+		}
 		.checkout {
+			grid-column: 1 / -1;
 			grid-template-columns: minmax(0, 1fr);
 			gap: 24px;
 		}
