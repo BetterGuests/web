@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { LayoutData } from './$types';
+	import { page } from '$app/state';
 	import favicon from '#lib/assets/favicon.svg';
 	import '#lib/brand/tokens.css';
 	import '#lib/ui/motion.css';
@@ -14,6 +15,8 @@
 	import SaveToWishlist from '#lib/components/SaveToWishlist.svelte';
 	import Toast from '#lib/components/Toast.svelte';
 	import VerifiedBadgeOverlay from '#lib/components/VerifiedBadgeOverlay.svelte';
+	import Waitlist from '#lib/components/Waitlist.svelte';
+	import { isOpenAbroad } from '#lib/region/region.ts';
 	import { setPersonaEnvironmentId } from '#lib/auth/personaConfig.ts';
 	import { isSignedIn } from '#lib/api/api.ts';
 	import { submitPendingAge } from '#lib/content/ageConfirmation.ts';
@@ -43,15 +46,25 @@
 </svelte:head>
 
 <ClerkProvider publishableKey={data.clerkPublishableKey}>
-	{@render children()}
-	<BottomBar />
-	<CookieNotice />
-	<AuthOverlay />
-	<AuthCelebration />
-	<SaveToWishlist />
-	<GuideOverlay />
-	<VerifiedBadgeOverlay />
-	<Toast />
+	{#if !data.visitor.waitlisted}
+		{@render children()}
+		<BottomBar />
+		<CookieNotice />
+		<AuthOverlay />
+		<AuthCelebration />
+		<SaveToWishlist />
+		<GuideOverlay />
+		<VerifiedBadgeOverlay />
+		<Toast />
+	{:else if isOpenAbroad(page.url.pathname)}
+		{@render children()}
+		<CookieNotice />
+		<Toast />
+	{:else}
+		<Waitlist />
+		<CookieNotice />
+		<Toast />
+	{/if}
 </ClerkProvider>
 
 <style>

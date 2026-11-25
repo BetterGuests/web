@@ -1,10 +1,6 @@
 import { error } from '@sveltejs/kit';
-import { pages, slugs } from '#lib/content/legal.ts';
-import type { EntryGenerator, PageLoad } from './$types';
-
-export const prerender = true;
-
-export const entries: EntryGenerator = () => slugs.map((slug) => ({ slug }));
+import { pages } from '#lib/content/legal.ts';
+import type { PageLoad } from './$types';
 
 export const load: PageLoad = ({ params }) => {
 	const page = pages[params.slug];

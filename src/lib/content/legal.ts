@@ -362,8 +362,6 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 	}
 };
 
-export const slugs = Object.keys(pages);
-
 export const legalFooterLinks: readonly FooterLink[] = [
 	{ href: '/privacy', label: 'Privacy' },
 	{ href: '/terms', label: 'Terms' },

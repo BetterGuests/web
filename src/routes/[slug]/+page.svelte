@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
+	import { page as current } from '$app/state';
 	import Footer from '#lib/components/Footer.svelte';
+	import Logo from '#lib/components/Logo.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
 	import { UPDATED } from '#lib/content/legal.ts';
 
@@ -14,7 +16,11 @@
 </svelte:head>
 
 <div class="shell">
-	<SiteBar back />
+	{#if current.data.visitor?.waitlisted}
+		<Logo />
+	{:else}
+		<SiteBar back />
+	{/if}
 	<main class="doc">
 		<header class="head">
 			<h1 class="serif">{page.title}</h1>
