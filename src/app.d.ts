@@ -7,8 +7,12 @@ declare global {
 			message: string;
 			offline?: boolean;
 		}
+		interface Locals {
+			locked: boolean;
+		}
 		interface PageData {
 			visitor?: Visitor;
+			locked?: boolean;
 		}
 	}
 

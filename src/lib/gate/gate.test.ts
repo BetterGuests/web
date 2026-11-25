@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { isGateOn, isOpenWhileLocked } from './gate.ts';
+import { hasPass, isRightPassword, passFor } from '../server/pass.ts';
+
+void test('production stays locked when no password is configured', () => {
+	assert.equal(isGateOn({ dev: false, password: '', setting: '' }), true);
+	assert.equal(isRightPassword('', ''), false);
+	assert.equal(hasPass(passFor(''), ''), false);
+});
+
+void test('local development is open until a password is configured', () => {
+	assert.equal(isGateOn({ dev: true, password: '', setting: '' }), false);
+	assert.equal(isGateOn({ dev: true, password: 'secret', setting: '' }), true);
+});
+
+void test('only the exact off setting launches the site', () => {
+	assert.equal(isGateOn({ dev: false, password: 'secret', setting: ' OFF ' }), false);
+	assert.equal(isGateOn({ dev: false, password: 'secret', setting: 'false' }), true);
+});
+
+void test('locked visitors reach only sign up, the sign in return and legal pages', () => {
+	for (const path of ['/early-access', '/sign-in/sso-callback', '/privacy', '/terms']) {
+		assert.equal(isOpenWhileLocked(path), true, path);
+	}
+	for (const path of ['/', '/map', '/sign-in', '/design', '/early-access/x']) {
+		assert.equal(isOpenWhileLocked(path), false, path);
+	}
+});
+
+void test('changing the password revokes earlier passes', () => {
+	assert.equal(hasPass(passFor('old'), 'old'), true);
+	assert.equal(hasPass(passFor('old'), 'new'), false);
+	assert.equal(hasPass(undefined, 'new'), false);
+});

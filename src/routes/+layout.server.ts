@@ -7,7 +7,8 @@ import {
 import { COUNTRY_HEADER, visitorFrom } from '#lib/region/region.ts';
 import type { LayoutServerLoad } from './$types';
 
-export const load: LayoutServerLoad = ({ request }) => ({
+export const load: LayoutServerLoad = ({ request, locals }) => ({
+	locked: locals.locked,
 	visitor: visitorFrom(request.headers.get(COUNTRY_HEADER)),
 	clerkPublishableKey: CLERK_PUBLISHABLE_KEY,
 	stripePublishableKey: STRIPE_PUBLISHABLE_KEY,

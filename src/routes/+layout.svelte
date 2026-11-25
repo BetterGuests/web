@@ -13,6 +13,7 @@
 	import AuthOverlay from '#lib/components/AuthOverlay.svelte';
 	import BottomBar from '#lib/components/BottomBar.svelte';
 	import CookieNotice from '#lib/components/CookieNotice.svelte';
+	import EarlyAccess from '#lib/components/EarlyAccess.svelte';
 	import GuideOverlay from '#lib/components/GuideOverlay.svelte';
 	import NotificationCenter from '#lib/components/NotificationCenter.svelte';
 	import RouteGate from '#lib/components/RouteGate.svelte';
@@ -20,6 +21,7 @@
 	import Toast from '#lib/components/Toast.svelte';
 	import VerifiedBadgeOverlay from '#lib/components/VerifiedBadgeOverlay.svelte';
 	import Waitlist from '#lib/components/Waitlist.svelte';
+	import { isOpenWhileLocked } from '#lib/gate/gate.ts';
 	import { isOpenAbroad } from '#lib/region/region.ts';
 	import { setPersonaEnvironmentId } from '#lib/auth/personaConfig.ts';
 	import { isSignedIn } from '#lib/api/api.ts';
@@ -53,7 +55,15 @@
 </svelte:head>
 
 <ClerkProvider publishableKey={data.clerkPublishableKey}>
-	{#if !data.visitor.waitlisted}
+	{#if data.locked && !data.visitor.waitlisted}
+		{#if isOpenWhileLocked(page.url.pathname)}
+			{@render children()}
+		{:else}
+			<EarlyAccess />
+		{/if}
+		<CookieNotice />
+		<Toast />
+	{:else if !data.visitor.waitlisted}
 		<RouteGate>
 			{@render children()}
 		</RouteGate>

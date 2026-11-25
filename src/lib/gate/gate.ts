@@ -1,0 +1,19 @@
+import { pages } from '#lib/content/legal.ts';
+import { SSO_CALLBACK_PATH } from '#lib/auth/paths.ts';
+
+export const EARLY_ACCESS_PATH = '/early-access';
+
+const OPEN_SETTING = 'off';
+
+export function isGateOn(options: { dev: boolean; password: string; setting: string }): boolean {
+	if (options.setting.trim().toLowerCase() === OPEN_SETTING) return false;
+	return !options.dev || options.password !== '';
+}
+
+export function isOpenWhileLocked(pathname: string): boolean {
+	return (
+		pathname === EARLY_ACCESS_PATH ||
+		pathname === SSO_CALLBACK_PATH ||
+		pages[pathname.slice(1)]?.legal === true
+	);
+}

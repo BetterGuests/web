@@ -4,5 +4,7 @@ export const variables = defineEnvVars({
 	CLERK_PUBLISHABLE_KEY: { schema: (value) => value ?? '' },
 	STRIPE_PUBLISHABLE_KEY: { schema: (value) => value ?? '' },
 	PERSONA_ENVIRONMENT_ID: { schema: (value) => (value?.length ? value : null) },
+	SITE_PASSWORD: { schema: (value) => value ?? '' },
+	SITE_GATE: { schema: (value) => value ?? '' },
 	API_BASE_URL: { schema: (value) => (value?.length ? value : 'http://localhost:8080') }
 });
