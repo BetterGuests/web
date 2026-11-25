@@ -169,8 +169,8 @@
 			<p class="lede">
 				Send a utility bill, deed, lease, or property tax bill with your name and the listing
 				address. {usePersona
-					? 'Persona, our verification partner, checks it, and the Better Guests team can see it.'
-					: 'Only the Better Guests team can see it.'} We keep it in case of a dispute.
+					? 'Persona, our verification partner, checks and holds it, and the Better Guests team can see it there.'
+					: 'Only the Better Guests team can see it. We keep it in case of a dispute.'}
 			</p>
 
 			{#if proof}

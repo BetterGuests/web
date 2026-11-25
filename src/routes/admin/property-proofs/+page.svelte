@@ -17,6 +17,7 @@
 
 	const FORBIDDEN = 403;
 	const REASON_LIMIT = 500;
+	const PERSONA_INQUIRY_URL = 'https://app.withpersona.com/dashboard/inquiries/';
 	const NAME_RULES = [
 		{
 			result: 'Match',
@@ -168,21 +169,26 @@
 							<p class="hint">No ID name on file. Do not assume the name matches.</p>
 						{/if}
 						<p class="meta">
-							{documentLabel(item.documentType)} · {formatSize(item.sizeBytes)} · sent {formatDate(
-								item.createdAt
-							)}
+							{documentLabel(item.documentType)}{item.sizeBytes
+								? ` · ${formatSize(item.sizeBytes)}`
+								: ''} · sent {formatDate(item.createdAt)}
 						</p>
-						{#if item.documentUrl}
+						{#if item.personaInquiryId}
+							<!-- eslint-disable svelte/no-navigation-without-resolve -->
+							<a
+								class="doc"
+								href={`${PERSONA_INQUIRY_URL}${encodeURIComponent(item.personaInquiryId)}`}
+								target="_blank"
+								rel="noopener noreferrer"
+							>
+								Open in Persona
+							</a>
+							<!-- eslint-enable svelte/no-navigation-without-resolve -->
+						{:else if item.documentUrl}
 							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 							<a class="doc" href={item.documentUrl} target="_blank" rel="noopener noreferrer">
 								Open document
 							</a>
-							{#each item.extraDocumentUrls as url, index (url)}
-								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-								<a class="doc" href={url} target="_blank" rel="noopener noreferrer">
-									Open file {index + 2}
-								</a>
-							{/each}
 							<p class="hint">The link works for 5 minutes. Refresh for a new one.</p>
 						{:else}
 							<p class="hint" role="alert">The document link is unavailable. Refresh to retry.</p>

@@ -50,7 +50,7 @@ export interface ReviewItem {
 	readonly address: string;
 	readonly idName?: string;
 	readonly documentUrl?: string;
-	readonly extraDocumentUrls: readonly string[];
+	readonly personaInquiryId?: string;
 }
 
 interface UploadTicket {
@@ -111,9 +111,7 @@ function parseReviewItem(raw: unknown): ReviewItem {
 			suffix: readOptionalString(raw, 'id_name_suffix')
 		}),
 		documentUrl: readOptionalString(raw, 'document_url'),
-		extraDocumentUrls: readArray(raw, 'extra_document_urls').filter(
-			(url): url is string => typeof url === 'string'
-		)
+		personaInquiryId: readOptionalString(raw, 'persona_inquiry_id')
 	};
 }
 
