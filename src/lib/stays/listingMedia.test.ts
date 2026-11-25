@@ -5,7 +5,9 @@ import {
 	nightlyCents,
 	photoChoiceProblem,
 	priceInput,
-	publishBlocker
+	publishBlocker,
+	isRefusedPhoto,
+	refusedPhotoNotice
 } from './listingMedia.ts';
 
 void test('a nightly price is read as whole cents', () => {
@@ -42,4 +44,17 @@ void test('publishing says exactly what is missing', () => {
 	assert.match(publishBlocker({ nightlyCents: 0, photos: [1] }), /nightly price/);
 	assert.match(publishBlocker({ nightlyCents: 100, photos: [] }), /photo/);
 	assert.equal(publishBlocker({ nightlyCents: 100, photos: [1] }), '');
+});
+
+void test('one refused photo does not stop the rest, other failures do', () => {
+	assert.ok(isRefusedPhoto({ status: 422 }));
+	assert.ok(!isRefusedPhoto({ status: 503 }));
+	assert.ok(!isRefusedPhoto(null));
+});
+
+void test('a refusal names the file and the reason', () => {
+	assert.equal(
+		refusedPhotoNotice('cat.png', 'that photo cannot be used: it does not show your place'),
+		'cat.png: that photo cannot be used: it does not show your place.'
+	);
 });

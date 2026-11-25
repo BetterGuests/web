@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 
 	interface Props {
@@ -8,9 +9,18 @@
 		actionLabel?: string;
 		actionHref?: string;
 		onaction?: () => void;
+		children?: Snippet;
 	}
 
-	let { title = '', backHref, close = false, actionLabel, actionHref, onaction }: Props = $props();
+	let {
+		title = '',
+		backHref,
+		close = false,
+		actionLabel,
+		actionHref,
+		onaction,
+		children
+	}: Props = $props();
 </script>
 
 <header class="bg-top-bar">
@@ -29,7 +39,12 @@
 			>
 		</a>
 	{/if}
-	<span class="title">{title}</span>
+	{#if children}
+		<div class="middle">{@render children()}</div>
+		<span class="balance" aria-hidden="true"></span>
+	{:else}
+		<span class="title">{title}</span>
+	{/if}
 	{#if actionLabel}
 		{#if actionHref}
 			<a class="action" href={resolve(actionHref)}>{actionLabel}</a>
@@ -71,6 +86,13 @@
 	.action:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
+	}
+	.middle {
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+	.balance {
+		flex: 0 0 44px;
 	}
 	.title {
 		flex: 1 1 auto;

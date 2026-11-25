@@ -17,6 +17,8 @@
 	import {
 		MAX_PHOTOS,
 		PHOTO_TYPES,
+		isRefusedPhoto,
+		refusedPhotoNotice,
 		nightlyCents,
 		photoChoiceProblem,
 		priceInput,
@@ -90,6 +92,7 @@
 		uploading = true;
 		photoMessage = '';
 		const room = MAX_PHOTOS - (setup?.photos.length ?? 0);
+		const refused: string[] = [];
 		for (const file of files.slice(0, room)) {
 			const problem = photoChoiceProblem(file.type, file.size);
 			if (problem) {
@@ -99,11 +102,16 @@
 			try {
 				setup = await uploadListingPhoto(listingId, file);
 			} catch (error) {
+				if (isRefusedPhoto(error)) {
+					refused.push(refusedPhotoNotice(file.name, failureOf(error).message));
+					continue;
+				}
 				photoMessage = await explain(error);
 				break;
 			}
 		}
 		if (files.length > room) photoMessage = `A listing can have up to ${MAX_PHOTOS} photos.`;
+		photoMessage = [...refused, photoMessage].filter(Boolean).join('\n');
 		uploading = false;
 	}
 
@@ -133,7 +141,7 @@
 <div class="screen">
 	<TopBar backHref="/account#listings" title="Photos and price" />
 	<main class="content">
-		<h1>Make it <em>shine.</em></h1>
+		<h1>Make it shine</h1>
 
 		{#if phase === 'loading'}
 			<p class="lede" role="status">Loading…</p>
@@ -174,7 +182,8 @@
 						onchange={addPhotos}
 					/>
 				</label>
-				{#if uploading}<p class="lede" role="status">Uploading…</p>{/if}
+				<p class="lede">Photos must show your place. We check each one before it is added.</p>
+				{#if uploading}<p class="lede" role="status">Uploading and checking…</p>{/if}
 				{#if photoMessage}<p class="error" role="alert">{photoMessage}</p>{/if}
 			</section>
 
@@ -223,24 +232,23 @@
 		min-width: 0;
 	}
 	.content {
-		max-width: 520px;
+		width: min(100%, 520px);
+		margin: 0 auto;
 	}
 	h1 {
 		margin: 4px 0;
-		font-family: var(--bg-serif);
-		font-size: 36px;
-		font-weight: 400;
-		line-height: 1;
-		letter-spacing: -0.03em;
+		font-family: var(--bg-sans);
+		font-size: clamp(26px, 5vw, 36px);
+		font-weight: 500;
+		letter-spacing: -0.06em;
+		line-height: 1.05;
+		text-align: center;
+		text-wrap: balance;
 	}
 	h2 {
 		margin: 8px 0 0;
 		font-size: 18px;
 		font-weight: 500;
-	}
-	em {
-		color: var(--bg-accent);
-		font-style: italic;
 	}
 	.lede {
 		margin: 0;
@@ -291,6 +299,7 @@
 		font-size: 16px;
 	}
 	.error {
+		white-space: pre-line;
 		margin: 0;
 		color: var(--bg-danger, #b3261e);
 		font-size: 14px;

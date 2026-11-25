@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+	LISTING_STEPS,
 	emptyListingForm,
+	firstStepWithErrors,
+	stepErrors,
 	restoreListingForm,
 	validateListingForm,
 	type ListingForm
@@ -81,4 +84,22 @@ void test('a saved form is restored and unknown or broken data is ignored', () =
 	assert.deepEqual(restoreListingForm(saved), { ...emptyListingForm(), title: 'Loft' });
 	assert.deepEqual(restoreListingForm('{broken'), emptyListingForm());
 	assert.deepEqual(restoreListingForm(null), emptyListingForm());
+});
+
+void test('every form field belongs to exactly one step', () => {
+	const grouped = LISTING_STEPS.flatMap((step) => step.fields);
+	assert.deepEqual([...grouped].sort(), Object.keys(emptyListingForm()).sort());
+});
+
+void test('a step only reports problems with its own fields', () => {
+	const form = filled({ city: '', title: '' });
+	const [, address, pin] = LISTING_STEPS;
+	assert.ok(address && pin);
+	assert.deepEqual(Object.keys(stepErrors(form, address)), ['city']);
+	assert.deepEqual(stepErrors(form, pin), {});
+});
+
+void test('a failed submit returns to the earliest step with a problem', () => {
+	assert.equal(firstStepWithErrors({ title: 'x', latitude: 'x' }), 2);
+	assert.equal(firstStepWithErrors({}), -1);
 });

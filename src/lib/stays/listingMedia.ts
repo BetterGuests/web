@@ -6,6 +6,7 @@ export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 const MIN_NIGHTLY_CENTS = 100;
 const MAX_NIGHTLY_CENTS = 10_000_000;
 const CENTS_PER_DOLLAR = 100;
+const REFUSED_PHOTO_STATUS = 422;
 const PRICE_PATTERN = /^\d+(\.\d{1,2})?$/;
 
 export function nightlyCents(input: string): number | null {
@@ -42,4 +43,17 @@ export function publishBlocker(setup: {
 	if (missingPrice) return 'Set a nightly price before publishing.';
 	if (missingPhoto) return 'Add at least one photo before publishing.';
 	return '';
+}
+
+export function isRefusedPhoto(error: unknown): boolean {
+	return (
+		typeof error === 'object' &&
+		error !== null &&
+		'status' in error &&
+		error.status === REFUSED_PHOTO_STATUS
+	);
+}
+
+export function refusedPhotoNotice(fileName: string, reason: string): string {
+	return `${fileName}: ${reason || 'that photo cannot be used'}.`;
 }

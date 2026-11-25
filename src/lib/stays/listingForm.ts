@@ -37,6 +37,46 @@ export interface ListingForm {
 
 export type ListingFormErrors = Partial<Record<keyof ListingForm, string>>;
 
+export interface ListingStep {
+	id: 'place' | 'address' | 'pin' | 'space' | 'story';
+	heading: string;
+	lede: string;
+	fields: readonly (keyof ListingForm)[];
+}
+
+export const LISTING_STEPS: readonly [ListingStep, ...ListingStep[]] = [
+	{
+		id: 'place',
+		heading: 'What are you listing?',
+		lede: 'This saves a private draft. To publish, you verify your ID and prove the place is yours.',
+		fields: ['type', 'propertyType']
+	},
+	{
+		id: 'address',
+		heading: 'Where is it?',
+		lede: 'Guests see the city and an approximate spot on the map.',
+		fields: ['line1', 'line2', 'city', 'region', 'postalCode', 'countryCode']
+	},
+	{
+		id: 'pin',
+		heading: 'Pin it on the map',
+		lede: 'Use your location if you are there now, or type the coordinates.',
+		fields: ['latitude', 'longitude']
+	},
+	{
+		id: 'space',
+		heading: 'How much space?',
+		lede: 'Set what fits comfortably and who can book.',
+		fields: ['maxGuests', 'bedrooms', 'beds', 'bathrooms', 'minimumAge']
+	},
+	{
+		id: 'story',
+		heading: 'Describe your place',
+		lede: 'A clear title and a few honest sentences work best.',
+		fields: ['title', 'description']
+	}
+];
+
 export interface CreateListingBody {
 	title: string;
 	description: string;
@@ -162,4 +202,19 @@ export function validateListingForm(form: ListingForm): ListingFormResult {
 	};
 
 	return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, body };
+}
+
+export function stepErrors(form: ListingForm, step: ListingStep): ListingFormErrors {
+	const result = validateListingForm(form);
+	if (result.ok) return {};
+	return Object.fromEntries(
+		step.fields.flatMap((field) => {
+			const message = result.errors[field];
+			return message ? [[field, message]] : [];
+		})
+	);
+}
+
+export function firstStepWithErrors(errors: ListingFormErrors): number {
+	return LISTING_STEPS.findIndex((step) => step.fields.some((field) => errors[field]));
 }

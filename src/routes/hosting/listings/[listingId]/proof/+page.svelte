@@ -25,7 +25,7 @@
 	import { markHostListingPublished } from '#lib/stays/hostListings.ts';
 	import { publishBlocker } from '#lib/stays/listingMedia.ts';
 
-	type Phase = 'loading' | 'auth' | 'ready' | 'error';
+	type Phase = 'loading' | 'auth' | 'id' | 'ready' | 'error';
 
 	const ctx = useClerkContext();
 	const listingId = $derived(page.params.listingId ?? '');
@@ -52,7 +52,7 @@
 		}
 		try {
 			if (needsIdCheck(await getVerificationStatus())) {
-				await goto(resolve(idCheckPath(page.url.pathname)), { replace: true });
+				phase = 'id';
 				return;
 			}
 			proof = await fetchProofStatus(listingId);
@@ -122,13 +122,25 @@
 <div class="screen">
 	<TopBar backHref="/account#listings" title="Proof of ownership" />
 	<main class="content">
-		<h1 class="serif">Show us it's <em>yours.</em></h1>
+		<h1>{phase === 'id' ? 'First, verify your ID' : 'Show us it’s yours'}</h1>
 
 		{#if phase === 'loading'}
 			<p class="lede" role="status">Loading…</p>
 		{:else if phase === 'auth'}
 			<p class="lede">Log in to send a document.</p>
 			<Button onclick={load}>Log in or sign up</Button>
+		{:else if phase === 'id'}
+			<p class="lede">
+				We match the name on your ownership document to your ID, so the ID check comes first. You
+				only do it once. Your listing draft is saved.
+			</p>
+			<Button href={resolve(idCheckPath(page.url.pathname))}>Verify my ID</Button>
+			<Button
+				variant="secondary"
+				href={resolve('/hosting/listings/[listingId]/photos', { listingId })}
+			>
+				Add photos and price first
+			</Button>
 		{:else if phase === 'error'}
 			<p class="lede" role="alert">We could not load this listing.</p>
 			<Button onclick={load}>Try again</Button>
@@ -210,19 +222,18 @@
 		flex-direction: column;
 		gap: 14px;
 		min-width: 0;
-		max-width: 520px;
+		width: min(100%, 520px);
+		margin: 0 auto;
 	}
-	.serif {
-		margin: 4px 0 4px;
-		font-family: var(--bg-serif);
-		font-size: 36px;
-		font-weight: 400;
-		line-height: 1;
-		letter-spacing: -0.03em;
-	}
-	em {
-		color: var(--bg-accent);
-		font-style: italic;
+	h1 {
+		margin: 4px 0;
+		font-family: var(--bg-sans);
+		font-size: clamp(26px, 5vw, 36px);
+		font-weight: 500;
+		letter-spacing: -0.06em;
+		line-height: 1.05;
+		text-align: center;
+		text-wrap: balance;
 	}
 	.lede {
 		margin: 0;

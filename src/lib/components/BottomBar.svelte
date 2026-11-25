@@ -12,7 +12,8 @@
 		'/sign-up',
 		'/verify',
 		'/design',
-		'/map'
+		'/map',
+		'/hosting/new'
 	];
 
 	const tabs = [
