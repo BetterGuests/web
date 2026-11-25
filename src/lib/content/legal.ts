@@ -236,15 +236,15 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				list: [
 					'Purpose: to confirm you are who you say you are and keep guests and hosts safe.',
 					'We keep the pass or fail result and a provider reference.',
-					'Biometric templates and ID images are deleted within 30 days of verification, or sooner when you ask, and never kept longer than 3 years.',
-					'One exception: if police, a court, or a safety report tied to a stay requires it, we ask our provider to keep that one ID check until the matter closes. We use it only for that matter, then it is deleted. While it is held, a deletion request waits until the matter closes.',
+					'Biometric templates and ID images are deleted within 30 days of verification, or sooner when you ask or delete your account, and never kept longer than 3 years.',
+					'One exception: if a court issues a valid warrant or subpoena that covers your ID check, we ask our provider to keep it until that matter closes, then it is deleted. While it is held, a deletion request waits until the matter closes.',
 					'We never sell, rent or trade biometric data.'
 				]
 			},
 			{
 				heading: 'Who sees it',
 				body: [
-					'Only our verification provider processes the scan. Hosts see only a confirmation such as “ID matched”, never your ID or face data. We share a held ID only with police or a court after a valid legal request.'
+					'Only our verification provider processes the scan. Hosts see only a confirmation such as “ID matched”, never your ID or face data. We share an ID only when a court issues a valid warrant or subpoena for it, or when you agree.'
 				]
 			},
 			{ heading: 'Contact', body: [`Questions or deletion requests: ${CONTACT_PRIVACY}`] }

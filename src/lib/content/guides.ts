@@ -54,7 +54,7 @@ export const GUIDES: Readonly<Record<GuideId, Guide>> = {
 				key: 'delete',
 				art: 'delete',
 				title: 'Your scans get deleted.',
-				body: 'ID images and face templates are deleted within 30 days, or sooner when you ask. The one exception is a legal hold on a single ID. We never sell them.'
+				body: 'ID images and face templates are deleted within 30 days, or sooner when you ask. The one exception is a court warrant or subpoena for a single ID. We never sell them.'
 			}
 		]
 	},

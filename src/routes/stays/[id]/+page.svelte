@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { openCheckout } from '#lib/checkout/checkoutOverlay.svelte.ts';
+	import { goto } from '$app/navigation';
 	import { openAuthFromLink, requireAccount } from '#lib/auth/authOverlay.svelte.ts';
 	import { toggleSavedStay } from '#lib/stays/saveToWishlist.svelte.ts';
 	import { isSaved } from '#lib/stays/wishlists.svelte.ts';
@@ -28,7 +28,29 @@
 	} from '#lib/stays/stayPricing.ts';
 
 	const SHARE_NOTE_MS = 2000;
-	const BUNDLES = ['Kitchen', 'Beds and towels', 'Lock-up'];
+	const BUNDLES = [
+		{
+			name: 'Kitchen',
+			tasks: [
+				{ label: 'Dishwasher', image: 'kitchen' },
+				{ label: 'Counters', image: 'task-wipe-counters' }
+			]
+		},
+		{
+			name: 'Beds and towels',
+			tasks: [
+				{ label: 'Strip beds', image: 'task-strip-bed' },
+				{ label: 'Laundry', image: 'task-washing-machine' }
+			]
+		},
+		{
+			name: 'Lock-up',
+			tasks: [
+				{ label: 'Trash', image: 'task-take-out-trash' },
+				{ label: 'Lights off', image: 'task-power-outlet' }
+			]
+		}
+	];
 	const MAX_MONEY_BACK = BUNDLE_AMOUNT * BUNDLES.length;
 	const VISIBLE_AMENITIES = 8;
 	const BEDROOM_STEP_PX = 212;
@@ -170,18 +192,14 @@
 			reserveHint = 'We could not reach the server. Check your connection and try again.';
 			return;
 		}
-		openCheckout({
-			listingId: stay.id,
-			title: stay.title,
-			location: stay.location,
-			photo: stay.photos[0],
-			rating: stay.rating,
-			reviewCount: stay.reviewCount,
+		const params = new URLSearchParams({
+			listing: stay.id,
 			start: isoDay(start),
 			end: isoDay(end),
-			guests: guests.adults + guests.children,
-			earnsMoneyBack: stay.earnsMoneyBack
+			guests: String(guests.adults + guests.children)
 		});
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		await goto(`${resolve('/checkout')}?${params.toString()}`);
 	}
 	const dateSummary = $derived(
 		start && end ? `${formatShort(start)} – ${formatShort(end)}` : 'Add dates'
@@ -426,10 +444,20 @@
 							to your card for every finished bundle.
 						</p>
 						<ul class="bundles">
-							{#each BUNDLES as bundle (bundle)}
+							{#each BUNDLES as bundle (bundle.name)}
 								<li>
-									<span>{bundle}</span>
-									<span class="bundle-amount">${BUNDLE_AMOUNT}</span>
+									<span class="bundle-head">
+										<span>{bundle.name}</span>
+										<span class="bundle-amount">${BUNDLE_AMOUNT}</span>
+									</span>
+									<span class="bundle-tasks">
+										{#each bundle.tasks as task (task.label)}
+											<span class="bundle-task">
+												<img src="/icons/{task.image}.webp" alt="" width="24" height="24" loading="lazy" />
+												{task.label}
+											</span>
+										{/each}
+									</span>
 								</li>
 							{/each}
 						</ul>
@@ -1506,11 +1534,33 @@
 	}
 	.bundles li {
 		display: flex;
-		align-items: center;
-		justify-content: space-between;
+		flex-direction: column;
+		gap: 8px;
 		padding: 12px 16px;
 		border-radius: var(--bg-radius-input);
 		background: var(--bg-sunken);
+	}
+	.bundle-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+	.bundle-tasks {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 14px;
+		color: var(--bg-ink-2);
+		font-size: 13px;
+	}
+	.bundle-task img {
+		width: 24px;
+		height: 24px;
+		object-fit: contain;
+	}
+	.bundle-task {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
 	}
 	.bundle-amount {
 		color: var(--bg-verified-ink);

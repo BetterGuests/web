@@ -15,6 +15,7 @@
 	import { clerkMessage } from '#lib/auth/errors.ts';
 	import { connectProvider } from '#lib/auth/linkMethods.ts';
 	import { getPersonaEnvironmentId } from '#lib/auth/personaConfig.ts';
+	import { deleteIdData } from '#lib/auth/persona.ts';
 	import { providerLabel } from '#lib/auth/providers.ts';
 	import {
 		BIO_MAX,
@@ -51,6 +52,8 @@
 
 	const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 	const DELETE_PHRASE = 'delete';
+	const ID_DATA_DELETE_FAILURE =
+		'We could not delete your ID check data. Nothing was changed. Try again in a moment.';
 	const VERIFY_URL = '/verify?next=/account';
 	const SAVED_NOTICE_MS = 4000;
 	const CONNECTABLE_PROVIDERS: Provider[] = ['google', 'apple', 'facebook'];
@@ -271,6 +274,13 @@
 		if (!user || !deleteConfirmed || deleting) return;
 		deleting = true;
 		deleteError = '';
+		try {
+			await deleteIdData();
+		} catch {
+			deleteError = ID_DATA_DELETE_FAILURE;
+			deleting = false;
+			return;
+		}
 		try {
 			await user.delete();
 		} catch (error) {
@@ -586,6 +596,7 @@
 				<ul class="danger-list">
 					<li>Your profile, banner and photo are removed</li>
 					<li>Your saved stays and wishlists are lost</li>
+					<li>Your ID check data is deleted from our provider</li>
 					<li>You are signed out everywhere</li>
 				</ul>
 			</div>

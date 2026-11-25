@@ -1,5 +1,5 @@
 import { api } from '#lib/api/api.ts';
-import { readBoolean, readString } from '#lib/api/json.ts';
+import { readBoolean, readNumber, readString } from '#lib/api/json.ts';
 import type {
 	IdentityFlowOptions,
 	Inquiry,
@@ -13,6 +13,7 @@ import type {
 const PERSONA_SDK_URL = 'https://cdn.withpersona.com/dist/persona-v5.10.0.js';
 const START_PATH = '/api/v1/verification/inquiries';
 const STATUS_PATH = '/api/v1/verification/status';
+const DELETE_DATA_PATH = '/api/v1/verification/data';
 const SDK_LOAD_FAILURE = 'We could not load the ID check. Check your connection and try again.';
 const FLOW_FAILURE = 'The ID check had a problem. Try again.';
 
@@ -47,6 +48,21 @@ function startUrl(replace: boolean, handoff: boolean): string {
 	if (handoff) params.set('handoff', 'true');
 	const query = params.toString();
 	return query ? `${START_PATH}?${query}` : START_PATH;
+}
+
+export interface IdDataDeletion {
+	deleted: number;
+	waiting: number;
+	retrying: number;
+}
+
+export async function deleteIdData(): Promise<IdDataDeletion> {
+	const raw = await api(DELETE_DATA_PATH, { method: 'DELETE' });
+	return {
+		deleted: readNumber(raw, 'deleted'),
+		waiting: readNumber(raw, 'waiting'),
+		retrying: readNumber(raw, 'retrying')
+	};
 }
 
 export async function startHandoff({ replace = false }: StartInquiryOptions = {}): Promise<string> {

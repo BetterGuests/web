@@ -105,9 +105,9 @@
 					<h1 class="serif name">
 						<span class="name-text">{host.name}</span>
 						<span class="verified-badge" role="img" aria-label="Verified host">
-									<Stamp size={28} color="var(--bg-verified-ink)" />
-									<span class="verified-tip" aria-hidden="true">Verified host</span>
-								</span>
+							<Stamp size={28} color="var(--bg-verified-ink)" />
+							<span class="verified-tip" aria-hidden="true">Verified host</span>
+						</span>
 					</h1>
 					<span class="meta"
 						>Hosting since {host.since}{host.replies ? ` · ${host.replies}` : ''}</span

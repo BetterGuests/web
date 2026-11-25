@@ -9,7 +9,6 @@
 	import AuthCelebration from '#lib/components/AuthCelebration.svelte';
 	import AuthOverlay from '#lib/components/AuthOverlay.svelte';
 	import BottomBar from '#lib/components/BottomBar.svelte';
-	import CheckoutOverlay from '#lib/components/CheckoutOverlay.svelte';
 	import CookieNotice from '#lib/components/CookieNotice.svelte';
 	import GuideOverlay from '#lib/components/GuideOverlay.svelte';
 	import SaveToWishlist from '#lib/components/SaveToWishlist.svelte';
@@ -48,7 +47,6 @@
 	<BottomBar />
 	<CookieNotice />
 	<AuthOverlay />
-	<CheckoutOverlay />
 	<AuthCelebration />
 	<SaveToWishlist />
 	<GuideOverlay />
