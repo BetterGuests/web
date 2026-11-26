@@ -58,13 +58,41 @@ export async function removeListingPhoto(id: string, photoId: string): Promise<L
 	);
 }
 
-async function withoutHiddenData(file: File): Promise<Blob> {
-	let bitmap: ImageBitmap;
+export async function reorderListingPhotos(
+	id: string,
+	photoIds: readonly string[]
+): Promise<ListingSetup> {
+	return parseSetup(
+		await api(`${listingPath(id)}/photos/order`, { method: 'PUT', body: { photo_ids: photoIds } })
+	);
+}
+
+const HEIC_PATTERN = /\.(heic|heif)$/i;
+
+function looksLikeHeic(file: File): boolean {
+	return file.type === 'image/heic' || file.type === 'image/heif' || HEIC_PATTERN.test(file.name);
+}
+
+async function decodeHeic(file: File): Promise<ImageBitmap> {
+	const { heicTo } = await import('heic-to/csp');
+	return heicTo({ blob: file, type: 'bitmap', options: { imageOrientation: 'from-image' } });
+}
+
+async function decodePhoto(file: File): Promise<ImageBitmap> {
 	try {
-		bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+		return await createImageBitmap(file, { imageOrientation: 'from-image' });
 	} catch {
-		throw new ApiError(0, 'We could not read that photo. Pick another.');
+		if (!looksLikeHeic(file)) throw new ApiError(0, 'We could not read that photo. Pick another.');
 	}
+	try {
+		return await decodeHeic(file);
+	} catch {
+		throw new ApiError(0, 'We could not open that iPhone photo. Pick another.');
+	}
+}
+
+async function withoutHiddenData(file: File): Promise<Blob> {
+	const bitmap = await decodePhoto(file);
 	const size = fittedSize(bitmap.width, bitmap.height);
 	const canvas = document.createElement('canvas');
 	canvas.width = size.width;

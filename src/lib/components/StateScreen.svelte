@@ -60,7 +60,7 @@
 		font-family: var(--bg-sans);
 	}
 	.state.fill {
-		min-height: max(480px, calc(100dvh - 360px));
+		min-height: var(--bg-state-min-height);
 	}
 	.art {
 		width: 160px;

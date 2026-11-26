@@ -4,7 +4,6 @@
 	import {
 		ACTIVITY_LEVELS,
 		activityLevel,
-		byRecentActivity,
 		countByLevel,
 		type ActivityLevel
 	} from '#lib/admin/activity.ts';
@@ -28,17 +27,18 @@
 	import { loadTeamEvents } from '#lib/api/teamEvents.ts';
 	import { listPopularListings } from '#lib/api/cancellations.ts';
 	import { loadUserMap } from '#lib/api/userMap.ts';
-	import { Avatar, Segmented, Skeleton } from '#lib/brand/index.ts';
+	import { Segmented, Skeleton } from '#lib/brand/index.ts';
 	import ContributionGraph from '#lib/components/ContributionGraph.svelte';
 	import DashboardPage from '#lib/components/DashboardPage.svelte';
+	import Dropdown from '#lib/components/Dropdown.svelte';
 	import EventStream from '#lib/components/EventStream.svelte';
+	import PanelEmpty from '#lib/components/PanelEmpty.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import UserWorldMap from '#lib/components/UserWorldMap.svelte';
 	import { ADMIN_TABS } from '#lib/content/dashboardTabs.ts';
 	import type { PopularListing } from '#lib/trips/types.ts';
 
-	const FACES_SHOWN = 6;
 	const LABEL_ICON = 16;
 	const EDGE = 16;
 	const GAP = 12;
@@ -59,6 +59,8 @@
 	const REPLAYED_EVENTS = 5;
 	const REPLAY_WINDOW_MS = 24 * 60 * 60 * 1000;
 	const KEPT_TEAM_EVENTS = 300;
+	const VIEW_SETTLE_MS = 350;
+	const WHOLE_GLOBE = '*';
 	const PERIOD_OPTIONS = [
 		{ value: 'today', label: 'Today' },
 		{ value: 'week', label: 'Week' },
@@ -101,6 +103,11 @@
 	};
 	const feed = $derived(mergeFeed(teamEvents, summary?.events ?? [], members, places));
 	const citiesInView = $derived(new Set([...(inView ?? [])].map((key) => key.split('|')[0] ?? '')));
+	const shownListings = $derived(
+		(popular ?? []).filter(
+			(listing) => !inView || citiesInView.has(listing.city.trim().toLowerCase())
+		)
+	);
 	const events = $derived(
 		feed.filter(
 			(event) =>
@@ -111,25 +118,11 @@
 						: citiesInView.has(event.place.toLowerCase())))
 		)
 	);
-	const faces = $derived(
-		byRecentActivity(scope)
-			.filter((member) => activityLevel(member.lastActiveAt, now) !== 'quiet')
-			.slice(0, FACES_SHOWN)
-	);
 	const activeInPeriod = $derived(
 		(PERIOD_LEVELS[period] ?? []).reduce((sum, level) => sum + levels[level], 0)
 	);
 	const today = $derived(new Date(now).toISOString().slice(0, 10));
 	const grid = $derived(contributionGrid(yearOfDays(summary?.days ?? [], today)));
-	const busiestDay = $derived(
-		grid.busiest
-			? new Intl.DateTimeFormat('en-US', {
-					month: 'short',
-					day: 'numeric',
-					timeZone: 'UTC'
-				}).format(new Date(`${grid.busiest.date}T00:00:00Z`))
-			: null
-	);
 	const mapPadding = $derived(
 		wide
 			? {
@@ -144,24 +137,21 @@
 	const number = new Intl.NumberFormat('en-US');
 	const stars = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 	const clock = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
-	const relative = new Intl.RelativeTimeFormat('en-US', { numeric: 'auto' });
-
-	function lastSeen(iso: string | null): string {
-		if (!iso) return 'Never signed in';
-		if (activityLevel(iso, now) === 'online') return 'Online now';
-		const minutes = Math.round((Date.parse(iso) - now) / 60_000);
-		if (minutes > -60) return relative.format(minutes, 'minute');
-		const hours = Math.round(minutes / 60);
-		if (hours > -24) return relative.format(hours, 'hour');
-		return relative.format(Math.round(hours / 24), 'day');
-	}
 
 	function share(level: ActivityLevel): string {
 		return scope.length ? `${(levels[level] / scope.length) * 100}%` : '0%';
 	}
 
+	let settleTimer: ReturnType<typeof setTimeout> | undefined;
+	let popularController = new AbortController();
+	let popularFor = '';
+
 	function showView(keys: ReadonlySet<string> | null) {
 		inView = keys;
+		clearTimeout(settleTimer);
+		settleTimer = setTimeout(() => {
+			void loadPopular();
+		}, VIEW_SETTLE_MS);
 	}
 
 	function announce(arrived: readonly FeedEvent[]) {
@@ -231,10 +221,21 @@
 	}
 
 	async function loadPopular() {
+		const cities = inView ? [...citiesInView].filter(Boolean).sort() : [];
+		const wanted = inView ? cities.join('|') : WHOLE_GLOBE;
+		if (wanted === popularFor || (inView && cities.length === 0)) return;
+		popularFor = wanted;
+		popularController.abort();
+		popularController = new AbortController();
+		const { signal } = popularController;
 		try {
-			popular = await listPopularListings();
+			const found = await listPopularListings(cities, signal);
+			if (signal.aborted) return;
+			popular = found;
 			popularFailed = false;
 		} catch {
+			if (signal.aborted) return;
+			popularFor = '';
 			popularFailed = true;
 		}
 	}
@@ -285,6 +286,8 @@
 		}, 60_000);
 		return () => {
 			controller.abort();
+			popularController.abort();
+			clearTimeout(settleTimer);
 			clearInterval(tick);
 			clearInterval(teamPoll);
 			clearInterval(memberPoll);
@@ -313,7 +316,8 @@
 	{:else if phase === 'error' || !summary}
 		<div class="panel failed">
 			<ProfileEmpty
-				image="/icons/guests.png"
+				minHeight="360px"
+				image="/icons/verified-shield.png"
 				title="We could not load members"
 				message="This page is only for the Better Guests team."
 				actionLabel="Try again"
@@ -333,7 +337,7 @@
 					<Icon name="star" size={LABEL_ICON} />Most popular listings
 				</h2>
 				{#if popularFailed}
-					<p class="quiet">We could not load listings.</p>
+					<PanelEmpty image="/icons/compass.webp" message="We could not load listings." />
 				{:else if popular === null}
 					<div class="listing-skeleton" aria-busy="true">
 						<Skeleton height="56px" radius="6px" />
@@ -341,10 +345,12 @@
 						<Skeleton height="56px" radius="6px" />
 					</div>
 				{:else if popular.length === 0}
-					<p class="quiet">No published listings yet.</p>
+					<PanelEmpty image="/icons/house.webp" message="No published listings yet." />
+				{:else if shownListings.length === 0}
+					<PanelEmpty image="/icons/binoculars.png" message="No listings in this area." />
 				{:else}
 					<ol class="ranked">
-						{#each popular as listing, index (listing.listingId)}
+						{#each shownListings as listing, index (listing.listingId)}
 							<li>
 								<a href={resolve('/stays/[id]', { id: listing.listingId })}>
 									<span class="rank">{index + 1}</span>
@@ -408,14 +414,9 @@
 					</h2>
 					<span class="sub">Read {clock.format(new Date(summary.readAt))}</span>
 				</header>
-				<label class="stream-filter">
-					<span class="visually-hidden">Show</span>
-					<select bind:value={feedFilter}>
-						{#each FEED_FILTERS as option (option.value)}
-							<option value={option.value}>{option.label}</option>
-						{/each}
-					</select>
-				</label>
+				<div class="stream-filter">
+					<Dropdown options={FEED_FILTERS} bind:value={feedFilter} label="Show" />
+				</div>
 				<div class="stream-scroll">
 					<EventStream {events} fresh={freshIds} />
 				</div>
@@ -436,11 +437,6 @@
 					<h2 id="monitor-title" class="label">
 						<Icon name="cal" size={LABEL_ICON} />Activity
 					</h2>
-					<span class="sub">
-						Members active each day, last 12 months{busiestDay
-							? ` · busiest ${busiestDay} (${grid.busiest?.count ?? 0})`
-							: ''}
-					</span>
 				</header>
 				<ContributionGraph {grid} noun="active members" />
 			</section>
@@ -450,20 +446,6 @@
 					<span class="dot" aria-hidden="true"></span>Online now
 				</h2>
 				<p class="big">{number.format(levels.online)}</p>
-				{#if faces.length > 0}
-					<ul class="faces" aria-label="Recently active members">
-						{#each faces as member (member.id)}
-							<li class:live={activityLevel(member.lastActiveAt, now) === 'online'}>
-								<Avatar
-									name={member.name}
-									src={member.imageUrl || undefined}
-									size="sm"
-									label="{member.name}, {lastSeen(member.lastActiveAt)}"
-								/>
-							</li>
-						{/each}
-					</ul>
-				{/if}
 				<div class="mix-bar" aria-hidden="true">
 					{#each ACTIVITY_LEVELS as { level } (level)}
 						{#if levels[level] > 0}
@@ -564,6 +546,11 @@
 		position: absolute;
 		bottom: 0;
 		left: 0;
+		border-radius: var(--bg-radius-pill);
+		background: color-mix(in srgb, var(--bg-card) 58%, transparent);
+		box-shadow: 0 8px 32px rgb(0 0 0 / 0.18);
+		-webkit-backdrop-filter: blur(20px) saturate(1.4);
+		backdrop-filter: blur(20px) saturate(1.4);
 		pointer-events: auto;
 	}
 
@@ -714,11 +701,6 @@
 		color: var(--bg-ink-2);
 		font-size: 13px;
 	}
-	.quiet {
-		margin: 12px 0 0;
-		color: var(--bg-ink-2);
-		font-size: 14px;
-	}
 
 	.stream-head {
 		display: flex;
@@ -731,32 +713,10 @@
 		display: block;
 		margin: -4px 0 14px;
 	}
-	.stream-filter select {
-		box-sizing: border-box;
-		width: 100%;
-		padding: 9px 12px;
-		border: 1px solid color-mix(in srgb, var(--bg-ink) 12%, transparent);
-		border-radius: 10px;
-		background: color-mix(in srgb, var(--bg-ground) 60%, transparent);
-		color: var(--bg-ink);
-		font: inherit;
-		font-size: 14px;
-		cursor: pointer;
-	}
-	.stream-filter select:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
-	}
-	.visually-hidden {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-	}
 	.stream-scroll {
+		display: flex;
 		flex: 1 1 auto;
+		flex-direction: column;
 		min-height: 0;
 		overflow-y: auto;
 		mask-image: linear-gradient(to bottom, black 85%, transparent);
@@ -776,21 +736,6 @@
 		border-radius: 50%;
 		background: var(--live);
 		box-shadow: 0 0 0 3px color-mix(in srgb, var(--live) 25%, transparent);
-	}
-	.faces {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 6px;
-		margin: 10px 0 12px;
-		padding: 0;
-		list-style: none;
-	}
-	.faces li {
-		display: flex;
-		border-radius: 50%;
-	}
-	.faces li.live {
-		box-shadow: 0 0 0 2px var(--live);
 	}
 	.mix-bar {
 		display: flex;
@@ -856,36 +801,47 @@
 		.backdrop {
 			position: relative;
 			inset: auto;
-			height: 440px;
-			overflow: hidden;
-			border-radius: 10px;
+			height: 600px;
+			overflow: visible;
 		}
 		.backdrop :global(.maplibregl-ctrl-bottom-right) {
 			right: 0;
 			bottom: 0;
 		}
-		.board,
-		.board.loading {
-			grid-template-columns: minmax(0, 1fr);
+		.board {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 			grid-template-rows: auto;
 			grid-template-areas:
-				'center'
-				'active'
-				'online'
-				'monitor'
+				'center center'
+				'active online'
+				'monitor monitor'
+				'left right';
+			pointer-events: auto;
+		}
+		.board.loading {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-areas:
 				'left'
 				'right';
-			pointer-events: auto;
 		}
 		.center {
 			display: flex;
 		}
 		.timeframe {
 			position: static;
+			width: fit-content;
 		}
-		.left,
-		.right {
-			max-height: 520px;
+		.board:not(.loading) .left,
+		.board:not(.loading) .right {
+			height: 520px;
+		}
+		.big {
+			font-size: 40px;
+		}
+	}
+	@media (max-width: 720px) {
+		.backdrop {
+			margin-inline: calc(var(--edge) * -1);
 		}
 	}
 </style>

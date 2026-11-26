@@ -1,8 +1,20 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { formatRange, type BookingDetail } from '#lib/api/bookings.ts';
+	import { tripPlace } from '#lib/trips/tripPlaces.svelte.ts';
+	import { tripDestination } from '#lib/trips/trips.ts';
 
-	let { title, trips }: { title: string; trips: readonly BookingDetail[] } = $props();
+	let {
+		title,
+		label = title,
+		trips,
+		onfocus
+	}: {
+		title?: string;
+		label?: string;
+		trips: readonly BookingDetail[];
+		onfocus?: (tripId: string | null) => void;
+	} = $props();
 
 	const STATUS_LABELS: Record<BookingDetail['status'], string> = {
 		requested: 'Waiting for the host',
@@ -12,24 +24,30 @@
 		declined: 'Declined',
 		cancelled: 'Cancelled'
 	};
-
-	function destination(trip: BookingDetail): string {
-		return ['confirmed', 'completed', 'cancelled'].includes(trip.status)
-			? `/trips/${trip.id}`
-			: `/book/${trip.id}`;
-	}
 </script>
 
-<section aria-label={title}>
-	<h2>{title}</h2>
+<section aria-label={label}>
+	{#if title}<h2>{title}</h2>{/if}
 	<ul>
-		{#each trips as trip (trip.id)}
+		{#each trips as trip, index (trip.id)}
+			{@const cover = tripPlace(trip.listingId)?.coverUrl}
 			<li>
-				<a href={resolve(destination(trip))}>
-					<span class="name">{trip.listingTitle}</span>
-					<span>{formatRange(trip.startsOn, trip.endsOn)}</span>
-					<span class="meta">{trip.listingPlace}</span>
-					<span class="status">{STATUS_LABELS[trip.status]}</span>
+				<a
+					href={resolve(tripDestination(trip))}
+					onpointerenter={() => onfocus?.(trip.id)}
+					onpointerleave={() => onfocus?.(null)}
+					onfocus={() => onfocus?.(trip.id)}
+					onblur={() => onfocus?.(null)}
+				>
+					<span class="thumb" style:--tilt={index % 2 === 0 ? '-6deg' : '6deg'}>
+						{#if cover}<img src={cover} alt="" loading="lazy" />{/if}
+					</span>
+					<span class="text">
+						<span class="name">{trip.listingTitle}</span>
+						<span class="dates">{formatRange(trip.startsOn, trip.endsOn)}</span>
+						<span class="meta">{trip.listingPlace}</span>
+						<span class="status">{STATUS_LABELS[trip.status]}</span>
+					</span>
 				</a>
 			</li>
 		{/each}
@@ -40,64 +58,107 @@
 	section {
 		display: flex;
 		flex-direction: column;
-		gap: 10px;
+		gap: 12px;
 		min-width: 0;
 	}
 	h2 {
 		margin: 0;
-		font-size: 19px;
+		color: var(--bg-ink-2);
+		font-size: 14px;
 		font-weight: 500;
 	}
 	ul {
-		display: grid;
-		grid-auto-flow: column;
-		grid-auto-columns: min(300px, 82vw);
-		justify-content: start;
-		gap: 14px;
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
 		margin: 0;
-		padding: 4px 2px 12px;
-		overflow-x: auto;
+		padding: 0;
 		list-style: none;
-		scrollbar-width: none;
-		scroll-snap-type: x proximity;
-	}
-	li {
-		scroll-snap-align: start;
 	}
 	a {
 		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		box-sizing: border-box;
-		height: 100%;
-		padding: 18px;
+		align-items: center;
+		gap: 18px;
+		padding: 12px;
 		border-radius: 22px;
+		border: 1px solid var(--bg-hairline);
 		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-rest);
 		color: inherit;
 		text-decoration: none;
+		transition: background 150ms ease-out;
+	}
+	a:hover {
+		background: var(--bg-sunken);
+	}
+	.thumb {
+		transition:
+			rotate var(--bg-hover-time, 200ms) var(--bg-hover-ease, ease-out),
+			scale var(--bg-hover-time, 200ms) var(--bg-hover-ease, ease-out);
+	}
+	a:hover .thumb,
+	a:focus-visible .thumb {
+		rotate: var(--tilt);
+		scale: 1.04;
 	}
 	a:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
+	}
+	.thumb {
+		flex: none;
+		width: 112px;
+		aspect-ratio: 1;
+		overflow: hidden;
+		border-radius: 14px;
+		background: var(--bg-sunken);
+	}
+	.thumb img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.text {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 3px;
+		min-width: 0;
 	}
 	.name {
 		font-size: 18px;
 		font-weight: 600;
 		overflow-wrap: anywhere;
 	}
+	.dates {
+		font-size: 14px;
+	}
 	.meta {
 		color: var(--bg-ink-2);
 		font-size: 14px;
 	}
 	.status {
-		align-self: flex-start;
-		margin-top: 10px;
+		margin-top: 8px;
 		padding: 3px 10px;
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-sand);
 		color: var(--bg-sand-ink);
 		font-size: 12px;
 		font-weight: 500;
+		white-space: nowrap;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		a,
+		.thumb {
+			transition: none;
+		}
+	}
+	@media (max-width: 480px) {
+		.thumb {
+			width: 88px;
+		}
+		.name {
+			font-size: 16px;
+		}
 	}
 </style>

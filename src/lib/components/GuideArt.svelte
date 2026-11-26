@@ -103,18 +103,6 @@
 		<path class="line" d="M283 96v-6a7 7 0 0 1 14 0v6" />
 		<circle class="spark" cx="40" cy="70" r="5" />
 		<circle class="spark accent" cx="318" cy="228" r="4" />
-	{:else if name === 'delete'}
-		<rect class="card" x="58" y="116" width="188" height="120" rx="20" />
-		<circle class="line fillcard" cx="100" cy="158" r="14" />
-		<path class="line" d="M78 214c3-16 11-22 22-22s19 6 22 22" />
-		<rect class="bar soft" x="148" y="146" width="72" height="10" rx="5" />
-		<rect class="bar soft" x="148" y="168" width="52" height="10" rx="5" />
-		<path class="cross" d="M84 138l140 80M224 138L84 218" />
-		<circle class="coin" cx="262" cy="104" r="46" />
-		<circle class="coin-ring" cx="262" cy="104" r="37" />
-		<text class="amount" x="262" y="115">30d</text>
-		<path class="plus" d="M52 84v16M44 92h16" />
-		<path class="plus accent" d="M318 214v14M311 221h14" />
 	{:else if name === 'flag'}
 		<rect class="card" x="58" y="118" width="176" height="124" rx="20" />
 		<rect class="bar" x="82" y="148" width="104" height="10" rx="5" />
@@ -301,12 +289,6 @@
 		fill: none;
 		stroke: var(--bg-accent);
 		stroke-width: 3;
-		stroke-linecap: round;
-	}
-	.cross {
-		fill: none;
-		stroke: var(--bg-accent);
-		stroke-width: 5;
 		stroke-linecap: round;
 	}
 	.flagfill {

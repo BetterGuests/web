@@ -257,7 +257,14 @@
 				fill={shape.fill || (filled && shape.m) ? 'currentColor' : 'none'}
 			/>
 		{:else if shape.t === 'circle'}
-			<circle class:m={shape.m} cx={shape.cx} cy={shape.cy} r={shape.r} />
+			<circle
+				class:m={shape.m}
+				cx={shape.cx}
+				cy={shape.cy}
+				r={shape.r}
+				fill={shape.fill ? 'currentColor' : 'none'}
+				stroke={shape.fill ? 'none' : 'currentColor'}
+			/>
 		{:else}
 			<rect
 				x={shape.x}

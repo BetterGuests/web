@@ -150,7 +150,7 @@
 <DashboardPage title="Verify homeowners" area="Admin" tabs={ADMIN_TABS}>
 	<div class="content">
 		{#if phase === 'loading'}
-			<div class="loading" aria-busy="true" aria-label="Loading documents">
+			<div class="bg-state-fill loading" aria-busy="true" aria-label="Loading documents">
 				<Skeleton width="min(520px, 80%)" height="16px" radius="6px" />
 				<ul class="row" aria-hidden="true">
 					{#each LOADING_CARDS as card (card)}

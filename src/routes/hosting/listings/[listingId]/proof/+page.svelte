@@ -240,12 +240,12 @@
 					</Button>
 				{/snippet}
 				{#if published}
-					<Button variant="leather" size="md" href={resolve('/stays/[id]', { id: listingId })}
+					<Button variant="primary" size="md" href={resolve('/stays/[id]', { id: listingId })}
 						>View listing</Button
 					>
 				{:else if approved}
 					<Button
-						variant="leather"
+						variant="primary"
 						size="md"
 						loading={publishing}
 						disabled={!!blocker}
@@ -310,7 +310,6 @@
 		font-weight: 500;
 		letter-spacing: -0.06em;
 		line-height: 1.05;
-		text-align: center;
 		text-wrap: balance;
 	}
 	.lede {

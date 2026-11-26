@@ -34,8 +34,8 @@ export function notifySaved(): void {
 export async function toggleSavedStay(stayId: string, options?: SaveOptions): Promise<boolean> {
 	if (!signedInNow() && !(await requestSignIn())) return false;
 	if (isSaved(stayId)) {
-		removeFromAllWishlists(stayId);
-		showToast('Removed from your wishlists', { tone: 'info', image: options?.image });
+		const undo = removeFromAllWishlists(stayId);
+		showToast('Removed from your wishlists', { tone: 'info', image: options?.image, undo });
 		return false;
 	}
 	openSaveToWishlist(stayId, options);

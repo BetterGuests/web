@@ -1,0 +1,4 @@
+.bg-state-fill {
+	box-sizing: border-box;
+	min-height: var(--bg-state-min-height);
+}

@@ -13,7 +13,11 @@
 	import HostPlaceCard from '#lib/components/HostPlaceCard.svelte';
 	import { dragScroll } from '#lib/dragScroll.ts';
 	import RowArrows from '#lib/brand/components/RowArrows.svelte';
-	import { forgetHostListing, type HostListing } from '#lib/stays/hostListings.ts';
+	import {
+		forgetHostListing,
+		rememberHostListing,
+		type HostListing
+	} from '#lib/stays/hostListings.ts';
 	import { alreadyGone, refusalReason } from '#lib/stays/listingRemoval.ts';
 	import { toggleAll, toggleOne } from '#lib/ui/selection.ts';
 	import { showToast } from '#lib/ui/toast.svelte.ts';
@@ -61,11 +65,22 @@
 		selected = selected.filter((entry) => entry !== listingId);
 	}
 
+	function restore(dropped: readonly HostListing[]) {
+		const userId = ctx.auth.userId;
+		if (userId) for (const listing of [...dropped].reverse()) rememberHostListing(userId, listing);
+		const ids = new Set(dropped.map((listing) => listing.id));
+		removed = removed.filter((listingId) => !ids.has(listingId));
+	}
+
 	function removeFromDevice() {
 		const count = doomed.length;
+		const dropped = listings.filter((listing) => doomed.includes(listing.id));
 		for (const listingId of doomed) drop(listingId);
 		showToast(count === 1 ? 'Removed from this device' : `${count} removed from this device`, {
-			tone: 'info'
+			tone: 'info',
+			undo: () => {
+				restore(dropped);
+			}
 		});
 		doomed = [];
 		failure = '';
@@ -142,7 +157,7 @@
 					<div class="menu-spot">
 						<CardMenu
 							label={listing.title}
-							editLabel="Edit photos and price"
+							editLabel="Edit"
 							onedit={() => {
 								edit(listing.id);
 							}}

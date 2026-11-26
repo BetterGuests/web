@@ -12,17 +12,27 @@ export function dismissToast(id: number): void {
 	toasts.items = toasts.items.filter((item) => item.id !== id);
 }
 
+export function undoToast(id: number): void {
+	const item = toasts.items.find((entry) => entry.id === id);
+	dismissToast(id);
+	item?.undo?.();
+}
+
 export function showToast(
 	message: string,
-	{ tone = 'error', ms = DEFAULT_MS, action, image, badge }: ToastOptions = {}
+	{ tone = 'error', ms = DEFAULT_MS, action, image, check, badge, undo }: ToastOptions = {}
 ): number {
 	const duplicate = toasts.items.find((item) => item.message === message);
 	if (duplicate) {
-		toasts.items = toasts.items.map((item) => (item === duplicate ? { ...item, badge } : item));
+		toasts.items = toasts.items.map((item) =>
+			item === duplicate ? { ...item, image, check, badge, undo } : item
+		);
 		return duplicate.id;
 	}
 	const id = nextId++;
-	toasts.items = [...toasts.items, { id, message, tone, action, image, badge }].slice(-MAX_VISIBLE);
+	toasts.items = [...toasts.items, { id, message, tone, action, image, check, badge, undo }].slice(
+		-MAX_VISIBLE
+	);
 	setTimeout(() => {
 		dismissToast(id);
 	}, ms);

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
+	import ReviewSummary from '#lib/components/ReviewSummary.svelte';
 	import type { PageProps } from './$types';
 	import type { ReviewDecision } from '#lib/cashback/types.ts';
 	import { refreshAll } from '$app/navigation';
@@ -96,6 +97,7 @@
 			</p>
 
 			<p class="meta">{trip.listingTitle}</p>
+			<ReviewSummary source="guest" id={data.bookingId} />
 			<Button variant="secondary" size="md" href="/trips/{data.bookingId}">
 				Check-in status and guest
 			</Button>

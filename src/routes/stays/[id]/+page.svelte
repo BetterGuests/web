@@ -17,6 +17,7 @@
 	import { amenityHighlights } from '#lib/stays/stayHighlights.ts';
 	import ReviewCard from '#lib/components/ReviewCard.svelte';
 	import ReviewGrid from '#lib/components/ReviewGrid.svelte';
+	import ReviewSummary from '#lib/components/ReviewSummary.svelte';
 	import { formatClock } from '#lib/trips/trips.ts';
 	import { formatMoney } from '#lib/cashback/bundles.ts';
 	import { maxBackFor } from '#lib/cashback/constants.ts';
@@ -550,6 +551,7 @@
 					{:else}
 						<h2 id="reviews-title" class="serif">Reviews</h2>
 					{/if}
+					<ReviewSummary source="listing" id={stay.id} />
 					{#if data.reviews.reviews.length > 0}
 						<ReviewGrid
 							reviews={data.reviews.reviews.slice(0, VISIBLE_REVIEWS)}

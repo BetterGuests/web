@@ -1,27 +1,40 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { Button } from '#lib/brand/index.ts';
 	import { fireworks } from '#lib/brand/components/celebrate.ts';
 	import { RESULT_COPY, type PaymentResult } from '#lib/checkout/paymentResult.ts';
+	import type { TerminalOutcome } from '#lib/checkout/terminalTimeline.ts';
+	import type { SavedCard } from '#lib/billing/cards.ts';
+	import {
+		parseHexColor,
+		preloadPaymentTerminal,
+		type Rgb
+	} from '#lib/checkout/terminalArtwork.ts';
+	import CardInsert from './CardInsert.svelte';
+	import PaymentTerminal from './PaymentTerminal.svelte';
 
 	interface Props {
 		result: PaymentResult | null;
 		detail?: string;
+		card?: SavedCard | null;
 		onprimary?: () => void;
 		onsecondary?: () => void;
 	}
 
-	let { result, detail = '', onprimary, onsecondary }: Props = $props();
+	let { result, detail = '', card = null, onprimary, onsecondary }: Props = $props();
 
 	const CELEBRATION_COLORS = ['#22C55E', '#15803D', '#C9A24B', '#EADFCB'];
 
 	let panel = $state<HTMLDivElement>();
+	let insertion = $state<'none' | 'flying' | 'inserted'>('none');
+	let cardTint = $state<Rgb | null>(null);
+	let insertingCard = $state<SavedCard | null>(null);
 
 	const copy = $derived(result ? RESULT_COPY[result] : null);
 	const tone = $derived(
 		result === 'success' ? 'good' : result === 'processing' || result === 'delayed' ? 'wait' : 'bad'
 	);
-	const clip = $derived(
+	const clip: TerminalOutcome | null = $derived(
 		result === 'processing'
 			? 'processing'
 			: tone === 'good'
@@ -30,6 +43,27 @@
 					? 'failed'
 					: null
 	);
+
+	const slot: Rgb | null | undefined = $derived(
+		insertion === 'none' ? undefined : insertion === 'flying' ? null : (cardTint ?? undefined)
+	);
+
+	onMount(() => {
+		void preloadPaymentTerminal();
+	});
+
+	$effect.pre(() => {
+		if (!result) {
+			insertion = 'none';
+			insertingCard = null;
+			cardTint = null;
+			return;
+		}
+		if (insertion !== 'none' || result !== 'processing' || !card) return;
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		insertingCard = card;
+		insertion = 'flying';
+	});
 
 	$effect(() => {
 		if (!result) return;
@@ -76,12 +110,20 @@
 			tabindex="-1"
 		>
 			{#if clip}
-				{#key result}
-					<picture class="terminal">
-						<source srcset="/payment/{clip}-still.png" media="(prefers-reduced-motion: reduce)" />
-						<img src="/payment/{clip}.webp" alt="" width="144" height="144" />
-					</picture>
-				{/key}
+				<div class="terminal">
+					<PaymentTerminal outcome={clip} waiting={insertion === 'flying'} {slot} />
+					{#if insertion === 'flying' && insertingCard}
+						<CardInsert
+							card={insertingCard}
+							ontint={(color: string) => {
+								cardTint = parseHexColor(color);
+							}}
+							oninserted={() => {
+								insertion = 'inserted';
+							}}
+						/>
+					{/if}
+				</div>
 			{:else}
 				<span class="mark {tone}" aria-hidden="true">
 					<svg
@@ -157,16 +199,11 @@
 		background: var(--bg-sunken);
 	}
 	.terminal {
+		position: relative;
 		display: block;
 		width: 144px;
 		height: 144px;
 		margin: -16px 0 0;
-	}
-	.terminal img {
-		display: block;
-		width: 100%;
-		height: 100%;
-		object-fit: contain;
 	}
 	h2 {
 		margin: 0;

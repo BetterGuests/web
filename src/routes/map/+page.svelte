@@ -28,7 +28,7 @@
 		MAP_TRACKPAD_ZOOM_RATE,
 		MAP_WHEEL_ZOOM_RATE
 	} from '#lib/stays/mapZoom.ts';
-	import { appleMapPalette } from '#lib/stays/mapPalette.ts';
+	import { appleMapPalette, watchSiteTheme } from '#lib/stays/mapPalette.ts';
 	import { MapTilt } from '#lib/stays/mapTilt.svelte.ts';
 	import { DEFAULT_FILTERS, countActiveFilters, matchesFilters } from '#lib/stays/stayFilters.ts';
 	import { formatUsd, nightlyPrice, nightlyWas, savingLabel } from '#lib/stays/stayPricing.ts';
@@ -504,6 +504,7 @@
 		const repaint = () => {
 			coetMap?.setPalette(appleMapPalette());
 		};
+		const stopThemeWatch = watchSiteTheme(repaint);
 		scheme.addEventListener('change', repaint);
 		void import('@coet/map').then((lib) => {
 			if (cancelled || !mapEl) return;
@@ -537,6 +538,7 @@
 			cancelAnimationFrame(clusterFrame);
 			clearClusterMarkers();
 			scheme.removeEventListener('change', repaint);
+			stopThemeWatch();
 			coetMap?.destroy();
 		};
 	});

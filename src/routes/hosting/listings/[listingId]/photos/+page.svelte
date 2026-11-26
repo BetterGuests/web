@@ -8,6 +8,7 @@
 	import {
 		fetchListingSetup,
 		removeListingPhoto,
+		reorderListingPhotos,
 		uploadListingPhoto,
 		type ListingSetup
 	} from '#lib/api/listingMedia.ts';
@@ -16,7 +17,9 @@
 	import ListingStepBar from '#lib/components/ListingStepBar.svelte';
 	import ListingTopBar from '#lib/components/ListingTopBar.svelte';
 	import Modal from '#lib/components/Modal.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import PhotoGrid from '#lib/components/PhotoGrid.svelte';
+	import PhotoUploadToast from '#lib/components/PhotoUploadToast.svelte';
 	import { mediaFills } from '#lib/stays/listingBar.ts';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import {
@@ -36,12 +39,38 @@
 	let setup = $state<ListingSetup | null>(null);
 	let photoMessage = $state('');
 	let uploading = $state(false);
-	let removing = $state('');
+	let inFlight = $state(0);
+	let removingIds = $state<string[]>([]);
 	let overlayOpen = $state(false);
 	let queued = $state(0);
 	let finished = $state(0);
 
-	const count = $derived(setup?.photos.length ?? 0);
+	interface UploadProgress {
+		preview: string;
+		done: number;
+		total: number;
+		added: number;
+		finished: boolean;
+	}
+
+	const FINISHED_TOAST_MS = 2600;
+	const UPLOAD_CONCURRENCY = 3;
+	let progress = $state<UploadProgress | null>(null);
+	let progressTimer: ReturnType<typeof setTimeout> | undefined;
+
+	function showProgress(next: UploadProgress | null) {
+		clearTimeout(progressTimer);
+		if (progress?.preview && progress.preview !== next?.preview)
+			URL.revokeObjectURL(progress.preview);
+		progress = next;
+	}
+
+	const shownPhotos = $derived(
+		(setup?.photos ?? []).filter((photo) => !removingIds.includes(photo.id))
+	);
+	const count = $derived(shownPhotos.length);
+	const sortable = $derived(inFlight === 0 && removingIds.length === 0);
+	let latestReorder = 0;
 	const enough = $derived(count >= MIN_PHOTOS);
 
 	let failure = $state<unknown>(null);
@@ -86,44 +115,112 @@
 		if (!files.length || uploading) return;
 		uploading = true;
 		photoMessage = '';
-		const room = MAX_PHOTOS - (setup?.photos.length ?? 0);
+		const room = MAX_PHOTOS - count;
 		const refused: string[] = [];
-		const batch = files.slice(0, room);
+		const batch = files.slice(0, room).filter((file) => {
+			const problem = photoChoiceProblem(file.type, file.size, file.name);
+			if (problem) photoMessage = problem;
+			return !problem;
+		});
+		const listedBefore = new Set(setup?.photos.map((photo) => photo.id));
 		queued = batch.length;
 		finished = 0;
-		for (const [index, file] of batch.entries()) {
-			finished = index;
-			const problem = photoChoiceProblem(file.type, file.size);
-			if (problem) {
-				photoMessage = problem;
-				continue;
-			}
-			try {
-				setup = await uploadListingPhoto(listingId, file);
-			} catch (error) {
-				if (isRefusedPhoto(error)) {
-					refused.push(refusedPhotoNotice(file.name, failureOf(error).message));
-					continue;
+		let added = 0;
+		let started = 0;
+		let stopped = false;
+
+		async function uploadNext(): Promise<void> {
+			for (let file = batch[started]; !stopped && file; file = batch[started]) {
+				started += 1;
+				inFlight += 1;
+				showProgress({
+					preview: URL.createObjectURL(file),
+					done: finished,
+					total: batch.length,
+					added,
+					finished: false
+				});
+				try {
+					const latest = await uploadListingPhoto(listingId, file);
+					setup = keepParallelAdds(latest, setup, listedBefore);
+					added += 1;
+				} catch (error) {
+					if (isRefusedPhoto(error)) {
+						refused.push(refusedPhotoNotice(file.name, failureOf(error).message));
+					} else {
+						stopped = true;
+						photoMessage = await explain(error);
+					}
+				} finally {
+					inFlight -= 1;
+					finished += 1;
+					if (progress) progress = { ...progress, done: finished, added };
 				}
-				photoMessage = await explain(error);
-				break;
+			}
+		}
+
+		await Promise.all(
+			Array.from({ length: Math.min(UPLOAD_CONCURRENCY, batch.length) }, uploadNext)
+		);
+		if (added) {
+			try {
+				setup = await fetchListingSetup(listingId);
+			} catch {
+				photoMessage ||= 'Some photos may not show yet. Refresh to see them all.';
 			}
 		}
 		if (files.length > room) photoMessage = `A listing can have up to ${MAX_PHOTOS} photos.`;
 		photoMessage = [...refused, photoMessage].filter(Boolean).join('\n');
 		uploading = false;
+		if (!added || !progress) {
+			showProgress(null);
+			return;
+		}
+		progress = { ...progress, added, finished: true };
+		progressTimer = setTimeout(() => {
+			showProgress(null);
+		}, FINISHED_TOAST_MS);
+	}
+
+	function keepParallelAdds(
+		latest: ListingSetup,
+		current: ListingSetup | null,
+		listedBefore: ReadonlySet<string>
+	): ListingSetup {
+		const latestIds = new Set(latest.photos.map((photo) => photo.id));
+		const addedElsewhere = (current?.photos ?? []).filter(
+			(photo) => !latestIds.has(photo.id) && !listedBefore.has(photo.id)
+		);
+		return { ...latest, photos: [...latest.photos, ...addedElsewhere] };
 	}
 
 	async function remove(photoId: string) {
-		if (removing) return;
-		removing = photoId;
+		if (removingIds.includes(photoId)) return;
+		removingIds = [...removingIds, photoId];
 		photoMessage = '';
 		try {
 			setup = await removeListingPhoto(listingId, photoId);
 		} catch (error) {
 			photoMessage = await explain(error);
 		} finally {
-			removing = '';
+			removingIds = removingIds.filter((id) => id !== photoId);
+		}
+	}
+
+	async function reorder(photoIds: string[]) {
+		if (!setup) return;
+		const before = setup;
+		const ticket = ++latestReorder;
+		const byId = new Map(before.photos.map((photo) => [photo.id, photo]));
+		setup = { ...before, photos: photoIds.flatMap((id) => byId.get(id) ?? []) };
+		photoMessage = '';
+		try {
+			const saved = await reorderListingPhotos(listingId, photoIds);
+			if (ticket === latestReorder) setup = saved;
+		} catch (error) {
+			if (ticket !== latestReorder) return;
+			setup = before;
+			photoMessage = await explain(error);
 		}
 	}
 
@@ -153,44 +250,67 @@
 			<section class="block" aria-label="Photos">
 				<p class="lede" role="status">{photoRequirement(count)}</p>
 				<PhotoGrid
-					photos={setup.photos}
-					{uploading}
-					{removing}
+					photos={shownPhotos}
+					pending={inFlight}
+					{sortable}
 					onadd={addPhotos}
 					onremove={remove}
+					onreorder={reorder}
 				/>
-				<p class="lede">
-					Only photos of your house, inside or out. We check each one before it is added.
-				</p>
-				{#if photoMessage && !overlayOpen}<p class="error" role="alert">{photoMessage}</p>{/if}
+				{#if photoMessage && !overlayOpen}{@render notice()}{/if}
 			</section>
 		{/if}
 	</main>
 
 	{#if phase === 'ready' && setup}
 		<div class="dock">
-			<ListingStepBar fills={mediaFills(setup.photos.length, setup.nightlyCents)} label="Photos">
+			<ListingStepBar fills={mediaFills(count, setup.nightlyCents)} label="Photos">
 				{#snippet back()}
 					<Button variant="ghost" size="md" href={resolve('/account#listings')}>Back</Button>
 				{/snippet}
-				<Button variant="leather" size="md" onclick={toPrice}>Continue</Button>
+				<Button variant="primary" size="md" onclick={toPrice}>Continue</Button>
 			</ListingStepBar>
 		</div>
 	{/if}
 </div>
 
+{#snippet notice()}
+	<div class="notice" role="alert">
+		<p>{photoMessage}</p>
+		<button
+			type="button"
+			class="dismiss"
+			aria-label="Dismiss"
+			onclick={() => {
+				photoMessage = '';
+			}}
+		>
+			<Icon name="close" size={16} />
+		</button>
+	</div>
+{/snippet}
+
+{#if progress}
+	<PhotoUploadToast {...progress} />
+{/if}
+
 <Modal bind:open={overlayOpen} small title="Upload photos">
 	{#if setup}
 		<div class="overlay">
 			<p class="lede" role="status">
-				{uploading
-					? `Uploading and checking ${Math.min(finished + 1, queued)} of ${queued}…`
-					: photoRequirement(count)}
+				{uploading ? `${finished} of ${queued} uploaded` : photoRequirement(count)}
 			</p>
-			<PhotoGrid photos={setup.photos} {uploading} {removing} onadd={addPhotos} onremove={remove} />
-			{#if photoMessage}<p class="error" role="alert">{photoMessage}</p>{/if}
+			<PhotoGrid
+				photos={shownPhotos}
+				pending={inFlight}
+				{sortable}
+				onadd={addPhotos}
+				onremove={remove}
+				onreorder={reorder}
+			/>
+			{#if photoMessage}{@render notice()}{/if}
 			{#if enough}
-				<Button variant="leather" fullWidth disabled={uploading} onclick={toPrice}>Continue</Button>
+				<Button variant="primary" fullWidth disabled={uploading} onclick={toPrice}>Continue</Button>
 			{:else}
 				<Button
 					variant="secondary"
@@ -266,7 +386,6 @@
 		font-weight: 500;
 		letter-spacing: -0.06em;
 		line-height: 1.05;
-		text-align: center;
 		text-wrap: balance;
 	}
 	.lede {
@@ -275,10 +394,50 @@
 		font-size: 15px;
 		line-height: 1.45;
 	}
-	.error {
-		white-space: pre-line;
-		margin: 0;
-		color: var(--bg-danger, #b3261e);
+	.notice {
+		display: flex;
+		align-items: flex-start;
+		gap: 12px;
+		padding: 12px 8px 12px 16px;
+		border-radius: 14px;
+		background: color-mix(in srgb, var(--bg-error) 10%, var(--bg-card));
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bg-error) 30%, transparent);
+		color: var(--bg-ink);
 		font-size: 14px;
+		line-height: 1.45;
+	}
+	.notice p {
+		flex: 1;
+		min-width: 0;
+		margin: 2px 0 0;
+		white-space: pre-line;
+		overflow-wrap: anywhere;
+	}
+	.dismiss {
+		position: relative;
+		flex-shrink: 0;
+		display: grid;
+		place-items: center;
+		width: 28px;
+		height: 28px;
+		padding: 0;
+		border: 0;
+		border-radius: var(--bg-radius-pill);
+		background: transparent;
+		color: var(--bg-ink-2);
+		cursor: pointer;
+	}
+	.dismiss::before {
+		content: '';
+		position: absolute;
+		inset: -8px;
+	}
+	.dismiss:hover {
+		background: color-mix(in srgb, var(--bg-ink) 8%, transparent);
+		color: var(--bg-ink);
+	}
+	.dismiss:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
 	}
 </style>

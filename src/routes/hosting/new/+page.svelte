@@ -224,7 +224,7 @@
 <div class="screen">
 	<ListingTopBar onexit={saveAndExit} />
 	<main class="content">
-		<header class="intro">
+		<header class="intro" class:wide={current.id === 'address'}>
 			{#if stepIcon}
 				{#key current.id}
 					<HostIcon name={stepIcon} size={56} />
@@ -388,7 +388,7 @@
 						</Button>
 					{/if}
 				{/snippet}
-				<Button type="submit" variant="leather" size="md" loading={saving}>
+				<Button type="submit" variant="primary" size="md" loading={saving}>
 					{isLastStep ? 'Save draft' : 'Continue'}
 				</Button>
 			</ListingStepBar>
@@ -429,9 +429,6 @@
 		width: min(100%, calc(560px + 2 * var(--bg-page-x)));
 		margin-inline: auto;
 		padding-inline: var(--bg-page-x);
-	}
-	.intro {
-		text-align: center;
 	}
 	h1 {
 		margin: 0 0 8px;
@@ -474,6 +471,7 @@
 		min-width: 0;
 	}
 	@media (min-width: 900px) {
+		.intro.wide,
 		.wide .fields {
 			width: min(100%, calc(1120px + 2 * var(--bg-page-x)));
 		}

@@ -57,7 +57,7 @@
 		<aside class="inbox" aria-labelledby="inbox-heading">
 			<h2 id="inbox-heading">Messages</h2>
 			{#if phase === 'loading'}
-				<div class="placeholders" aria-busy="true">
+				<div class="bg-state-fill placeholders" aria-busy="true">
 					{#each [1, 2, 3] as placeholder (placeholder)}
 						<Skeleton height="72px" radius="18px" />
 					{/each}

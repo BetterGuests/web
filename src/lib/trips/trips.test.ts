@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { formatClock, formatMoment, groupTrips, notificationPath } from './trips.ts';
+import {
+	formatClock,
+	formatMoment,
+	groupTrips,
+	notificationPath,
+	tripDestination
+} from './trips.ts';
 
 const booking = (
 	status: 'requested' | 'confirmed' | 'completed' | 'cancelled',
@@ -61,4 +67,11 @@ void test('ID notices lead to the ID check and the team to its queue', () => {
 	assert.equal(notificationPath({ ...about, kind: 'id_expiring' }), '/verify');
 	assert.equal(notificationPath({ ...about, kind: 'identity_in_review' }), '/verify');
 	assert.equal(notificationPath({ ...about, kind: 'identity_review' }), '/admin/identity-reviews');
+});
+
+void test('a booked or finished trip opens its trip page and an unpaid one opens checkout', () => {
+	assert.equal(tripDestination({ id: 'a', status: 'confirmed' }), '/trips/a');
+	assert.equal(tripDestination({ id: 'b', status: 'cancelled' }), '/trips/b');
+	assert.equal(tripDestination({ id: 'c', status: 'pending' }), '/book/c');
+	assert.equal(tripDestination({ id: 'd', status: 'requested' }), '/book/d');
 });

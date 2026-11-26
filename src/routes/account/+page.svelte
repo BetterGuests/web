@@ -139,7 +139,7 @@
 </svelte:head>
 
 <div class="page">
-	<SiteBar back />
+	<SiteBar back placement="fixed" overlay />
 
 	<main class="content">
 		{#if !ready}
@@ -337,6 +337,14 @@
 		width: 100%;
 		padding: 8px var(--bg-page-x) 64px;
 	}
+	.cover::before {
+		content: '';
+		position: absolute;
+		inset: 0 0 auto;
+		height: 120px;
+		background: linear-gradient(180deg, rgba(31, 27, 22, 0.4), rgba(31, 27, 22, 0));
+		pointer-events: none;
+	}
 	.serif {
 		margin: 0;
 		font-family: var(--bg-sans);
@@ -359,11 +367,12 @@
 		display: block;
 		box-sizing: border-box;
 		width: 100%;
-		height: 220px;
+		margin: -8px 0 0;
+		height: 300px;
 		padding: 0;
 		overflow: hidden;
 		border: 0;
-		border-radius: 32px;
+		border-radius: 0 0 24px 24px;
 		cursor: pointer;
 		background-color: var(--bg-accent);
 		background-position: center;
@@ -695,12 +704,10 @@
 		outline-offset: 3px;
 	}
 	@media (max-width: 640px) {
-		.cover {
-			height: 160px;
-		}
 		.cover,
 		.skeleton .bone.banner {
 			width: calc(100% + 2 * var(--bg-page-x));
+			height: 220px;
 			margin: -8px calc(-1 * var(--bg-page-x)) 0;
 			border-radius: 0;
 		}
@@ -778,8 +785,10 @@
 		background: var(--bg-sunken);
 	}
 	.bone.banner {
-		height: 220px;
-		border-radius: 32px;
+		width: 100%;
+		height: 300px;
+		margin: -8px 0 0;
+		border-radius: 0 0 24px 24px;
 		background-image: none;
 	}
 	.bone.line {

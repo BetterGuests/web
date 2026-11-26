@@ -946,6 +946,7 @@
 		background-color: transparent;
 		box-shadow: 0 1px 0 transparent;
 	}
+	.over-photo .back,
 	.over-photo .menu-btn,
 	.over-photo .brand,
 	.over-photo .wordmark {

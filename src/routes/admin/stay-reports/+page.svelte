@@ -57,7 +57,7 @@
 
 <DashboardPage title="Guest reports" area="Admin" tabs={ADMIN_TABS}>
 	{#if phase === 'loading'}
-		<div class="report-loading" aria-busy="true" aria-label="Loading reports">
+		<div class="bg-state-fill report-loading" aria-busy="true" aria-label="Loading reports">
 			<Skeleton width="60%" height="22px" radius="6px" />
 			<Skeleton width="35%" height="14px" radius="6px" />
 			<Skeleton width="90%" height="14px" radius="6px" />

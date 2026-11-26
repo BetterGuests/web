@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { KIND_INFO, type FeedEvent, type FeedTone } from '#lib/admin/feed.ts';
 	import Icon from '#lib/components/Icon.svelte';
+	import PanelEmpty from '#lib/components/PanelEmpty.svelte';
 
 	interface Props {
 		events: readonly FeedEvent[];
@@ -26,28 +27,30 @@
 	};
 </script>
 
-<ol class="stream">
-	{#each events as event (event.id)}
-		{@const tone = KIND_INFO[event.kind].tone}
-		<li class={tone} class:fresh={fresh.has(event.id)}>
-			<span class="badge" aria-hidden="true"><Icon name={TONE_ICONS[tone]} size={14} /></span>
-			<time datetime={event.at}>{stamp.format(new Date(event.at))}</time>
-			<p>
-				<span class="kind">{event.label}</span>
-				<span class="from">·</span>
-				<span class="name">{event.subject}</span>
-			</p>
-			{#if event.place}
-				<p class="detail">location — "{event.place.toLowerCase()}"</p>
-			{/if}
-			{#if event.detail}
-				<p class="detail">{event.detail}</p>
-			{/if}
-		</li>
-	{:else}
-		<li class="empty">Nothing here yet.</li>
-	{/each}
-</ol>
+{#if events.length === 0}
+	<PanelEmpty image="/icons/camp-lantern.webp" message="Nothing here yet." />
+{:else}
+	<ol class="stream">
+		{#each events as event (event.id)}
+			{@const tone = KIND_INFO[event.kind].tone}
+			<li class={tone} class:fresh={fresh.has(event.id)}>
+				<span class="badge" aria-hidden="true"><Icon name={TONE_ICONS[tone]} size={14} /></span>
+				<time datetime={event.at}>{stamp.format(new Date(event.at))}</time>
+				<p>
+					<span class="kind">{event.label}</span>
+					<span class="from">·</span>
+					<span class="name">{event.subject}</span>
+				</p>
+				{#if event.place}
+					<p class="detail">location — "{event.place.toLowerCase()}"</p>
+				{/if}
+				{#if event.detail}
+					<p class="detail">{event.detail}</p>
+				{/if}
+			</li>
+		{/each}
+	</ol>
+{/if}
 
 <style>
 	.stream {
@@ -106,9 +109,6 @@
 			animation: none;
 		}
 	}
-	li.empty {
-		padding-left: 0;
-	}
 	time,
 	.detail,
 	.from {
@@ -128,10 +128,5 @@
 	}
 	.name {
 		color: var(--bg-ink);
-	}
-	.empty {
-		color: var(--bg-ink-2);
-		font-family: var(--bg-sans);
-		font-size: 14px;
 	}
 </style>

@@ -63,19 +63,29 @@ export function addToWishlist(listId: string, stayId: string): void {
 	persist();
 }
 
-export function removeFromWishlist(listId: string, stayId: string): void {
+export function removeFromWishlist(listId: string, stayId: string): () => void {
+	const index = wishlists.items.find((list) => list.id === listId)?.stayIds.indexOf(stayId) ?? -1;
 	wishlists.items = wishlists.items.map((list) =>
 		list.id === listId ? { ...list, stayIds: list.stayIds.filter((id) => id !== stayId) } : list
 	);
 	persist();
+	return () => {
+		if (index >= 0) restoreStay(listId, stayId, index);
+	};
 }
 
-export function removeFromAllWishlists(stayId: string): void {
+export function removeFromAllWishlists(stayId: string): () => void {
+	const spots = wishlists.items
+		.map((list) => ({ listId: list.id, index: list.stayIds.indexOf(stayId) }))
+		.filter((spot) => spot.index >= 0);
 	wishlists.items = wishlists.items.map((list) => ({
 		...list,
 		stayIds: list.stayIds.filter((id) => id !== stayId)
 	}));
 	persist();
+	return () => {
+		for (const spot of spots) restoreStay(spot.listId, stayId, spot.index);
+	};
 }
 
 export function renameWishlist(listId: string, name: string): boolean {
@@ -88,7 +98,30 @@ export function renameWishlist(listId: string, name: string): boolean {
 	return true;
 }
 
-export function deleteWishlist(listId: string): void {
-	wishlists.items = wishlists.items.filter((list) => list.id !== listId);
+export function deleteWishlist(listId: string): () => void {
+	const index = wishlists.items.findIndex((list) => list.id === listId);
+	const list = wishlists.items[index];
+	wishlists.items = wishlists.items.filter((entry) => entry.id !== listId);
+	persist();
+	return () => {
+		if (list) restoreWishlist(list, index);
+	};
+}
+
+export function restoreWishlist(list: Wishlist, index: number): void {
+	if (wishlists.items.some((entry) => entry.id === list.id)) return;
+	const items = [...wishlists.items];
+	items.splice(Math.min(index, items.length), 0, list);
+	wishlists.items = items;
+	persist();
+}
+
+export function restoreStay(listId: string, stayId: string, index: number): void {
+	wishlists.items = wishlists.items.map((list) => {
+		if (list.id !== listId || list.stayIds.includes(stayId)) return list;
+		const stayIds = [...list.stayIds];
+		stayIds.splice(Math.min(index, stayIds.length), 0, stayId);
+		return { ...list, stayIds };
+	});
 	persist();
 }

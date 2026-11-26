@@ -83,9 +83,10 @@
 	function remove() {
 		if (!list) return;
 		const removed = list.name;
-		deleteWishlist(list.id);
+		const image = list.stayIds.map((id) => staysById[id]?.photos[0]).find(Boolean);
+		const undo = deleteWishlist(list.id);
 		deleteOpen = false;
-		showToast(`Deleted ${removed}`, { tone: 'info' });
+		showToast(`Deleted ${removed}`, { tone: 'info', image, undo });
 		void goto(wishlistsHref());
 	}
 
@@ -107,8 +108,12 @@
 
 	function unsave(stayId: string) {
 		if (!list) return;
-		removeFromWishlist(list.id, stayId);
-		showToast(`Removed from ${list.name}`, { tone: 'info', image: staysById[stayId]?.photos[0] });
+		const undo = removeFromWishlist(list.id, stayId);
+		showToast(`Removed from ${list.name}`, {
+			tone: 'info',
+			image: staysById[stayId]?.photos[0],
+			undo
+		});
 	}
 </script>
 
@@ -121,13 +126,13 @@
 
 	<main class="main">
 		{#if !signedIn || !wishlists.loaded}
-			<div class="grid" aria-busy="true">
+			<div class="grid bg-state-fill" aria-busy="true">
 				{#each [0, 1] as placeholder (placeholder)}
 					<div class="skeleton" aria-hidden="true"></div>
 				{/each}
 			</div>
 		{:else if !list}
-			<section class="missing">
+			<section class="missing bg-state-fill">
 				<h1 class="serif">We couldn’t find that wishlist</h1>
 				<p>It may have been deleted.</p>
 				<Button href={wishlistsHref()}>Back to wishlists</Button>
@@ -157,13 +162,13 @@
 			</header>
 
 			{#if !staysReady}
-				<div class="grid" aria-busy="true">
+				<div class="grid bg-state-fill" aria-busy="true">
 					{#each list.stayIds.slice(0, 4) as pending (pending)}
 						<div class="skeleton" aria-hidden="true"></div>
 					{/each}
 				</div>
 			{:else if stays.length === 0}
-				<section class="missing">
+				<section class="missing bg-state-fill">
 					<h2>Nothing saved here yet</h2>
 					<p>Tap the bookmark on any stay to add it to this wishlist.</p>
 					<Button href="/">Start exploring</Button>
@@ -324,6 +329,7 @@
 		margin: 24px 0 0;
 		padding: 0;
 		list-style: none;
+		align-content: start;
 	}
 	.missing {
 		display: flex;

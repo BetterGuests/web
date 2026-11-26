@@ -1,15 +1,7 @@
 <script lang="ts">
-	import {
-		brandKey,
-		brandName,
-		cardTitle,
-		expiryLabel,
-		fundingName,
-		isExpired,
-		type SavedCard
-	} from '#lib/billing/cards.ts';
-	import { cardColor } from '#lib/billing/cardStyle.ts';
+	import { brandName, expiryLabel, type SavedCard } from '#lib/billing/cards.ts';
 	import { pocketStitchPath } from '#lib/billing/stitch.ts';
+	import CardFace from './CardFace.svelte';
 
 	interface Props {
 		cards: SavedCard[];
@@ -24,7 +16,6 @@
 
 	let { cards, selectedId, onselect }: Props = $props();
 
-	let brokenArt = $state<string[]>([]);
 	let pocketWidth = $state(0);
 	let pocketHeight = $state(0);
 
@@ -76,14 +67,10 @@
 	<ul class="cards" aria-label="Saved cards">
 		{#each cards as card (card.id)}
 			{@const out = card.id === selectedId}
-			{@const art = card.artUrl && !brokenArt.includes(card.artUrl) ? card.artUrl : ''}
-			{@const color = cardColor(card.color ?? '')}
 			<li class="holder" class:out style:--slot={slotOf(card)}>
 				<button
 					type="button"
-					class="face {brandKey(card.brand)}"
-					style:--from={color?.from}
-					style:--to={color?.to}
+					class="face"
 					aria-pressed={out}
 					aria-label="{brandName(card.brand)} ending {card.last4}, expires {expiryLabel(card)}"
 					onclick={() => {
@@ -92,33 +79,7 @@
 					onpointermove={tilt}
 					onpointerleave={settle}
 				>
-					{#if art}
-						<img
-							class="art"
-							src={art}
-							alt=""
-							onerror={() => {
-								brokenArt.push(art);
-							}}
-						/>
-						<span class="art-number">•••• {card.last4}</span>
-					{:else}
-						<span class="top">
-							<span class="brand">{cardTitle(card)}</span>
-							<span class="funding">
-								{isExpired(card, NOW) ? 'Expired' : fundingName(card.funding)}
-							</span>
-						</span>
-						<span class="chip" aria-hidden="true"></span>
-						<span class="number">•••• •••• •••• {card.last4}</span>
-						<span class="bottom">
-							<span class="holder-name">{card.billing.name}</span>
-							<span class="expiry">
-								{#if card.bankName}<span class="network">{brandName(card.brand)}</span>{/if}
-								{expiryLabel(card)}
-							</span>
-						</span>
-					{/if}
+					<CardFace {card} now={NOW} />
 				</button>
 			</li>
 		{/each}
@@ -253,29 +214,18 @@
 		transform: translateY(var(--lift));
 	}
 	.face {
-		--from: #4a4a4f;
-		--to: #17171a;
 		position: relative;
-		display: flex;
-		flex-direction: column;
-		justify-content: space-between;
-		box-sizing: border-box;
+		display: block;
 		width: 100%;
 		height: 100%;
-		padding: 16px 20px 18px;
-		overflow: hidden;
+		padding: 0;
 		border: 0;
 		border-radius: 16px;
-		background: linear-gradient(135deg, var(--from), var(--to));
-		color: #ffffff;
+		background: none;
 		font: inherit;
-		text-align: left;
 		cursor: pointer;
 		transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-		box-shadow:
-			inset 0 1px 0 rgba(255, 255, 255, 0.38),
-			inset 0 -1px 0 rgba(0, 0, 0, 0.4),
-			0 -3px 12px rgba(0, 0, 0, 0.22);
+		box-shadow: 0 -3px 12px rgba(0, 0, 0, 0.22);
 		transition:
 			transform 160ms ease-out,
 			translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
@@ -283,37 +233,8 @@
 	}
 	.out .face {
 		box-shadow:
-			inset 0 1px 0 rgba(255, 255, 255, 0.45),
 			0 2px 0 rgba(0, 0, 0, 0.35),
 			0 20px 30px -12px rgba(0, 0, 0, 0.5);
-	}
-	.art {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-	.art-number {
-		position: absolute;
-		bottom: 14px;
-		left: 18px;
-		padding: 2px 8px;
-		border-radius: var(--bg-radius-pill);
-		background: rgba(0, 0, 0, 0.5);
-		font-size: 14px;
-		font-variant-numeric: tabular-nums;
-	}
-	.face::after {
-		content: '';
-		position: absolute;
-		inset: 0;
-		background: radial-gradient(
-			90% 120% at var(--glare-x, 18%) var(--glare-y, 0%),
-			rgba(255, 255, 255, 0.28),
-			rgba(255, 255, 255, 0) 55%
-		);
-		pointer-events: none;
 	}
 	.holder:not(.out) .face:hover,
 	.holder:not(.out) .face:focus-visible {
@@ -322,100 +243,6 @@
 	.face:focus-visible {
 		outline: 3px solid var(--bg-focus);
 		outline-offset: -3px;
-	}
-	.visa {
-		--from: #2a49b8;
-		--to: #0d1a52;
-	}
-	.mastercard {
-		--from: #3a3a3f;
-		--to: #0c0c0e;
-	}
-	.amex {
-		--from: #2f8fc4;
-		--to: #14507c;
-	}
-	.discover {
-		--from: #5b5f66;
-		--to: #23262b;
-	}
-	.diners {
-		--from: #3d6f8e;
-		--to: #172f40;
-	}
-	.jcb {
-		--from: #1f7a5a;
-		--to: #0b3527;
-	}
-	.unionpay {
-		--from: #a8323c;
-		--to: #4a1017;
-	}
-	.link {
-		--from: #12805a;
-		--to: #06432f;
-	}
-	.top,
-	.bottom {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: 12px;
-	}
-	.expiry {
-		display: flex;
-		gap: 12px;
-		white-space: nowrap;
-	}
-	.network {
-		font-weight: 600;
-	}
-	.brand {
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		font-size: 19px;
-		font-weight: 600;
-		letter-spacing: -0.03em;
-	}
-	.funding {
-		font-size: 13px;
-		opacity: 0.85;
-	}
-	.chip {
-		width: 42px;
-		height: 31px;
-		border-radius: 7px;
-		background:
-			linear-gradient(
-				90deg,
-				transparent 32%,
-				rgba(90, 60, 10, 0.45) 32% 34%,
-				transparent 34% 66%,
-				rgba(90, 60, 10, 0.45) 66% 68%,
-				transparent 68%
-			),
-			linear-gradient(0deg, transparent 48%, rgba(90, 60, 10, 0.45) 48% 52%, transparent 52%),
-			linear-gradient(135deg, #f6dd98, #b98f3e);
-		box-shadow: inset 0 0 0 1px rgba(90, 60, 10, 0.35);
-	}
-	.number {
-		font-size: clamp(16px, 5.6cqw, 21px);
-		font-variant-numeric: tabular-nums;
-		letter-spacing: 0.06em;
-		white-space: nowrap;
-		text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
-	}
-	.bottom {
-		font-size: 14px;
-		font-variant-numeric: tabular-nums;
-	}
-	.holder-name {
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 	.slot-empty {
 		position: absolute;

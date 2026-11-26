@@ -42,7 +42,7 @@
 		justify-content: center;
 		box-sizing: border-box;
 		width: 100%;
-		min-height: max(360px, calc(100dvh - 520px));
+		min-height: var(--bg-state-min-height);
 		padding: 32px 24px;
 		text-align: center;
 	}

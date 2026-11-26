@@ -36,7 +36,7 @@
 	<div class="track" style:--index={current}>
 		{#each photos as url, i (i)}
 			<div class="slide" class:ready={loaded.includes(url)}>
-				<div class="glint" aria-hidden="true"></div>
+				<div class="shimmer" aria-hidden="true"></div>
 				<img
 					class="photo"
 					src={url}
@@ -103,27 +103,21 @@
 	}
 	.slide,
 	.placeholder {
-		background:
-			radial-gradient(70% 55% at 72% 22%, rgba(255, 236, 204, 0.95) 0%, rgba(255, 236, 204, 0) 60%),
-			radial-gradient(80% 60% at 18% 100%, rgba(60, 44, 30, 0.85) 0%, rgba(60, 44, 30, 0) 65%),
-			linear-gradient(165deg, #d8b88e 0%, #a47f57 55%, #6e5137 100%);
+		background: var(--bg-sunken);
 	}
-	.glint {
+	.shimmer {
 		position: absolute;
-		top: 0;
-		bottom: 0;
-		left: 0;
-		width: 100%;
+		inset: 0;
 		background: linear-gradient(
-			105deg,
-			rgba(255, 244, 224, 0) 20%,
-			rgba(255, 244, 224, 0.45) 50%,
-			rgba(255, 244, 224, 0) 80%
+			100deg,
+			transparent 30%,
+			color-mix(in srgb, var(--bg-ink) 4%, var(--bg-sunken)) 50%,
+			transparent 70%
 		);
 		translate: -100% 0;
 		pointer-events: none;
 	}
-	.ready .glint {
+	.ready .shimmer {
 		opacity: 0;
 	}
 	.slide .photo {
@@ -213,8 +207,8 @@
 		}
 	}
 	@media (prefers-reduced-motion: no-preference) {
-		.glint {
-			animation: sun-glint 1.8s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+		.shimmer {
+			animation: skeleton-sweep var(--motion-shimmer, 1800ms) ease-in-out infinite;
 			transition: opacity 400ms ease-out;
 		}
 		.ready .photo {
@@ -226,7 +220,7 @@
 			transition: opacity 250ms ease-out;
 		}
 	}
-	@keyframes sun-glint {
+	@keyframes skeleton-sweep {
 		from {
 			translate: -100% 0;
 		}

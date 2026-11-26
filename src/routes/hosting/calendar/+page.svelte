@@ -60,7 +60,7 @@
 
 <DashboardPage title="Calendar">
 	{#if phase === 'loading'}
-		<div aria-busy="true"><Skeleton height="320px" radius="22px" /></div>
+		<div class="bg-state-fill" aria-busy="true"><Skeleton height="320px" radius="22px" /></div>
 	{:else if phase === 'error'}
 		<ProblemScreen error={failure} onretry={load} />
 	{:else if listings.length === 0}

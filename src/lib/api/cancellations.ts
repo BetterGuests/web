@@ -1,4 +1,5 @@
 import { api } from '#lib/api/api.ts';
+import { popularListingsPath } from '#lib/api/popularListingsPath.ts';
 import {
 	isRecord,
 	readArray,
@@ -105,8 +106,11 @@ export async function listAdminListings(): Promise<AdminListing[]> {
 	}));
 }
 
-export async function listPopularListings(): Promise<PopularListing[]> {
-	return readArray(await api('/api/v1/admin/listings/popular'), 'listings').map((raw) => ({
+export async function listPopularListings(
+	cities: readonly string[] = [],
+	signal?: AbortSignal
+): Promise<PopularListing[]> {
+	return readArray(await api(popularListingsPath(cities), { signal }), 'listings').map((raw) => ({
 		listingId: readString(raw, 'listing_id'),
 		title: readString(raw, 'title'),
 		hostName: readString(raw, 'host_name', 'Host'),

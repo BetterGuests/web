@@ -9,7 +9,6 @@ export type GuideArtName =
 	| 'scan'
 	| 'selfie'
 	| 'confirm'
-	| 'delete'
 	| 'flag'
 	| 'evidence'
 	| 'team'
@@ -49,12 +48,6 @@ export const GUIDES: Readonly<Record<GuideId, Guide>> = {
 				art: 'confirm',
 				title: 'Hosts see a confirmation, nothing more.',
 				body: 'They see “ID matched · 6 stays · 5.0”. Never your ID, your selfie or your address.'
-			},
-			{
-				key: 'delete',
-				art: 'delete',
-				title: 'Your scans get deleted.',
-				body: 'ID images and face templates are deleted within 30 days, or sooner when you ask. The one exception is a court warrant or subpoena for a single ID. We never sell them.'
 			}
 		]
 	},

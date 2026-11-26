@@ -99,23 +99,16 @@
 			action: 'How verification works'
 		},
 		{
-			art: '/icons/leather-suitcase.png',
+			art: '/icons/cash-stack.webp',
 			title: 'Get paid back for being a better guest',
 			guide: 'cashback',
 			action: 'How cashback works'
 		},
 		{
-			art: '/icons/guests.png',
+			art: '/icons/scales.webp',
 			title: 'Disagreements, settled fairly',
 			guide: 'disputes',
 			action: 'How disputes get resolved'
-		},
-		{
-			art: '/icons/key-tag.png',
-			title: 'Every host vetted',
-			detail: 'Checked before they can list.',
-			href: '/trust',
-			action: 'Trust and safety'
 		}
 	] as const;
 </script>
@@ -155,7 +148,7 @@
 
 	<main class="sections">
 		{#if status === 'loading'}
-			<div class="loading" role="status" aria-busy="true">
+			<div class="loading bg-state-fill" role="status" aria-busy="true">
 				<span class="sr-only">Loading stays</span>
 				{#each LOADING_ROWS as row (row)}
 					<div class="getaways"><RowSkeleton /></div>
@@ -219,19 +212,14 @@
 						<img class="trust-art" src={card.art} alt="" width="96" height="96" loading="lazy" />
 						<div class="trust-text">
 							<h2 class="trust-title">{card.title}</h2>
-							{#if 'detail' in card}<p class="trust-detail">{card.detail}</p>{/if}
 						</div>
-						{#if 'guide' in card}
-							<Button
-								variant="secondary"
-								size="sm"
-								onclick={() => {
-									openHowItWorks(card.guide);
-								}}>{card.action}</Button
-							>
-						{:else}
-							<Button href={card.href} variant="secondary" size="sm">{card.action}</Button>
-						{/if}
+						<Button
+							variant="secondary"
+							size="sm"
+							onclick={() => {
+								openHowItWorks(card.guide);
+							}}>{card.action}</Button
+						>
 					</article>
 				{/each}
 			</section>
@@ -517,12 +505,6 @@
 		font-weight: 500;
 		line-height: 1.25;
 		text-wrap: balance;
-	}
-	.trust-detail {
-		margin: 0;
-		color: var(--bg-ink-2);
-		font-size: 15px;
-		line-height: 1.4;
 	}
 
 	@media (max-width: 720px) {

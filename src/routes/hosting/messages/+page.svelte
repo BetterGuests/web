@@ -45,7 +45,7 @@
 
 <DashboardPage title="Messages">
 	{#if phase === 'loading'}
-		<div aria-busy="true"><Skeleton height="72px" radius="18px" /></div>
+		<div class="bg-state-fill" aria-busy="true"><Skeleton height="72px" radius="18px" /></div>
 	{:else if phase === 'error'}
 		<ProblemScreen error={failure} onretry={load} />
 	{:else if fromGuests.length === 0}

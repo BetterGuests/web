@@ -97,7 +97,7 @@
 	{#if failed}
 		<ProblemScreen error={failure} onretry={load} />
 	{:else if !stay}
-		<div aria-busy="true"><Skeleton height="180px" radius="22px" /></div>
+		<div class="bg-state-fill" aria-busy="true"><Skeleton height="180px" radius="22px" /></div>
 	{:else}
 		<section class="card" aria-live="polite">
 			<h2>{phaseHeadline(stay.phase, stay.role)}</h2>

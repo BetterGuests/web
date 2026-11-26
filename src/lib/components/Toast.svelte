@@ -2,7 +2,7 @@
 	import { fly } from 'svelte/transition';
 	import { flip } from 'svelte/animate';
 	import { cubicOut } from 'svelte/easing';
-	import { toasts, dismissToast } from '#lib/ui/toast.svelte.ts';
+	import { toasts, dismissToast, undoToast } from '#lib/ui/toast.svelte.ts';
 	import { motionMs } from '#lib/ui/motion.ts';
 	import NotificationBadge from '#lib/components/NotificationBadge.svelte';
 </script>
@@ -11,7 +11,6 @@
 	{#each toasts.items as item (item.id)}
 		<div
 			class="toast"
-			class:error={item.tone === 'error'}
 			role={item.tone === 'error' ? 'alert' : 'status'}
 			in:fly={{ y: 24, duration: motionMs(260), easing: cubicOut }}
 			out:fly={{ y: 16, duration: motionMs(160), easing: cubicOut }}
@@ -20,25 +19,36 @@
 			{#if item.image}
 				<span class="thumb">
 					<img src={item.image} alt="" />
-					<span class="check" aria-hidden="true">
-						<svg viewBox="0 0 24 24" width="12" height="12">
-							<path
-								d="M5 12.5l4.5 4.5L19 7.5"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2.5"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-							/>
-						</svg>
-					</span>
+					{#if item.check}
+						<span class="check" aria-hidden="true">
+							<svg viewBox="0 0 24 24" width="12" height="12">
+								<path
+									d="M5 12.5l4.5 4.5L19 7.5"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2.5"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								/>
+							</svg>
+						</span>
+					{/if}
 				</span>
 			{:else if item.badge}
 				<NotificationBadge count={item.badge} />
-			{:else}
-				<span class="dot" aria-hidden="true"></span>
 			{/if}
 			<p>{item.message}</p>
+			{#if item.undo}
+				<button
+					type="button"
+					class="undo"
+					onclick={() => {
+						undoToast(item.id);
+					}}
+				>
+					Undo
+				</button>
+			{/if}
 			{#if item.action}
 				<a
 					class="action"
@@ -84,7 +94,7 @@
 		font-weight: 500;
 		pointer-events: auto;
 	}
-	.toast:not(:has(.action)) {
+	.toast:not(:has(.action, .undo)) {
 		padding-right: 16px;
 	}
 	.thumb {
@@ -99,6 +109,7 @@
 		width: 100%;
 		height: 100%;
 		border-radius: 8px;
+		background: color-mix(in srgb, var(--bg-on-primary) 16%, transparent);
 		object-fit: cover;
 	}
 	.check {
@@ -113,16 +124,6 @@
 		background: var(--bg-card);
 		box-shadow: 0 0 0 2px var(--bg-primary);
 		color: var(--bg-ink);
-	}
-	.dot {
-		flex-shrink: 0;
-		width: 8px;
-		height: 8px;
-		border-radius: 50%;
-		background: color-mix(in srgb, var(--bg-on-primary) 60%, transparent);
-	}
-	.error .dot {
-		background: var(--bg-error);
 	}
 	p {
 		margin: 0;
@@ -143,13 +144,33 @@
 		white-space: nowrap;
 		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
 	}
-	.action:focus-visible {
+	.undo {
+		flex-shrink: 0;
+		height: 32px;
+		margin-left: -4px;
+		padding: 0 14px;
+		border: 0;
+		border-radius: var(--bg-radius-pill);
+		background: transparent;
+		color: var(--bg-on-primary);
+		font: inherit;
+		font-size: 13px;
+		font-weight: 600;
+		cursor: pointer;
+		white-space: nowrap;
+		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.action:focus-visible,
+	.undo:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}
 	@media (hover: hover) {
 		.action:hover {
 			background: color-mix(in srgb, var(--bg-on-primary) 85%, var(--bg-primary));
+		}
+		.undo:hover {
+			background: color-mix(in srgb, var(--bg-on-primary) 14%, transparent);
 		}
 	}
 </style>

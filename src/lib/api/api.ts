@@ -4,15 +4,15 @@ import type { Clerk } from '#lib/auth/types.ts';
 import { readField, readString } from '#lib/api/json.ts';
 import { recallRead, rememberRead } from '#lib/api/readCache.ts';
 import { isCacheableRead, shouldUseSavedCopy } from '#lib/api/readCachePolicy.ts';
-import { showToast } from '#lib/ui/toast.svelte.ts';
+import { InFlight } from '#lib/api/inFlight.ts';
 import type { ApiFailure, ApiOptions } from '#lib/api/types.ts';
 
 const DEFAULT_API_BASE_URL = 'http://localhost:8080';
 const CLERK_WAIT_MS = 5000;
 const CLERK_POLL_MS = 50;
-const SAVED_COPY_NOTICE = 'Try again later.';
 
 let apiBaseUrl = DEFAULT_API_BASE_URL;
+const sharedReads = new InFlight<unknown>();
 
 export class ApiError extends Error {
 	readonly status: number;
@@ -73,9 +73,16 @@ function parseJson(text: string): unknown {
 	}
 }
 
-export async function api(
+export function api(path: string, options: ApiOptions = {}): Promise<unknown> {
+	const { method = 'GET', fetch: fetchImpl, signal } = options;
+	const shareable = browser && method === 'GET' && !fetchImpl && !signal;
+	if (!shareable) return readWithSavedCopy(path, options);
+	return sharedReads.share(path, () => readWithSavedCopy(path, options));
+}
+
+async function readWithSavedCopy(
 	path: string,
-	{ method = 'GET', body, fetch: fetchImpl, signal }: ApiOptions = {}
+	{ method = 'GET', body, fetch: fetchImpl, signal }: ApiOptions
 ): Promise<unknown> {
 	const keepsCopy = browser && isCacheableRead(method, path);
 	try {
@@ -86,7 +93,6 @@ export async function api(
 		if (!keepsCopy || signal?.aborted || !shouldUseSavedCopy(failureOf(error).status)) throw error;
 		const saved = await recallRead(path);
 		if (!saved) throw error;
-		showToast(SAVED_COPY_NOTICE, { tone: 'info' });
 		return saved.json;
 	}
 }

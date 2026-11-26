@@ -10,6 +10,8 @@
 	import { Button } from '#lib/brand/index.ts';
 	import Shell from '../../Shell.svelte';
 	import { describeCardError, formatCents } from '#lib/checkout/errors.ts';
+	import type { TerminalOutcome } from '#lib/checkout/terminalTimeline.ts';
+	import PaymentTerminal from '#lib/components/PaymentTerminal.svelte';
 
 	type Outcome = 'checking' | 'succeeded' | 'processing' | 'failed' | 'unknown';
 
@@ -20,6 +22,13 @@
 	let outcome = $state<Outcome>('checking');
 	let reason = $state('');
 	let paid = $state('');
+
+	const TERMINAL_FOR: Partial<Record<Outcome, TerminalOutcome>> = {
+		checking: 'processing',
+		succeeded: 'approved',
+		failed: 'failed'
+	};
+	const terminal = $derived(TERMINAL_FOR[outcome] ?? null);
 
 	function outcomeFor(status: string): Outcome {
 		if (status === 'succeeded') return 'succeeded';
@@ -88,18 +97,15 @@
 </svelte:head>
 
 <Shell backHref="/trips">
+	{#if terminal}
+		<div class="terminal">
+			<PaymentTerminal outcome={terminal} />
+		</div>
+	{/if}
 	{#if outcome === 'checking'}
-		<picture class="terminal">
-			<source srcset="/payment/processing-still.png" media="(prefers-reduced-motion: reduce)" />
-			<img src="/payment/processing.webp" alt="" width="144" height="144" />
-		</picture>
 		<h1 class="serif">Checking your <em>payment…</em></h1>
 		<p class="lede" role="status">This takes a moment.</p>
 	{:else if outcome === 'succeeded'}
-		<picture class="terminal">
-			<source srcset="/payment/approved-still.png" media="(prefers-reduced-motion: reduce)" />
-			<img src="/payment/approved.webp" alt="" width="144" height="144" />
-		</picture>
 		<h1 class="serif" role="status">You are <em>booked.</em></h1>
 		<p class="lede">
 			{paid ? `We took ${paid}.` : 'Your payment went through.'}
@@ -122,10 +128,6 @@
 			<Button fullWidth href="/trips">See my trips</Button>
 		</div>
 	{:else if outcome === 'failed'}
-		<picture class="terminal">
-			<source srcset="/payment/failed-still.png" media="(prefers-reduced-motion: reduce)" />
-			<img src="/payment/failed.webp" alt="" width="144" height="144" />
-		</picture>
 		<h1 class="serif" role="alert">That did not <em>go through.</em></h1>
 		<p class="lede">
 			{reason || 'Your card was not charged. Try again, or use a different card.'}
@@ -165,12 +167,6 @@
 		width: 144px;
 		height: 144px;
 		margin-top: 24px;
-	}
-	.terminal img {
-		display: block;
-		width: 100%;
-		height: 100%;
-		object-fit: contain;
 	}
 	.lede {
 		margin: 0 0 12px;

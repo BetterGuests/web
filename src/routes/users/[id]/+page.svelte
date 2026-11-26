@@ -94,7 +94,7 @@
 </svelte:head>
 
 <div class="page">
-	<SiteBar back />
+	<SiteBar back placement="fixed" overlay />
 
 	<main class="content">
 		<section class="hero" aria-label={host.name}>
@@ -308,6 +308,14 @@
 		width: 100%;
 		padding: 8px var(--bg-page-x) 64px;
 	}
+	.cover::before {
+		content: '';
+		position: absolute;
+		inset: 0 0 auto;
+		height: 120px;
+		background: linear-gradient(180deg, rgba(31, 27, 22, 0.4), rgba(31, 27, 22, 0));
+		pointer-events: none;
+	}
 	.serif {
 		margin: 0;
 		font-family: var(--bg-sans);
@@ -324,9 +332,10 @@
 		position: relative;
 		box-sizing: border-box;
 		width: 100%;
-		height: 220px;
+		margin: -8px 0 0;
+		height: 300px;
 		overflow: hidden;
-		border-radius: 32px;
+		border-radius: 0 0 24px 24px;
 		background-color: var(--bg-sand);
 		background-image: linear-gradient(
 			135deg,
@@ -500,10 +509,8 @@
 	}
 	@media (max-width: 640px) {
 		.cover {
-			height: 160px;
-		}
-		.cover {
 			width: calc(100% + 2 * var(--bg-page-x));
+			height: 220px;
 			margin: -8px calc(-1 * var(--bg-page-x)) 0;
 			border-radius: 0;
 		}

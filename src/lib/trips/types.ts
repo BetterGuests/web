@@ -71,6 +71,12 @@ export interface ReviewList {
 	readonly reviews: Review[];
 }
 
+export interface ReviewSummary {
+	readonly summary: string;
+	readonly reviewCount: number;
+	readonly updatedAt?: string;
+}
+
 export interface ListingReviews extends ReviewList {
 	readonly categories: CategoryScores;
 }

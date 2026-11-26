@@ -10,9 +10,16 @@
 	import { BrandLoader, Button } from '#lib/brand/index.ts';
 	import ListingStepBar from '#lib/components/ListingStepBar.svelte';
 	import ListingTopBar from '#lib/components/ListingTopBar.svelte';
+	import SlotNumber from '#lib/components/SlotNumber.svelte';
+	import { prefersReducedMotion } from '#lib/ui/motion.ts';
 	import { mediaFills } from '#lib/stays/listingBar.ts';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
-	import { nightlyCents, priceInput } from '#lib/stays/listingMedia.ts';
+	import {
+		MEMBER_DISCOUNT_PERCENT,
+		memberPriceCents,
+		nightlyCents,
+		priceInput
+	} from '#lib/stays/listingMedia.ts';
 
 	type Phase = 'loading' | 'auth' | 'ready' | 'error';
 
@@ -23,6 +30,25 @@
 	let price = $state('');
 	let priceMessage = $state('');
 	let saving = $state(false);
+	let otherSitePrice = $state('');
+	let rolling = $state(0);
+
+	const suggestedCents = $derived(memberPriceCents(otherSitePrice));
+	const suggestedPrice = $derived(suggestedCents === null ? '' : priceInput(suggestedCents));
+	const suggestionInUse = $derived(
+		suggestedCents !== null && nightlyCents(price) === suggestedCents
+	);
+
+	function useSuggestion() {
+		if (suggestedCents === null) return;
+		price = suggestedPrice;
+		priceMessage = '';
+		if (!prefersReducedMotion()) rolling += 1;
+	}
+
+	function stopRolling() {
+		rolling = 0;
+	}
 
 	let failure = $state<unknown>(null);
 
@@ -106,27 +132,69 @@
 		{:else if phase === 'error' || !setup}
 			<ProblemScreen error={failure} onretry={load} />
 		{:else}
-			<p class="lede">What a guest pays for one night. You can change it later.</p>
+			<p class="lede intro">What a guest pays for one night. You can change it later.</p>
 			<form id="price-form" class="block" onsubmit={toProof} novalidate>
 				<label class="amount">
 					<span class="currency" aria-hidden="true">$</span>
-					<input
-						type="text"
-						inputmode="decimal"
-						autocomplete="off"
-						aria-label="US dollars per night"
-						aria-invalid={priceMessage ? 'true' : undefined}
-						placeholder="0"
-						size={Math.max(price.length, 1)}
-						bind:value={price}
-						oninput={() => {
-							priceMessage = '';
-						}}
-					/>
+					<span class="field" class:rolling={rolling > 0}>
+						<input
+							type="text"
+							inputmode="decimal"
+							autocomplete="off"
+							aria-label="US dollars per night"
+							aria-invalid={priceMessage ? 'true' : undefined}
+							placeholder="0"
+							size={Math.max(price.length, 1)}
+							bind:value={price}
+							oninput={() => {
+								priceMessage = '';
+								stopRolling();
+							}}
+						/>
+						{#if rolling}
+							{#key rolling}
+								<SlotNumber value={price} ondone={stopRolling} />
+							{/key}
+						{/if}
+					</span>
 				</label>
 				<p class="lede">per night, in US dollars</p>
 				{#if priceMessage}<p class="error" role="alert">{priceMessage}</p>{/if}
 			</form>
+			<section class="tip" aria-labelledby="member-tip-title">
+				<h2 id="member-tip-title">Price {MEMBER_DISCOUNT_PERCENT}% under Airbnb</h2>
+				<p>
+					Every guest here has proved who they are. Give them a better price than other sites, and
+					they see the saving on your listing.
+				</p>
+				<label class="other-site">
+					<span>Your nightly price on Airbnb or VRBO</span>
+					<span class="other-site-field">
+						<span aria-hidden="true">$</span>
+						<input
+							type="text"
+							inputmode="decimal"
+							autocomplete="off"
+							placeholder="0"
+							bind:value={otherSitePrice}
+						/>
+					</span>
+				</label>
+				{#if suggestedCents !== null}
+					<div class="suggestion" aria-live="polite">
+						<p>Suggested here: <strong>${suggestedPrice}</strong> a night</p>
+						<Button
+							variant="ghost"
+							size="md"
+							type="button"
+							onclick={useSuggestion}
+							disabled={suggestionInUse}
+						>
+							{suggestionInUse ? 'Using this price' : `Use $${suggestedPrice}`}
+						</Button>
+					</div>
+				{/if}
+			</section>
 		{/if}
 	</main>
 
@@ -142,7 +210,7 @@
 						Back
 					</Button>
 				{/snippet}
-				<Button variant="leather" size="md" type="submit" form="price-form" loading={saving}>
+				<Button variant="primary" size="md" type="submit" form="price-form" loading={saving}>
 					Continue
 				</Button>
 			</ListingStepBar>
@@ -204,7 +272,6 @@
 		font-weight: 500;
 		letter-spacing: -0.06em;
 		line-height: 1.05;
-		text-align: center;
 		text-wrap: balance;
 	}
 	.block {
@@ -227,6 +294,14 @@
 		outline-offset: 8px;
 		border-radius: 18px;
 	}
+	.field {
+		position: relative;
+		display: inline-flex;
+	}
+	.field.rolling input {
+		color: transparent;
+		caret-color: transparent;
+	}
 	input {
 		field-sizing: content;
 		min-width: 1ch;
@@ -245,6 +320,66 @@
 		font-size: 15px;
 		line-height: 1.45;
 		text-align: center;
+	}
+	.lede.intro {
+		text-align: start;
+	}
+	.tip {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		margin-top: 12px;
+		padding: 20px;
+		border: 1px solid var(--bg-hairline);
+		border-radius: 18px;
+	}
+	.tip h2 {
+		margin: 0;
+		font-size: 17px;
+		font-weight: 600;
+		letter-spacing: -0.02em;
+	}
+	.tip p {
+		margin: 0;
+		color: var(--bg-ink-2);
+		font-size: 15px;
+		line-height: 1.45;
+	}
+	.other-site {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		color: var(--bg-ink-2);
+		font-size: 14px;
+	}
+	.other-site-field {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		padding: 10px 14px;
+		border: 1px solid var(--bg-hairline);
+		border-radius: 12px;
+		color: var(--bg-ink);
+		font-size: 17px;
+	}
+	.other-site-field:focus-within {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
+	}
+	.other-site-field input {
+		field-sizing: fixed;
+		flex: 1;
+		width: 100%;
+	}
+	.suggestion {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+	}
+	.suggestion strong {
+		color: var(--bg-ink);
 	}
 	.error {
 		white-space: pre-line;

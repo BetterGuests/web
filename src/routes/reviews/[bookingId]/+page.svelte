@@ -48,7 +48,7 @@
 	{#if failed}
 		<ProblemScreen error={failure} onretry={load} />
 	{:else if !reviews}
-		<div aria-busy="true"><Skeleton height="180px" radius="22px" /></div>
+		<div class="bg-state-fill" aria-busy="true"><Skeleton height="180px" radius="22px" /></div>
 	{:else}
 		<p class="meta">{reviews.listingTitle}</p>
 		{#if reviews.canReview}

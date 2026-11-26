@@ -50,7 +50,7 @@
 	{#if failed}
 		<ProblemScreen error={failure} onretry={load} />
 	{:else if !guide}
-		<div aria-busy="true"><Skeleton height="240px" radius="22px" /></div>
+		<div class="bg-state-fill" aria-busy="true"><Skeleton height="240px" radius="22px" /></div>
 	{:else}
 		<p class="meta">
 			{guide.listingTitle}. Booked guests see the entry code and Wi-Fi from 48 hours before check-in

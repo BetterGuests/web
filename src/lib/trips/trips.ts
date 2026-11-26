@@ -112,3 +112,13 @@ export function reviewMonth(iso: string): string {
 	if (Number.isNaN(moment.getTime())) return '';
 	return moment.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
+
+const TRIP_PAGE_STATUSES: readonly BookingDetail['status'][] = [
+	'confirmed',
+	'completed',
+	'cancelled'
+];
+
+export function tripDestination(trip: Pick<BookingDetail, 'id' | 'status'>): string {
+	return TRIP_PAGE_STATUSES.includes(trip.status) ? `/trips/${trip.id}` : `/book/${trip.id}`;
+}

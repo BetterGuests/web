@@ -14,6 +14,8 @@
 	import { cancelStay, getCancellationOptions } from '#lib/api/cancellations.ts';
 	import { readNumber, readOptionalString, readString } from '#lib/api/json.ts';
 	import { getStripe } from '#lib/api/stripe.ts';
+	import { fetchWallet } from '#lib/api/cards.ts';
+	import type { SavedCard } from '#lib/billing/cards.ts';
 	import { requireAccount } from '#lib/auth/authOverlay.svelte.ts';
 	import { Button, Skeleton } from '#lib/brand/index.ts';
 	import { formatMoney } from '#lib/cashback/bundles.ts';
@@ -70,6 +72,9 @@
 	const paying = $derived(result === 'processing');
 	let paymentReady = $state(false);
 	let cardError = $state('');
+	let walletCards: SavedCard[] = [];
+	let chosenSavedCardId = '';
+	let payingCard = $state<SavedCard | null>(null);
 	let confirmed = false;
 	let mount = $state<HTMLDivElement>();
 	let stripe: Stripe | null = null;
@@ -187,6 +192,8 @@
 		cancelError = '';
 		paymentReady = false;
 		cardError = '';
+		chosenSavedCardId = '';
+		payingCard = null;
 		result = null;
 		phase = 'preparing';
 
@@ -203,6 +210,12 @@
 			});
 			bookingId = readString(booking, 'id');
 			sessionStorage.setItem(PENDING_BOOKING_KEY, bookingId);
+			void fetchWallet().then(
+				(wallet) => {
+					walletCards = wallet.cards;
+				},
+				() => undefined
+			);
 			hold = await apiParsed(
 				'/api/v1/payments/checkout',
 				{ method: 'POST', body: { booking_id: bookingId } },
@@ -242,8 +255,9 @@
 			paymentElement.on('ready', () => {
 				paymentReady = true;
 			});
-			paymentElement.on('change', () => {
+			paymentElement.on('change', (event) => {
 				cardError = '';
+				chosenSavedCardId = event.value.payment_method?.id ?? '';
 			});
 			paymentElement.on('loaderror', () => {
 				fail(cardFormProblem());
@@ -260,6 +274,7 @@
 		if (!stripe || !elements || result || !bookingId) return;
 		cardError = '';
 		resultDetail = '';
+		payingCard = walletCards.find((card) => card.id === chosenSavedCardId) ?? null;
 		result = 'processing';
 
 		let reached: PaymentResult | null;
@@ -322,6 +337,7 @@
 <PaymentStatus
 	{result}
 	detail={resultDetail}
+	card={payingCard}
 	onprimary={() => {
 		void onResultPrimary();
 	}}

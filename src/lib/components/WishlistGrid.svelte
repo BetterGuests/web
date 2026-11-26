@@ -76,8 +76,17 @@
 
 	function destroy() {
 		const count = doomed.length;
-		for (const listId of doomed) deleteWishlist(listId);
-		showToast(count === 1 ? 'Wishlist deleted' : `${count} wishlists deleted`, { tone: 'info' });
+		const image = doomed
+			.map((listId) => wishlists.items.find((list) => list.id === listId))
+			.flatMap((list) => (list ? coverOf(list) : []))[0];
+		const undos = doomed.map((listId) => deleteWishlist(listId)).reverse();
+		showToast(count === 1 ? 'Wishlist deleted' : `${count} wishlists deleted`, {
+			tone: 'info',
+			image,
+			undo: () => {
+				for (const undo of undos) undo();
+			}
+		});
 		doomed = [];
 		selected = [];
 		selecting = false;

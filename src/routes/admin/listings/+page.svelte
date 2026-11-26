@@ -75,7 +75,7 @@
 
 <DashboardPage title="Listings" area="Admin" tabs={ADMIN_TABS}>
 	{#if phase === 'loading'}
-		<div class="frame" aria-busy="true" aria-label="Loading listings">
+		<div class="bg-state-fill frame" aria-busy="true" aria-label="Loading listings">
 			{#each { length: SKELETON_ROWS }, index (index)}
 				<div class="skeleton-row">
 					<Skeleton width="72px" height="54px" radius="8px" />

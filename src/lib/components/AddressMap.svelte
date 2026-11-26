@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import type { COETMap } from '@coet/map';
-	import { appleMapPalette } from '#lib/stays/mapPalette.ts';
+	import { appleMapPalette, watchSiteTheme } from '#lib/stays/mapPalette.ts';
 	import { PIN_ICON } from '#lib/stays/mapPin.ts';
 	import '#lib/ui/map-pin.css';
 
@@ -16,7 +16,7 @@
 	const OVERVIEW = { lat: 39.5, lon: -98.35, zoom: 2.6 };
 	const HOME_ZOOM = 16;
 	const FLIGHT_SECONDS = 1.1;
-	const MAP_FEATURES = { globe: false, terrain: false, hillshade: false };
+	const MAP_FEATURES = { globe: true, atmosphere: false, terrain: false, hillshade: false };
 
 	let host = $state<HTMLDivElement>();
 	let map = $state.raw<COETMap>();
@@ -53,6 +53,7 @@
 		const repaint = () => {
 			created?.setPalette(appleMapPalette());
 		};
+		const stopThemeWatch = watchSiteTheme(repaint);
 
 		import('@coet/map')
 			.then((lib) => {
@@ -77,6 +78,7 @@
 		return () => {
 			disposed = true;
 			scheme.removeEventListener('change', repaint);
+			stopThemeWatch();
 			created?.destroy();
 		};
 	});
@@ -126,5 +128,13 @@
 	}
 	.map :global(.address-pin) {
 		pointer-events: none;
+	}
+	.canvas :global(.maplibregl-canvas-container.maplibregl-interactive),
+	.canvas :global(.maplibregl-canvas) {
+		cursor: pointer;
+	}
+	.canvas :global(.maplibregl-canvas-container.maplibregl-interactive:active),
+	.canvas :global(.maplibregl-canvas-container.maplibregl-interactive:active .maplibregl-canvas) {
+		cursor: grabbing;
 	}
 </style>

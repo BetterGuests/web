@@ -46,3 +46,11 @@ export function appleMapPalette(): MapPalette {
 		forced === 'dark' || (forced !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
 	return dark ? APPLE_DARK : APPLE_LIGHT;
 }
+
+export function watchSiteTheme(onChange: () => void): () => void {
+	const watcher = new MutationObserver(onChange);
+	watcher.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+	return () => {
+		watcher.disconnect();
+	};
+}

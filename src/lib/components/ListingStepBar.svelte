@@ -70,6 +70,20 @@
 		padding: 10px var(--bg-page-x) 0;
 		text-align: center;
 	}
+	.start :global(.bg-button.ghost) {
+		color: var(--bg-ink);
+		text-decoration: none;
+	}
+	.start :global(.bg-button.ghost:focus-visible) {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
+	}
+	@media (hover: hover) {
+		.start :global(.bg-button.ghost:not(:disabled):not([aria-disabled]):hover) {
+			background: color-mix(in srgb, var(--bg-ink) 8%, transparent);
+			color: var(--bg-ink);
+		}
+	}
 	.actions {
 		display: flex;
 		align-items: center;

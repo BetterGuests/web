@@ -19,6 +19,7 @@
 	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
 	import { BrandLoader, Button, TopBar } from '#lib/brand/index.ts';
 	import GuestRating from '#lib/components/GuestRating.svelte';
+	import ReviewSummary from '#lib/components/ReviewSummary.svelte';
 
 	type Phase = 'loading' | 'auth' | 'ready' | 'error';
 
@@ -135,6 +136,7 @@
 							{#if request.guestVerified}<span class="badge">Verified</span>{/if}
 						</h2>
 						<GuestRating bookingId={request.id} guestName={request.guestName} />
+						<ReviewSummary source="guest" id={request.id} />
 						<p class="meta">{request.listingTitle}</p>
 						<p class="dates">{formatRange(request.startsOn, request.endsOn)}</p>
 						<p class="meta">

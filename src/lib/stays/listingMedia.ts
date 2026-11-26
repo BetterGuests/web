@@ -2,13 +2,23 @@ export const MIN_PHOTOS = 5;
 export const MAX_PHOTOS = 20;
 export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 export const MAX_PHOTO_EDGE = 2560;
-export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+export const PHOTO_TYPES = [
+	'image/jpeg',
+	'image/png',
+	'image/webp',
+	'image/heic',
+	'image/heif',
+	'image/avif'
+] as const;
+const PHOTO_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif', '.avif'] as const;
+export const PHOTO_ACCEPT = [...PHOTO_TYPES, ...PHOTO_EXTENSIONS].join(',');
 
 const MIN_NIGHTLY_CENTS = 100;
 const MAX_NIGHTLY_CENTS = 10_000_000;
 const CENTS_PER_DOLLAR = 100;
 const REFUSED_PHOTO_STATUS = 422;
 const PRICE_PATTERN = /^\d+(\.\d{1,2})?$/;
+export const MEMBER_DISCOUNT_PERCENT = 15;
 
 export function nightlyCents(input: string): number | null {
 	const text = input.trim().replace(/^\$/, '').replaceAll(',', '');
@@ -23,8 +33,26 @@ export function priceInput(cents: number): string {
 	return Number.isInteger(dollars) ? String(dollars) : dollars.toFixed(2);
 }
 
-export function photoChoiceProblem(type: string, size: number): string {
-	if (!(PHOTO_TYPES as readonly string[]).includes(type)) return 'Use a JPEG, PNG or WebP photo.';
+export function memberPriceCents(otherSiteInput: string): number | null {
+	const otherSiteCents = nightlyCents(otherSiteInput);
+	if (otherSiteCents === null) return null;
+	const discountedDollars = Math.floor(
+		(otherSiteCents * (100 - MEMBER_DISCOUNT_PERCENT)) / 100 / CENTS_PER_DOLLAR
+	);
+	const cents = discountedDollars * CENTS_PER_DOLLAR;
+	return cents >= MIN_NIGHTLY_CENTS ? cents : null;
+}
+
+function hasPhotoExtension(name: string): boolean {
+	const lower = name.toLowerCase();
+	return PHOTO_EXTENSIONS.some((extension) => lower.endsWith(extension));
+}
+
+export function photoChoiceProblem(type: string, size: number, name = ''): string {
+	const knownType = (PHOTO_TYPES as readonly string[]).includes(type);
+	const unlabelled = type === '' || type === 'application/octet-stream';
+	if (!knownType && !(unlabelled && hasPhotoExtension(name)))
+		return 'Use a photo from your phone or camera: JPEG, PNG, WebP, HEIC or AVIF.';
 	if (size === 0) return 'That photo is empty.';
 	return '';
 }

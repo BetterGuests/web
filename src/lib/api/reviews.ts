@@ -8,6 +8,7 @@ import {
 	readOptionalString,
 	readString
 } from '#lib/api/json.ts';
+import { parseReviewSummary } from '#lib/api/reviewSummary.ts';
 import type { FetchOptions } from '#lib/api/types.ts';
 import { REVIEW_CATEGORIES } from '#lib/trips/trips.ts';
 import type {
@@ -16,7 +17,8 @@ import type {
 	ListingReviews,
 	PendingReview,
 	Review,
-	ReviewList
+	ReviewList,
+	ReviewSummary
 } from '#lib/trips/types.ts';
 
 function parseReview(raw: unknown): Review {
@@ -76,6 +78,16 @@ export async function getBookingReviews(bookingId: string): Promise<BookingRevie
 export async function getGuestReviews(bookingId: string): Promise<ReviewList> {
 	const path = `/api/v1/hosting/bookings/${encodeURIComponent(bookingId)}/guest-reviews`;
 	return parseList(await api(path));
+}
+
+export async function getListingReviewSummary(listingId: string): Promise<ReviewSummary> {
+	const path = `/api/v1/listings/${encodeURIComponent(listingId)}/reviews/summary`;
+	return parseReviewSummary(await api(path));
+}
+
+export async function getGuestReviewSummary(bookingId: string): Promise<ReviewSummary> {
+	const path = `/api/v1/hosting/bookings/${encodeURIComponent(bookingId)}/guest-reviews/summary`;
+	return parseReviewSummary(await api(path));
 }
 
 export async function getReviewsAboutMe(): Promise<ReviewList> {

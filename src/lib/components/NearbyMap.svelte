@@ -7,7 +7,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { debounce } from '#lib/ui/debounce.ts';
 	import { MAP_MAX_ZOOM, MAP_TRACKPAD_ZOOM_RATE, MAP_WHEEL_ZOOM_RATE } from '#lib/stays/mapZoom.ts';
-	import { appleMapPalette } from '#lib/stays/mapPalette.ts';
+	import { appleMapPalette, watchSiteTheme } from '#lib/stays/mapPalette.ts';
 	import { PIN_ICON } from '#lib/stays/mapPin.ts';
 	import '#lib/ui/map-pin.css';
 	import { MapTilt } from '#lib/stays/mapTilt.svelte.ts';
@@ -234,6 +234,7 @@
 		const repaint = () => {
 			coetMap?.setPalette(appleMapPalette());
 		};
+		const stopThemeWatch = watchSiteTheme(repaint);
 		scheme.addEventListener('change', repaint);
 		void import('@coet/map').then((lib) => {
 			if (cancelled || !mapEl) return;
@@ -261,6 +262,7 @@
 			inflight?.abort();
 			routing?.abort();
 			scheme.removeEventListener('change', repaint);
+			stopThemeWatch();
 			coetMap?.destroy();
 		};
 	});
@@ -387,7 +389,7 @@
 		overflow: hidden;
 	}
 	.page.embedded {
-		height: 560px;
+		height: 640px;
 		container-type: inline-size;
 		border-radius: var(--bg-radius-card);
 		isolation: isolate;

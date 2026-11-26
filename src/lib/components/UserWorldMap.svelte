@@ -10,7 +10,7 @@
 	} from '#lib/admin/globeEffects.ts';
 	import type { CityPoint } from '#lib/admin/userMap.ts';
 	import { keysInView } from '#lib/admin/view.ts';
-	import { appleMapPalette } from '#lib/stays/mapPalette.ts';
+	import { appleMapPalette, watchSiteTheme } from '#lib/stays/mapPalette.ts';
 	import {
 		MAP_MAX_ZOOM,
 		MAP_MIN_ZOOM,
@@ -103,10 +103,15 @@
 		const report = () => {
 			reportView();
 		};
+		const holdStillWhenZoomedIn = () => {
+			if (watched.getZoom() > GLOBE_CAMERA.zoom) autoSpin = false;
+		};
 		report();
 		watched.on('moveend', report);
+		watched.on('zoomend', holdStillWhenZoomedIn);
 		return () => {
 			watched.off('moveend', report);
+			watched.off('zoomend', holdStillWhenZoomedIn);
 		};
 	});
 
@@ -292,6 +297,7 @@
 		const repaint = () => {
 			created?.setPalette(appleMapPalette());
 		};
+		const stopThemeWatch = watchSiteTheme(repaint);
 		const resizing = new ResizeObserver(() => {
 			created?.resize();
 		});
@@ -324,6 +330,7 @@
 		return () => {
 			disposed = true;
 			resizing.disconnect();
+			stopThemeWatch();
 			scheme.removeEventListener('change', repaint);
 			created?.destroy();
 		};
@@ -352,7 +359,7 @@
 		position: relative;
 		width: 100%;
 		height: 100%;
-		overflow: hidden;
+		overflow: visible;
 		background: var(--bg-ground);
 		isolation: isolate;
 	}

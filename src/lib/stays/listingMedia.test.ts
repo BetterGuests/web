@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
 	fittedSize,
+	memberPriceCents,
 	nightlyCents,
 	photoChoiceProblem,
 	priceInput,
@@ -24,15 +25,45 @@ void test('prices outside the server limits or not a number are refused', () => 
 	}
 });
 
+void test('the member price is 15% under the other-site price, rounded down to whole dollars', () => {
+	assert.equal(memberPriceCents('200'), 17000);
+	assert.equal(memberPriceCents('$1,000'), 85000);
+	assert.equal(memberPriceCents('149.99'), 12700);
+});
+
+void test('no member price is suggested for a blank, invalid or too-small other-site price', () => {
+	for (const input of ['', 'abc', '0', '1']) {
+		assert.equal(memberPriceCents(input), null, input);
+	}
+});
+
 void test('a saved price is shown the way a host would type it', () => {
 	assert.equal(priceInput(0), '');
 	assert.equal(priceInput(12500), '125');
 	assert.equal(priceInput(12550), '125.50');
 });
 
-void test('only web friendly photo types are accepted', () => {
-	assert.equal(photoChoiceProblem('image/jpeg', 10), '');
-	assert.notEqual(photoChoiceProblem('image/heic', 10), '');
+void test('iPhone and Android photo types are accepted', () => {
+	for (const type of [
+		'image/jpeg',
+		'image/png',
+		'image/webp',
+		'image/heic',
+		'image/heif',
+		'image/avif'
+	]) {
+		assert.equal(photoChoiceProblem(type, 10), '', type);
+	}
+});
+
+void test('an iPhone photo the browser leaves unlabelled is accepted by its extension', () => {
+	assert.equal(photoChoiceProblem('', 10, 'IMG_0042.HEIC'), '');
+	assert.equal(photoChoiceProblem('application/octet-stream', 10, 'PXL_2026.heif'), '');
+	assert.notEqual(photoChoiceProblem('', 10, 'notes.txt'), '');
+});
+
+void test('documents and empty files are refused', () => {
+	assert.notEqual(photoChoiceProblem('application/pdf', 10, 'lease.pdf'), '');
 	assert.notEqual(photoChoiceProblem('image/png', 0), '');
 });
 

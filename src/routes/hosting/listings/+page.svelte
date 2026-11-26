@@ -36,7 +36,7 @@
 
 <DashboardPage title="Listings">
 	{#if phase === 'loading'}
-		<div aria-busy="true"><Skeleton height="220px" radius="22px" /></div>
+		<div class="bg-state-fill" aria-busy="true"><Skeleton height="220px" radius="22px" /></div>
 	{:else if phase === 'error'}
 		<ProblemScreen error={failure} onretry={load} />
 	{:else}

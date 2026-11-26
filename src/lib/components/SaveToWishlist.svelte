@@ -48,10 +48,11 @@
 
 	function choose(list: Wishlist) {
 		if (isInWishlist(list.id, stayId)) {
-			removeFromWishlist(list.id, stayId);
+			const undo = removeFromWishlist(list.id, stayId);
 			showToast(`Removed from ${list.name}`, {
 				tone: 'info',
-				image: saveDialog.image ?? undefined
+				image: saveDialog.image ?? undefined,
+				undo
 			});
 			return;
 		}
@@ -73,6 +74,7 @@
 		showToast(`Saved to ${listName}`, {
 			tone: 'info',
 			image: saveDialog.image ?? undefined,
+			check: true,
 			action: { label: 'View wishlist', href: WISHLIST_HREF }
 		});
 		notifySaved();
