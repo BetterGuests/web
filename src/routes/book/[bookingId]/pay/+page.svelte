@@ -5,7 +5,7 @@
 	import { page } from '$app/state';
 	import type { Stripe, StripeElements, StripePaymentElement } from '@stripe/stripe-js';
 	import { ApiError, apiParsed, isSignedIn } from '#lib/api/api.ts';
-	import { readNumber, readString } from '#lib/api/json.ts';
+	import { readNumber, readOptionalString, readString } from '#lib/api/json.ts';
 	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import { getStripe } from '#lib/api/stripe.ts';
@@ -15,6 +15,7 @@
 	import Shell from '../../Shell.svelte';
 	import { describeApiError, describeCardError, formatCents } from '#lib/checkout/errors.ts';
 	import type { ErrorMessage } from '#lib/checkout/types.ts';
+	import { PAYMENT_ELEMENT_OPTIONS } from '#lib/checkout/paymentElement.ts';
 	import type { PageProps } from './$types';
 
 	type Phase = 'loading' | 'auth' | 'ready' | 'error';
@@ -24,6 +25,7 @@
 		client_secret: string;
 		amount_cents: number;
 		currency: string;
+		customer_session_client_secret?: string;
 	}
 
 	function parseCheckout(json: unknown): Checkout {
@@ -31,7 +33,8 @@
 			payment_intent_id: readString(json, 'payment_intent_id'),
 			client_secret: readString(json, 'client_secret'),
 			amount_cents: readNumber(json, 'amount_cents'),
-			currency: readString(json, 'currency')
+			currency: readString(json, 'currency'),
+			customer_session_client_secret: readOptionalString(json, 'customer_session_client_secret')
 		};
 	}
 
@@ -116,9 +119,10 @@
 		try {
 			elements = stripe.elements({
 				clientSecret: created.client_secret,
+				customerSessionClientSecret: created.customer_session_client_secret,
 				appearance: stripeAppearance()
 			});
-			paymentElement = elements.create('payment', { layout: 'tabs' });
+			paymentElement = elements.create('payment', PAYMENT_ELEMENT_OPTIONS);
 			paymentElement.on('ready', () => (paymentReady = true));
 			paymentElement.on('change', () => (cardError = ''));
 			paymentElement.on('loaderror', showCardFormProblem);

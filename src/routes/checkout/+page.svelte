@@ -23,6 +23,8 @@
 	import { findOverlapping, isPaidTrip } from '#lib/checkout/otherTrip.ts';
 	import { guestsLabel, nightsBetween } from '#lib/checkout/nights.ts';
 	import { brandAppearance } from '#lib/checkout/stripeAppearance.ts';
+	import { PAYMENT_ELEMENT_OPTIONS } from '#lib/checkout/paymentElement.ts';
+	import { PENDING_BOOKING_KEY } from '#lib/checkout/redirectReturn.ts';
 	import type { ErrorMessage } from '#lib/checkout/types.ts';
 	import {
 		resultForError,
@@ -47,7 +49,6 @@
 		customer_session_client_secret?: string;
 	}
 
-	const PENDING_KEY = 'checkout-pending-booking';
 	const TRIP_OVERLAP = 'trip_overlap';
 
 	let { data }: PageProps = $props();
@@ -102,9 +103,9 @@
 	}
 
 	async function releaseLeftover() {
-		const leftover = sessionStorage.getItem(PENDING_KEY);
+		const leftover = sessionStorage.getItem(PENDING_BOOKING_KEY);
 		if (!leftover) return;
-		sessionStorage.removeItem(PENDING_KEY);
+		sessionStorage.removeItem(PENDING_BOOKING_KEY);
 		await releaseDates(leftover);
 	}
 
@@ -121,7 +122,7 @@
 		phase = 'error';
 		const id = bookingId;
 		bookingId = '';
-		sessionStorage.removeItem(PENDING_KEY);
+		sessionStorage.removeItem(PENDING_BOOKING_KEY);
 		void releaseDates(id);
 	}
 
@@ -201,7 +202,7 @@
 				body: { listing_id: stay.id, starts_on: data.start, ends_on: data.end }
 			});
 			bookingId = readString(booking, 'id');
-			sessionStorage.setItem(PENDING_KEY, bookingId);
+			sessionStorage.setItem(PENDING_BOOKING_KEY, bookingId);
 			hold = await apiParsed(
 				'/api/v1/payments/checkout',
 				{ method: 'POST', body: { booking_id: bookingId } },
@@ -237,10 +238,7 @@
 				customerSessionClientSecret: hold.customer_session_client_secret,
 				appearance: brandAppearance()
 			});
-			paymentElement = elements.create('payment', {
-				layout: { type: 'tabs', defaultCollapsed: false },
-				wallets: { applePay: 'auto', googlePay: 'auto' }
-			});
+			paymentElement = elements.create('payment', PAYMENT_ELEMENT_OPTIONS);
 			paymentElement.on('ready', () => {
 				paymentReady = true;
 			});
@@ -283,7 +281,7 @@
 		}
 		if (reached === 'success' || reached === 'delayed') {
 			confirmed = true;
-			sessionStorage.removeItem(PENDING_KEY);
+			sessionStorage.removeItem(PENDING_BOOKING_KEY);
 		}
 		result = reached;
 	}
@@ -301,11 +299,12 @@
 		await goto(resolve('/stays/[id]', { id: stay.id }));
 	}
 
-	beforeNavigate(() => {
-		if (confirmed || !bookingId) return;
+	beforeNavigate(({ willUnload }) => {
+		const leavingForProvider = willUnload && result === 'processing';
+		if (confirmed || leavingForProvider || !bookingId) return;
 		const id = bookingId;
 		bookingId = '';
-		sessionStorage.removeItem(PENDING_KEY);
+		sessionStorage.removeItem(PENDING_BOOKING_KEY);
 		void releaseDates(id);
 	});
 
@@ -410,8 +409,8 @@
 							{/if}
 						</section>
 						<p class="muted note">
-							We hold {total || 'the total'} on your card now. You are charged only if your host approves.
-							If they do not, the hold is released.
+							We hold {total || 'the total'} now. You are charged only if your host approves. If they
+							do not, the hold is released.
 						</p>
 						<p class="muted note">
 							By selecting the button, I agree to the

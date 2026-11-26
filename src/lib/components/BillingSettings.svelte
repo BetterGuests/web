@@ -11,6 +11,7 @@
 	} from '#lib/billing/cards.ts';
 	import { Banner, Button, Row } from '#lib/brand/index.ts';
 	import CardArtForm from '#lib/components/CardArtForm.svelte';
+	import CardStyleForm from '#lib/components/CardStyleForm.svelte';
 	import CardWallet from '#lib/components/CardWallet.svelte';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import Modal from '#lib/components/Modal.svelte';
@@ -26,6 +27,7 @@
 	let removeError = $state('');
 	let artAvailable = $state(false);
 	let artOpen = $state(false);
+	let styleOpen = $state(false);
 
 	const selected = $derived(cards.find((card) => card.id === selectedId));
 	const address = $derived(selected ? addressLines(selected.billing) : []);
@@ -58,6 +60,15 @@
 	function artAdded() {
 		artOpen = false;
 		void load();
+	}
+
+	function editStyle() {
+		styleOpen = true;
+	}
+
+	function styleSaved(bankName: string, color: string) {
+		cards = cards.map((card) => (card.id === selectedId ? { ...card, bankName, color } : card));
+		styleOpen = false;
 	}
 
 	function askToRemove() {
@@ -111,6 +122,19 @@
 		</div>
 	{/if}
 	{#if selected}
+		{#if !selected.artUrl}
+			<Button variant="secondary" size="md" onclick={editStyle}>Style this card</Button>
+			<Modal bind:open={styleOpen} narrow title="Style this card">
+				{#if styleOpen}
+					<CardStyleForm
+						cardId={selected.id}
+						bankName={selected.bankName ?? ''}
+						color={selected.color ?? ''}
+						onsaved={styleSaved}
+					/>
+				{/if}
+			</Modal>
+		{/if}
 		{#if artAvailable && !selected.artUrl}
 			<Button size="md" onclick={addArt}>Show my real card</Button>
 			<Modal bind:open={artOpen} narrow title="Show my real card">

@@ -25,7 +25,7 @@ export const RESULT_COPY: Readonly<Record<PaymentResult, ResultCopy>> = {
 	},
 	success: {
 		title: 'Request sent',
-		body: 'Your card is on hold. You are charged only if your host approves.',
+		body: 'Your payment is on hold. You are charged only if your host approves.',
 		primary: 'See your request'
 	},
 	delayed: {

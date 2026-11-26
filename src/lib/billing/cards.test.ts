@@ -77,3 +77,11 @@ void test('card art is only accepted over https', () => {
 		['https://art.example/card.png', '']
 	);
 });
+
+void test('a guest card style is read with the card', () => {
+	const [card] = parseSavedCards({
+		cards: [{ id: 'pm_1', bank_name: 'First Mountain', color: 'forest' }]
+	});
+
+	assert.partialDeepStrictEqual(card, { bankName: 'First Mountain', color: 'forest' });
+});

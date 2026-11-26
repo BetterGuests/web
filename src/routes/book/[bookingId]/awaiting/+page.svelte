@@ -16,6 +16,7 @@
 	import { Button, Row } from '#lib/brand/index.ts';
 	import Shell from '../../Shell.svelte';
 	import { bookingStep, isConfirmingPayment } from '#lib/checkout/bookingStep.ts';
+	import { PENDING_BOOKING_KEY, redirectOutcome } from '#lib/checkout/redirectReturn.ts';
 	import { describeApiError } from '#lib/checkout/errors.ts';
 	import type { ErrorMessage } from '#lib/checkout/types.ts';
 
@@ -27,6 +28,7 @@
 	let busy = $state(false);
 
 	let failure = $state<unknown>(null);
+	let paymentFailed = $state(false);
 
 	async function refresh() {
 		try {
@@ -71,8 +73,25 @@
 		}
 	}
 
+	async function settleProviderReturn() {
+		const outcome = redirectOutcome(
+			page.url.searchParams,
+			bookingId,
+			sessionStorage.getItem(PENDING_BOOKING_KEY)
+		);
+		if (outcome === 'none') return;
+		sessionStorage.removeItem(PENDING_BOOKING_KEY);
+		if (outcome === 'secured') return;
+		paymentFailed = true;
+		try {
+			await actOnBooking(bookingId, 'cancel');
+		} catch (error) {
+			problem = describeApiError(error);
+		}
+	}
+
 	onMount(() => {
-		void refresh();
+		void settleProviderReturn().then(refresh);
 		return subscribeRealtime((frame) => {
 			if (frame.type === 'ready' || frame.type === 'booking') void refresh();
 		});
@@ -115,12 +134,14 @@
 		{:else if booking.status === 'declined'}
 			<h1 class="serif">Your host <em>can not host</em> these dates.</h1>
 			<p class="lede" role="status">
-				The hold on your card is released. Try other dates or another stay.
+				Any payment hold is released. Try other dates or another stay.
 			</p>
 		{:else}
 			<h1 class="serif">Request <em>cancelled.</em></h1>
 			<p class="lede" role="status">
-				Your dates are free again and the hold on your card is released.
+				{paymentFailed
+					? 'Your payment did not go through and nothing was charged. Your dates are free again.'
+					: 'Your dates are free again and any payment hold is released.'}
 			</p>
 		{/if}
 

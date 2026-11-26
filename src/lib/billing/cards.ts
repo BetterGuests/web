@@ -20,6 +20,8 @@ export interface SavedCard {
 	wallet: string;
 	billing: BillingDetails;
 	artUrl?: string;
+	bankName?: string;
+	color?: string;
 }
 
 export interface Wallet {
@@ -76,7 +78,9 @@ export function parseSavedCards(raw: unknown): SavedCard[] {
 			funding: readString(card, 'funding'),
 			wallet: readString(card, 'wallet'),
 			billing: parseBilling(readField(card, 'billing')),
-			artUrl: secureUrl(readString(card, 'art_url'))
+			artUrl: secureUrl(readString(card, 'art_url')),
+			bankName: readString(card, 'bank_name'),
+			color: readString(card, 'color')
 		}))
 		.filter((card) => card.id !== '');
 }
@@ -91,6 +95,10 @@ export function parseWallet(raw: unknown): Wallet {
 
 export function brandName(brand: string): string {
 	return BRAND_NAMES[brand] ?? 'Card';
+}
+
+export function cardTitle(card: Pick<SavedCard, 'brand' | 'bankName'>): string {
+	return card.bankName?.length ? card.bankName : brandName(card.brand);
 }
 
 export function brandKey(brand: string): string {

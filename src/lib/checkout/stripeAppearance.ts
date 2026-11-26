@@ -71,6 +71,14 @@ export function brandAppearance(): Appearance {
 			'.TabIcon--selected': { fill: ink },
 			'.TabLabel': { color: inkMuted },
 			'.TabLabel--selected': { color: ink },
+			'.AccordionItem': {
+				backgroundColor: card,
+				border: `1px solid ${hairline}`,
+				borderRadius: RADIUS,
+				boxShadow: 'none',
+				color: ink
+			},
+			'.AccordionItem--selected': { border: `1.5px solid ${focus}` },
 			'.Block': {
 				backgroundColor: card,
 				border: `1px solid ${hairline}`,

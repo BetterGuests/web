@@ -2,11 +2,13 @@
 	import {
 		brandKey,
 		brandName,
+		cardTitle,
 		expiryLabel,
 		fundingName,
 		isExpired,
 		type SavedCard
 	} from '#lib/billing/cards.ts';
+	import { cardColor } from '#lib/billing/cardStyle.ts';
 	import { pocketStitchPath } from '#lib/billing/stitch.ts';
 
 	interface Props {
@@ -75,10 +77,13 @@
 		{#each cards as card (card.id)}
 			{@const out = card.id === selectedId}
 			{@const art = card.artUrl && !brokenArt.includes(card.artUrl) ? card.artUrl : ''}
+			{@const color = cardColor(card.color ?? '')}
 			<li class="holder" class:out style:--slot={slotOf(card)}>
 				<button
 					type="button"
 					class="face {brandKey(card.brand)}"
+					style:--from={color?.from}
+					style:--to={color?.to}
 					aria-pressed={out}
 					aria-label="{brandName(card.brand)} ending {card.last4}, expires {expiryLabel(card)}"
 					onclick={() => {
@@ -99,7 +104,7 @@
 						<span class="art-number">•••• {card.last4}</span>
 					{:else}
 						<span class="top">
-							<span class="brand">{brandName(card.brand)}</span>
+							<span class="brand">{cardTitle(card)}</span>
 							<span class="funding">
 								{isExpired(card, NOW) ? 'Expired' : fundingName(card.funding)}
 							</span>
@@ -108,7 +113,10 @@
 						<span class="number">•••• •••• •••• {card.last4}</span>
 						<span class="bottom">
 							<span class="holder-name">{card.billing.name}</span>
-							<span class="expiry">{expiryLabel(card)}</span>
+							<span class="expiry">
+								{#if card.bankName}<span class="network">{brandName(card.brand)}</span>{/if}
+								{expiryLabel(card)}
+							</span>
 						</span>
 					{/if}
 				</button>
@@ -354,7 +362,19 @@
 		justify-content: space-between;
 		gap: 12px;
 	}
+	.expiry {
+		display: flex;
+		gap: 12px;
+		white-space: nowrap;
+	}
+	.network {
+		font-weight: 600;
+	}
 	.brand {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 		font-size: 19px;
 		font-weight: 600;
 		letter-spacing: -0.03em;

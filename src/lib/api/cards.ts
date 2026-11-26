@@ -23,3 +23,7 @@ export function startCardArt(id: string): Promise<CollectSession> {
 export async function linkCardArt(id: string, vaultCardId: string): Promise<void> {
 	await api(`${cardPath(id)}/art`, { method: 'PUT', body: { vgs_card_id: vaultCardId } });
 }
+
+export async function styleCard(id: string, bankName: string, color: string): Promise<void> {
+	await api(`${cardPath(id)}/style`, { method: 'PUT', body: { bank_name: bankName, color } });
+}
