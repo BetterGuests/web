@@ -8,9 +8,11 @@ import {
 	readOptionalString,
 	readString
 } from '#lib/api/json.ts';
+import type { AttachmentKind, DocumentType, Relationship } from '#lib/api/authority.ts';
+import { authorityRule } from '#lib/api/authority.ts';
 import type { Inquiry } from '#lib/auth/types.ts';
 
-export type DocumentType = 'utility_bill' | 'deed' | 'lease' | 'property_tax_bill';
+export type { DocumentType };
 export type ProofStatus = 'submitted' | 'approved' | 'rejected';
 
 export const DOCUMENT_TYPES: readonly { value: DocumentType; label: string }[] = [
@@ -51,6 +53,17 @@ export interface ReviewItem {
 	readonly idName?: string;
 	readonly documentUrl?: string;
 	readonly personaInquiryId?: string;
+	readonly relationship: Relationship;
+	readonly relationshipLabel: string;
+	readonly ownerName?: string;
+	readonly ownerContact?: string;
+	readonly expiresOn?: string;
+	readonly attachments: readonly ReviewAttachment[];
+}
+
+export interface ReviewAttachment {
+	readonly label: string;
+	readonly url?: string;
 }
 
 interface UploadTicket {
@@ -84,6 +97,14 @@ function parseSummary(raw: unknown): ProofSummary {
 }
 
 function parseReviewItem(raw: unknown): ReviewItem {
+	const rule = authorityRule(readString(raw, 'relationship'));
+	const attachments = readArray(raw, 'attachments').map((entry) => {
+		const kind = readString(entry, 'kind');
+		return {
+			label: rule.attachments.find((known) => known.kind === kind)?.label ?? 'Supporting file',
+			url: readOptionalString(entry, 'url')
+		};
+	});
 	const address = [
 		readString(raw, 'address_line1'),
 		readString(raw, 'address_line2'),
@@ -111,7 +132,13 @@ function parseReviewItem(raw: unknown): ReviewItem {
 			suffix: readOptionalString(raw, 'id_name_suffix')
 		}),
 		documentUrl: readOptionalString(raw, 'document_url'),
-		personaInquiryId: readOptionalString(raw, 'persona_inquiry_id')
+		personaInquiryId: readOptionalString(raw, 'persona_inquiry_id'),
+		relationship: rule.value,
+		relationshipLabel: rule.label,
+		ownerName: readOptionalString(raw, 'owner_name'),
+		ownerContact: readOptionalString(raw, 'owner_contact'),
+		expiresOn: readOptionalString(raw, 'authority_expires_on'),
+		attachments
 	};
 }
 
@@ -201,16 +228,45 @@ async function putToStorage(ticket: UploadTicket, file: File): Promise<void> {
 	if (!response.ok) throw new ApiError(response.status, 'The upload was refused.');
 }
 
-export async function uploadProof(
-	listingId: string,
-	documentType: DocumentType,
-	file: File
-): Promise<ProofSummary> {
+async function storeFile(listingId: string, file: File): Promise<string> {
 	const ticket = await requestUpload(listingId, file);
 	await putToStorage(ticket, file);
+	return ticket.objectKey;
+}
+
+export interface AuthorityUpload {
+	readonly relationship: Relationship;
+	readonly documentType: DocumentType;
+	readonly file: File;
+	readonly attachments: readonly { readonly kind: AttachmentKind; readonly file: File }[];
+	readonly ownerName: string;
+	readonly ownerContact: string;
+	readonly expiresOn: string;
+}
+
+export async function uploadProof(
+	listingId: string,
+	upload: AuthorityUpload
+): Promise<ProofSummary> {
+	const objectKey = await storeFile(listingId, upload.file);
+	const attachments: { kind: AttachmentKind; object_key: string }[] = [];
+	for (const attachment of upload.attachments) {
+		attachments.push({
+			kind: attachment.kind,
+			object_key: await storeFile(listingId, attachment.file)
+		});
+	}
 	const json = await api(`/api/v1/listings/${encodeURIComponent(listingId)}/proof`, {
 		method: 'POST',
-		body: { document_type: documentType, object_key: ticket.objectKey }
+		body: {
+			relationship: upload.relationship,
+			document_type: upload.documentType,
+			object_key: objectKey,
+			attachments,
+			owner_name: upload.ownerName,
+			owner_contact: upload.ownerContact,
+			authority_expires_on: upload.expiresOn
+		}
 	});
 	return parseSummary(json);
 }

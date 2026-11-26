@@ -8,21 +8,12 @@
 	import { isSignedIn, failureOf } from '#lib/api/api.ts';
 	import { fetchListingSetup, type ListingSetup } from '#lib/api/listingMedia.ts';
 	import { isListingPublished, publishListing } from '#lib/api/listings.ts';
-	import {
-		ACCEPTED_TYPES,
-		DOCUMENT_TYPES,
-		acceptedFile,
-		documentLabel,
-		fetchProofState,
-		uploadProof,
-		type DocumentType,
-		type ProofSummary
-	} from '#lib/api/proofs.ts';
+	import { documentLabel, fetchProofState, type ProofSummary } from '#lib/api/proofs.ts';
 	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
 	import { idCheckPath, needsIdCheck } from '#lib/auth/hostGate.ts';
 	import { getVerificationStatus } from '#lib/auth/persona.ts';
 	import { BrandLoader, Button } from '#lib/brand/index.ts';
-	import DocumentCheck from '#lib/components/DocumentCheck.svelte';
+	import AuthorityForm from '#lib/components/AuthorityForm.svelte';
 	import ListingStepBar from '#lib/components/ListingStepBar.svelte';
 	import ListingTopBar from '#lib/components/ListingTopBar.svelte';
 	import { proofFills } from '#lib/stays/listingBar.ts';
@@ -37,17 +28,11 @@
 
 	let phase = $state<Phase>('loading');
 	let proof = $state<ProofSummary | null>(null);
-	let documentType = $state<DocumentType>('utility_bill');
-	let file = $state<File | null>(null);
-	let uploading = $state(false);
 	let message = $state('');
 	let published = $state(false);
 	let publishing = $state(false);
 	let setup = $state<ListingSetup | null>(null);
 	let personaCheck = $state(false);
-	let uploadInstead = $state(false);
-
-	const usePersona = $derived(personaCheck && !uploadInstead);
 
 	const blocker = $derived(setup ? publishBlocker(setup) : '');
 
@@ -79,26 +64,6 @@
 
 	function exit() {
 		void goto(resolve('/account#listings'));
-	}
-
-	function choose(event: Event) {
-		const chosen = (event.currentTarget as HTMLInputElement).files?.[0] ?? null;
-		message = chosen ? (acceptedFile(chosen) ?? '') : '';
-		file = chosen && !message ? chosen : null;
-	}
-
-	async function send() {
-		if (!file || uploading) return;
-		uploading = true;
-		message = '';
-		try {
-			proof = await uploadProof(listingId, documentType, file);
-			file = null;
-		} catch (error) {
-			message = failureOf(error).message || 'That did not go through. Try again.';
-		} finally {
-			uploading = false;
-		}
 	}
 
 	function showProof(result: ProofSummary) {
@@ -143,7 +108,7 @@
 	<ListingTopBar onexit={exit} />
 	<main class="content">
 		{#if phase !== 'error' && phase !== 'loading'}
-			<h1>{phase === 'id' ? 'First, verify your ID' : 'Show us it’s yours'}</h1>
+			<h1>{phase === 'id' ? 'First, verify your ID' : 'Show you can list it'}</h1>
 		{/if}
 
 		{#if phase === 'loading'}
@@ -153,8 +118,8 @@
 			<Button onclick={load}>Log in or sign up</Button>
 		{:else if phase === 'id'}
 			<p class="lede">
-				We match the name on your ownership document to your ID, so a current ID check comes first.
-				It lasts a year. Your listing draft is saved.
+				We check who is listing the home, so a current ID check comes first. It lasts a year. Your
+				listing draft is saved.
 			</p>
 			<Button href={resolve(idCheckPath(page.url.pathname))}>Verify my ID</Button>
 			<Button
@@ -167,11 +132,7 @@
 			<ProblemScreen error={failure} onretry={load} />
 		{:else}
 			<p class="lede">
-				Send a utility bill, deed, lease, or property tax bill with your name and the listing
-				address. Deeds and recent tax bills can be approved right away. Our team reads utility bills
-				and leases. {usePersona
-					? 'Persona, our verification partner, checks and holds it, and the Better Guests team can see it there.'
-					: 'Only the Better Guests team can see it. We delete it soon after a rejection, or 90 days after approval.'}
+				Owners, company owners, property managers and renters with permission can list a home.
 			</p>
 
 			{#if proof}
@@ -197,32 +158,12 @@
 			{/if}
 
 			{#if !approved && !waiting}
-				<label class="field">
-					<span>Document</span>
-					<select bind:value={documentType}>
-						{#each DOCUMENT_TYPES as type (type.value)}
-							<option value={type.value}>{type.label}</option>
-						{/each}
-					</select>
-				</label>
-				{#if usePersona}
-					<DocumentCheck
-						{listingId}
-						{documentType}
-						previousProofId={proof?.id}
-						onresult={showProof}
-					/>
-					<Button variant="ghost" size="md" onclick={() => (uploadInstead = true)}>
-						Upload it for manual review instead
-					</Button>
-				{:else}
-					<label class="field">
-						<span>File (PDF or image, up to 15 MB)</span>
-						<input type="file" accept={ACCEPTED_TYPES.join(',')} onchange={choose} />
-					</label>
-					{#if message}<p class="error" role="alert">{message}</p>{/if}
-					<Button loading={uploading} disabled={!file} onclick={send}>Send for review</Button>
-				{/if}
+				<AuthorityForm
+					{listingId}
+					{personaCheck}
+					previousProofId={proof?.id}
+					onresult={showProof}
+				/>
 			{/if}
 		{/if}
 	</main>
@@ -334,25 +275,6 @@
 		box-shadow: var(--bg-shadow-rest);
 		font-size: 15px;
 		line-height: 1.4;
-	}
-	.field {
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-		font-size: 13px;
-		color: var(--bg-ink-2);
-	}
-	select,
-	input[type='file'] {
-		box-sizing: border-box;
-		width: 100%;
-		padding: 10px 12px;
-		border: 1px solid var(--bg-ink-2);
-		border-radius: 12px;
-		background: var(--bg-ground);
-		color: var(--bg-ink);
-		font: inherit;
-		font-size: 15px;
 	}
 	.error {
 		margin: 0;

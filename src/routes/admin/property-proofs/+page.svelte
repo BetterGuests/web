@@ -190,6 +190,13 @@
 					<li class="card">
 						<h2 class="name">{item.listingTitle}</h2>
 						<p class="address">{item.address}</p>
+						<p class="owner">Host says: <strong>{item.relationshipLabel}</strong></p>
+						{#if item.ownerName}
+							<p class="owner">
+								Owner: <strong>{item.ownerName}</strong>, {item.ownerContact}. Confirm with them.
+							</p>
+						{/if}
+						{#if item.expiresOn}<p class="meta">Permission ends {item.expiresOn}</p>{/if}
 						{#if item.idName}
 							<p class="owner">Name on ID: <strong>{item.idName}</strong></p>
 						{:else}
@@ -220,6 +227,17 @@
 						{:else}
 							<p class="hint" role="alert">The document link is unavailable. Refresh to retry.</p>
 						{/if}
+
+						{#each item.attachments as attachment (attachment.label)}
+							{#if attachment.url}
+								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+								<a class="doc" href={attachment.url} target="_blank" rel="noopener noreferrer">
+									{attachment.label}
+								</a>
+							{:else}
+								<p class="hint">{attachment.label}: no longer available.</p>
+							{/if}
+						{/each}
 
 						{#if rejectingId === item.id}
 							<label class="field">
