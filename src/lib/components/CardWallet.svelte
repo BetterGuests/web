@@ -433,6 +433,16 @@
 		font-size: 15px;
 		text-align: center;
 	}
+	@media (max-width: 720px) {
+		.back {
+			outline-width: 1px;
+			outline-offset: -10px;
+		}
+		.stitch {
+			stroke-width: 1;
+			stroke-dasharray: 3 2;
+		}
+	}
 	@media (prefers-reduced-motion: reduce) {
 		.holder,
 		.pocket,

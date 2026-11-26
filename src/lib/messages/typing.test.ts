@@ -1,40 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import {
-	DRAFT_INTERVAL_MS,
-	DraftStreamer,
-	TYPING_PING_MS,
-	TYPING_VISIBLE_MS,
-	TypingPinger,
-	TypingWatch
-} from './typing.ts';
-
-void test('the first keystroke pings at once and the rest of a burst stays quiet', () => {
-	const pinger = new TypingPinger();
-	assert.equal(pinger.shouldPing('h', 0), true);
-	assert.equal(pinger.shouldPing('he', 100), false);
-	assert.equal(pinger.shouldPing('hel', TYPING_PING_MS - 1), false);
-	assert.equal(pinger.shouldPing('hell', TYPING_PING_MS), true);
-});
-
-void test('a blank draft never pings', () => {
-	const pinger = new TypingPinger();
-	assert.equal(pinger.shouldPing('   ', 0), false);
-});
-
-void test('after sending, the next draft pings straight away', () => {
-	const pinger = new TypingPinger();
-	pinger.shouldPing('hi', 0);
-	pinger.reset();
-	assert.equal(pinger.shouldPing('again', 10), true);
-});
-
-void test('stays well under the 60 requests a minute limit while typing nonstop', () => {
-	const pinger = new TypingPinger();
-	let pings = 0;
-	for (let now = 0; now < 60_000; now += 50) if (pinger.shouldPing('x', now)) pings += 1;
-	assert.ok(pings <= 15, `pinged ${pings} times`);
-});
+import { DRAFT_INTERVAL_MS, DraftStreamer, TYPING_VISIBLE_MS, TypingWatch } from './typing.ts';
 
 void test('the indicator shows after a ping and hides when pings stop', () => {
 	const watch = new TypingWatch();
@@ -46,9 +12,9 @@ void test('the indicator shows after a ping and hides when pings stop', () => {
 
 void test('a ping every few seconds keeps the indicator on continuously', () => {
 	const watch = new TypingWatch();
-	for (let now = 0; now <= 20_000; now += TYPING_PING_MS) {
+	for (let now = 0; now <= 20_000; now += 4000) {
 		watch.heard(now);
-		assert.equal(watch.isTyping(now + TYPING_PING_MS - 1), true);
+		assert.equal(watch.isTyping(now + 4000 - 1), true);
 	}
 });
 

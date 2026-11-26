@@ -1726,6 +1726,10 @@
 	}
 
 	@media (max-width: 720px) {
+		.page :global(.bg-button.accent) {
+			outline-width: 1px;
+			outline-offset: -4px;
+		}
 		.report {
 			display: flex;
 			align-items: center;

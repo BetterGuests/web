@@ -5,11 +5,17 @@
 	import { prefersReducedMotion } from '#lib/ui/motion.ts';
 
 	const EDGE_PX = 12;
+	const GAP_PX = 8;
 	const STAGGER_MS = 22;
 
+	interface Box {
+		readonly left: number;
+		readonly top: number;
+	}
+
 	interface Props {
-		x: number;
-		y: number;
+		anchor: DOMRect;
+		side: 'start' | 'end';
 		mine: boolean;
 		failed: boolean;
 		reacted: readonly string[];
@@ -21,22 +27,47 @@
 		onclose: () => void;
 	}
 
-	let { x, y, mine, failed, reacted, onreact, onreply, oncopy, ondelete, onretry, onclose }: Props =
-		$props();
+	let {
+		anchor,
+		side,
+		mine,
+		failed,
+		reacted,
+		onreact,
+		onreply,
+		oncopy,
+		ondelete,
+		onretry,
+		onclose
+	}: Props = $props();
 
 	let menu = $state<HTMLDivElement>();
-	let left = $state(0);
-	let top = $state(0);
-	let origin = $state('top left');
+	let reactionsBar = $state<HTMLDivElement>();
+	let actionsList = $state<HTMLDivElement>();
+	let reactionsAt = $state<Box>({ left: 0, top: 0 });
+	let actionsAt = $state<Box>({ left: 0, top: 0 });
+	let placed = $state(false);
+
+	function alongside(width: number): number {
+		const preferred = side === 'end' ? anchor.right - width : anchor.left;
+		return Math.min(Math.max(EDGE_PX, preferred), window.innerWidth - width - EDGE_PX);
+	}
 
 	function place() {
-		if (!menu) return;
-		const { width, height } = menu.getBoundingClientRect();
-		const flipX = x + width + EDGE_PX > window.innerWidth;
-		const flipY = y + height + EDGE_PX > window.innerHeight;
-		left = Math.max(EDGE_PX, flipX ? x - width : x);
-		top = Math.max(EDGE_PX, flipY ? y - height : y);
-		origin = `${flipY ? 'bottom' : 'top'} ${flipX ? 'right' : 'left'}`;
+		const reactions = reactionsBar?.getBoundingClientRect() ?? new DOMRect();
+		const actions = actionsList?.getBoundingClientRect() ?? new DOMRect();
+		const reactionsGap = reactions.height ? reactions.height + GAP_PX : 0;
+		const fitsAbove = anchor.top - reactionsGap >= EDGE_PX;
+		let reactionsTop = fitsAbove ? anchor.top - reactionsGap : anchor.bottom + GAP_PX;
+		let actionsTop = fitsAbove ? anchor.bottom + GAP_PX : reactionsTop + reactionsGap;
+		const bottomLimit = window.innerHeight - EDGE_PX;
+		if (actionsTop + actions.height > bottomLimit) {
+			actionsTop = Math.max(EDGE_PX, anchor.top - GAP_PX - actions.height);
+			reactionsTop = Math.max(EDGE_PX, actionsTop - reactionsGap);
+		}
+		reactionsAt = { left: alongside(reactions.width), top: reactionsTop };
+		actionsAt = { left: alongside(actions.width), top: actionsTop };
+		placed = true;
 	}
 
 	function focusables(): HTMLButtonElement[] {
@@ -95,17 +126,23 @@
 <div
 	class="menu"
 	class:still={prefersReducedMotion()}
+	class:placed
+	class:end={side === 'end'}
 	bind:this={menu}
-	style:left="{left}px"
-	style:top="{top}px"
-	style:transform-origin={origin}
 	onkeydown={onKeydown}
 	oncontextmenu={(event) => {
 		event.preventDefault();
 	}}
 >
 	{#if !failed}
-		<div class="reactions" role="group" aria-label="React">
+		<div
+			class="reactions"
+			role="group"
+			aria-label="React"
+			bind:this={reactionsBar}
+			style:left="{reactionsAt.left}px"
+			style:top="{reactionsAt.top}px"
+		>
 			{#each REACTION_EMOJI as emoji, index (emoji)}
 				<button
 					type="button"
@@ -121,7 +158,14 @@
 			{/each}
 		</div>
 	{/if}
-	<div class="actions" role="menu" aria-label="Message actions">
+	<div
+		class="actions"
+		role="menu"
+		aria-label="Message actions"
+		bind:this={actionsList}
+		style:left="{actionsAt.left}px"
+		style:top="{actionsAt.top}px"
+	>
 		{#if failed}
 			<button type="button" role="menuitem" onclick={pick(onretry)}>
 				<Icon name="arrow" size={18} /> Try again
@@ -132,7 +176,7 @@
 			</button>
 		{/if}
 		<button type="button" role="menuitem" onclick={pick(oncopy)}>
-			<Icon name="share" size={18} /> Copy text
+			<Icon name="copy" size={18} /> Copy text
 		</button>
 		{#if mine}
 			<button type="button" role="menuitem" class="danger" onclick={pick(ondelete)}>
@@ -145,11 +189,28 @@
 <style>
 	.menu {
 		position: fixed;
+		inset: 0;
 		z-index: 70;
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-		min-width: 220px;
+		pointer-events: none;
+		visibility: hidden;
+	}
+	.menu.placed {
+		visibility: visible;
+	}
+	.reactions,
+	.actions {
+		position: fixed;
+		pointer-events: auto;
+		transform-origin: top left;
+	}
+	.end .reactions,
+	.end .actions {
+		transform-origin: top right;
+	}
+	.placed .reactions {
+		animation: rise-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	.placed .actions {
 		animation: menu-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
 	}
 	.reactions {
@@ -172,10 +233,13 @@
 		font-size: 22px;
 		line-height: 1;
 		cursor: pointer;
-		animation: emoji-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+		animation: emoji-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards paused;
 		transition:
 			transform var(--bg-hover-time) var(--bg-hover-ease),
 			background var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.placed .emoji {
+		animation-play-state: running;
 	}
 	.emoji.on {
 		background: var(--bg-sand);
@@ -183,6 +247,7 @@
 	.actions {
 		display: flex;
 		flex-direction: column;
+		min-width: 200px;
 		padding: 6px;
 		border-radius: 18px;
 		background: var(--bg-card);
@@ -218,7 +283,8 @@
 			background: var(--bg-sunken);
 		}
 	}
-	.still,
+	.still .reactions,
+	.still .actions,
 	.still .emoji {
 		animation: none;
 	}
@@ -228,6 +294,12 @@
 			transform: scale(0.94);
 		}
 	}
+	@keyframes rise-in {
+		from {
+			opacity: 0;
+			transform: translateY(6px) scale(0.94);
+		}
+	}
 	@keyframes emoji-in {
 		from {
 			opacity: 0;
@@ -235,7 +307,8 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.menu,
+		.reactions,
+		.actions,
 		.emoji {
 			animation: none;
 		}

@@ -5,6 +5,7 @@ export type DeliveryStatus = 'sending' | 'failed';
 export interface ThreadMessage extends ChatMessage {
 	readonly status?: DeliveryStatus;
 	readonly failure?: string;
+	readonly removed?: boolean;
 }
 
 export interface ReactionGroup {
@@ -71,6 +72,17 @@ export function withoutMessage(
 	messageId: string
 ): ThreadMessage[] {
 	return current.filter((message) => message.id !== messageId);
+}
+
+export function withRemovalNote(
+	current: readonly ThreadMessage[],
+	messageId: string
+): ThreadMessage[] {
+	return current.map((message) =>
+		message.id === messageId
+			? { ...message, body: '', reactions: [], replyTo: undefined, removed: true }
+			: message
+	);
 }
 
 export function withReactions(

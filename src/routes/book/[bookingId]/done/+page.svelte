@@ -89,25 +89,17 @@
 
 <Shell backHref="/trips">
 	{#if outcome === 'checking'}
+		<picture class="terminal">
+			<source srcset="/payment/processing-still.png" media="(prefers-reduced-motion: reduce)" />
+			<img src="/payment/processing.webp" alt="" width="144" height="144" />
+		</picture>
 		<h1 class="serif">Checking your <em>payment…</em></h1>
 		<p class="lede" role="status">This takes a moment.</p>
 	{:else if outcome === 'succeeded'}
-		<svg
-			class="seal"
-			width="56"
-			height="56"
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			stroke-width="1.2"
-			stroke-linecap="round"
-			stroke-linejoin="round"
-			role="img"
-			aria-label="Paid"
-			><path
-				d="M12 2.5l2.4 1.7 2.9-.2.9 2.8 2.4 1.7-.9 2.8.9 2.8-2.4 1.7-.9 2.8-2.9-.2L12 21.5l-2.4-1.7-2.9.2-.9-2.8-2.4-1.7.9-2.8-.9-2.8 2.4-1.7.9-2.8 2.9.2z"
-			/><path d="M8.6 12.2l2.3 2.3 4.6-4.7" /></svg
-		>
+		<picture class="terminal">
+			<source srcset="/payment/approved-still.png" media="(prefers-reduced-motion: reduce)" />
+			<img src="/payment/approved.webp" alt="" width="144" height="144" />
+		</picture>
 		<h1 class="serif" role="status">You are <em>booked.</em></h1>
 		<p class="lede">
 			{paid ? `We took ${paid}.` : 'Your payment went through.'}
@@ -130,6 +122,10 @@
 			<Button fullWidth href="/trips">See my trips</Button>
 		</div>
 	{:else if outcome === 'failed'}
+		<picture class="terminal">
+			<source srcset="/payment/failed-still.png" media="(prefers-reduced-motion: reduce)" />
+			<img src="/payment/failed.webp" alt="" width="144" height="144" />
+		</picture>
 		<h1 class="serif" role="alert">That did not <em>go through.</em></h1>
 		<p class="lede">
 			{reason || 'Your card was not charged. Try again, or use a different card.'}
@@ -164,9 +160,17 @@
 		color: var(--bg-accent);
 		font-style: italic;
 	}
-	.seal {
-		margin-top: 32px;
-		color: var(--bg-verified);
+	.terminal {
+		display: block;
+		width: 144px;
+		height: 144px;
+		margin-top: 24px;
+	}
+	.terminal img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
 	}
 	.lede {
 		margin: 0 0 12px;

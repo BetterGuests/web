@@ -277,6 +277,9 @@
 	}
 
 	@media (max-width: 720px) {
+		.footer::after {
+			border-width: 1px;
+		}
 		:global(body:has(.dock):has(.footer)) {
 			padding-bottom: 0;
 		}

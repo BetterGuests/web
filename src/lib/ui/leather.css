@@ -52,3 +52,10 @@
 		translate: 0 1px;
 	}
 }
+
+@media (max-width: 720px) {
+	.leather {
+		outline-width: 1px;
+		outline-offset: -4px;
+	}
+}

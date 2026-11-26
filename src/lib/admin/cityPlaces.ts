@@ -1,7 +1,7 @@
 import { countryName, type Coordinates } from '#lib/admin/countryCentroids.ts';
 import { findCity } from '#lib/stays/reverseAddress.ts';
 
-const STORAGE_KEY = 'bg-admin-city-places';
+const STORAGE_KEY = 'bg-admin-city-places-v2';
 const MISSING = 'missing';
 
 type Saved = Record<string, Coordinates | typeof MISSING>;

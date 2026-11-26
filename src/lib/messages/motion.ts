@@ -2,8 +2,10 @@ import { prefersReducedMotion } from '#lib/ui/motion.ts';
 
 const SETTLE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
 const GLIDE_MS = 320;
-const FLY_MS = 420;
-const FLY_X_MS = 360;
+const LIFT_MS = 340;
+const LIFT_EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
+const SHIFT_MS = 560;
+const SHIFT_EASE = 'cubic-bezier(0.65, 0, 0.25, 1)';
 const POP_MS = 300;
 const FADE_MS = 160;
 const COLLAPSE_MS = 220;
@@ -22,14 +24,30 @@ export function glideUp(list: HTMLElement, distance: number): void {
 
 export interface ComposerSnapshot {
 	readonly rect: DOMRect;
+	readonly textLeft: number;
+	readonly textTop: number;
+	readonly fontSize: number;
 	readonly color: string;
 	readonly background: string;
 }
 
+function textOrigin(node: HTMLElement, rect: DOMRect): { left: number; top: number } {
+	const style = getComputedStyle(node);
+	return {
+		left: rect.left + parseFloat(style.paddingLeft),
+		top: rect.top + parseFloat(style.paddingTop)
+	};
+}
+
 export function snapshotComposer(field: HTMLElement): ComposerSnapshot {
 	const style = getComputedStyle(field);
+	const rect = field.getBoundingClientRect();
+	const origin = textOrigin(field, rect);
 	return {
-		rect: field.getBoundingClientRect(),
+		rect,
+		textLeft: origin.left,
+		textTop: origin.top,
+		fontSize: parseFloat(style.fontSize),
 		color: style.color,
 		background: style.backgroundColor
 	};
@@ -46,17 +64,23 @@ export function flyFromComposer(
 		return;
 	}
 	const to = bubble.getBoundingClientRect();
-	const dx = from.rect.left - to.left;
-	const dy = from.rect.bottom - to.bottom - glide;
+	const landing = textOrigin(bubble, to);
+	const text = bubble.querySelector('p');
+	const finalFontSize = text ? parseFloat(getComputedStyle(text).fontSize) : from.fontSize;
+	const startScale = from.fontSize / finalFontSize;
+	const dx = from.textLeft - landing.left;
+	const dy = from.textTop - landing.top - glide;
 	const final = getComputedStyle(bubble);
+	bubble.style.transformOrigin = 'top left';
 	row.animate([{ translate: `0 ${dy}px` }, { translate: '0 0' }], {
-		duration: FLY_MS,
-		easing: SETTLE
+		duration: LIFT_MS,
+		easing: LIFT_EASE
 	});
 	bubble.animate(
 		[
 			{
 				translate: `${dx}px 0`,
+				scale: `${startScale}`,
 				backgroundColor: from.background,
 				color: from.color,
 				boxShadow: 'none',
@@ -64,13 +88,14 @@ export function flyFromComposer(
 			},
 			{
 				translate: '0 0',
+				scale: '1',
 				backgroundColor: final.backgroundColor,
 				color: final.color,
 				boxShadow: final.boxShadow,
 				borderRadius: final.borderRadius
 			}
 		],
-		{ duration: FLY_X_MS, easing: 'cubic-bezier(0.3, 0, 0.1, 1)' }
+		{ duration: SHIFT_MS, easing: SHIFT_EASE }
 	);
 }
 
@@ -176,4 +201,21 @@ export function burst(anchor: HTMLElement, glyph: string): void {
 	setTimeout(() => {
 		layer.remove();
 	}, BURST_MS + BURST_CLEANUP_BUFFER_MS);
+}
+
+const CLEAR_MS = 160;
+
+export async function clearAway(node: HTMLElement): Promise<void> {
+	const duration = reducedMotion() ? FADE_MS : CLEAR_MS;
+	const animation = node.animate(
+		[
+			{ opacity: 1, transform: 'scale(1)' },
+			{ opacity: 0, transform: 'scale(0.6)' }
+		],
+		{ duration, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }
+	);
+	await Promise.race([
+		animation.finished.catch(() => undefined),
+		new Promise((done) => setTimeout(done, duration + ANIMATION_FALLBACK_MS))
+	]);
 }

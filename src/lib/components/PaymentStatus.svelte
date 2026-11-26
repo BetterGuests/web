@@ -21,6 +21,15 @@
 	const tone = $derived(
 		result === 'success' ? 'good' : result === 'processing' || result === 'delayed' ? 'wait' : 'bad'
 	);
+	const clip = $derived(
+		result === 'processing'
+			? 'processing'
+			: tone === 'good'
+				? 'approved'
+				: tone === 'bad'
+					? 'failed'
+					: null
+	);
 
 	$effect(() => {
 		if (!result) return;
@@ -66,10 +75,15 @@
 			aria-describedby="payment-status-body"
 			tabindex="-1"
 		>
-			<span class="mark {tone}" aria-hidden="true">
-				{#if result === 'processing'}
-					<span class="spinner"></span>
-				{:else}
+			{#if clip}
+				{#key result}
+					<picture class="terminal">
+						<source srcset="/payment/{clip}-still.png" media="(prefers-reduced-motion: reduce)" />
+						<img src="/payment/{clip}.webp" alt="" width="144" height="144" />
+					</picture>
+				{/key}
+			{:else}
+				<span class="mark {tone}" aria-hidden="true">
 					<svg
 						width="32"
 						height="32"
@@ -80,17 +94,11 @@
 						stroke-linecap="round"
 						stroke-linejoin="round"
 					>
-						{#if tone === 'good'}
-							<path d="M5 12.5 10 17.5 19 7.5" />
-						{:else if tone === 'wait'}
-							<circle cx="12" cy="12" r="9" />
-							<path d="M12 7v5l3 2" />
-						{:else}
-							<path d="M7 7l10 10M17 7 7 17" />
-						{/if}
+						<circle cx="12" cy="12" r="9" />
+						<path d="M12 7v5l3 2" />
 					</svg>
-				{/if}
-			</span>
+				</span>
+			{/if}
 			<h2 id="payment-status-title">{copy.title}</h2>
 			<p id="payment-status-body" aria-live="polite">{detail === '' ? copy.body : detail}</p>
 			{#if copy.primary !== undefined || copy.secondary !== undefined}
@@ -148,31 +156,17 @@
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-sunken);
 	}
-	.mark.good {
-		background: var(--bg-verified-bg);
-		color: var(--bg-verified-ink);
+	.terminal {
+		display: block;
+		width: 144px;
+		height: 144px;
+		margin: -16px 0 0;
 	}
-	.mark.bad {
-		color: var(--bg-error);
-	}
-	.spinner {
-		width: 34px;
-		height: 34px;
-		box-sizing: border-box;
-		border: 3px solid var(--bg-hairline);
-		border-top-color: var(--bg-ink);
-		border-radius: var(--bg-radius-pill);
-		animation: spin 800ms linear infinite;
-	}
-	@keyframes spin {
-		to {
-			transform: rotate(360deg);
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.spinner {
-			animation-duration: 2.4s;
-		}
+	.terminal img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
 	}
 	h2 {
 		margin: 0;

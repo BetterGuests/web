@@ -16,6 +16,9 @@
 
 <style>
 	.check-mark {
+		--check-ink: #fff;
+		--check-fill: var(--bg-accent);
+		--check-wrap: #fff;
 		position: relative;
 		display: block;
 		flex: 0 0 auto;
@@ -50,7 +53,7 @@
 		overflow: visible;
 	}
 	path {
-		stroke: var(--bg-on-primary);
+		stroke: var(--check-ink);
 		stroke-width: 2.6;
 		stroke-linecap: round;
 		stroke-linejoin: round;
@@ -59,8 +62,8 @@
 		opacity: 0;
 	}
 	.checked {
-		background: var(--bg-primary);
-		box-shadow: none;
+		background: var(--check-fill);
+		box-shadow: 0 0 0 2px var(--check-wrap);
 	}
 	.checked path {
 		stroke-dashoffset: 0;

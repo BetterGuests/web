@@ -24,8 +24,28 @@
 		width: 160px;
 		height: auto;
 		user-select: none;
+		animation: art-in 520ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 	}
 	.pick p {
 		margin: 0;
+		animation: text-in 420ms 120ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+	}
+	@keyframes art-in {
+		from {
+			opacity: 0;
+			transform: translateY(16px) scale(0.9) rotate(-4deg);
+		}
+	}
+	@keyframes text-in {
+		from {
+			opacity: 0;
+			transform: translateY(8px);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.pick img,
+		.pick p {
+			animation: none;
+		}
 	}
 </style>

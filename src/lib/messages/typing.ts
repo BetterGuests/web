@@ -1,4 +1,3 @@
-export const TYPING_PING_MS = 4000;
 export const TYPING_VISIBLE_MS = 6000;
 export const LIVE_DRAFT_VISIBLE_MS = 20_000;
 export const DRAFT_INTERVAL_MS = 150;
@@ -28,21 +27,6 @@ export class DraftStreamer {
 	reset(): void {
 		this.#lastSent = '';
 		this.#lastSentAt = Number.NEGATIVE_INFINITY;
-	}
-}
-
-export class TypingPinger {
-	#lastPing = Number.NEGATIVE_INFINITY;
-
-	shouldPing(draft: string, now: number): boolean {
-		if (draft.trim().length === 0) return false;
-		if (now - this.#lastPing < TYPING_PING_MS) return false;
-		this.#lastPing = now;
-		return true;
-	}
-
-	reset(): void {
-		this.#lastPing = Number.NEGATIVE_INFINITY;
 	}
 }
 

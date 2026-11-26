@@ -8,6 +8,17 @@
 	let { images, alt = '', loading = 'lazy' }: Props = $props();
 
 	let failed = $state<string[]>([]);
+	let loaded = $state<string[]>([]);
+
+	function markLoaded(url: string) {
+		if (!loaded.includes(url)) loaded = [...loaded, url];
+	}
+
+	function watchCached(url: string) {
+		return (img: HTMLImageElement) => {
+			if (img.complete && img.naturalWidth > 0) markLoaded(url);
+		};
+	}
 	let index = $state(0);
 
 	const photos = $derived(images.filter((url) => url && !failed.includes(url)));
@@ -24,14 +35,19 @@
 {:else}
 	<div class="track" style:--index={current}>
 		{#each photos as url, i (i)}
-			<div class="slide">
+			<div class="slide" class:ready={loaded.includes(url)}>
+				<div class="glint" aria-hidden="true"></div>
 				<img
 					class="photo"
 					src={url}
 					{alt}
 					loading={i === 0 ? loading : 'lazy'}
 					decoding="async"
+					onload={() => {
+						markLoaded(url);
+					}}
 					onerror={() => (failed = [...failed, url])}
+					{@attach watchCached(url)}
 				/>
 			</div>
 		{/each}
@@ -79,10 +95,43 @@
 		scale: var(--rest-scale);
 	}
 	.slide {
+		position: relative;
 		flex: 0 0 100%;
 		min-width: 0;
 		height: 100%;
 		overflow: hidden;
+	}
+	.slide,
+	.placeholder {
+		background:
+			radial-gradient(70% 55% at 72% 22%, rgba(255, 236, 204, 0.95) 0%, rgba(255, 236, 204, 0) 60%),
+			radial-gradient(80% 60% at 18% 100%, rgba(60, 44, 30, 0.85) 0%, rgba(60, 44, 30, 0) 65%),
+			linear-gradient(165deg, #d8b88e 0%, #a47f57 55%, #6e5137 100%);
+	}
+	.glint {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		left: 0;
+		width: 100%;
+		background: linear-gradient(
+			105deg,
+			rgba(255, 244, 224, 0) 20%,
+			rgba(255, 244, 224, 0.45) 50%,
+			rgba(255, 244, 224, 0) 80%
+		);
+		translate: -100% 0;
+		pointer-events: none;
+	}
+	.ready .glint {
+		opacity: 0;
+	}
+	.slide .photo {
+		position: relative;
+		opacity: 0;
+	}
+	.ready .photo {
+		opacity: 1;
 	}
 	.photo,
 	.placeholder {
@@ -91,12 +140,6 @@
 		height: 100%;
 		max-width: none;
 		object-fit: cover;
-	}
-	.placeholder {
-		background:
-			radial-gradient(70% 55% at 72% 22%, rgba(255, 236, 204, 0.95) 0%, rgba(255, 236, 204, 0) 60%),
-			radial-gradient(80% 60% at 18% 100%, rgba(60, 44, 30, 0.85) 0%, rgba(60, 44, 30, 0) 65%),
-			linear-gradient(165deg, #d8b88e 0%, #a47f57 55%, #6e5137 100%);
 	}
 	.arrow {
 		position: absolute;
@@ -167,6 +210,43 @@
 		:global(.bg-listing-card:hover) .arrow:disabled,
 		:global(.tile:hover) .arrow:disabled {
 			opacity: 0.4;
+		}
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.glint {
+			animation: sun-glint 1.8s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+			transition: opacity 400ms ease-out;
+		}
+		.ready .photo {
+			animation: photo-develop 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.slide .photo {
+			transition: opacity 250ms ease-out;
+		}
+	}
+	@keyframes sun-glint {
+		from {
+			translate: -100% 0;
+		}
+		to {
+			translate: 100% 0;
+		}
+	}
+	@keyframes photo-develop {
+		from {
+			opacity: 0;
+			filter: blur(14px) saturate(1.4) brightness(1.08);
+			scale: 1.06;
+		}
+		60% {
+			opacity: 1;
+		}
+		to {
+			opacity: 1;
+			filter: none;
+			scale: 1;
 		}
 	}
 	@media (hover: hover) and (prefers-reduced-motion: no-preference) {

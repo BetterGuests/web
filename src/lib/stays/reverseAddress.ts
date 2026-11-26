@@ -98,8 +98,18 @@ export async function searchAddresses(text: string, signal?: AbortSignal) {
 	return suggestionsFromPhoton(await askPhoton('/api/', query, signal));
 }
 
+const PLACE_KEY = 'place';
+const SETTLEMENTS = new Set(['city', 'town', 'village', 'hamlet', 'municipality']);
+
+function isSettlement(feature: unknown): boolean {
+	if (!isRecord(feature) || !isRecord(feature.properties)) return false;
+	const { osm_key: key, osm_value: value } = feature.properties;
+	return key === PLACE_KEY && typeof value === 'string' && SETTLEMENTS.has(value);
+}
+
 export async function findCity(text: string, signal?: AbortSignal) {
-	const body = await askPhoton('/api/', { q: text, limit: '1', osm_tag: 'place' }, signal);
-	const position = positionOf(featuresOf(body)[0]);
+	const body = await askPhoton('/api/', { q: text, limit: '5', osm_tag: PLACE_KEY }, signal);
+	const features = featuresOf(body);
+	const position = positionOf(features.find(isSettlement) ?? features[0]);
 	return position ? { lat: position[1], lon: position[0] } : null;
 }

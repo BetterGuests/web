@@ -8,6 +8,7 @@ import {
 	replyTimeLabel,
 	retryDelay,
 	toggledLocally,
+	withRemovalNote,
 	withoutMessage,
 	type ThreadMessage
 } from './thread.ts';
@@ -124,4 +125,17 @@ void test('reply time reads like a person would say it', () => {
 	assert.equal(replyTimeLabel(150), 'within a few hours');
 	assert.equal(replyTimeLabel(600), 'within a day');
 	assert.equal(replyTimeLabel(2000), 'in a day or more');
+});
+
+void test('a message the other person deleted leaves a note with none of its text', () => {
+	const lines = [
+		message('a', '1', { body: 'secret', reactions: [{ emoji: '❤️', role: 'host' }] }),
+		message('b', '2')
+	];
+	const [note, kept] = withRemovalNote(lines, 'a');
+	assert.ok(note && kept);
+	assert.equal(note.removed, true);
+	assert.equal(note.body, '');
+	assert.deepEqual(note.reactions, []);
+	assert.equal(kept.removed, undefined);
 });

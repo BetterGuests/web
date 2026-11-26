@@ -51,7 +51,6 @@
 	let popular = $state.raw<PopularListing[] | null>(null);
 	let popularFailed = $state(false);
 	let period = $state<string>('week');
-	let spinning = $state(false);
 	let wide = $state(true);
 	let now = $state(Date.now());
 
@@ -188,9 +187,10 @@
 		style:--edge="{EDGE}px"
 		style:--gap="{GAP}px"
 		style:--left="{LEFT_WIDTH}px"
+		style:--right="{RIGHT_WIDTH}px"
 		style:--bottom="{BOTTOM_HEIGHT}px"
 	>
-		<UserWorldMap {points} live={liveKeys} padding={mapPadding} bind:spinning onview={showView} />
+		<UserWorldMap {points} live={liveKeys} padding={mapPadding} onview={showView} />
 	</div>
 
 	{#if phase === 'loading'}
@@ -287,17 +287,6 @@
 						fullWidth={false}
 					/>
 				</div>
-				<button
-					type="button"
-					class="spin"
-					aria-pressed={spinning}
-					onclick={() => {
-						spinning = !spinning;
-					}}
-				>
-					<Icon name={spinning ? 'close' : 'globe'} size={16} />
-					{spinning ? 'Stop spinning' : 'Spin'}
-				</button>
 			</div>
 
 			<aside class="panel right" aria-labelledby="stream-title">
@@ -382,9 +371,9 @@
 		inset: 0;
 		z-index: 0;
 	}
-	.backdrop :global(.maplibregl-ctrl-bottom-left) {
+	.backdrop :global(.maplibregl-ctrl-bottom-right) {
+		right: calc(var(--edge) + var(--right) + var(--gap));
 		bottom: calc(var(--edge) + var(--bottom) + var(--gap));
-		left: calc(var(--edge) + var(--left) + var(--gap));
 	}
 
 	.board {
@@ -455,12 +444,6 @@
 		position: absolute;
 		bottom: 0;
 		left: 0;
-		padding: 4px;
-		border: 1px solid color-mix(in srgb, var(--bg-ink) 9%, transparent);
-		border-radius: var(--bg-radius-pill);
-		background: color-mix(in srgb, var(--bg-card) 58%, transparent);
-		-webkit-backdrop-filter: blur(20px) saturate(1.4);
-		backdrop-filter: blur(20px) saturate(1.4);
 		pointer-events: auto;
 	}
 
@@ -617,33 +600,6 @@
 		font-size: 14px;
 	}
 
-	.spin {
-		position: absolute;
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		border: 1px solid color-mix(in srgb, var(--bg-ink) 9%, transparent);
-		background: color-mix(in srgb, var(--bg-card) 58%, transparent);
-		-webkit-backdrop-filter: blur(20px) saturate(1.4);
-		backdrop-filter: blur(20px) saturate(1.4);
-		font-size: 14px;
-		pointer-events: auto;
-	}
-	.spin {
-		right: 0;
-		bottom: 0;
-		padding: 7px 14px 7px 12px;
-		border-radius: var(--bg-radius-pill);
-		color: var(--bg-ink-2);
-		font: inherit;
-		font-size: 13px;
-		cursor: pointer;
-	}
-	.spin:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
-	}
-
 	.stream-head {
 		display: flex;
 		align-items: baseline;
@@ -756,9 +712,9 @@
 			overflow: hidden;
 			border-radius: 10px;
 		}
-		.backdrop :global(.maplibregl-ctrl-bottom-left) {
+		.backdrop :global(.maplibregl-ctrl-bottom-right) {
+			right: 0;
 			bottom: 0;
-			left: 0;
 		}
 		.board,
 		.board.loading {
@@ -778,9 +734,6 @@
 		}
 		.timeframe {
 			position: static;
-		}
-		.spin {
-			display: none;
 		}
 		.left,
 		.right {

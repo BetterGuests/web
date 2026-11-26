@@ -25,6 +25,7 @@ const MARGIN_TOP = 120;
 const MAX_FRAME_MS = 32;
 const FADE_OUT_MS = 160;
 const FALLBACK_BUFFER_MS = 400;
+const SHRINK_TO = 0.86;
 
 interface Grain {
 	readonly x: number;
@@ -36,6 +37,20 @@ interface Grain {
 	readonly size: number;
 	readonly ink: boolean;
 	readonly phase: number;
+}
+
+function shrinkAt(elapsed: number): number {
+	const progress = Math.min(1, Math.max(0, elapsed / SWEEP_MS));
+	return 1 - (1 - SHRINK_TO) * progress;
+}
+
+function shrink(bubble: HTMLElement): void {
+	bubble.style.transformOrigin = 'center';
+	bubble.animate([{ transform: 'scale(1)' }, { transform: `scale(${SHRINK_TO})` }], {
+		duration: SWEEP_MS,
+		easing: 'linear',
+		fill: 'forwards'
+	});
 }
 
 function random(min: number, max: number): number {
@@ -78,12 +93,13 @@ function makeGrains(bubble: HTMLElement, rect: DOMRect, radius: number): Grain[]
 			const angle =
 				((DRIFT_ANGLE_DEG + random(-DRIFT_SPREAD_DEG, DRIFT_SPREAD_DEG)) * Math.PI) / 180;
 			const speed = random(SPEED_MIN, SPEED_MAX);
+			const releaseAt =
+				(SWEEP_MS * (x / rect.width + SWEEP_SOFT_EDGE)) / SWEEP_SPAN + random(0, RELEASE_JITTER_MS);
+			const scale = shrinkAt(releaseAt);
 			grains.push({
-				x: x + random(-spacing / 3, spacing / 3),
-				y: y + random(-spacing / 3, spacing / 3),
-				releaseAt:
-					(SWEEP_MS * (x / rect.width + SWEEP_SOFT_EDGE)) / SWEEP_SPAN +
-					random(0, RELEASE_JITTER_MS),
+				x: rect.width / 2 + (x + random(-spacing / 3, spacing / 3) - rect.width / 2) * scale,
+				y: rect.height / 2 + (y + random(-spacing / 3, spacing / 3) - rect.height / 2) * scale,
+				releaseAt,
 				vx: Math.cos(angle) * speed,
 				vy: Math.sin(angle) * speed,
 				life: random(LIFE_MIN_MS, LIFE_MAX_MS),
@@ -188,6 +204,7 @@ export async function snapAway(bubble: HTMLElement): Promise<void> {
 	if (!layer) return;
 	const { canvas, context } = layer;
 	const end = Math.max(...grains.map((grain) => grain.releaseAt + grain.life), SWEEP_MS);
+	shrink(bubble);
 	sweepMask(bubble);
 
 	await new Promise<void>((resolve) => {

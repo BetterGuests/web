@@ -26,6 +26,7 @@
 	import { Avatar, Button, Skeleton } from '#lib/brand/index.ts';
 	import {
 		burst,
+		clearAway,
 		collapse,
 		flash,
 		flyFromComposer,
@@ -47,6 +48,7 @@
 		toggledLocally,
 		withReactions,
 		withStatus,
+		withRemovalNote,
 		withoutMessage,
 		type ThreadMessage
 	} from '#lib/messages/thread.ts';
@@ -54,7 +56,6 @@
 		DraftStreamer,
 		LIVE_DRAFT_VISIBLE_MS,
 		TYPING_VISIBLE_MS,
-		TypingPinger,
 		TypingWatch
 	} from '#lib/messages/typing.ts';
 	import { refreshMessages } from '#lib/notifications/notificationState.svelte.ts';
@@ -70,8 +71,7 @@
 
 	interface MenuTarget {
 		readonly id: string;
-		readonly x: number;
-		readonly y: number;
+		readonly anchor: DOMRect;
 	}
 
 	const MAX_BODY = 4000;
@@ -87,7 +87,6 @@
 		{ mine: true, width: '62%', height: '76px' },
 		{ mine: false, width: '48%', height: '56px' }
 	];
-	const LIVE_TYPING_KEY = 'bg:live-typing';
 
 	let { conversationId, onactivity }: { conversationId: string; onactivity: () => void } = $props();
 
@@ -102,8 +101,7 @@
 	let menu = $state<MenuTarget | null>(null);
 	let theyAreTyping = $state(false);
 	let theirDraft = $state('');
-	let liveTyping = $state(true);
-	let theyAreHere = $state(false);
+	let theyAreHere = false;
 	let liveBubble = $state<HTMLElement>();
 	let scroller = $state<HTMLDivElement>();
 	let threadList = $state<HTMLOListElement>();
@@ -113,10 +111,8 @@
 	const bubbles = new Map<string, HTMLElement>();
 	const outbox = new SvelteMap<string, OutgoingMessage>();
 	const vanishing = new SvelteSet<string>();
-	const pinger = new TypingPinger();
 	const streamer = new DraftStreamer();
 	let draftTimer: ReturnType<typeof setTimeout> | undefined;
-	let announced = false;
 	const watch = new TypingWatch();
 	let typingTimer: ReturnType<typeof setTimeout> | undefined;
 	let pressTimer: ReturnType<typeof setTimeout> | undefined;
@@ -322,14 +318,21 @@
 		void deliver(outgoing);
 	}
 
-	async function vanish(id: string) {
+	async function vanish(id: string, leaveNote = false) {
 		if (vanishing.has(id)) return;
 		vanishing.add(id);
 		const bubble = bubbles.get(id);
 		const row = rows.get(id);
+		const extras = [...(row?.querySelectorAll<HTMLElement>('.chips, .echo') ?? [])];
+		await Promise.all(extras.map(clearAway));
 		if (bubble) await snapAway(bubble);
-		if (row) await collapse(row);
-		messages = withoutMessage(messages, id).map((message) =>
+		if (leaveNote) {
+			messages = withRemovalNote(messages, id);
+		} else {
+			if (row) await collapse(row);
+			messages = withoutMessage(messages, id);
+		}
+		messages = messages.map((message) =>
 			message.replyTo?.id === id
 				? { ...message, replyTo: { ...message.replyTo, body: '' } }
 				: message
@@ -380,7 +383,7 @@
 
 	function startReply(message: ThreadMessage) {
 		replyingTo = message;
-		field?.focus();
+		field?.focus({ preventScroll: true });
 	}
 
 	async function copy(message: ThreadMessage) {
@@ -403,22 +406,22 @@
 		flash(bubble);
 	}
 
+	function menuFor(message: ThreadMessage): MenuTarget | null {
+		const bubble = bubbles.get(message.id);
+		if (!bubble) return null;
+		return { id: message.id, anchor: bubble.getBoundingClientRect() };
+	}
+
 	function openMenu(event: MouseEvent, message: ThreadMessage) {
 		event.preventDefault();
-		const bubble = bubbles.get(message.id);
-		const rect = bubble?.getBoundingClientRect();
-		const fromKeyboard = event.clientX === 0 && event.clientY === 0;
-		menu = {
-			id: message.id,
-			x: fromKeyboard && rect ? rect.left : event.clientX,
-			y: fromKeyboard && rect ? rect.bottom + 6 : event.clientY
-		};
+		menu = menuFor(message);
 	}
 
 	function closeMenu() {
 		const id = menu?.id;
 		menu = null;
-		if (id) bubbles.get(id)?.focus({ preventScroll: true });
+		const focusMovedOn = document.activeElement === field;
+		if (id && !focusMovedOn) bubbles.get(id)?.focus({ preventScroll: true });
 	}
 
 	function cancelPress() {
@@ -433,7 +436,7 @@
 		pressTimer = setTimeout(() => {
 			if (!pressStart) return;
 			if ('vibrate' in navigator) navigator.vibrate(10);
-			menu = { id: message.id, x: pressStart.x, y: pressStart.y };
+			menu = menuFor(message);
 			cancelPress();
 		}, LONG_PRESS_MS);
 	}
@@ -493,22 +496,11 @@
 		return sendRealtime('typing', { conversation_id: conversationId, ...update });
 	}
 
-	function pingTyping(text: string) {
-		if (!text || !pinger.shouldPing(text, Date.now())) return;
-		announced = true;
-		emitTyping({});
-	}
-
 	function shareTyping() {
 		clearTimeout(draftTimer);
 		draftTimer = undefined;
 		const text = draft.trim() ? draft : '';
 		if (!theyAreHere) return;
-		if (!liveTyping) {
-			if (text) pingTyping(text);
-			else stopSharing();
-			return;
-		}
 		const step = streamer.next(text, Date.now());
 		if (step.retryIn > 0) draftTimer = setTimeout(shareTyping, step.retryIn);
 		if (!step.send) return;
@@ -519,27 +511,12 @@
 		clearTimeout(draftTimer);
 		draftTimer = undefined;
 		streamer.reset();
-		pinger.reset();
-		announced = false;
 	}
 
 	function stopSharing() {
-		const wasShowing = streamer.showing || announced;
+		const wasShowing = streamer.showing;
 		resetSharing();
 		if (wasShowing) emitTyping({ idle: true });
-	}
-
-	function toggleLive() {
-		liveTyping = !liveTyping;
-		try {
-			if (liveTyping) localStorage.removeItem(LIVE_TYPING_KEY);
-			else localStorage.setItem(LIVE_TYPING_KEY, 'off');
-		} catch {
-			return;
-		} finally {
-			stopSharing();
-			shareTyping();
-		}
 	}
 
 	function onInput() {
@@ -583,9 +560,10 @@
 	}
 
 	function onDeleted(messageId: string) {
-		if (!messages.some((message) => message.id === messageId)) return;
+		const target = messages.find((message) => message.id === messageId);
+		if (!target) return;
 		if (menu?.id === messageId) menu = null;
-		void vanish(messageId);
+		void vanish(messageId, !isMine(target));
 	}
 
 	async function onFrame(type: string, data: unknown) {
@@ -649,7 +627,6 @@
 	onMount(() => {
 		try {
 			draft = sessionStorage.getItem(draftKey()) ?? '';
-			liveTyping = localStorage.getItem(LIVE_TYPING_KEY) !== 'off';
 		} catch {
 			draft = '';
 		}
@@ -723,7 +700,7 @@
 			{#if messages.length === 0}
 				<div class="empty">
 					<img src="/icons/chat-bubble.webp" alt="" width="160" height="146" draggable="false" />
-					<p>No messages yet. Say hello to {conversation.counterpartyName}.</p>
+					<p>No messages yet. Say hello to {conversation.counterpartyName.replace(/\.$/, '')}.</p>
 				</div>
 			{/if}
 			<ol class="thread column" aria-live="polite" aria-label="Messages" bind:this={threadList}>
@@ -731,7 +708,11 @@
 					{#if index === 0 || !sameDay(messages[index - 1]?.createdAt ?? '', message.createdAt)}
 						<li class="day" aria-hidden="true">{dayLabel(message.createdAt)}</li>
 					{/if}
-					{#if message.senderRole === 'system'}
+					{#if message.removed}
+						<li class="gone" {@attach register(message.id, rows)}>
+							{authorName(message)} deleted a message
+						</li>
+					{:else if message.senderRole === 'system'}
 						<li class="update" {@attach register(message.id, rows)}>
 							<p>{message.body}</p>
 							{#if message.bookingId}
@@ -755,6 +736,21 @@
 								</span>
 							{/if}
 							<div class="stack">
+								{#if message.replyTo}
+									<button
+										type="button"
+										class="echo"
+										class:from-me={message.replyTo.senderRole === conversation.role}
+										disabled={!message.replyTo.body}
+										aria-label="Replying to {authorName(message.replyTo)}: {message.replyTo.body ||
+											'message deleted'}"
+										onclick={() => {
+											if (message.replyTo) jumpTo(message.replyTo.id);
+										}}
+									>
+										{message.replyTo.body || 'Message deleted'}
+									</button>
+								{/if}
 								<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 								<div
 									class="bubble"
@@ -774,19 +770,6 @@
 									onpointerup={cancelPress}
 									onpointercancel={cancelPress}
 								>
-									{#if message.replyTo}
-										<button
-											type="button"
-											class="quote"
-											disabled={!message.replyTo.body}
-											onclick={() => {
-												if (message.replyTo) jumpTo(message.replyTo.id);
-											}}
-										>
-											<strong>{authorName(message.replyTo)}</strong>
-											<span>{message.replyTo.body || 'Message deleted'}</span>
-										</button>
-									{/if}
 									<p>{message.body}</p>
 									{#if message.status === 'failed'}
 										<button
@@ -894,23 +877,6 @@
 					aria-label="Message to {conversation.counterpartyName}"></textarea>
 				<Button type="submit" size="md" disabled={!canSend}>Send</Button>
 			</div>
-			<button
-				type="button"
-				class="live-toggle"
-				class:on={liveTyping}
-				class:here={theyAreHere}
-				aria-pressed={liveTyping}
-				onclick={toggleLive}
-			>
-				<span class="live-dot" aria-hidden="true"></span>
-				{#if !liveTyping}
-					Live typing off. {conversation.counterpartyName} only sees that you are typing
-				{:else if theyAreHere}
-					Live typing on. {conversation.counterpartyName} is here and sees your words as you type
-				{:else}
-					Live typing on. {conversation.counterpartyName} isn’t in the chat, so nothing is shared
-				{/if}
-			</button>
 		</form>
 	{/if}
 </section>
@@ -918,8 +884,8 @@
 {#if menu && menuMessage && conversation}
 	{@const target = menuMessage}
 	<MessageMenu
-		x={menu.x}
-		y={menu.y}
+		anchor={menu.anchor}
+		side={isMine(target) ? 'end' : 'start'}
 		mine={isMine(target)}
 		failed={target.status === 'failed'}
 		reacted={target.reactions
@@ -1018,6 +984,7 @@
 		text-align: center;
 	}
 	.scroll {
+		position: relative;
 		display: flex;
 		flex: 1;
 		flex-direction: column;
@@ -1032,11 +999,13 @@
 		padding-block: 8px;
 	}
 	.empty {
+		position: absolute;
+		inset: 0;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
+		justify-content: center;
 		gap: 16px;
-		margin: auto;
 		padding: 24px 20px;
 		color: var(--bg-ink-2);
 		text-align: center;
@@ -1046,9 +1015,11 @@
 		width: 160px;
 		height: auto;
 		user-select: none;
+		animation: empty-art-in 520ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 	}
 	.empty p {
 		margin: 0;
+		animation: empty-text-in 420ms 120ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 	}
 	.thread {
 		display: flex;
@@ -1141,37 +1112,48 @@
 	.sending {
 		animation: appear-late 200ms 700ms backwards;
 	}
-	.quote {
-		display: flex;
-		flex-direction: column;
-		gap: 1px;
+	.echo {
+		display: -webkit-box;
 		box-sizing: border-box;
-		width: 100%;
-		margin: 0 0 6px;
-		padding: 6px 10px;
-		border: 0;
-		border-left: 3px solid currentColor;
-		border-radius: 8px;
-		background: color-mix(in srgb, currentColor 9%, transparent);
-		color: inherit;
-		font: inherit;
-		text-align: left;
-		cursor: pointer;
-	}
-	.quote:disabled {
-		cursor: default;
-		opacity: 0.7;
-	}
-	.quote strong {
-		font-size: 12px;
-		font-weight: 600;
-	}
-	.quote span {
+		max-width: 88%;
+		margin-bottom: 3px;
+		padding: 7px 12px;
 		overflow: hidden;
+		border: 0;
+		border-radius: 16px;
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-rest);
+		color: var(--bg-ink);
+		font: inherit;
 		font-size: 13px;
+		line-height: 1.35;
+		text-align: left;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+		opacity: 0.45;
+		cursor: pointer;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		transition: opacity var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.echo.from-me {
+		background: var(--bg-ink);
+		color: var(--bg-ground);
+	}
+	.echo:disabled {
+		font-style: italic;
+		cursor: default;
+	}
+	.echo:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
 		opacity: 0.8;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+	}
+	@media (hover: hover) {
+		.echo:not(:disabled):hover {
+			opacity: 0.7;
+		}
 	}
 	.unsent {
 		display: flex;
@@ -1247,35 +1229,6 @@
 		clip-path: inset(50%);
 		white-space: nowrap;
 	}
-	.live-toggle {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		margin-top: 8px;
-		padding: 4px 2px;
-		border: 0;
-		background: none;
-		color: var(--bg-ink-3);
-		font: inherit;
-		font-size: 12px;
-		text-align: left;
-		cursor: pointer;
-	}
-	.live-toggle:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
-		border-radius: 6px;
-	}
-	.live-dot {
-		flex: none;
-		width: 7px;
-		height: 7px;
-		border-radius: 50%;
-		background: var(--bg-clear);
-	}
-	.live-toggle.on.here .live-dot {
-		background: var(--bg-verified);
-	}
 	.dots {
 		display: flex;
 		gap: 4px;
@@ -1293,6 +1246,14 @@
 	}
 	.dots span:nth-child(3) {
 		animation-delay: 0.3s;
+	}
+	.gone {
+		align-self: flex-start;
+		margin: 2px 0 2px 52px;
+		color: var(--bg-ink-3);
+		font-size: 13px;
+		font-style: italic;
+		animation: settle-down 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
 	}
 	.update {
 		display: flex;
@@ -1402,6 +1363,18 @@
 			transform: translateY(-4px);
 		}
 	}
+	@keyframes empty-art-in {
+		from {
+			opacity: 0;
+			transform: translateY(16px) scale(0.9) rotate(-4deg);
+		}
+	}
+	@keyframes empty-text-in {
+		from {
+			opacity: 0;
+			transform: translateY(8px);
+		}
+	}
 	@keyframes blink {
 		50% {
 			opacity: 0;
@@ -1440,6 +1413,9 @@
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.pace,
+		.gone,
+		.empty img,
+		.empty p,
 		.pulse::after,
 		.sending,
 		.caret {

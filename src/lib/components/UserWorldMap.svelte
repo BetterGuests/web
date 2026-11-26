@@ -22,7 +22,6 @@
 		points: readonly CityPoint[];
 		live?: ReadonlySet<string>;
 		padding?: Padding;
-		spinning?: boolean;
 		onview: (keysInView: ReadonlySet<string> | null) => void;
 	}
 
@@ -30,7 +29,6 @@
 		points,
 		live = new Set(),
 		padding = { top: 0, right: 0, bottom: 0, left: 0 },
-		spinning = $bindable(false),
 		onview
 	}: Props = $props();
 
@@ -46,10 +44,13 @@
 	let host = $state<HTMLDivElement>();
 	let map = $state.raw<COETMap>();
 	let failed = $state(false);
+	let autoSpin = $state(false);
+	let hovering = $state(false);
+	const spinning = $derived(autoSpin && !hovering);
 
 	function flyTo(position: { lat: number; lon: number; zoom: number }) {
 		if (!map) return;
-		spinning = false;
+		autoSpin = false;
 		const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		if (reduced) map.jump(position);
 		else map.fly(position, { duration: FLIGHT_SECONDS });
@@ -192,17 +193,15 @@
 					terrain: false,
 					buildings: false,
 					atmosphere: false,
-					zoomRange: [MAP_MIN_ZOOM, MAP_MAX_ZOOM] satisfies [number, number],
-					onInteraction: () => {
-						spinning = false;
-					}
+					attributionPosition: 'bottom-right',
+					zoomRange: [MAP_MIN_ZOOM, MAP_MAX_ZOOM] satisfies [number, number]
 				};
 				created = new lib.COETMap(container, options);
 				created.map.scrollZoom.setWheelZoomRate(MAP_WHEEL_ZOOM_RATE);
 				created.map.scrollZoom.setZoomRate(MAP_TRACKPAD_ZOOM_RATE);
 				map = created;
 				resizing.observe(container);
-				spinning = !reduced.matches;
+				autoSpin = !reduced.matches;
 				scheme.addEventListener('change', repaint);
 			})
 			.catch(() => {
@@ -218,7 +217,16 @@
 	});
 </script>
 
-<div class="map">
+<div
+	class="map"
+	role="presentation"
+	onpointerenter={() => {
+		hovering = true;
+	}}
+	onpointerleave={() => {
+		hovering = false;
+	}}
+>
 	<div class="canvas" bind:this={host} role="application" aria-label="Globe of members"></div>
 	{#if failed}
 		<p>The map could not load.</p>
@@ -253,7 +261,7 @@
 		translate: -50% -50%;
 	}
 	.map :global(.maplibregl-ctrl-attrib.maplibregl-compact) {
-		margin: 0 0 8px 8px;
+		margin: 0 8px 8px 0;
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-card);
 		box-shadow: none;
@@ -272,7 +280,6 @@
 			center / 20px no-repeat;
 	}
 	.map :global(.user-marker) {
-		position: relative;
 		display: grid;
 		place-items: center;
 	}
