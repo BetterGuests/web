@@ -17,6 +17,7 @@ export interface BookingDetail {
 	readonly id: string;
 	readonly listingId: string;
 	readonly status: BookingStatus;
+	readonly paymentStatus: string;
 	readonly role: BookingRole;
 	readonly startsOn: string;
 	readonly endsOn: string;
@@ -58,6 +59,7 @@ export function parseBooking(raw: unknown): BookingDetail {
 		id: readString(raw, 'id'),
 		listingId: readString(raw, 'listing_id'),
 		status: parseStatus(readString(raw, 'status')),
+		paymentStatus: readString(raw, 'payment_status'),
 		role: readString(raw, 'role') === 'host' ? 'host' : 'guest',
 		startsOn: dateOnly(readString(raw, 'starts_on')),
 		endsOn: dateOnly(readString(raw, 'ends_on')),

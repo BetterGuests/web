@@ -3,8 +3,9 @@
 	import { decideReport, listOpenReports } from '#lib/api/cancellations.ts';
 	import { formatMoney } from '#lib/api/bookings.ts';
 	import { Button, Skeleton, TextField } from '#lib/brand/index.ts';
-	import PageShell from '#lib/components/PageShell.svelte';
+	import DashboardPage from '#lib/components/DashboardPage.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
+	import { ADMIN_TABS } from '#lib/content/dashboardTabs.ts';
 	import { refundCentsFrom } from '#lib/trips/cancellation.ts';
 	import type { StayReport } from '#lib/trips/types.ts';
 	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
@@ -54,7 +55,7 @@
 	});
 </script>
 
-<PageShell title="Guest reports" narrow>
+<DashboardPage title="Guest reports" area="Admin" tabs={ADMIN_TABS}>
 	{#if phase === 'loading'}
 		<div aria-busy="true"><Skeleton height="180px" radius="22px" /></div>
 	{:else if phase === 'error'}
@@ -92,10 +93,11 @@
 			</form>
 		{/each}
 	{/if}
-</PageShell>
+</DashboardPage>
 
 <style>
 	form {
+		max-width: 600px;
 		display: flex;
 		flex-direction: column;
 		gap: 12px;

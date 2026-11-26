@@ -8,8 +8,8 @@ export interface BackLink {
 const HOSTING_PREFIX = '/hosting';
 const ACCOUNT_PREFIX = '/account';
 
-export function needsIdCheck({ verified, status }: VerificationState): boolean {
-	return !verified && status !== 'stale';
+export function needsIdCheck({ verified }: VerificationState): boolean {
+	return !verified;
 }
 
 export function idCheckPath(returnTo: string): string {

@@ -354,9 +354,9 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				list: [
 					'Checked by our verification provider: we send it the name on your ID and the listing address, and it collects and holds your document. We keep the result and a provider reference, not a copy of the file. Our team can open the document in the provider’s system.',
 					'A document that passes the checks and matches your name and address can be approved automatically. Otherwise a person on our team reviews it.',
-					'We ask the provider to delete an approved document 90 days after approval, and a rejected one soon after it is rejected. A check that never returns a result is deleted after 30 days. A document waiting for review is kept until we decide.',
+					'We ask the provider to delete an approved document 90 days after approval, and a rejected one soon after it is rejected. If we later withdraw an approval, the document is deleted 90 days after that. A check that never returns a result is deleted after 30 days. A document waiting for review is kept until we decide.',
 					'If you ask us to delete your ID data, this includes checked documents that are not approved. Approved ones stay for the 90 days, in case of a dispute.',
-					'Uploaded for manual review: we store the file ourselves, only our team can see it, and we keep it, including after a rejection, in case of a dispute.'
+					'Uploaded for manual review: we store the file ourselves and only our team can see it. We delete a rejected file soon after it is rejected, an approved file 90 days after approval, and the file behind a withdrawn approval 90 days after we withdraw it. A file waiting for review is kept until we decide. If you delete a draft listing, its photos and documents are deleted too, unless we withdrew an approval on it in the last 90 days, in which case the listing cannot be deleted yet.'
 				]
 			},
 			{ heading: 'Contact', body: [`Questions or deletion requests: ${CONTACT_PRIVACY}`] }

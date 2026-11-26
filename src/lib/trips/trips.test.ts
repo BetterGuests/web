@@ -48,3 +48,17 @@ void test('a check-in time is shown in the listing time zone', () => {
 	assert.match(formatMoment('2026-12-10T23:00:00Z', 'America/Phoenix'), /Dec 10.*4:00 PM/);
 	assert.equal(formatMoment('', 'America/Phoenix'), '');
 });
+
+void test('team and pause notices open the right screen', () => {
+	assert.equal(notificationPath({ kind: 'report_filed', bookingId: 'b1' }), '/admin/stay-reports');
+	const paused = { kind: 'listing_paused', bookingId: '' };
+	assert.equal(notificationPath({ ...paused, role: 'team' }), '/admin/listings');
+	assert.equal(notificationPath({ ...paused, role: 'host' }), '/hosting');
+});
+
+void test('ID notices lead to the ID check and the team to its queue', () => {
+	const about = { bookingId: '' };
+	assert.equal(notificationPath({ ...about, kind: 'id_expiring' }), '/verify');
+	assert.equal(notificationPath({ ...about, kind: 'identity_in_review' }), '/verify');
+	assert.equal(notificationPath({ ...about, kind: 'identity_review' }), '/admin/identity-reviews');
+});

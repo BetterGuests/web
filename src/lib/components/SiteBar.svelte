@@ -29,6 +29,7 @@
 		hideOnMobile?: boolean;
 		overlay?: boolean;
 		back?: boolean;
+		contained?: boolean;
 		mobileQuery?: string;
 		onsearch?: (event: SubmitEvent) => void;
 		onclear?: () => void;
@@ -51,6 +52,7 @@
 		hideOnMobile = false,
 		overlay = false,
 		back = false,
+		contained = false,
 		mobileQuery = '(max-width: 720px)',
 		onsearch,
 		onclear,
@@ -231,6 +233,7 @@
 	class:hide-mobile={hideOnMobile}
 	class:no-search={!search}
 	class:has-center={center}
+	class:contained
 	inert={barHidden}
 >
 	<div class="site-row" class:has-back={back}>
@@ -456,6 +459,10 @@
 		grid-template-columns: 1fr auto 1fr;
 		align-items: center;
 		gap: 16px;
+	}
+	.contained .site-row {
+		max-width: var(--bg-content-max);
+		margin-inline: auto;
 	}
 	.no-search .site-row {
 		grid-template-columns: auto auto;

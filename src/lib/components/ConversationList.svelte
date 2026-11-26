@@ -4,7 +4,12 @@
 	import { Avatar } from '#lib/brand/index.ts';
 	import { shortTime } from '../../routes/messages/messageTime.ts';
 
-	let { conversations }: { conversations: readonly Conversation[] } = $props();
+	interface Props {
+		conversations: readonly Conversation[];
+		activeId?: string;
+	}
+
+	let { conversations, activeId }: Props = $props();
 </script>
 
 <ul class="list">
@@ -12,7 +17,9 @@
 		<li>
 			<a
 				class="row"
-				class:unread={conversation.unreadCount > 0}
+				class:unread={conversation.unreadCount > 0 && conversation.id !== activeId}
+				class:active={conversation.id === activeId}
+				aria-current={conversation.id === activeId ? 'page' : undefined}
 				href={resolve('/messages/[conversationId]', { conversationId: conversation.id })}
 			>
 				<Avatar
@@ -30,7 +37,7 @@
 						{conversation.lastMessagePreview || 'No messages yet. Say hello.'}
 					</span>
 				</span>
-				{#if conversation.unreadCount > 0}
+				{#if conversation.unreadCount > 0 && conversation.id !== activeId}
 					<span class="badge" aria-label="{conversation.unreadCount} unread">
 						{conversation.unreadCount}
 					</span>
@@ -61,7 +68,8 @@
 		color: inherit;
 		text-decoration: none;
 	}
-	.row:hover {
+	.row:hover,
+	.row.active {
 		background: var(--bg-sunken);
 	}
 	.row:focus-visible {

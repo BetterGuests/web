@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { amenityIconPath } from '#lib/stays/amenityIcons.ts';
+
 	interface Shape {
 		t: string;
 		d?: string;
@@ -128,6 +130,10 @@
 			{ t: 'circle', cx: 12, cy: 12, r: 4 },
 			{ t: 'path', d: 'M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3' }
 		],
+		card: [
+			{ t: 'rect', x: 3, y: 5.5, w: 18, h: 13, rx: 2.5, m: true },
+			{ t: 'path', d: 'M3 10h18M7 14.5h4' }
+		],
 		bell: [
 			{ t: 'path', d: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z', m: true },
 			{ t: 'path', d: 'M10 21h4', m: true }
@@ -218,7 +224,10 @@
 	const dimension = $derived(size === 'lh' ? '1lh' : size);
 
 	const utility = $derived(name in UTILITY);
-	const shapes = $derived((utility ? UTILITY[name] : ROUND[name]) ?? []);
+	const amenityPath = $derived(amenityIconPath(name));
+	const shapes = $derived<Shape[]>(
+		amenityPath ? [{ t: 'path', d: amenityPath }] : ((utility ? UTILITY[name] : ROUND[name]) ?? [])
+	);
 </script>
 
 <svg

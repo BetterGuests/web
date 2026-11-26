@@ -9,8 +9,12 @@ void test('a host with a current ID check goes straight to the proof upload', ()
 	assert.equal(needsIdCheck({ status: 'completed', verified: true }), false);
 });
 
-void test('a host whose check is out of date can still upload, matching the publish rule', () => {
-	assert.equal(needsIdCheck({ status: 'stale', verified: false }), false);
+void test('a host whose check is out of date has to verify again, matching the publish rule', () => {
+	assert.equal(needsIdCheck({ status: 'stale', verified: false }), true);
+});
+
+void test('a verified host with a newer check in review is not blocked', () => {
+	assert.equal(needsIdCheck({ status: 'needs_review', verified: true }), false);
 });
 
 void test('every other state sends the host to the ID check', () => {

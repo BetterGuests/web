@@ -1,9 +1,11 @@
 <script lang="ts">
+	import { idCheckPath } from '#lib/auth/hostGate.ts';
+	import { page } from '$app/state';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { isSignedIn } from '#lib/api/api.ts';
+	import { isSignedIn, failureOf } from '#lib/api/api.ts';
 	import {
 		actOnBooking,
 		formatMoney,
@@ -24,6 +26,8 @@
 	let requests = $state<BookingDetail[]>([]);
 	let busyId = $state<string | null>(null);
 	let errors = $state<Record<string, string>>({});
+	const ID_REQUIRED = 403;
+	let idLapsed = $state(false);
 	let notice = $state('');
 
 	let failure = $state<unknown>(null);
@@ -61,8 +65,12 @@
 					? `Approved. ${request.guestName} can pay now.`
 					: `Declined. ${request.guestName} was told.`;
 			await refreshQuietly();
-		} catch {
-			errors = { ...errors, [request.id]: 'That did not go through. Refresh and try again.' };
+		} catch (error) {
+			const needsId = failureOf(error).status === ID_REQUIRED;
+			if (needsId) idLapsed = true;
+			else {
+				errors = { ...errors, [request.id]: 'That did not go through. Refresh and try again.' };
+			}
 			await refreshQuietly();
 		} finally {
 			busyId = null;
@@ -115,6 +123,10 @@
 			</p>
 			{#if notice}<p class="notice" role="status">{notice}</p>{/if}
 
+			{#if idLapsed}
+				<p class="error" role="alert">Verify your ID again to approve bookings.</p>
+				<Button size="md" href={resolve(idCheckPath(page.url.pathname))}>Verify my ID</Button>
+			{/if}
 			<ul class="row">
 				{#each requests as request (request.id)}
 					<li class="card">

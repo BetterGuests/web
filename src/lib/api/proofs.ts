@@ -131,6 +131,18 @@ export async function decideProof(id: string, decision: Decision, reason = ''): 
 	});
 }
 
+export async function listApprovedProofs(): Promise<ReviewItem[]> {
+	const json = await api('/api/v1/admin/property-proofs?status=approved');
+	return readArray(json, 'proofs').map(parseReviewItem);
+}
+
+export async function revokeProof(id: string, reason: string): Promise<void> {
+	await api(`/api/v1/admin/property-proofs/${encodeURIComponent(id)}/revoke`, {
+		method: 'POST',
+		body: { reason }
+	});
+}
+
 export interface ProofState {
 	readonly proof: ProofSummary | null;
 	readonly personaCheck: boolean;

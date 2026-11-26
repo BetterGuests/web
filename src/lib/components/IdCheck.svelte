@@ -32,6 +32,7 @@
 	let cancelled = $state(false);
 	let message = $state('');
 	let client: PersonaClient | undefined;
+	let inquiryId = '';
 	let stopped = false;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -51,8 +52,8 @@
 	async function checkStatus(attempt: number) {
 		if (stopped) return;
 		try {
-			const result = await getVerificationStatus();
-			if (result.verified) {
+			const result = await getVerificationStatus(inquiryId);
+			if (result.status === 'completed') {
 				celebrateVerified();
 				onverified();
 				return;
@@ -95,6 +96,7 @@
 		try {
 			await grantBiometricConsent();
 			const inquiry = await startInquiry({ replace });
+			inquiryId = inquiry.inquiryId;
 			client = await openIdentityFlow({
 				environmentId,
 				inquiry,

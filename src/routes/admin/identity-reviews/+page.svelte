@@ -1,0 +1,237 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { failureOf, isSignedIn } from '#lib/api/api.ts';
+	import {
+		decideIdentityReview,
+		listIdentityReviews,
+		reasonLabel,
+		type IdentityReview
+	} from '#lib/api/identityReviews.ts';
+	import type { Decision } from '#lib/api/proofs.ts';
+	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
+	import { BrandLoader, Button } from '#lib/brand/index.ts';
+	import DashboardPage from '#lib/components/DashboardPage.svelte';
+	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
+	import { ADMIN_TABS } from '#lib/content/dashboardTabs.ts';
+
+	type Phase = 'loading' | 'auth' | 'forbidden' | 'ready' | 'error';
+
+	const FORBIDDEN = 403;
+	const PERSONA_INQUIRY_URL = 'https://app.withpersona.com/dashboard/inquiries/';
+
+	let phase = $state<Phase>('loading');
+	let reviews = $state<IdentityReview[]>([]);
+	let busyId = $state<string | null>(null);
+	let errors = $state<Record<string, string>>({});
+	let notice = $state('');
+	let failure = $state<unknown>(null);
+
+	async function load() {
+		if (!(await isSignedIn()) && !(await requestSignIn())) {
+			phase = 'auth';
+			return;
+		}
+		try {
+			reviews = await listIdentityReviews();
+			phase = 'ready';
+		} catch (error) {
+			failure = error;
+			phase = failureOf(error).status === FORBIDDEN ? 'forbidden' : 'error';
+		}
+	}
+
+	async function decide(review: IdentityReview, decision: Decision) {
+		if (busyId) return;
+		busyId = review.verificationId;
+		errors = { ...errors, [review.verificationId]: '' };
+		try {
+			await decideIdentityReview(review.verificationId, decision);
+			notice = decision === 'approve' ? 'ID check approved.' : 'ID check rejected.';
+		} catch (error) {
+			errors = {
+				...errors,
+				[review.verificationId]: failureOf(error).message || 'That did not go through.'
+			};
+		}
+		try {
+			reviews = await listIdentityReviews();
+		} catch (error) {
+			failure = error;
+			phase = 'error';
+		} finally {
+			busyId = null;
+		}
+	}
+
+	function changesName(review: IdentityReview): boolean {
+		return review.reasons.some((reason) => reason.startsWith('name_'));
+	}
+
+	function formatDate(value: string): string {
+		return new Date(value).toLocaleDateString(undefined, {
+			month: 'short',
+			day: 'numeric',
+			hour: 'numeric',
+			minute: '2-digit'
+		});
+	}
+
+	onMount(() => {
+		void load();
+	});
+</script>
+
+<svelte:head>
+	<meta name="robots" content="noindex, nofollow" />
+</svelte:head>
+
+<DashboardPage title="Review ID checks" area="Admin" tabs={ADMIN_TABS}>
+	<div class="content">
+		{#if phase === 'loading'}
+			<BrandLoader />
+		{:else if phase === 'auth'}
+			<p class="lede">Log in to review ID checks.</p>
+			<Button onclick={load}>Log in or sign up</Button>
+		{:else if phase === 'forbidden'}
+			<p class="lede" role="alert">This page is only for the Better Guests team.</p>
+		{:else if phase === 'error'}
+			<ProblemScreen error={failure} onretry={load} />
+		{:else}
+			<p class="lede" role="status">
+				{reviews.length
+					? `${reviews.length} ${reviews.length === 1 ? 'ID check is' : 'ID checks are'} waiting. Open each one in Persona before you decide.`
+					: 'Nothing is waiting for review.'}
+			</p>
+			{#if notice}<p class="notice" role="status">{notice}</p>{/if}
+
+			<ul class="row">
+				{#each reviews as review (review.verificationId)}
+					<li class="card">
+						<h2 class="name">{review.newName || 'No name on file'}</h2>
+						{#if review.previousName}
+							<p class="owner">Last ID: <strong>{review.previousName}</strong></p>
+						{/if}
+						{#each review.reasons as reason (reason)}
+							<p class="owner">{reasonLabel(reason)}</p>
+						{/each}
+						<p class="meta">Checked {formatDate(review.completedAt)}</p>
+						<!-- eslint-disable svelte/no-navigation-without-resolve -->
+						<a
+							class="doc"
+							href={`${PERSONA_INQUIRY_URL}${encodeURIComponent(review.inquiryId)}`}
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							Open in Persona
+						</a>
+						<!-- eslint-enable svelte/no-navigation-without-resolve -->
+						{#if changesName(review)}
+							<p class="hint">Approving sends this host’s property documents back for new proof.</p>
+						{/if}
+						{#if errors[review.verificationId]}
+							<p class="error" role="alert">{errors[review.verificationId]}</p>
+						{/if}
+						<div class="actions">
+							<Button
+								size="md"
+								loading={busyId === review.verificationId}
+								onclick={() => decide(review, 'approve')}>Approve</Button
+							>
+							<Button
+								size="md"
+								variant="danger"
+								disabled={busyId === review.verificationId}
+								onclick={() => decide(review, 'reject')}>Reject</Button
+							>
+						</div>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</div>
+</DashboardPage>
+
+<style>
+	.content {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		min-width: 0;
+	}
+	.lede {
+		margin: 0;
+		color: var(--bg-ink-2);
+		font-size: 15px;
+		line-height: 1.45;
+	}
+	.notice {
+		margin: 0;
+		color: var(--bg-accent);
+		font-size: 14px;
+	}
+	.row {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: min(340px, 88vw);
+		gap: 14px;
+		margin: 0;
+		padding: 4px 2px 12px;
+		overflow-x: auto;
+		list-style: none;
+		scrollbar-width: none;
+		scroll-snap-type: x proximity;
+	}
+	.row::-webkit-scrollbar {
+		display: none;
+	}
+	.card {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		min-width: 0;
+		padding: 18px;
+		border-radius: 22px;
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-rest);
+		scroll-snap-align: start;
+	}
+	.name {
+		margin: 0;
+		font-size: 20px;
+		font-weight: 600;
+		overflow-wrap: anywhere;
+	}
+	.owner {
+		margin: 0;
+		font-size: 16px;
+		overflow-wrap: anywhere;
+	}
+	.meta,
+	.hint {
+		margin: 0;
+		color: var(--bg-ink-2);
+		font-size: 14px;
+	}
+	.hint {
+		font-size: 12px;
+	}
+	.doc {
+		align-self: flex-start;
+		margin-top: 6px;
+		color: var(--bg-accent);
+		font-size: 15px;
+		font-weight: 600;
+		text-underline-offset: 3px;
+	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin-top: 12px;
+	}
+	.error {
+		margin: 6px 0 0;
+		color: var(--bg-danger, #b3261e);
+		font-size: 14px;
+	}
+</style>

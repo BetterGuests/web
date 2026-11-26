@@ -66,9 +66,19 @@ export async function deleteIdData(): Promise<IdDataDeletion> {
 	};
 }
 
-export async function startHandoff({ replace = false }: StartInquiryOptions = {}): Promise<string> {
+export interface Handoff {
+	readonly inquiryId: string;
+	readonly oneTimeLink: string;
+}
+
+export async function startHandoff({
+	replace = false
+}: StartInquiryOptions = {}): Promise<Handoff> {
 	const raw = await api(startUrl(replace, true), { method: 'POST' });
-	return readString(raw, 'one_time_link');
+	return {
+		inquiryId: readString(raw, 'inquiry_id'),
+		oneTimeLink: readString(raw, 'one_time_link')
+	};
 }
 
 export async function startInquiry({
@@ -97,8 +107,10 @@ function isVerificationStatus(value: string): value is VerificationStatus {
 	return (VERIFICATION_STATUSES as readonly string[]).includes(value);
 }
 
-export async function getVerificationStatus(): Promise<VerificationState> {
-	const raw = await api(STATUS_PATH);
+export async function getVerificationStatus(inquiryId?: string): Promise<VerificationState> {
+	const raw = await api(
+		inquiryId ? `${STATUS_PATH}?${new URLSearchParams({ inquiry_id: inquiryId })}` : STATUS_PATH
+	);
 	const status = readString(raw, 'status', 'none');
 	return {
 		status: isVerificationStatus(status) ? status : 'none',

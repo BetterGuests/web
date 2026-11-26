@@ -1,5 +1,7 @@
 export type TripRole = 'guest' | 'host';
 
+export type NotificationRole = TripRole | 'team';
+
 export type StayPhase =
 	| 'awaiting_confirmation'
 	| 'upcoming'
@@ -94,7 +96,7 @@ export interface PendingReview {
 export interface TripNotification {
 	readonly id: string;
 	readonly bookingId: string;
-	readonly role: TripRole;
+	readonly role: NotificationRole;
 	readonly kind: string;
 	readonly title: string;
 	readonly body: string;
@@ -128,4 +130,14 @@ export interface CancellationOptions {
 		readonly refunded: boolean;
 	};
 	readonly report?: StayReport;
+}
+
+export interface AdminListing {
+	readonly listingId: string;
+	readonly title: string;
+	readonly hostName: string;
+	readonly city: string;
+	readonly paused: boolean;
+	readonly reason: string;
+	readonly hostCancellations: number;
 }

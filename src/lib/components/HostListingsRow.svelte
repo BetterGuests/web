@@ -163,7 +163,7 @@
 <ConfirmDelete
 	bind:open={confirming}
 	title={doomedTitle}
-	message="This cannot be undone. Only drafts with no bookings or ownership documents can be deleted."
+	message="This cannot be undone. Photos and ownership documents are deleted too. Only drafts with no bookings can be deleted."
 	busy={deleting}
 	error={failure}
 	onconfirm={destroy}

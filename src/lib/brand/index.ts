@@ -7,6 +7,7 @@ export {
 	confetti,
 	fireworks,
 	moneyRain,
+	moneyRainInside,
 	prefersReducedMotion,
 	CONFETTI_PALETTE
 } from './components/celebrate.ts';

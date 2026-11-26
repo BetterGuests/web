@@ -153,8 +153,8 @@
 			<Button onclick={load}>Log in or sign up</Button>
 		{:else if phase === 'id'}
 			<p class="lede">
-				We match the name on your ownership document to your ID, so the ID check comes first. You
-				only do it once. Your listing draft is saved.
+				We match the name on your ownership document to your ID, so a current ID check comes first.
+				It lasts a year. Your listing draft is saved.
 			</p>
 			<Button href={resolve(idCheckPath(page.url.pathname))}>Verify my ID</Button>
 			<Button
@@ -168,9 +168,10 @@
 		{:else}
 			<p class="lede">
 				Send a utility bill, deed, lease, or property tax bill with your name and the listing
-				address. {usePersona
+				address. Deeds and recent tax bills can be approved right away. Our team reads utility bills
+				and leases. {usePersona
 					? 'Persona, our verification partner, checks and holds it, and the Better Guests team can see it there.'
-					: 'Only the Better Guests team can see it. We keep it in case of a dispute.'}
+					: 'Only the Better Guests team can see it. We delete it soon after a rejection, or 90 days after approval.'}
 			</p>
 
 			{#if proof}

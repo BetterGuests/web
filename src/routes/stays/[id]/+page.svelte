@@ -2,6 +2,8 @@
 	import { untrack } from 'svelte';
 	import type { PageProps } from './$types';
 	import { goto } from '$app/navigation';
+	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
+	import { openConversation } from '#lib/api/messages.ts';
 	import { openAuthFromLink, requireAccount } from '#lib/auth/authOverlay.svelte.ts';
 	import { toggleSavedStay } from '#lib/stays/saveToWishlist.svelte.ts';
 	import { isSaved } from '#lib/stays/wishlists.svelte.ts';
@@ -10,23 +12,27 @@
 	import Stamp from '#lib/components/Stamp.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
-	import CategoryBars from '#lib/components/CategoryBars.svelte';
+	import Laurel from '#lib/components/Laurel.svelte';
+	import RatingSummary from '#lib/components/RatingSummary.svelte';
+	import { amenityHighlights } from '#lib/stays/stayHighlights.ts';
 	import ReviewCard from '#lib/components/ReviewCard.svelte';
-	import ReviewRow from '#lib/components/ReviewRow.svelte';
+	import ReviewGrid from '#lib/components/ReviewGrid.svelte';
 	import { formatClock } from '#lib/trips/trips.ts';
 	import { formatMoney } from '#lib/cashback/bundles.ts';
-	import { BUNDLE_AMOUNT, maxBackFor } from '#lib/cashback/constants.ts';
-	import { openHowItWorks } from '#lib/content/howItWorks.svelte.ts';
+	import { maxBackFor } from '#lib/cashback/constants.ts';
+	import MoneyBackCard from '#lib/components/MoneyBackCard.svelte';
 	import PhotoTour from '#lib/components/PhotoTour.svelte';
 	import BookingFields from '#lib/components/BookingFields.svelte';
 	import RangeCalendar from '#lib/components/RangeCalendar.svelte';
 	import { loadBooked } from '#lib/api/availability.ts';
 	import { defaultSelection, type BookedRange } from '#lib/stays/availability.ts';
 	import SiteBar from '#lib/components/SiteBar.svelte';
+	import { SHOWN, nextScrollTuck } from '#lib/ui/scrollTuck.ts';
 	import { recordCityVisit } from '#lib/stays/cityVisits.ts';
 	import { recordViewedStay } from '#lib/stays/viewedStays.svelte.ts';
 	import { dragScroll } from '#lib/dragScroll.ts';
-	import StayMap from '#lib/components/StayMap.svelte';
+	import NearbyMap from '#lib/components/NearbyMap.svelte';
+	import { amenityIcon } from '#lib/stays/amenityIcons.ts';
 	import {
 		formatUsd,
 		nightlyPrice,
@@ -36,47 +42,11 @@
 	} from '#lib/stays/stayPricing.ts';
 
 	const SHARE_NOTE_MS = 2000;
-	const BUNDLES = [
-		{
-			name: 'Kitchen',
-			tasks: [
-				{ label: 'Dishwasher', image: 'kitchen' },
-				{ label: 'Counters', image: 'task-wipe-counters' }
-			]
-		},
-		{
-			name: 'Beds and towels',
-			tasks: [
-				{ label: 'Strip beds', image: 'task-strip-bed' },
-				{ label: 'Laundry', image: 'task-washing-machine' }
-			]
-		},
-		{
-			name: 'Lock-up',
-			tasks: [
-				{ label: 'Trash', image: 'task-take-out-trash' },
-				{ label: 'Lights off', image: 'task-power-outlet' }
-			]
-		}
-	];
-	const MAX_MONEY_BACK = BUNDLE_AMOUNT * BUNDLES.length;
-	const VISIBLE_AMENITIES = 8;
+	const VISIBLE_AMENITIES = 10;
+	const VISIBLE_REVIEWS = 6;
 	const BEDROOM_STEP_PX = 212;
 	const MS_PER_NIGHT = 86400000;
 	const RAY_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315];
-	const AMENITY_ICONS: Record<string, string> = {
-		wifi: 'wifi',
-		pool: 'pool',
-		parking: 'parking',
-		pet: 'pets'
-	};
-
-	function amenityIcon(amenity: string) {
-		const text = amenity.toLowerCase();
-		const match = Object.entries(AMENITY_ICONS).find(([key]) => text.includes(key));
-		return match ? match[1] : 'check';
-	}
-
 	const oneDecimal = (value: number | null) => Math.min(5, value ?? 0).toFixed(1);
 
 	let { data }: PageProps = $props();
@@ -90,6 +60,7 @@
 	const tourSections = $derived(photoTour(stay));
 	const hostHref = $derived(resolve('/users/[id]', { id: stay.host.id }));
 	const typeLabel = $derived(`Entire ${stay.type.toLowerCase()}`);
+	const highlightedAmenities = $derived(amenityHighlights(stay.amenities));
 	const petsAllowed = $derived(stay.amenities.some((item) => item.toLowerCase().includes('pet')));
 	const bedroomCards = $derived(
 		Array.from({ length: stay.bedrooms }, (_, index) => ({
@@ -98,6 +69,12 @@
 			photoIndex: bedroomPhotoIndex(stay.photoAlts ?? [], index + 1)
 		}))
 	);
+	let barScroll = $state.raw(SHOWN);
+
+	function trackScroll() {
+		barScroll = nextScrollTuck(barScroll, window.scrollY);
+	}
+
 	let bedroomRow = $state<HTMLElement>();
 	let bedroomsMore = $state(false);
 
@@ -176,9 +153,25 @@
 	let tourOpen = $state(false);
 	let viewerIndex = $state(-1);
 	let amenitiesOpen = $state(false);
+	let openingChat = $state(false);
+
+	async function messageHost() {
+		if (openingChat) return;
+		openingChat = true;
+		try {
+			if (!(await requireAccount())) return;
+			const conversation = await openConversation({ listingId: stay.id });
+			await goto(resolve('/messages/[conversationId]', { conversationId: conversation.id }));
+		} catch (error) {
+			showToast(toastMessage(error));
+		} finally {
+			openingChat = false;
+		}
+	}
 	let aboutOpen = $state(false);
 	let reviewsOpen = $state(false);
 	let rulesOpen = $state(false);
+	let sidebarHeight = $state(0);
 
 	let slide = $state(1);
 
@@ -276,8 +269,10 @@
 	<meta name="description" content={stay.quickTake} />
 </svelte:head>
 
+<svelte:window onscroll={trackScroll} />
+
 <div class="page">
-	<SiteBar hideOnMobile back />
+	<SiteBar hideOnMobile back hidden={barScroll.tucked} />
 
 	{#snippet heartGlyph()}
 		<span class="heart">
@@ -401,25 +396,28 @@
 							</span>
 						</a>
 					{/if}
-					{#if stay.badge}
-						<a class="favorite" href="#reviews">
-							<span class="fav-score">{oneDecimal(stay.rating)}</span>
-							<span class="fav-label">
-								<strong>{stay.badge}</strong>
-								<span class="muted-line">One of the most loved stays on Better Guests</span>
-							</span>
-							<span class="fav-count">
-								<strong>{stay.reviewCount}</strong>
-								<span class="muted-line">Reviews</span>
-							</span>
-						</a>
-					{/if}
 					{#if hasRating}
-						<a class="rating-line" href="#reviews">
-							<Icon name="star" size={16} filled />
-							<strong>{oneDecimal(stay.rating)}</strong>
-							<span class="dot-sep">·</span>
-							<span class="underline">{stay.reviewCount} reviews</span>
+						<a class="favorite" href="#reviews">
+							<span class="fav-crest">
+								<Laurel />
+								<strong>{stay.badge ?? 'Guest rated'}</strong>
+								<Laurel mirrored />
+							</span>
+							<span class="fav-label">
+								{stay.badge
+									? 'One of the most loved stays on Better Guests'
+									: 'Rated by guests who stayed here'}
+							</span>
+							<span class="fav-stat">
+								<strong>{oneDecimal(stay.rating)}</strong>
+								<span class="fav-stars">
+									{#each [1, 2, 3, 4, 5] as star (star)}<Icon name="star" size={12} filled />{/each}
+								</span>
+							</span>
+							<span class="fav-stat fav-count">
+								<strong>{stay.reviewCount}</strong>
+								<span>{stay.reviewCount === 1 ? 'Review' : 'Reviews'}</span>
+							</span>
 						</a>
 					{/if}
 				</section>
@@ -442,6 +440,17 @@
 							</span>
 						</li>
 					{/if}
+					{#each highlightedAmenities as highlight (highlight.key)}
+						<li>
+							<span class="hl-icon hl-art">
+								<img src={highlight.image} alt="" width="44" height="44" loading="lazy" />
+							</span>
+							<span class="hl-text">
+								<strong>{highlight.label}</strong>
+								<span class="muted-line">Listed by your host.</span>
+							</span>
+						</li>
+					{/each}
 				</ul>
 				<hr />
 
@@ -455,58 +464,8 @@
 				<hr />
 
 				<section class="priority" aria-label="Money back and house rules">
-					<article class="pcard money">
-						<h2 class="serif">Earn up to ${MAX_MONEY_BACK} back</h2>
-						<p class="pcard-copy">
-							Optional tasks during your stay. Take a photo of each task, and ${BUNDLE_AMOUNT} goes back
-							to your card for every finished bundle.
-						</p>
-						<ul class="bundles">
-							{#each BUNDLES as bundle (bundle.name)}
-								<li>
-									<span class="bundle-head">
-										<span>{bundle.name}</span>
-										<span class="bundle-amount">${BUNDLE_AMOUNT}</span>
-									</span>
-									<span class="bundle-tasks">
-										{#each bundle.tasks as task (task.label)}
-											<span class="bundle-task">
-												<img
-													src="/icons/{task.image}.webp"
-													alt=""
-													width="24"
-													height="24"
-													loading="lazy"
-												/>
-												{task.label}
-											</span>
-										{/each}
-									</span>
-								</li>
-							{/each}
-						</ul>
-						<Button
-							variant="secondary"
-							size="md"
-							fullWidth
-							onclick={() => {
-								openHowItWorks('cashback');
-							}}
-						>
-							How money back works
-						</Button>
-					</article>
-					<article class="pcard">
-						<h2 class="serif">House rules</h2>
-						<ul class="rules">
-							{#each houseRules.slice(0, 4) as rule (rule.text)}
-								<li><Icon name={rule.icon} size={20} />{rule.text}</li>
-							{/each}
-						</ul>
-						<Button variant="secondary" size="md" fullWidth onclick={() => (rulesOpen = true)}>
-							Show more
-						</Button>
-					</article>
+					<MoneyBackCard />
+					<div class="phone-rules">{@render houseRulesCard()}</div>
 				</section>
 				<hr />
 
@@ -564,76 +523,85 @@
 					<h2 id="offers-title" class="serif">What this place offers</h2>
 					<ul class="amenities">
 						{#each stay.amenities.slice(0, VISIBLE_AMENITIES) as amenity (amenity)}
-							<li><Icon name={amenityIcon(amenity)} />{amenity}</li>
+							<li><Icon name={amenityIcon(amenity)} size={24} />{amenity}</li>
 						{/each}
 					</ul>
-					{#if stay.amenities.length > VISIBLE_AMENITIES}
-						<div>
-							<Button variant="secondary" size="md" onclick={() => (amenitiesOpen = true)}>
-								Show all {stay.amenities.length} amenities
+					{#if stay.amenities.length > 0}
+						<Button variant="secondary" size="md" onclick={() => (amenitiesOpen = true)}>
+							Show all {stay.amenities.length}
+							{stay.amenities.length === 1 ? 'amenity' : 'amenities'}
+						</Button>
+					{/if}
+				</section>
+				<hr />
+
+				<section id="reviews" class="block" aria-labelledby="reviews-title">
+					{#if hasRating}
+						<h2 id="reviews-title" class="visually-hidden">
+							{oneDecimal(stay.rating)} stars, {stay.reviewCount}
+							{stay.reviewCount === 1 ? 'review' : 'reviews'}
+						</h2>
+						<RatingSummary
+							score={oneDecimal(stay.rating)}
+							count={stay.reviewCount}
+							badge={stay.badge}
+							reviews={data.reviews}
+						/>
+					{:else}
+						<h2 id="reviews-title" class="serif">Reviews</h2>
+					{/if}
+					{#if data.reviews.reviews.length > 0}
+						<ReviewGrid
+							reviews={data.reviews.reviews.slice(0, VISIBLE_REVIEWS)}
+							onmore={() => (reviewsOpen = true)}
+						/>
+						{#if data.reviews.reviews.length > VISIBLE_REVIEWS}
+							<Button variant="secondary" size="md" onclick={() => (reviewsOpen = true)}>
+								Show all {data.reviews.reviews.length} reviews
 							</Button>
-						</div>
+						{/if}
+					{:else if hasRating}
+						<p class="muted-line">Reviews didn’t load. Refresh the page to try again.</p>
+					{:else}
+						<p class="muted-line">No reviews yet. They show up here after a guest’s stay.</p>
 					{/if}
 				</section>
 				<hr />
 
 				<section id="location" class="block" aria-labelledby="where-title">
 					<h2 id="where-title" class="serif">Where you’ll be</h2>
-					<span class="muted-line">
-						{stay.location}. The exact address is in your guestbook once you’re verified and booked.
-					</span>
+					<p class="lead">{stay.location}</p>
 					{#key stay.id}
-						<StayMap
-							expandHref="/map/{stay.id}"
-							lat={stay.lat}
-							lon={stay.lon}
-							label="Approximate area of {stay.title}"
-						/>
+						<NearbyMap {stay} embedded />
 					{/key}
+					<span class="muted-line">
+						The exact address is in your guestbook once you’re verified and booked.
+					</span>
 				</section>
 				<hr />
-
-				{#if hasRating}
-					<section id="reviews" class="block" aria-labelledby="reviews-title">
-						<h2 id="reviews-title" class="serif reviews-title">
-							<Icon name="star" size={28} filled />
-							{oneDecimal(stay.rating)} · {stay.reviewCount} reviews
-						</h2>
-						<CategoryBars scores={data.reviews.categories} />
-						<ReviewRow reviews={data.reviews.reviews} />
-						{#if data.reviews.reviews.length > 1}
-							<div>
-								<Button variant="secondary" size="md" onclick={() => (reviewsOpen = true)}>
-									Read all reviews
-								</Button>
-							</div>
-						{/if}
-					</section>
-					<hr />
-				{/if}
 
 				<section class="block host-card" aria-labelledby="host-title">
 					<h2 id="host-title" class="serif">Meet your host</h2>
 					<div class="host-panel">
 						<a class="host-id" href={hostHref}>
 							<Avatar name={stay.host.name} size="lg" />
-							<span class="host-id-text">
-								<strong>{stay.host.name}</strong>
-								<span class="muted-line">Hosting since {stay.host.since}</span>
-								<span class="verified">
-									<Stamp size={16} color="var(--bg-verified-ink)" />
-									Verified host
-								</span>
+							<strong>{stay.host.name}</strong>
+							<span class="verified">
+								<Stamp size={16} color="var(--bg-verified-ink)" />
+								Verified host
 							</span>
 						</a>
 						<div class="host-copy">
 							<strong>Host details</strong>
-							{#if stay.host.replies}
-								<span class="muted-line"
-									>Response time: {stay.host.replies.replace('replies ', '')}.</span
-								>
-							{/if}
-							<Button href={hostHref} variant="secondary" size="md">View profile</Button>
+							<ul>
+								<li><Icon name="cal" size={20} />Hosting since {stay.host.since}</li>
+								<li><Icon name="idscan" size={20} />Identity checked by Better Guests</li>
+								{#if stay.host.replies}
+									<li><Icon name="chat" size={20} />Host {stay.host.replies}</li>
+								{/if}
+							</ul>
+							<Button size="md" disabled={openingChat} onclick={messageHost}>Message host</Button>
+							<span class="muted-line">Keep messages and payments on Better Guests.</span>
 						</div>
 					</div>
 				</section>
@@ -670,67 +638,74 @@
 				<a class="report" href={resolve('/[slug]', { slug: 'help' })}>Report this listing</a>
 			</div>
 
-			<aside id="booking" class="booking" aria-label="Book this stay">
-				{#if hasPrice}
-					<div class="price-row">
-						<span class="serif price">{formatUsd(nightly)}</span>
-						<span class="muted-line">
-							night{#if was > 0}
-								· <s>{formatUsd(was)}</s>{/if}
+			<div
+				class="sidebar"
+				bind:offsetHeight={sidebarHeight}
+				style:--sidebar-height="{sidebarHeight}px"
+			>
+				<aside id="booking" class="booking" aria-label="Book this stay">
+					{#if hasPrice}
+						<div class="price-row">
+							<span class="serif price">{formatUsd(nightly)}</span>
+							<span class="muted-line">
+								night{#if was > 0}
+									· <s>{formatUsd(was)}</s>{/if}
+							</span>
+						</div>
+						{#if savingLabel(stay)}
+							<span class="saving">{savingLabel(stay)}</span>
+						{/if}
+					{/if}
+
+					<form class="book-form" onsubmit={reserve}>
+						<BookingFields
+							bind:start
+							bind:end
+							bind:guests
+							maxGuests={stay.guests}
+							{petsAllowed}
+							{booked}
+						/>
+						<Button type="submit" variant="accent" fullWidth>Request to book</Button>
+						{#if reserveHint}<p class="reserve-hint" role="alert">{reserveHint}</p>{/if}
+					</form>
+
+					{#if nights}
+						<dl class="breakdown">
+							<div>
+								<dt>{formatUsd(nightly)} × {nights} night{nights === 1 ? '' : 's'}</dt>
+								<dd>{formatUsd(subtotal)}</dd>
+							</div>
+							{#if memberSavings > 0}
+								<div class="save-row">
+									<dt>Member savings</dt>
+									<dd>You save {formatUsd(memberSavings)}</dd>
+								</div>
+							{/if}
+							<div class="total">
+								<dt>Total before taxes</dt>
+								<dd>{formatUsd(subtotal)}</dd>
+							</div>
+						</dl>
+					{/if}
+
+					<span class="center muted-line">
+						Already a member? <a
+							href={resolve('/sign-in/[...rest]', { rest: '' })}
+							onclick={openAuthFromLink}>Log in</a
+						>
+					</span>
+					<hr />
+					<div class="assurance">
+						<Stamp size={22} color="var(--bg-verified-ink)" />
+						<span>
+							Verified guests book this home instantly. Verification takes about two minutes and is
+							shared only with hosts you book.
 						</span>
 					</div>
-					{#if savingLabel(stay)}
-						<span class="saving">{savingLabel(stay)}</span>
-					{/if}
-				{/if}
-
-				<form class="book-form" onsubmit={reserve}>
-					<BookingFields
-						bind:start
-						bind:end
-						bind:guests
-						maxGuests={stay.guests}
-						{petsAllowed}
-						{booked}
-					/>
-					<Button type="submit" variant="accent" fullWidth>Request to book</Button>
-					{#if reserveHint}<p class="reserve-hint" role="alert">{reserveHint}</p>{/if}
-				</form>
-
-				{#if nights}
-					<dl class="breakdown">
-						<div>
-							<dt>{formatUsd(nightly)} × {nights} night{nights === 1 ? '' : 's'}</dt>
-							<dd>{formatUsd(subtotal)}</dd>
-						</div>
-						{#if memberSavings > 0}
-							<div class="save-row">
-								<dt>Member savings</dt>
-								<dd>You save {formatUsd(memberSavings)}</dd>
-							</div>
-						{/if}
-						<div class="total">
-							<dt>Total before taxes</dt>
-							<dd>{formatUsd(subtotal)}</dd>
-						</div>
-					</dl>
-				{/if}
-
-				<span class="center muted-line">
-					Already a member? <a
-						href={resolve('/sign-in/[...rest]', { rest: '' })}
-						onclick={openAuthFromLink}>Log in</a
-					>
-				</span>
-				<hr />
-				<div class="assurance">
-					<Stamp size={22} color="var(--bg-verified-ink)" />
-					<span>
-						Verified guests book this home instantly. Verification takes about two minutes and is
-						shared only with hosts you book.
-					</span>
-				</div>
-			</aside>
+				</aside>
+				{@render houseRulesCard()}
+			</div>
 		</div>
 	</main>
 
@@ -751,6 +726,18 @@
 	</div>
 </div>
 
+{#snippet houseRulesCard()}
+	<article class="pcard">
+		<h2 class="serif">House rules</h2>
+		<ul class="rules">
+			{#each houseRules.slice(0, 4) as rule (rule.text)}
+				<li><Icon name={rule.icon} size={20} />{rule.text}</li>
+			{/each}
+		</ul>
+		<Button variant="secondary" size="md" onclick={() => (rulesOpen = true)}>Show more</Button>
+	</article>
+{/snippet}
+
 <PhotoTour sections={tourSections} name={stay.title} bind:tourOpen bind:viewerIndex />
 
 <Modal bind:open={aboutOpen} title="About this place">
@@ -769,17 +756,15 @@
 	</ul>
 </Modal>
 
-{#if hasRating}
-	<Modal bind:open={reviewsOpen} title="{oneDecimal(stay.rating)} · {stay.reviewCount} reviews">
-		<ul class="reviews">
-			{#each data.reviews.reviews as review (review.id)}
-				<li>
-					<ReviewCard {review} />
-				</li>
-			{/each}
-		</ul>
-	</Modal>
-{/if}
+<Modal bind:open={reviewsOpen} title="Reviews">
+	<ul class="reviews">
+		{#each data.reviews.reviews as review (review.id)}
+			<li>
+				<ReviewCard {review} />
+			</li>
+		{/each}
+	</ul>
+</Modal>
 
 <Modal bind:open={datesOpen} title="Select dates">
 	<div class="dates-sheet">
@@ -904,11 +889,6 @@
 		line-height: 1.5;
 	}
 
-	.underline {
-		text-decoration: underline;
-		text-underline-offset: 3px;
-	}
-
 	.glass {
 		border: 1px solid rgba(255, 255, 255, 0.14);
 		background: rgba(31, 27, 22, 0.42);
@@ -918,12 +898,14 @@
 	}
 
 	.main {
+		--listing-max: 1120px;
 		display: flex;
 		flex-direction: column;
 		gap: 32px;
 		box-sizing: border-box;
 		width: 100%;
-		max-width: none;
+		max-width: calc(var(--listing-max) + 2 * var(--bg-page-x));
+		margin-inline: auto;
 		padding: 16px var(--bg-page-x) 96px;
 	}
 
@@ -942,8 +924,8 @@
 	}
 	h1 {
 		margin: 0;
-		font-size: clamp(40px, 4.6vw, 64px);
-		line-height: 0.95;
+		font-size: clamp(30px, 3vw, 40px);
+		line-height: 1.05;
 	}
 
 	.round {
@@ -1139,25 +1121,17 @@
 	}
 	h2 {
 		margin: 0;
-		font-size: 32px;
+		font-size: 22px;
 		font-weight: 400;
 		line-height: 1.1;
+	}
+	h2.serif {
+		letter-spacing: -0.03em;
 	}
 	.facts-line {
 		margin: 0;
 		color: var(--bg-ink-2);
 		font-size: 16px;
-	}
-	.rating-line {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		width: fit-content;
-		font-size: 15px;
-		text-decoration: none;
-	}
-	.dot-sep {
-		color: var(--bg-ink-3);
 	}
 
 	.host {
@@ -1227,7 +1201,7 @@
 		flex: 0 0 auto;
 		align-items: center;
 		justify-content: center;
-		width: 28px;
+		width: 44px;
 		height: 28px;
 	}
 	.hl-text {
@@ -1246,6 +1220,11 @@
 	.block > :global(a),
 	.block > :global(button) {
 		align-self: flex-start;
+	}
+	@media (min-width: 721px) {
+		.block {
+			gap: 32px;
+		}
 	}
 	.lead {
 		max-width: 680px;
@@ -1358,8 +1337,8 @@
 
 	.amenities {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-		gap: 16px 32px;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 20px 32px;
 		font-size: 16px;
 	}
 	.amenities li,
@@ -1381,11 +1360,6 @@
 		border-bottom: 0;
 	}
 
-	.reviews-title {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-	}
 	#reviews {
 		gap: 32px;
 	}
@@ -1397,98 +1371,71 @@
 
 	.host-panel {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-		gap: 40px;
+		grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+		align-items: start;
+		gap: 32px;
+	}
+	.host-id {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 12px;
 		padding: 32px;
 		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-raised);
-	}
-	.host-id {
-		display: flex;
-		align-items: center;
-		gap: 24px;
+		text-align: center;
 		text-decoration: none;
 	}
-	.host-id-text {
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-		min-width: 0;
+	.host-id strong {
+		max-width: 100%;
+		font-size: 22px;
+		font-weight: 500;
+		overflow-wrap: anywhere;
 	}
 	.host-copy {
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
-		gap: 10px;
-	}
-
-	.priority {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
 		gap: 16px;
 	}
-	.pcard {
-		display: flex;
-		flex-direction: column;
-		gap: 16px;
-		padding: 28px;
-		border-radius: var(--bg-radius-card);
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-raised);
-	}
-	.pcard h2 {
-		font-size: 30px;
-	}
-	.pcard-copy {
-		margin: 0;
-		color: var(--bg-ink-2);
-		font-size: 15px;
-		line-height: 1.5;
-	}
-	.bundles,
-	.rules {
+	.host-copy ul {
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
 		margin: 0;
 		padding: 0;
-		font-size: 15px;
 		list-style: none;
+		font-size: 15px;
 	}
-	.bundles li {
+	.host-copy li {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+	}
+
+	.priority {
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
-		padding: 12px 16px;
-		border-radius: var(--bg-radius-input);
-		background: var(--bg-sunken);
+		gap: 16px;
 	}
-	.bundle-head {
+	.pcard {
 		display: flex;
-		align-items: center;
-		justify-content: space-between;
+		flex-direction: column;
+		gap: 24px;
+		padding: 32px;
+		border-radius: var(--bg-radius-card);
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-raised);
 	}
-	.bundle-tasks {
+	.rules {
 		display: flex;
-		flex-wrap: wrap;
-		gap: 4px 14px;
-		color: var(--bg-ink-2);
-		font-size: 13px;
-	}
-	.bundle-task img {
-		width: 24px;
-		height: 24px;
-		object-fit: contain;
-	}
-	.bundle-task {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-	}
-	.bundle-amount {
-		color: var(--bg-verified-ink);
-		font-weight: 600;
+		flex-direction: column;
+		gap: 16px;
+		margin: 0;
+		padding: 0;
+		font-size: 15px;
+		list-style: none;
 	}
 	.earn {
 		font-weight: 500;
@@ -1499,7 +1446,10 @@
 		gap: 12px;
 	}
 	.pcard :global(.bg-button) {
-		margin-top: auto;
+		align-self: flex-start;
+	}
+	.phone-rules {
+		display: none;
 	}
 	.know {
 		display: grid;
@@ -1527,12 +1477,18 @@
 		gap: 12px;
 	}
 
-	.booking {
+	.sidebar {
 		position: sticky;
-		top: 96px;
+		top: min(96px, calc(100dvh - var(--sidebar-height) - 16px));
 		z-index: 2;
 		display: flex;
-		flex: 0 0 clamp(300px, 36%, 420px);
+		flex: 0 0 clamp(300px, 33%, 372px);
+		flex-direction: column;
+		gap: 24px;
+		min-width: 0;
+	}
+	.booking {
+		display: flex;
 		flex-direction: column;
 		gap: 18px;
 		box-sizing: border-box;
@@ -1612,12 +1568,11 @@
 	}
 	.favorite {
 		display: grid;
-		grid-template-columns: auto minmax(0, 1fr) auto;
+		grid-template-columns: auto minmax(0, 1fr) auto auto;
 		align-items: center;
-		gap: 20px;
-		max-width: 560px;
-		margin-top: 12px;
-		padding: 16px 24px;
+		gap: 24px;
+		margin-top: 16px;
+		padding: 20px 28px;
 		border: 1px solid var(--bg-secondary-border);
 		border-radius: var(--bg-radius-card);
 		text-decoration: none;
@@ -1626,23 +1581,57 @@
 	.favorite:hover {
 		border-color: var(--bg-secondary-border-hover);
 	}
-	.fav-score {
-		font-family: var(--bg-serif);
-		font-size: 36px;
-		letter-spacing: -0.03em;
-		line-height: 1;
+	.fav-crest {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		font-size: 18px;
+		line-height: 1.15;
+		text-align: center;
 	}
-	.fav-label,
-	.fav-count {
+	.fav-crest strong {
+		max-width: 6em;
+		font-weight: 600;
+	}
+	.fav-label {
+		font-size: 16px;
+		font-weight: 500;
+		text-wrap: balance;
+	}
+	.fav-stat {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
-		font-size: 16px;
+		align-items: center;
+		gap: 4px;
+		font-size: 13px;
+	}
+	.fav-stat strong {
+		font-size: 22px;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+	.fav-stars {
+		display: inline-flex;
+		gap: 1px;
 	}
 	.fav-count {
-		align-items: center;
-		padding-left: 20px;
+		padding-left: 24px;
 		border-left: 1px solid var(--bg-hairline);
+	}
+	.hl-art {
+		width: 44px;
+		height: 44px;
+	}
+	.hl-art img {
+		object-fit: contain;
+	}
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 	.was-total {
 		margin-right: 6px;
@@ -1723,10 +1712,16 @@
 		}
 		.host-panel {
 			grid-template-columns: minmax(0, 1fr);
-			padding: 24px;
+			gap: 24px;
 		}
 		.price {
 			font-size: 40px;
+		}
+	}
+
+	@media (max-width: 480px) {
+		.amenities {
+			grid-template-columns: minmax(0, 1fr);
 		}
 	}
 
@@ -1752,8 +1747,14 @@
 		.report:focus-visible {
 			outline-color: var(--bg-error);
 		}
-		.booking {
+		.sidebar {
 			display: none;
+		}
+		.phone-rules {
+			display: block;
+		}
+		.pcard :global(.bg-button) {
+			align-self: stretch;
 		}
 		.block > :global(.bg-button.secondary),
 		.block > div > :global(.bg-button.secondary) {
@@ -1796,8 +1797,7 @@
 		.facts-line {
 			font-size: 14px;
 		}
-		.favorite,
-		.rating-line {
+		.favorite {
 			display: none;
 		}
 		.stats {

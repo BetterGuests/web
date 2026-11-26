@@ -2,7 +2,11 @@
 	import { onMount } from 'svelte';
 	import type { PageProps } from './$types';
 	import { page } from '$app/state';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { getBooking } from '#lib/api/bookings.ts';
 	import { getStripe } from '#lib/api/stripe.ts';
+	import { bookingStep } from '#lib/checkout/bookingStep.ts';
 	import { Button } from '#lib/brand/index.ts';
 	import Shell from '../../Shell.svelte';
 	import { describeCardError, formatCents } from '#lib/checkout/errors.ts';
@@ -11,7 +15,7 @@
 
 	let { data }: PageProps = $props();
 
-	const bookingId = $derived(page.params.bookingId);
+	const bookingId = $derived(page.params.bookingId ?? '');
 
 	let outcome = $state<Outcome>('checking');
 	let reason = $state('');
@@ -26,10 +30,28 @@
 		return 'unknown';
 	}
 
+	async function loadFromBooking() {
+		try {
+			const booking = await getBooking(bookingId);
+			if (bookingStep(booking) !== 'trip' || booking.status === 'cancelled') {
+				await goto(resolve('/book/[bookingId]', { bookingId }), { replace: true });
+				return;
+			}
+			paid = formatCents(booking.totalCents, booking.currency);
+			outcome = 'succeeded';
+		} catch {
+			outcome = 'unknown';
+		}
+	}
+
 	async function load() {
 		const params = page.url.searchParams;
 		const secret = params.get('payment_intent_client_secret');
 		const redirectStatus = params.get('redirect_status');
+		if (!secret && !redirectStatus) {
+			await loadFromBooking();
+			return;
+		}
 
 		const stripe = secret ? await getStripe(data.stripePublishableKey) : null;
 		if (stripe && secret) {

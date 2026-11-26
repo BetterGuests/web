@@ -52,6 +52,7 @@
 	let stopped = false;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let client: PersonaClient | undefined;
+	let inquiryId = '';
 
 	const next = $derived(safeNextPath(page.url.searchParams.get('next')));
 	const environmentId = $derived(data.personaEnvironmentId);
@@ -79,7 +80,7 @@
 	async function pollHandoff() {
 		if (stopped || phase !== 'handoff') return;
 		try {
-			const { status } = await getVerificationStatus();
+			const { status } = await getVerificationStatus(inquiryId);
 			if (status === 'completed') {
 				vanishing = true;
 				return;
@@ -108,12 +109,15 @@
 		try {
 			await grantBiometricConsent();
 			if (desktop && !onThisComputer) {
-				handoffLink = await startHandoff({ replace: true });
+				const handoff = await startHandoff({ replace: true });
+				inquiryId = handoff.inquiryId;
+				handoffLink = handoff.oneTimeLink;
 				phase = 'handoff';
 				watchHandoff();
 				return;
 			}
 			const inquiry = await startInquiry({ replace: true });
+			inquiryId = inquiry.inquiryId;
 			if (!environmentId) throw new Error('Verification is not set up yet.');
 			client = await openIdentityFlow({
 				environmentId,
@@ -168,8 +172,9 @@
 		phase = 'loading';
 		message = '';
 		try {
-			const { status } = await getVerificationStatus();
-			if (!applyStatus(status)) phase = 'idle';
+			const { status, verified } = await getVerificationStatus();
+			if (verified && status !== 'needs_review') phase = 'verified';
+			else if (!applyStatus(status)) phase = 'idle';
 		} catch (error) {
 			message = error instanceof Error ? error.message : 'Something went wrong. Try again.';
 			failure = error;
@@ -190,7 +195,7 @@
 	async function runCheck(attempt: number) {
 		if (stopped) return;
 		try {
-			const { status } = await getVerificationStatus();
+			const { status } = await getVerificationStatus(inquiryId);
 			if (applyStatus(status, true)) return;
 		} catch (error) {
 			message = error instanceof Error ? error.message : '';

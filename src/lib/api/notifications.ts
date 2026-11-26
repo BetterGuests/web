@@ -1,6 +1,11 @@
 import { api } from '#lib/api/api.ts';
 import { readArray, readNumber, readOptionalString, readString } from '#lib/api/json.ts';
-import type { TripNotification } from '#lib/trips/types.ts';
+import type { NotificationRole, TripNotification } from '#lib/trips/types.ts';
+
+function parseRole(value: string): NotificationRole {
+	if (value === 'team') return 'team';
+	return value === 'host' ? 'host' : 'guest';
+}
 
 export interface NotificationInbox {
 	readonly notifications: TripNotification[];
@@ -14,7 +19,7 @@ export async function listNotifications(): Promise<NotificationInbox> {
 		notifications: readArray(raw, 'notifications').map((item) => ({
 			id: readString(item, 'id'),
 			bookingId: readString(item, 'booking_id'),
-			role: readString(item, 'role') === 'host' ? 'host' : 'guest',
+			role: parseRole(readString(item, 'role')),
 			kind: readString(item, 'kind'),
 			title: readString(item, 'title'),
 			body: readString(item, 'body'),

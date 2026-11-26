@@ -14,6 +14,8 @@
 		onfallback?: () => void;
 		guard?: string;
 		typed?: string;
+		confirmLabel?: string;
+		busyLabel?: string;
 	}
 
 	let {
@@ -26,7 +28,9 @@
 		fallbackLabel = '',
 		onfallback,
 		guard = '',
-		typed = $bindable('')
+		typed = $bindable(''),
+		confirmLabel = 'Delete',
+		busyLabel = 'Deleting…'
 	}: Props = $props();
 
 	const unlocked = $derived(passesGuard(typed, guard));
@@ -40,7 +44,7 @@
 		{/if}
 		{#if error}<p class="error" role="alert">{error}</p>{/if}
 		<Button variant="danger" fullWidth disabled={busy || !unlocked} onclick={onconfirm}>
-			{busy ? 'Deleting…' : 'Delete'}
+			{busy ? busyLabel : confirmLabel}
 		</Button>
 		{#if error && fallbackLabel && onfallback}
 			<Button variant="danger" fullWidth disabled={busy} onclick={onfallback}>

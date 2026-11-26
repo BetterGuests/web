@@ -25,7 +25,7 @@ export function sectionOf(
 export function sectionCounts(notifications: readonly Activity[]): SectionCounts {
 	const counts = { trips: 0, dashboard: 0, reviews: 0 };
 	for (const notification of notifications) {
-		if (!notification.read) counts[sectionOf(notification)] += 1;
+		if (!notification.read && notification.role !== 'team') counts[sectionOf(notification)] += 1;
 	}
 	return counts;
 }

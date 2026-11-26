@@ -2,12 +2,12 @@ import type { BookingDetail } from '#lib/api/bookings.ts';
 import type { CategoryKey, StayPhase, TripNotification, TripRole } from '#lib/trips/types.ts';
 
 export const REVIEW_CATEGORIES: readonly { key: CategoryKey; label: string }[] = [
+	{ key: 'value', label: 'Value' },
 	{ key: 'cleanliness', label: 'Cleanliness' },
-	{ key: 'accuracy', label: 'Accuracy' },
+	{ key: 'accuracy', label: 'As listed' },
 	{ key: 'check_in', label: 'Check-in' },
 	{ key: 'communication', label: 'Communication' },
-	{ key: 'location', label: 'Location' },
-	{ key: 'value', label: 'Value' }
+	{ key: 'location', label: 'Location' }
 ];
 
 export const US_TIME_ZONES: readonly { value: string; label: string }[] = [
@@ -46,8 +46,17 @@ export function groupTrips<T extends Trip>(bookings: readonly T[], today: string
 }
 
 export function notificationPath(
-	notification: Pick<TripNotification, 'kind' | 'bookingId'>
+	notification: Pick<TripNotification, 'kind' | 'bookingId'> &
+		Partial<Pick<TripNotification, 'role'>>
 ): string {
+	if (notification.kind === 'report_filed') return '/admin/stay-reports';
+	if (notification.kind === 'identity_review') return '/admin/identity-reviews';
+	if (notification.kind === 'id_expiring' || notification.kind === 'identity_in_review') {
+		return '/verify';
+	}
+	if (notification.kind === 'listing_paused' || notification.kind === 'listing_unpaused') {
+		return notification.role === 'team' ? '/admin/listings' : '/hosting';
+	}
 	if (notification.kind === 'booking_requested') return '/hosting/requests';
 	if (notification.kind === 'review_invite' || notification.kind === 'review_published') {
 		return `/reviews/${notification.bookingId}`;

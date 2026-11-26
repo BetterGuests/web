@@ -5,7 +5,9 @@
 	import {
 		decideProof,
 		documentLabel,
+		listApprovedProofs,
 		listSubmittedProofs,
+		revokeProof,
 		type ReviewItem
 	} from '#lib/api/proofs.ts';
 	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
@@ -35,6 +37,7 @@
 
 	let phase = $state<Phase>('loading');
 	let items = $state<ReviewItem[]>([]);
+	let showApproved = $state(false);
 	let busyId = $state<string | null>(null);
 	let rejectingId = $state<string | null>(null);
 	let reasons = $state<Record<string, string>>({});
@@ -49,7 +52,7 @@
 			return;
 		}
 		try {
-			items = await listSubmittedProofs();
+			items = await listProofs();
 			phase = 'ready';
 		} catch (error) {
 			failure = error;
@@ -57,9 +60,21 @@
 		}
 	}
 
+	function listProofs() {
+		return showApproved ? listApprovedProofs() : listSubmittedProofs();
+	}
+
+	async function switchList() {
+		showApproved = !showApproved;
+		rejectingId = null;
+		notice = '';
+		phase = 'loading';
+		await load();
+	}
+
 	async function refreshQuietly() {
 		try {
-			items = await listSubmittedProofs();
+			items = await listProofs();
 		} catch {
 			return;
 		}
@@ -84,15 +99,18 @@
 	async function reject(item: ReviewItem) {
 		const reason = (reasons[item.id] ?? '').trim();
 		if (!reason) {
-			errors = { ...errors, [item.id]: 'Tell the host why it was rejected.' };
+			errors = { ...errors, [item.id]: 'Tell the host why.' };
 			return;
 		}
 		if (busyId) return;
 		busyId = item.id;
 		errors = { ...errors, [item.id]: '' };
 		try {
-			await decideProof(item.id, 'reject', reason);
-			notice = `Rejected ${item.listingTitle}. The host can send a new document.`;
+			if (showApproved) await revokeProof(item.id, reason);
+			else await decideProof(item.id, 'reject', reason);
+			notice = showApproved
+				? `Withdrawn. ${item.listingTitle} stops taking bookings until new proof is approved.`
+				: `Rejected ${item.listingTitle}. The host can send a new document.`;
 			rejectingId = null;
 			await refreshQuietly();
 		} catch (error) {
@@ -140,10 +158,19 @@
 			<ProblemScreen error={failure} onretry={load} />
 		{:else}
 			<p class="lede" role="status">
-				{items.length
-					? `${items.length} ${items.length === 1 ? 'document is' : 'documents are'} waiting. Check the name and the address match the listing.`
-					: 'Nothing is waiting for review.'}
+				{#if showApproved}
+					{items.length
+						? 'Approved documents. Withdraw any that no longer hold up.'
+						: 'Nothing is approved yet.'}
+				{:else}
+					{items.length
+						? `${items.length} ${items.length === 1 ? 'document is' : 'documents are'} waiting. Check the name and the address match the listing.`
+						: 'Nothing is waiting for review.'}
+				{/if}
 			</p>
+			<Button size="md" variant="secondary" onclick={switchList}>
+				{showApproved ? 'Show waiting documents' : 'Show approved documents'}
+			</Button>
 			{#if notice}<p class="notice" role="status">{notice}</p>{/if}
 
 			{#if items.length}
@@ -214,7 +241,7 @@
 									loading={busyId === item.id}
 									onclick={() => reject(item)}
 								>
-									Send rejection
+									{showApproved ? 'Withdraw approval' : 'Send rejection'}
 								</Button>
 								<Button
 									size="md"
@@ -223,6 +250,10 @@
 									onclick={() => (rejectingId = null)}
 								>
 									Cancel
+								</Button>
+							{:else if showApproved}
+								<Button size="md" variant="danger" onclick={() => (rejectingId = item.id)}>
+									Withdraw
 								</Button>
 							{:else}
 								<Button size="md" loading={busyId === item.id} onclick={() => approve(item)}>

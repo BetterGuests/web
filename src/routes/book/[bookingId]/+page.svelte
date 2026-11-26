@@ -8,6 +8,7 @@
 	import { getBooking, type BookingDetail } from '#lib/api/bookings.ts';
 	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
 	import Shell from '../Shell.svelte';
+	import { bookingStep } from '#lib/checkout/bookingStep.ts';
 	import { describeApiError } from '#lib/checkout/errors.ts';
 	import type { ErrorMessage } from '#lib/checkout/types.ts';
 
@@ -16,11 +17,12 @@
 	let problem = $state<ErrorMessage | null>(null);
 
 	async function open(booking: BookingDetail) {
-		if (booking.role === 'host') {
+		const step = bookingStep(booking);
+		if (step === 'reservation') {
 			await goto(resolve('/hosting/reservations/[bookingId]', { bookingId }), { replace: true });
-		} else if (booking.status === 'pending') {
+		} else if (step === 'pay') {
 			await goto(resolve('/book/[bookingId]/pay', { bookingId }), { replace: true });
-		} else if (['confirmed', 'completed', 'cancelled'].includes(booking.status)) {
+		} else if (step === 'trip') {
 			await goto(resolve('/trips/[id]', { id: bookingId }), { replace: true });
 		} else {
 			await goto(resolve('/book/[bookingId]/awaiting', { bookingId }), { replace: true });

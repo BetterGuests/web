@@ -8,7 +8,7 @@ import {
 	readOptionalString,
 	readString
 } from '#lib/api/json.ts';
-import type { CancellationOptions, StayReport } from '#lib/trips/types.ts';
+import type { AdminListing, CancellationOptions, StayReport } from '#lib/trips/types.ts';
 
 function parseReport(raw: unknown): StayReport {
 	return {
@@ -85,4 +85,27 @@ export async function decideReport(
 		method: 'POST',
 		body: { refund_cents: refundCents, note }
 	});
+}
+
+export async function listAdminListings(): Promise<AdminListing[]> {
+	return readArray(await api('/api/v1/admin/listings'), 'listings').map((raw) => ({
+		listingId: readString(raw, 'listing_id'),
+		title: readString(raw, 'title'),
+		hostName: readString(raw, 'host_name', 'Host'),
+		city: readString(raw, 'city'),
+		paused: readBoolean(raw, 'paused'),
+		reason: readString(raw, 'reason'),
+		hostCancellations: readNumber(raw, 'host_cancellations')
+	}));
+}
+
+const pausePath = (listingId: string) =>
+	`/api/v1/admin/listings/${encodeURIComponent(listingId)}/pause`;
+
+export async function pauseListing(listingId: string, reason: string): Promise<void> {
+	await api(pausePath(listingId), { method: 'POST', body: { reason } });
+}
+
+export async function unpauseListing(listingId: string): Promise<void> {
+	await api(pausePath(listingId), { method: 'DELETE' });
 }

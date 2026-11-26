@@ -42,7 +42,7 @@ void test('a server without the delete route is explained in plain words', () =>
 });
 
 void test('a real refusal keeps the reason the server gave', () => {
-	const reason = 'only a draft with no bookings or ownership documents can be deleted';
+	const reason = 'only a draft with no bookings and no recently withdrawn proof can be deleted';
 	assert.equal(refusalReason({ status: 409, message: reason }), reason);
 	assert.equal(refusalReason({ status: 0, message: '' }), 'That did not go through. Try again.');
 });

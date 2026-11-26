@@ -13,5 +13,8 @@ export const HOST_TABS: readonly DashboardTab[] = [
 ];
 
 export const ADMIN_TABS: readonly DashboardTab[] = [
-	{ label: 'Homeowners', href: resolve('/admin/property-proofs') }
+	{ label: 'Homeowners', href: resolve('/admin/property-proofs') },
+	{ label: 'ID checks', href: resolve('/admin/identity-reviews') },
+	{ label: 'Reports', href: resolve('/admin/stay-reports') },
+	{ label: 'Listings', href: resolve('/admin/listings') }
 ];

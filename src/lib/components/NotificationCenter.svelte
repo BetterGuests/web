@@ -26,7 +26,8 @@
 		if (!isRecord(data)) return;
 		const path = notificationPath({
 			kind: readString(data, 'kind'),
-			bookingId: readString(data, 'booking_id')
+			bookingId: readString(data, 'booking_id'),
+			role: readString(data, 'role') === 'team' ? 'team' : undefined
 		});
 		if (page.url.pathname === resolve(path)) return;
 		showToast(readString(data, 'title'), {

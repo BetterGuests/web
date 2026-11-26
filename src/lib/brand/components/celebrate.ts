@@ -27,6 +27,9 @@ const MONEY: Readonly<
 const MAX_DELTA_SECONDS = 1 / 30;
 const FADE_FRACTION = 0.35;
 const MONEY_DIE_BELOW_PX = 60;
+const MAX_PIXEL_RATIO = 2;
+const CONTAINED_BILLS = 22;
+const CONTAINED_COINS = 12;
 const SPRITE_SCALE = 3;
 
 interface ParticleBase {
@@ -109,7 +112,7 @@ function isMoney(particle: Particle): particle is MoneyParticle {
 
 function resize(): void {
 	if (!canvas || !ctx) return;
-	const dpr = Math.min(window.devicePixelRatio || 1, 2);
+	const dpr = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
 	width = window.innerWidth;
 	height = window.innerHeight;
 	canvas.width = Math.round(width * dpr);
@@ -356,6 +359,17 @@ function explode(rocket: RocketParticle): void {
 	spawn(sparks);
 }
 
+function advance(p: Particle, dt: number): void {
+	p.vx *= 1 - p.drag * dt;
+	p.vy *= 1 - p.drag * dt;
+	p.vy += p.gravity * dt;
+	p.px = p.x;
+	p.py = p.y;
+	p.x += p.vx * dt;
+	p.y += p.vy * dt;
+	updateParticle(p, dt);
+}
+
 function tick(now: number): void {
 	if (!ctx) return;
 	const dt = Math.min((now - last) / 1000, MAX_DELTA_SECONDS);
@@ -372,14 +386,7 @@ function tick(now: number): void {
 			if (p.kind === 'rocket') explode(p);
 			continue;
 		}
-		p.vx *= 1 - p.drag * dt;
-		p.vy *= 1 - p.drag * dt;
-		p.vy += p.gravity * dt;
-		p.px = p.x;
-		p.py = p.y;
-		p.x += p.vx * dt;
-		p.y += p.vy * dt;
-		updateParticle(p, dt);
+		advance(p, dt);
 		const remaining = 1 - p.age / p.life;
 		const alpha = isMoney(p) ? 1 : Math.min(1, remaining / FADE_FRACTION);
 		drawParticle(ctx, p, alpha);
@@ -498,19 +505,19 @@ export function fireworks(options: FireworksOptions = {}): Promise<void> {
 	return finished();
 }
 
-export function moneyRain(options: MoneyRainOptions = {}): Promise<void> {
-	if (prefersReducedMotion()) return Promise.resolve();
-	const { bills = 34, coins = 16 } = options;
-	ensureCanvas();
-	const total = bills + coins;
-	const batch: Particle[] = [];
-	for (let i = 0; i < total; i++) {
+function moneyBatch(
+	areaWidth: number,
+	areaHeight: number,
+	bills: number,
+	coins: number
+): MoneyParticle[] {
+	return Array.from({ length: bills + coins }, (_, i) => {
 		const kind: MoneyKind = i < bills ? 'bill' : 'coin';
-		const lane = ((i * 0.618) % 1) * width;
-		batch.push({
+		const lane = ((i * 0.618) % 1) * areaWidth;
+		return {
 			kind,
 			x: lane + random(-20, 20),
-			y: -40 - random(0, height * 0.9),
+			y: -40 - random(0, areaHeight * 0.9),
 			vx: 0,
 			vy: random(40, 120),
 			age: 0,
@@ -527,8 +534,67 @@ export function moneyRain(options: MoneyRainOptions = {}): Promise<void> {
 			phase: random(0, Math.PI * 2),
 			flip: random(0, Math.PI * 2),
 			flipSpeed: kind === 'bill' ? random(2, 4.5) : random(5, 9)
-		});
-	}
-	spawn(batch);
+		};
+	});
+}
+
+export function moneyRain(options: MoneyRainOptions = {}): Promise<void> {
+	if (prefersReducedMotion()) return Promise.resolve();
+	const { bills = 34, coins = 16 } = options;
+	ensureCanvas();
+	spawn(moneyBatch(width, height, bills, coins));
 	return finished();
+}
+
+export function moneyRainInside(host: HTMLElement, onEnd: () => void): () => void {
+	const layer = document.createElement('canvas');
+	const g = prefersReducedMotion() ? null : layer.getContext('2d');
+	if (!g) {
+		onEnd();
+		return () => undefined;
+	}
+	const areaWidth = host.clientWidth;
+	const areaHeight = host.clientHeight;
+	const dpr = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
+	layer.width = Math.round(areaWidth * dpr);
+	layer.height = Math.round(areaHeight * dpr);
+	g.setTransform(dpr, 0, 0, dpr, 0, 0);
+	layer.setAttribute('aria-hidden', 'true');
+	Object.assign(layer.style, {
+		position: 'absolute',
+		top: '0',
+		left: '0',
+		width: `${areaWidth}px`,
+		height: `${areaHeight}px`,
+		pointerEvents: 'none',
+		zIndex: '1'
+	});
+	host.appendChild(layer);
+
+	let falling = moneyBatch(areaWidth, areaHeight, CONTAINED_BILLS, CONTAINED_COINS);
+	let request = 0;
+	let previous = performance.now();
+	const stop = (): void => {
+		cancelAnimationFrame(request);
+		layer.remove();
+	};
+	const step = (now: number): void => {
+		const dt = Math.min((now - previous) / 1000, MAX_DELTA_SECONDS);
+		previous = now;
+		g.clearRect(0, 0, areaWidth, areaHeight);
+		falling = falling.filter((p) => p.y <= areaHeight + MONEY_DIE_BELOW_PX);
+		for (const p of falling) {
+			p.age += dt;
+			advance(p, dt);
+			drawMoney(g, p);
+		}
+		if (falling.length > 0) {
+			request = requestAnimationFrame(step);
+			return;
+		}
+		stop();
+		onEnd();
+	};
+	request = requestAnimationFrame(step);
+	return stop;
 }

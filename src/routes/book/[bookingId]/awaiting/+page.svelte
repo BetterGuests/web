@@ -15,6 +15,7 @@
 	import { subscribeRealtime } from '#lib/api/realtime.svelte.ts';
 	import { Button, Row } from '#lib/brand/index.ts';
 	import Shell from '../../Shell.svelte';
+	import { bookingStep, isConfirmingPayment } from '#lib/checkout/bookingStep.ts';
 	import { describeApiError } from '#lib/checkout/errors.ts';
 	import type { ErrorMessage } from '#lib/checkout/types.ts';
 
@@ -32,7 +33,7 @@
 			const latest = await getBooking(bookingId);
 			booking = latest;
 			problem = null;
-			if (latest.status === 'pending') {
+			if (bookingStep(latest) === 'pay') {
 				await goto(resolve('/book/[bookingId]/pay', { bookingId }), { replace: true });
 			} else if (latest.status === 'confirmed' || latest.status === 'completed') {
 				await goto(resolve('/book/[bookingId]/done', { bookingId }), { replace: true });
@@ -78,6 +79,7 @@
 	});
 
 	const waiting = $derived(booking?.status === 'requested');
+	const confirming = $derived(booking ? isConfirmingPayment(booking) : false);
 </script>
 
 <svelte:head>
@@ -86,7 +88,9 @@
 			? 'Request declined'
 			: booking?.status === 'cancelled'
 				? 'Request cancelled'
-				: 'Waiting for your host'} · BetterGuests
+				: confirming
+					? 'Confirming your payment'
+					: 'Waiting for your host'} · BetterGuests
 	</title>
 </svelte:head>
 
@@ -102,6 +106,11 @@
 			<p class="lede" role="status">
 				{booking.hostName} has your request and has 12 hours to answer, never past check-in. You will
 				not be charged until they approve. This page updates on its own.
+			</p>
+		{:else if confirming}
+			<h1 class="serif">Your host <em>said yes.</em></h1>
+			<p class="lede" role="status">
+				We are confirming your payment. You do not need to pay again. This page updates on its own.
 			</p>
 		{:else if booking.status === 'declined'}
 			<h1 class="serif">Your host <em>can not host</em> these dates.</h1>
@@ -155,6 +164,8 @@
 					}}>Cancel request</Button
 				>
 			{/if}
+		{:else if confirming}
+			<Button fullWidth href="/trips">Go to my trips</Button>
 		{:else}
 			<Button fullWidth href={`/stays/${booking.listingId}`}>Back to the stay</Button>
 			<Button variant="ghost" fullWidth href="/trips">Go to my trips</Button>

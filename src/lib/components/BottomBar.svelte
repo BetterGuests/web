@@ -16,6 +16,7 @@
 		'/verify',
 		'/design',
 		'/map',
+		'/messages/',
 		'/hosting/new',
 		'/hosting/listings/'
 	];
