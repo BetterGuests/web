@@ -57,7 +57,14 @@
 
 <DashboardPage title="Guest reports" area="Admin" tabs={ADMIN_TABS}>
 	{#if phase === 'loading'}
-		<div aria-busy="true"><Skeleton height="180px" radius="22px" /></div>
+		<div class="report-loading" aria-busy="true" aria-label="Loading reports">
+			<Skeleton width="60%" height="22px" radius="6px" />
+			<Skeleton width="35%" height="14px" radius="6px" />
+			<Skeleton width="90%" height="14px" radius="6px" />
+			<Skeleton height="56px" radius="14px" />
+			<Skeleton height="56px" radius="14px" />
+			<Skeleton width="160px" height="44px" radius="var(--bg-radius-pill)" />
+		</div>
 	{:else if phase === 'error'}
 		<ProfileEmpty
 			image="/icons/guests.png"
@@ -96,6 +103,10 @@
 </DashboardPage>
 
 <style>
+	.report-loading {
+		gap: 14px;
+	}
+	.report-loading,
 	form {
 		max-width: 600px;
 		display: flex;

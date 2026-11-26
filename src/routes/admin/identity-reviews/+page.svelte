@@ -9,7 +9,7 @@
 	} from '#lib/api/identityReviews.ts';
 	import type { Decision } from '#lib/api/proofs.ts';
 	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
-	import { BrandLoader, Button } from '#lib/brand/index.ts';
+	import { Button, Skeleton } from '#lib/brand/index.ts';
 	import DashboardPage from '#lib/components/DashboardPage.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
@@ -19,6 +19,8 @@
 
 	const FORBIDDEN = 403;
 	const PERSONA_INQUIRY_URL = 'https://app.withpersona.com/dashboard/inquiries/';
+
+	const LOADING_CARDS = [1, 2, 3];
 
 	let phase = $state<Phase>('loading');
 	let reviews = $state<IdentityReview[]>([]);
@@ -89,7 +91,22 @@
 <DashboardPage title="Review ID checks" area="Admin" tabs={ADMIN_TABS}>
 	<div class="content">
 		{#if phase === 'loading'}
-			<BrandLoader />
+			<div class="loading" aria-busy="true" aria-label="Loading ID checks">
+				<Skeleton width="min(520px, 80%)" height="16px" radius="6px" />
+				<ul class="row" aria-hidden="true">
+					{#each LOADING_CARDS as card (card)}
+						<li class="card">
+							<Skeleton width="65%" height="22px" radius="6px" />
+							<Skeleton width="80%" height="14px" radius="6px" />
+							<Skeleton width="60%" height="14px" radius="6px" />
+							<Skeleton width="45%" height="12px" radius="6px" />
+							<div class="loading-action">
+								<Skeleton height="44px" radius="var(--bg-radius-pill)" />
+							</div>
+						</li>
+					{/each}
+				</ul>
+			</div>
 		{:else if phase === 'auth'}
 			<p class="lede">Log in to review ID checks.</p>
 			<Button onclick={load}>Log in or sign up</Button>
@@ -175,6 +192,18 @@
 		margin: 0;
 		color: var(--bg-accent);
 		font-size: 14px;
+	}
+	.loading {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+	}
+	.loading .card {
+		gap: 10px;
+		min-height: 220px;
+	}
+	.loading-action {
+		margin-top: auto;
 	}
 	.row {
 		display: grid;

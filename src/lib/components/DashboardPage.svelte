@@ -50,14 +50,25 @@
 		display: flex;
 		flex-direction: column;
 		min-width: 0;
+		min-height: 100dvh;
 		overflow-x: clip;
 	}
 	.body {
 		display: flex;
+		flex: 1 1 auto;
 		flex-direction: column;
 		gap: 20px;
 		min-width: 0;
 		padding: 24px var(--bg-page-x) 64px;
+	}
+	.body > :global(.empty),
+	.body > :global(:has(> .empty)),
+	.body > :global(:has(> .empty)) > :global(.empty) {
+		flex: 1 1 auto;
+	}
+	.body > :global(:has(> .empty)) {
+		display: flex;
+		flex-direction: column;
 	}
 	.full-bleed {
 		--bg-page-x: 16px;

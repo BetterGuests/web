@@ -12,7 +12,7 @@
 		type ReviewItem
 	} from '#lib/api/proofs.ts';
 	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
-	import { BrandLoader, Button } from '#lib/brand/index.ts';
+	import { Button, Skeleton } from '#lib/brand/index.ts';
 	import DashboardPage from '#lib/components/DashboardPage.svelte';
 	import { ADMIN_TABS } from '#lib/content/dashboardTabs.ts';
 
@@ -34,6 +34,8 @@
 			when: 'A different person is named. Reject and ask for a second document showing the link, such as a spouse, LLC or property manager.'
 		}
 	] as const;
+
+	const LOADING_CARDS = [1, 2, 3];
 
 	let phase = $state<Phase>('loading');
 	let items = $state<ReviewItem[]>([]);
@@ -148,7 +150,22 @@
 <DashboardPage title="Verify homeowners" area="Admin" tabs={ADMIN_TABS}>
 	<div class="content">
 		{#if phase === 'loading'}
-			<BrandLoader />
+			<div class="loading" aria-busy="true" aria-label="Loading documents">
+				<Skeleton width="min(520px, 80%)" height="16px" radius="6px" />
+				<ul class="row" aria-hidden="true">
+					{#each LOADING_CARDS as card (card)}
+						<li class="card">
+							<Skeleton width="70%" height="22px" radius="6px" />
+							<Skeleton width="90%" height="14px" radius="6px" />
+							<Skeleton width="55%" height="14px" radius="6px" />
+							<Skeleton width="80%" height="14px" radius="6px" />
+							<div class="loading-action">
+								<Skeleton height="44px" radius="var(--bg-radius-pill)" />
+							</div>
+						</li>
+					{/each}
+				</ul>
+			</div>
 		{:else if phase === 'auth'}
 			<p class="lede">Log in to review documents.</p>
 			<Button onclick={load}>Log in or sign up</Button>
@@ -309,6 +326,18 @@
 		margin: 0;
 		color: var(--bg-accent);
 		font-size: 14px;
+	}
+	.loading {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+	}
+	.loading .card {
+		gap: 10px;
+		min-height: 220px;
+	}
+	.loading-action {
+		margin-top: auto;
 	}
 	.row {
 		display: grid;
