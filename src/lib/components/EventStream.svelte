@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { countryCode, countryName } from '#lib/admin/countryCentroids.ts';
-	import type { MemberEvent } from '#lib/admin/userMap.ts';
+	import { KIND_INFO, type FeedEvent, type FeedTone } from '#lib/admin/feed.ts';
 	import Icon from '#lib/components/Icon.svelte';
 
 	interface Props {
-		events: readonly MemberEvent[];
+		events: readonly FeedEvent[];
+		fresh?: ReadonlySet<string>;
 	}
 
-	let { events }: Props = $props();
+	let { events, fresh = new Set() }: Props = $props();
 
 	const stamp = new Intl.DateTimeFormat('en-US', {
 		month: 'short',
@@ -17,39 +17,35 @@
 		hour12: false
 	});
 
-	const KIND_LABELS = { signed_in: 'SignIn', joined: 'Joined' } as const;
-	const KIND_ICONS = { signed_in: 'key', joined: 'plus' } as const;
-
-	function place(event: MemberEvent): string {
-		const code = countryCode(event.country);
-		const country = code ? countryName(code) : event.country;
-		return [event.city, country].filter(Boolean).join(', ').toLowerCase() || 'unknown';
-	}
-
-	function device(event: MemberEvent): string {
-		return [event.device, event.browser].filter(Boolean).join(' · ');
-	}
+	const TONE_ICONS: Record<FeedTone, string> = {
+		member: 'profile',
+		booking: 'cal',
+		money: 'card',
+		listing: 'bed',
+		alert: 'warn'
+	};
 </script>
 
 <ol class="stream">
-	{#each events as event, index (`${event.memberId}-${event.kind}-${event.at}-${index}`)}
-		<li>
-			<span class="badge {event.kind}" aria-hidden="true"
-				><Icon name={KIND_ICONS[event.kind]} size={14} /></span
-			>
+	{#each events as event (event.id)}
+		{@const tone = KIND_INFO[event.kind].tone}
+		<li class={tone} class:fresh={fresh.has(event.id)}>
+			<span class="badge" aria-hidden="true"><Icon name={TONE_ICONS[tone]} size={14} /></span>
 			<time datetime={event.at}>{stamp.format(new Date(event.at))}</time>
 			<p>
-				<span class="kind {event.kind}">{KIND_LABELS[event.kind]}</span>
-				<span class="from">from</span>
-				<span class="name">{event.name}</span>
+				<span class="kind">{event.label}</span>
+				<span class="from">·</span>
+				<span class="name">{event.subject}</span>
 			</p>
-			<p class="detail">location — "{place(event)}"</p>
-			{#if device(event)}
-				<p class="detail">device — "{device(event)}"</p>
+			{#if event.place}
+				<p class="detail">location — "{event.place.toLowerCase()}"</p>
+			{/if}
+			{#if event.detail}
+				<p class="detail">{event.detail}</p>
 			{/if}
 		</li>
 	{:else}
-		<li class="empty">No sign-ins yet.</li>
+		<li class="empty">Nothing here yet.</li>
 	{/each}
 </ol>
 
@@ -82,11 +78,33 @@
 		background: color-mix(in srgb, var(--badge) 18%, transparent);
 		color: var(--badge);
 	}
-	.badge.signed_in {
+	.member {
 		--badge: var(--live, #23a55a);
 	}
-	.badge.joined {
+	.money {
+		--badge: #e8b04a;
+	}
+	.booking {
+		--badge: #5aa9e6;
+	}
+	.listing {
 		--badge: var(--bg-accent);
+	}
+	.alert {
+		--badge: var(--bg-error, #e5484d);
+	}
+	li.fresh {
+		animation: arrive 1.2s var(--bg-hover-ease, ease-out);
+	}
+	@keyframes arrive {
+		from {
+			background: color-mix(in srgb, var(--badge) 22%, transparent);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		li.fresh {
+			animation: none;
+		}
 	}
 	li.empty {
 		padding-left: 0;
@@ -105,11 +123,8 @@
 	.kind {
 		font-weight: 600;
 	}
-	.kind.signed_in {
-		color: var(--live, #23a55a);
-	}
-	.kind.joined {
-		color: var(--bg-accent);
+	.kind {
+		color: var(--badge);
 	}
 	.name {
 		color: var(--bg-ink);

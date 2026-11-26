@@ -11,7 +11,21 @@
 	import { locateCities, savedCitySpots } from '#lib/admin/cityPlaces.ts';
 	import { contributionGrid, yearOfDays } from '#lib/admin/contributions.ts';
 	import type { Coordinates } from '#lib/admin/countryCentroids.ts';
-	import { cityKey, cityPoints, placeKey, type UserMapSummary } from '#lib/admin/userMap.ts';
+	import {
+		FEED_FILTERS,
+		KIND_INFO,
+		freshEvents,
+		inCategory,
+		mergeFeed,
+		newestTeamTime,
+		type FeedCategory,
+		type FeedEvent,
+		type MemberPlaces,
+		type TeamEvent
+	} from '#lib/admin/feed.ts';
+	import type { GlobeEffect } from '#lib/admin/globeEffects.ts';
+	import { cityKey, cityPoints, placeLabel, type UserMapSummary } from '#lib/admin/userMap.ts';
+	import { loadTeamEvents } from '#lib/api/teamEvents.ts';
 	import { listPopularListings } from '#lib/api/cancellations.ts';
 	import { loadUserMap } from '#lib/api/userMap.ts';
 	import { Avatar, Segmented, Skeleton } from '#lib/brand/index.ts';
@@ -38,6 +52,13 @@
 		week: ['online', 'today', 'week'],
 		month: ['online', 'today', 'week', 'month']
 	};
+	const TEAM_POLL_MS = 15_000;
+	const MEMBER_POLL_MS = 60_000;
+	const FRESH_MS = 4_000;
+	const EFFECT_SPACING_MS = 700;
+	const REPLAYED_EVENTS = 5;
+	const REPLAY_WINDOW_MS = 24 * 60 * 60 * 1000;
+	const KEPT_TEAM_EVENTS = 300;
 	const PERIOD_OPTIONS = [
 		{ value: 'today', label: 'Today' },
 		{ value: 'week', label: 'Week' },
@@ -53,6 +74,10 @@
 	let period = $state<string>('week');
 	let wide = $state(true);
 	let now = $state(Date.now());
+	let teamEvents = $state.raw<TeamEvent[]>([]);
+	let feedFilter = $state<'all' | FeedCategory>('all');
+	let freshIds = $state.raw<ReadonlySet<string>>(new Set());
+	let celebrate = $state<(effect: GlobeEffect) => void>();
 
 	const members = $derived(summary?.members ?? []);
 	const scope = $derived(
@@ -68,9 +93,22 @@
 				.filter((key): key is string => key !== null)
 		)
 	);
+	const spotByKey = $derived(new Map(points.map((point) => [point.key, point.spot])));
+	const places: MemberPlaces = {
+		spotOf: (member) => spotByKey.get(cityKey(member) ?? '') ?? null,
+		keyOf: cityKey,
+		placeOf: placeLabel
+	};
+	const feed = $derived(mergeFeed(teamEvents, summary?.events ?? [], members, places));
+	const citiesInView = $derived(new Set([...(inView ?? [])].map((key) => key.split('|')[0] ?? '')));
 	const events = $derived(
-		(summary?.events ?? []).filter(
-			(event) => !inView || inView.has(placeKey(event.city, event.country) ?? '')
+		feed.filter(
+			(event) =>
+				inCategory(event, feedFilter) &&
+				(!inView ||
+					(event.placeKey
+						? inView.has(event.placeKey)
+						: citiesInView.has(event.place.toLowerCase())))
 		)
 	);
 	const faces = $derived(
@@ -126,6 +164,72 @@
 		inView = keys;
 	}
 
+	function announce(arrived: readonly FeedEvent[]) {
+		if (arrived.length === 0) return;
+		freshIds = new Set(arrived.map((event) => event.id));
+		setTimeout(() => {
+			freshIds = new Set();
+		}, FRESH_MS);
+		arrived
+			.filter((event) => event.spot)
+			.forEach((event, index) => {
+				setTimeout(() => {
+					if (!event.spot) return;
+					const info = KIND_INFO[event.kind];
+					celebrate?.({
+						to: event.spot,
+						from: event.from,
+						tone: info.tone,
+						firework: info.firework
+					});
+				}, index * EFFECT_SPACING_MS);
+			});
+	}
+
+	async function loadTeam() {
+		try {
+			teamEvents = await loadTeamEvents();
+		} catch {
+			teamEvents = [];
+		}
+	}
+
+	async function pollTeam() {
+		try {
+			const incoming = await loadTeamEvents(newestTeamTime(teamEvents));
+			const arrived = freshEvents(teamEvents, incoming);
+			if (arrived.length === 0) return;
+			teamEvents = [...arrived, ...teamEvents].slice(0, KEPT_TEAM_EVENTS);
+			announce(mergeFeed(arrived, [], members, places));
+		} catch {
+			return;
+		}
+	}
+
+	async function pollMembers() {
+		try {
+			const known = new Set(feed.map((event) => event.id));
+			summary = await loadUserMap();
+			announce(
+				mergeFeed([], summary.events, summary.members, places).filter(
+					(event) => !known.has(event.id)
+				)
+			);
+		} catch {
+			return;
+		}
+	}
+
+	function replayRecent() {
+		const cutoff = Date.now() - REPLAY_WINDOW_MS;
+		announce(
+			feed
+				.filter((event) => event.spot && Date.parse(event.at) >= cutoff)
+				.slice(0, REPLAYED_EVENTS)
+				.reverse()
+		);
+	}
+
 	async function loadPopular() {
 		try {
 			popular = await listPopularListings();
@@ -168,14 +272,22 @@
 		};
 		relayout();
 		layout.addEventListener('change', relayout);
-		void load(controller.signal);
+		void Promise.all([load(controller.signal), loadTeam()]).then(replayRecent);
 		void loadPopular();
+		const teamPoll = setInterval(() => {
+			void pollTeam();
+		}, TEAM_POLL_MS);
+		const memberPoll = setInterval(() => {
+			void pollMembers();
+		}, MEMBER_POLL_MS);
 		const tick = setInterval(() => {
 			now = Date.now();
 		}, 60_000);
 		return () => {
 			controller.abort();
 			clearInterval(tick);
+			clearInterval(teamPoll);
+			clearInterval(memberPoll);
 			layout.removeEventListener('change', relayout);
 		};
 	});
@@ -190,7 +302,7 @@
 		style:--right="{RIGHT_WIDTH}px"
 		style:--bottom="{BOTTOM_HEIGHT}px"
 	>
-		<UserWorldMap {points} live={liveKeys} padding={mapPadding} onview={showView} />
+		<UserWorldMap {points} live={liveKeys} padding={mapPadding} onview={showView} bind:celebrate />
 	</div>
 
 	{#if phase === 'loading'}
@@ -296,8 +408,16 @@
 					</h2>
 					<span class="sub">Read {clock.format(new Date(summary.readAt))}</span>
 				</header>
+				<label class="stream-filter">
+					<span class="visually-hidden">Show</span>
+					<select bind:value={feedFilter}>
+						{#each FEED_FILTERS as option (option.value)}
+							<option value={option.value}>{option.label}</option>
+						{/each}
+					</select>
+				</label>
 				<div class="stream-scroll">
-					<EventStream {events} />
+					<EventStream {events} fresh={freshIds} />
 				</div>
 			</aside>
 
@@ -606,6 +726,34 @@
 		justify-content: space-between;
 		gap: 12px;
 		margin-bottom: 16px;
+	}
+	.stream-filter {
+		display: block;
+		margin: -4px 0 14px;
+	}
+	.stream-filter select {
+		box-sizing: border-box;
+		width: 100%;
+		padding: 9px 12px;
+		border: 1px solid color-mix(in srgb, var(--bg-ink) 12%, transparent);
+		border-radius: 10px;
+		background: color-mix(in srgb, var(--bg-ground) 60%, transparent);
+		color: var(--bg-ink);
+		font: inherit;
+		font-size: 14px;
+		cursor: pointer;
+	}
+	.stream-filter select:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
+	}
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 	.stream-scroll {
 		flex: 1 1 auto;

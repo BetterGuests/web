@@ -7,6 +7,7 @@ import {
 
 export interface MapMember {
 	readonly id: string;
+	readonly accountId: string;
 	readonly name: string;
 	readonly imageUrl: string;
 	readonly city: string;

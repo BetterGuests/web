@@ -5,6 +5,7 @@ import { cityPoints, clusterByCountry, placeLabel, type MapMember } from './user
 function member(id: string, city: string, country: string): MapMember {
 	return {
 		id,
+		accountId: id,
 		name: id,
 		imageUrl: '',
 		city,

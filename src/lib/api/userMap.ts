@@ -11,6 +11,7 @@ import type { ActivityDay, MapMember, MemberEvent, UserMapSummary } from '#lib/a
 function parseMember(raw: unknown): MapMember {
 	return {
 		id: readString(raw, 'id'),
+		accountId: readString(raw, 'account_id'),
 		name: readString(raw, 'name'),
 		imageUrl: readString(raw, 'image_url'),
 		city: readString(raw, 'city'),

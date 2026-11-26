@@ -1,6 +1,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import type { COETMap } from '@coet/map';
+	import type { GeoJSONSource } from 'maplibre-gl';
+	import {
+		beamElement,
+		greatCircle,
+		TONE_COLORS,
+		type GlobeEffect
+	} from '#lib/admin/globeEffects.ts';
 	import type { CityPoint } from '#lib/admin/userMap.ts';
 	import { keysInView } from '#lib/admin/view.ts';
 	import { appleMapPalette } from '#lib/stays/mapPalette.ts';
@@ -23,13 +30,15 @@
 		live?: ReadonlySet<string>;
 		padding?: Padding;
 		onview: (keysInView: ReadonlySet<string> | null) => void;
+		celebrate?: (effect: GlobeEffect) => void;
 	}
 
 	let {
 		points,
 		live = new Set(),
 		padding = { top: 0, right: 0, bottom: 0, left: 0 },
-		onview
+		onview,
+		celebrate = $bindable()
 	}: Props = $props();
 
 	const GLOBE_CAMERA = { lat: 20, lon: -95, zoom: MAP_MIN_ZOOM + 0.15, bearing: 0, pitch: 0 };
@@ -40,6 +49,20 @@
 	const FILTER_FROM_ZOOM = MAP_MIN_ZOOM + 0.75;
 	const CITY_ZOOM = 6;
 	const FLIGHT_SECONDS = 1.2;
+	const ARC_SOURCE = 'bg-event-arcs';
+	const ARC_DRAW_MS = 1400;
+	const ARC_HOLD_MS = 500;
+	const ARC_FADE_MS = 900;
+	const BEAM_LIFE_MS = 2200;
+
+	interface Arc {
+		readonly coordinates: [number, number][];
+		readonly color: string;
+		readonly started: number;
+	}
+
+	let arcs: Arc[] = [];
+	let arcFrame = 0;
 
 	let host = $state<HTMLDivElement>();
 	let map = $state.raw<COETMap>();
@@ -166,6 +189,96 @@
 		frame = requestAnimationFrame(turn);
 		return () => {
 			cancelAnimationFrame(frame);
+		};
+	});
+
+	function arcFeatures(time: number) {
+		return arcs.map((arc) => {
+			const age = time - arc.started;
+			const drawn = Math.min(1, age / ARC_DRAW_MS);
+			const fading = Math.max(0, age - ARC_DRAW_MS - ARC_HOLD_MS) / ARC_FADE_MS;
+			const count = Math.max(2, Math.ceil(arc.coordinates.length * drawn));
+			return {
+				type: 'Feature' as const,
+				properties: { color: arc.color, opacity: Math.max(0, 1 - fading) },
+				geometry: { type: 'LineString' as const, coordinates: arc.coordinates.slice(0, count) }
+			};
+		});
+	}
+
+	function ensureArcLayer() {
+		const style = map?.map;
+		if (!style?.isStyleLoaded() || style.getSource(ARC_SOURCE)) return;
+		style.addSource(ARC_SOURCE, {
+			type: 'geojson',
+			data: { type: 'FeatureCollection', features: [] }
+		});
+		style.addLayer({
+			id: ARC_SOURCE,
+			type: 'line',
+			source: ARC_SOURCE,
+			layout: { 'line-cap': 'round', 'line-join': 'round' },
+			paint: {
+				'line-color': ['get', 'color'],
+				'line-opacity': ['get', 'opacity'],
+				'line-width': 2.5,
+				'line-blur': 0.6
+			}
+		});
+	}
+
+	function drawArcs(time: number) {
+		const lifetime = ARC_DRAW_MS + ARC_HOLD_MS + ARC_FADE_MS;
+		arcs = arcs.filter((arc) => time - arc.started < lifetime);
+		ensureArcLayer();
+		void map?.map
+			.getSource<GeoJSONSource>(ARC_SOURCE)
+			?.setData({ type: 'FeatureCollection', features: arcFeatures(time) });
+		arcFrame = arcs.length ? requestAnimationFrame(drawArcs) : 0;
+	}
+
+	function showBeam(effect: GlobeEffect) {
+		if (!map) return;
+		const marker = map.addMarker({
+			...effect.to,
+			element: beamElement(effect.tone, effect.firework),
+			anchor: 'bottom'
+		});
+		setTimeout(() => {
+			marker.remove();
+		}, BEAM_LIFE_MS);
+	}
+
+	function play(effect: GlobeEffect) {
+		const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		if (!effect.from || reduced) {
+			showBeam(effect);
+			return;
+		}
+		arcs = [
+			...arcs,
+			{
+				coordinates: greatCircle(effect.from, effect.to),
+				color: TONE_COLORS[effect.tone],
+				started: performance.now()
+			}
+		];
+		if (!arcFrame) arcFrame = requestAnimationFrame(drawArcs);
+		setTimeout(() => {
+			showBeam(effect);
+		}, ARC_DRAW_MS);
+	}
+
+	$effect(() => {
+		if (!map) return;
+		const styled = map.map;
+		celebrate = play;
+		styled.on('styledata', ensureArcLayer);
+		return () => {
+			styled.off('styledata', ensureArcLayer);
+			cancelAnimationFrame(arcFrame);
+			arcFrame = 0;
+			celebrate = undefined;
 		};
 	});
 
@@ -337,6 +450,97 @@
 	.map :global(.user-label span) {
 		color: var(--bg-ink-3);
 		font-size: 11px;
+	}
+	.map :global(.event-beam) {
+		position: relative;
+		width: 2px;
+		height: 96px;
+		pointer-events: none;
+	}
+	.map :global(.event-line) {
+		position: absolute;
+		inset: 0;
+		border-radius: 2px;
+		background: linear-gradient(to top, var(--tone), transparent);
+		box-shadow: 0 0 10px var(--tone);
+		transform-origin: bottom;
+		animation: event-rise 2.2s ease-out forwards;
+	}
+	.map :global(.event-ring) {
+		position: absolute;
+		bottom: -7px;
+		left: -6px;
+		width: 14px;
+		height: 14px;
+		border: 2px solid var(--tone);
+		border-radius: 50%;
+		animation: event-ring 2.2s ease-out forwards;
+	}
+	.map :global(.event-burst) {
+		position: absolute;
+		top: 0;
+		left: 1px;
+	}
+	.map :global(.event-burst span) {
+		position: absolute;
+		width: 4px;
+		height: 4px;
+		margin: -2px;
+		border-radius: 50%;
+		background: var(--tone);
+		box-shadow: 0 0 6px var(--tone);
+		opacity: 0;
+		animation: event-spark 1.1s 0.7s ease-out forwards;
+	}
+	@keyframes event-rise {
+		0% {
+			opacity: 1;
+			scale: 1 0;
+		}
+		35% {
+			scale: 1 1;
+		}
+		70% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+			scale: 1 1;
+		}
+	}
+	@keyframes event-ring {
+		from {
+			opacity: 1;
+			scale: 0.4;
+		}
+		to {
+			opacity: 0;
+			scale: 2.6;
+		}
+	}
+	@keyframes event-spark {
+		0% {
+			opacity: 1;
+			transform: rotate(var(--turn)) translateY(0);
+		}
+		100% {
+			opacity: 0;
+			transform: rotate(var(--turn)) translateY(-34px);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.map :global(.event-line),
+		.map :global(.event-burst span) {
+			display: none;
+		}
+		.map :global(.event-ring) {
+			animation: event-fade 2.2s ease-out forwards;
+		}
+	}
+	@keyframes event-fade {
+		to {
+			opacity: 0;
+		}
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.map :global(.user-bubble.live)::after {

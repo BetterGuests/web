@@ -9,6 +9,7 @@ const minutesAgo = (minutes: number) => new Date(NOW - minutes * 60_000).toISOSt
 function member(id: string, joinedMinutesAgo: number, activeMinutesAgo: number | null): MapMember {
 	return {
 		id,
+		accountId: id,
 		name: id,
 		imageUrl: '',
 		city: '',
