@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import ConversationPeople from '#lib/components/ConversationPeople.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import MessageMenu from '#lib/components/MessageMenu.svelte';
@@ -7,9 +8,11 @@
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { cubicOut } from 'svelte/easing';
 	import { scale, slide } from 'svelte/transition';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { failureOf } from '#lib/api/api.ts';
 	import {
+		deleteConversation,
 		deleteMessage,
 		getConversation,
 		listMessages,
@@ -106,6 +109,9 @@
 	let scroller = $state<HTMLDivElement>();
 	let threadList = $state<HTMLOListElement>();
 	let field = $state<HTMLTextAreaElement>();
+	let confirmingDelete = $state(false);
+	let deletingConversation = $state(false);
+	let deleteError = $state('');
 
 	const rows = new Map<string, HTMLElement>();
 	const bubbles = new Map<string, HTMLElement>();
@@ -179,11 +185,10 @@
 				: 0;
 		if (threadList) glideUp(threadList, glide);
 		for (const line of lines) {
-			const row = rows.get(line.id);
 			const bubble = bubbles.get(line.id);
-			if (!row || !bubble) continue;
+			if (!bubble) continue;
 			if (arrival.kind === 'received') popIn(bubble, isMine(line) ? 'end' : 'start');
-			else flyFromComposer(row, bubble, arrival.from, glide);
+			else flyFromComposer(bubble, arrival.from, glide);
 		}
 	}
 
@@ -646,6 +651,29 @@
 		};
 	});
 
+	function askToDeleteConversation() {
+		deleteError = '';
+		confirmingDelete = true;
+	}
+
+	async function removeConversation() {
+		deletingConversation = true;
+		deleteError = '';
+		try {
+			await deleteConversation(conversationId);
+			confirmingDelete = false;
+			forgetDraft();
+			onactivity();
+			await goto(resolve('/messages'), { replace: true });
+		} catch (error) {
+			const { status, message } = failureOf(error);
+			deleteError =
+				status === 409 && message ? message : 'That conversation was not deleted. Try again.';
+		} finally {
+			deletingConversation = false;
+		}
+	}
+
 	function chipIn(node: Element) {
 		return scale(node, { start: 0.6, duration: reducedMotion() ? 0 : 200, easing: cubicOut });
 	}
@@ -663,6 +691,17 @@
 		</a>
 		{#if conversation}
 			<ConversationPeople {conversation} bookingId={latestBookingId} />
+			{#if conversation.canDelete}
+				<button
+					type="button"
+					class="discard"
+					aria-label="Delete conversation"
+					title="Delete conversation"
+					onclick={askToDeleteConversation}
+				>
+					<Icon name="trash" size={20} />
+				</button>
+			{/if}
 		{/if}
 	</header>
 
@@ -846,7 +885,10 @@
 		</p>
 		<form class="composer column" onsubmit={send}>
 			{#if replyingTo}
-				<div class="replying" transition:slide={{ duration: reducedMotion() ? 0 : 180 }}>
+				<div
+					class="replying"
+					class:from-me={replyingTo.senderRole === conversation.role}
+					transition:slide={{ duration: reducedMotion() ? 0 : 180 }}>
 					<div class="replying-text">
 						<strong
 							>Replying to {authorName(replyingTo) === 'You'
@@ -880,6 +922,15 @@
 		</form>
 	{/if}
 </section>
+
+<ConfirmDelete
+	bind:open={confirmingDelete}
+	title="Delete this conversation?"
+	message={`It will be removed from your messages. ${conversation?.counterpartyName ?? 'The other person'} keeps their copy. If either of you writes again, it comes back with only the new messages.`}
+	busy={deletingConversation}
+	error={deleteError}
+	onconfirm={() => void removeConversation()}
+/>
 
 {#if menu && menuMessage && conversation}
 	{@const target = menuMessage}
@@ -945,6 +996,30 @@
 		box-shadow: inset 0 0 0 1px var(--bg-hairline);
 		color: inherit;
 	}
+	.discard {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		grid-column: 3;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		border: 0;
+		border-radius: var(--bg-radius-pill);
+		background: transparent;
+		color: var(--bg-ink-2);
+		cursor: pointer;
+		transition:
+			background var(--bg-hover-time) var(--bg-hover-ease),
+			color var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	@media (hover: hover) {
+		.discard:hover {
+			background: var(--bg-sunken);
+			color: var(--bg-error);
+		}
+	}
+	.discard:focus-visible,
 	.back:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
@@ -1293,7 +1368,12 @@
 		margin-bottom: 8px;
 		padding: 8px 8px 8px 14px;
 		border-radius: 12px;
-		background: var(--bg-sunken);
+		background: color-mix(in srgb, var(--bg-card) 55%, var(--bg-ground));
+		color: color-mix(in srgb, var(--bg-ink) 55%, var(--bg-ground));
+	}
+	.replying.from-me {
+		background: color-mix(in srgb, var(--bg-ink) 45%, var(--bg-ground));
+		color: color-mix(in srgb, var(--bg-ground) 80%, var(--bg-ink));
 	}
 	.replying-text {
 		display: flex;
@@ -1307,7 +1387,6 @@
 	}
 	.replying-text span {
 		overflow: hidden;
-		color: var(--bg-ink-2);
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
@@ -1320,7 +1399,7 @@
 		border: 0;
 		border-radius: var(--bg-radius-pill);
 		background: transparent;
-		color: var(--bg-ink-2);
+		color: inherit;
 		cursor: pointer;
 	}
 	.cancel:focus-visible {

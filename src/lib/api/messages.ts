@@ -25,6 +25,7 @@ export interface Conversation {
 	readonly lastMessagePreview: string;
 	readonly unreadCount: number;
 	readonly counterpartyReplyMinutes?: number;
+	readonly canDelete: boolean;
 }
 
 export const REACTION_EMOJI = ['👍', '❤️', '😂', '😮', '😢', '🙏'] as const;
@@ -73,7 +74,8 @@ export function parseConversation(raw: unknown): Conversation {
 		lastMessageAt: readOptionalString(raw, 'last_message_at'),
 		lastMessagePreview: readString(raw, 'last_message_preview'),
 		unreadCount: readNumber(raw, 'unread_count'),
-		counterpartyReplyMinutes: readOptionalPositive(raw, 'counterparty_reply_minutes')
+		counterpartyReplyMinutes: readOptionalPositive(raw, 'counterparty_reply_minutes'),
+		canDelete: readBoolean(raw, 'can_delete')
 	};
 }
 
@@ -174,6 +176,10 @@ export async function sendMessage(
 
 export async function deleteMessage(conversationId: string, messageId: string): Promise<void> {
 	await api(messagePath(conversationId, messageId), { method: 'DELETE' });
+}
+
+export async function deleteConversation(id: string): Promise<void> {
+	await api(`/api/v1/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
 export async function toggleReaction(

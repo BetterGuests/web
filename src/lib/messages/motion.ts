@@ -2,10 +2,8 @@ import { prefersReducedMotion } from '#lib/ui/motion.ts';
 
 const SETTLE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
 const GLIDE_MS = 320;
-const LIFT_MS = 340;
-const LIFT_EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
-const SHIFT_MS = 560;
-const SHIFT_EASE = 'cubic-bezier(0.65, 0, 0.25, 1)';
+const FLIGHT_MS = 480;
+const FLIGHT_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const POP_MS = 300;
 const FADE_MS = 160;
 const COLLAPSE_MS = 220;
@@ -54,7 +52,6 @@ export function snapshotComposer(field: HTMLElement): ComposerSnapshot {
 }
 
 export function flyFromComposer(
-	row: HTMLElement,
 	bubble: HTMLElement,
 	from: ComposerSnapshot,
 	glide: number
@@ -72,14 +69,10 @@ export function flyFromComposer(
 	const dy = from.textTop - landing.top - glide;
 	const final = getComputedStyle(bubble);
 	bubble.style.transformOrigin = 'top left';
-	row.animate([{ translate: `0 ${dy}px` }, { translate: '0 0' }], {
-		duration: LIFT_MS,
-		easing: LIFT_EASE
-	});
 	bubble.animate(
 		[
 			{
-				translate: `${dx}px 0`,
+				translate: `${dx}px ${dy}px`,
 				scale: `${startScale}`,
 				backgroundColor: from.background,
 				color: from.color,
@@ -95,7 +88,7 @@ export function flyFromComposer(
 				borderRadius: final.borderRadius
 			}
 		],
-		{ duration: SHIFT_MS, easing: SHIFT_EASE }
+		{ duration: FLIGHT_MS, easing: FLIGHT_EASE }
 	);
 }
 
