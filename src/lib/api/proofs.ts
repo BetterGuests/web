@@ -10,7 +10,6 @@ import {
 } from '#lib/api/json.ts';
 import type { AttachmentKind, DocumentType, Relationship } from '#lib/api/authority.ts';
 import { authorityRule } from '#lib/api/authority.ts';
-import type { Inquiry } from '#lib/auth/types.ts';
 
 export type { DocumentType };
 export type ProofStatus = 'submitted' | 'approved' | 'rejected';
@@ -52,7 +51,6 @@ export interface ReviewItem {
 	readonly address: string;
 	readonly idName?: string;
 	readonly documentUrl?: string;
-	readonly personaInquiryId?: string;
 	readonly relationship: Relationship;
 	readonly relationshipLabel: string;
 	readonly ownerName?: string;
@@ -132,7 +130,6 @@ function parseReviewItem(raw: unknown): ReviewItem {
 			suffix: readOptionalString(raw, 'id_name_suffix')
 		}),
 		documentUrl: readOptionalString(raw, 'document_url'),
-		personaInquiryId: readOptionalString(raw, 'persona_inquiry_id'),
 		relationship: rule.value,
 		relationshipLabel: rule.label,
 		ownerName: readOptionalString(raw, 'owner_name'),
@@ -170,36 +167,10 @@ export async function revokeProof(id: string, reason: string): Promise<void> {
 	});
 }
 
-export interface ProofState {
-	readonly proof: ProofSummary | null;
-	readonly personaCheck: boolean;
-}
-
-export async function fetchProofState(listingId: string): Promise<ProofState> {
+export async function fetchProofStatus(listingId: string): Promise<ProofSummary | null> {
 	const json = await api(`/api/v1/listings/${encodeURIComponent(listingId)}/proof`);
 	const proof = isRecord(json) ? json.proof : null;
-	return {
-		proof: proof ? parseSummary(proof) : null,
-		personaCheck: readBoolean(json, 'persona_check')
-	};
-}
-
-export async function fetchProofStatus(listingId: string): Promise<ProofSummary | null> {
-	return (await fetchProofState(listingId)).proof;
-}
-
-export async function startDocumentCheck(
-	listingId: string,
-	documentType: DocumentType
-): Promise<Inquiry> {
-	const json = await api(`/api/v1/listings/${encodeURIComponent(listingId)}/proof/inquiries`, {
-		method: 'POST',
-		body: { document_type: documentType }
-	});
-	return {
-		inquiryId: readString(json, 'inquiry_id'),
-		sessionToken: readString(json, 'session_token')
-	};
+	return proof ? parseSummary(proof) : null;
 }
 
 async function requestUpload(listingId: string, file: File): Promise<UploadTicket> {

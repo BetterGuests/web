@@ -4,7 +4,7 @@ import type { ChatMessage, SenderRole } from '#lib/api/messages.ts';
 import { endsRun } from './messageRuns.ts';
 
 function message(senderRole: SenderRole, createdAt: string): ChatMessage {
-	return { id: createdAt, conversationId: 'c', senderRole, body: 'hi', createdAt };
+	return { id: createdAt, conversationId: 'c', senderRole, body: 'hi', createdAt, reactions: [] };
 }
 
 const THREAD = [

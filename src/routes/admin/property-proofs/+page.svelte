@@ -19,7 +19,6 @@
 
 	const FORBIDDEN = 403;
 	const REASON_LIMIT = 500;
-	const PERSONA_INQUIRY_URL = 'https://app.withpersona.com/dashboard/inquiries/';
 	const NAME_RULES = [
 		{
 			result: 'Match',
@@ -207,18 +206,7 @@
 								? ` · ${formatSize(item.sizeBytes)}`
 								: ''} · sent {formatDate(item.createdAt)}
 						</p>
-						{#if item.personaInquiryId}
-							<!-- eslint-disable svelte/no-navigation-without-resolve -->
-							<a
-								class="doc"
-								href={`${PERSONA_INQUIRY_URL}${encodeURIComponent(item.personaInquiryId)}`}
-								target="_blank"
-								rel="noopener noreferrer"
-							>
-								Open in Persona
-							</a>
-							<!-- eslint-enable svelte/no-navigation-without-resolve -->
-						{:else if item.documentUrl}
+						{#if item.documentUrl}
 							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 							<a class="doc" href={item.documentUrl} target="_blank" rel="noopener noreferrer">
 								Open document

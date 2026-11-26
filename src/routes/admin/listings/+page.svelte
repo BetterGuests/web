@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { listAdminListings, pauseListing, unpauseListing } from '#lib/api/cancellations.ts';
 	import { Button, Skeleton, TextField } from '#lib/brand/index.ts';
+	import ChoiceTiles from '#lib/components/ChoiceTiles.svelte';
 	import DashboardPage from '#lib/components/DashboardPage.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
@@ -10,19 +11,26 @@
 	import type { AdminListing } from '#lib/trips/types.ts';
 	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
 
+	const OTHER_REASON = 'Something else';
+	const PAUSE_REASONS = [
+		'Too many host cancellations',
+		'Listing does not match the property',
+		'Guest safety concern',
+		'Ownership or ID check problem',
+		'Host asked us to pause it',
+		OTHER_REASON
+	].map((label) => ({ value: label, label }));
+
 	let phase = $state<'loading' | 'ready' | 'error'>('loading');
 	let listings = $state<AdminListing[]>([]);
 	let pausing = $state<AdminListing | null>(null);
 	let confirmOpen = $state(false);
-	let reason = $state('');
+	let pickedReason = $state('');
+	let otherReason = $state('');
 	let busy = $state(false);
 
-	const groups = $derived(
-		[
-			{ title: 'Paused', items: listings.filter((listing) => listing.paused) },
-			{ title: 'Taking bookings', items: listings.filter((listing) => !listing.paused) }
-		].filter((group) => group.items.length > 0)
-	);
+	const reason = $derived(pickedReason === OTHER_REASON ? otherReason.trim() : pickedReason);
+	const pausedCount = $derived(listings.filter((listing) => listing.paused).length);
 
 	async function load() {
 		phase = 'loading';
@@ -36,7 +44,8 @@
 
 	function askToPause(listing: AdminListing) {
 		pausing = listing;
-		reason = '';
+		pickedReason = '';
+		otherReason = '';
 		confirmOpen = true;
 	}
 
@@ -66,7 +75,7 @@
 
 <DashboardPage title="Listings" area="Admin" tabs={ADMIN_TABS}>
 	{#if phase === 'loading'}
-		<div aria-busy="true"><Skeleton height="180px" radius="22px" /></div>
+		<div aria-busy="true"><Skeleton height="320px" radius="22px" /></div>
 	{:else if phase === 'error'}
 		<ProfileEmpty
 			image="/icons/guests.png"
@@ -75,52 +84,85 @@
 			actionLabel="Try again"
 			onaction={load}
 		/>
-	{:else if groups.length === 0}
+	{:else if listings.length === 0}
 		<ProfileEmpty
 			image="/icons/oak-leaf.png"
 			title="No listings yet"
 			message="Published listings show up here."
 		/>
 	{:else}
-		{#each groups as group (group.title)}
-			<section aria-label={group.title}>
-				<h2>{group.title}</h2>
-				<ul>
-					{#each group.items as listing (listing.listingId)}
-						<li>
-							<a href={resolve('/stays/[id]', { id: listing.listingId })}>{listing.title}</a>
-							<span class="meta">{listing.hostName} · {listing.city}</span>
-							<span class="meta">
-								Host cancellations in 12 months: {listing.hostCancellations}
-							</span>
-							{#if listing.paused}
-								<span>{listing.reason}</span>
-								<Button
-									size="md"
-									variant="secondary"
-									disabled={busy}
-									onclick={() => {
-										unpause(listing.listingId);
-									}}
-								>
-									Unpause
-								</Button>
-							{:else}
-								<Button
-									size="md"
-									variant="danger"
-									onclick={() => {
-										askToPause(listing);
-									}}
-								>
-									Pause
-								</Button>
-							{/if}
-						</li>
+		<p class="summary">
+			{listings.length}
+			{listings.length === 1 ? 'listing' : 'listings'} · {pausedCount} paused
+		</p>
+		<div class="frame">
+			<table>
+				<thead>
+					<tr>
+						<th scope="col">Listing</th>
+						<th scope="col">Host</th>
+						<th scope="col" class="number">Host cancellations, 12 months</th>
+						<th scope="col">Status</th>
+						<th scope="col"><span class="visually-hidden">Action</span></th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each listings as listing (listing.listingId)}
+						<tr class:paused={listing.paused}>
+							<td>
+								<div class="listing">
+									{#if listing.coverPhotoUrl}
+										<img src={listing.coverPhotoUrl} alt="" loading="lazy" />
+									{:else}
+										<span class="photo-missing"></span>
+									{/if}
+									<span class="names">
+										<a href={resolve('/stays/[id]', { id: listing.listingId })}>{listing.title}</a>
+										<span class="meta">{listing.city}</span>
+									</span>
+								</div>
+							</td>
+							<td class="meta">{listing.hostName}</td>
+							<td class="number" class:warn={listing.hostCancellations > 0}>
+								{listing.hostCancellations}
+							</td>
+							<td>
+								{#if listing.paused}
+									<span class="status off">Paused</span>
+									<span class="reason">{listing.reason}</span>
+								{:else}
+									<span class="status on">Taking bookings</span>
+								{/if}
+							</td>
+							<td class="action">
+								{#if listing.paused}
+									<Button
+										size="sm"
+										variant="secondary"
+										disabled={busy}
+										onclick={() => {
+											unpause(listing.listingId);
+										}}
+									>
+										Unpause
+									</Button>
+								{:else}
+									<Button
+										size="sm"
+										variant="danger"
+										onclick={() => {
+											askToPause(listing);
+										}}
+									>
+										Pause
+									</Button>
+								{/if}
+							</td>
+						</tr>
 					{/each}
-				</ul>
-			</section>
-		{/each}
+				</tbody>
+			</table>
+		</div>
 	{/if}
 </DashboardPage>
 
@@ -129,68 +171,143 @@
 		onsubmit={(event) => {
 			event.preventDefault();
 			const target = pausing;
-			if (target) void change(() => pauseListing(target.listingId, reason), 'Listing paused.');
+			if (target && reason)
+				void change(() => pauseListing(target.listingId, reason), 'Listing paused.');
 		}}
 	>
 		<p>
 			{pausing?.title} will stop taking new bookings. Current bookings stay. The host is told your reason.
 		</p>
-		<TextField label="Reason" bind:value={reason} maxlength={200} required />
-		<Button type="submit" variant="danger" fullWidth loading={busy} disabled={!reason.trim()}>
+		<ChoiceTiles
+			legend="Reason"
+			name="pause-reason"
+			options={PAUSE_REASONS}
+			bind:value={pickedReason}
+		/>
+		{#if pickedReason === OTHER_REASON}
+			<TextField label="Tell the host why" bind:value={otherReason} maxlength={200} required />
+		{/if}
+		<Button type="submit" variant="danger" fullWidth loading={busy} disabled={!reason}>
 			Pause listing
 		</Button>
 	</form>
 </Modal>
 
 <style>
-	section {
-		display: flex;
-		flex-direction: column;
-		gap: 10px;
+	.summary {
+		margin: 0;
+		color: var(--bg-ink-2);
+		font-size: 14px;
+	}
+	.frame {
 		min-width: 0;
-	}
-	h2 {
-		margin: 0;
-		font-size: 19px;
-		font-weight: 500;
-	}
-	ul {
-		display: grid;
-		grid-auto-flow: column;
-		grid-auto-columns: min(300px, 82vw);
-		justify-content: start;
-		gap: 14px;
-		margin: 0;
-		padding: 4px 2px 12px;
 		overflow-x: auto;
-		list-style: none;
-		scrollbar-width: none;
-		scroll-snap-type: x proximity;
-	}
-	li {
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-		padding: 18px;
 		border-radius: 22px;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
-		scroll-snap-align: start;
-		overflow-wrap: anywhere;
+	}
+	table {
+		width: 100%;
+		min-width: 760px;
+		border-collapse: collapse;
+		font-size: 15px;
+	}
+	th {
+		padding: 14px 16px;
+		color: var(--bg-ink-2);
+		font-size: 13px;
+		font-weight: 500;
+		text-align: left;
+		white-space: nowrap;
+		border-bottom: 1px solid var(--bg-hairline);
+	}
+	td {
+		padding: 12px 16px;
+		vertical-align: middle;
+		border-bottom: 1px solid var(--bg-hairline);
+	}
+	tbody tr:last-child td {
+		border-bottom: 0;
+	}
+	tr.paused {
+		background: var(--bg-sunken);
+	}
+	.listing {
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		min-width: 0;
+	}
+	img,
+	.photo-missing {
+		flex: none;
+		width: 72px;
+		height: 54px;
+		border-radius: 10px;
+		object-fit: cover;
+		background: var(--bg-sunken);
+	}
+	.names {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
 	}
 	a {
 		color: inherit;
-		font-size: 18px;
 		font-weight: 600;
+		text-wrap: pretty;
 	}
 	.meta {
 		color: var(--bg-ink-2);
 		font-size: 14px;
 	}
+	.number {
+		text-align: right;
+		font-variant-numeric: tabular-nums;
+	}
+	.warn {
+		color: var(--bg-error);
+		font-weight: 600;
+	}
+	.status {
+		display: inline-block;
+		padding: 3px 10px;
+		border-radius: var(--bg-radius-pill);
+		font-size: 13px;
+		font-weight: 500;
+		white-space: nowrap;
+	}
+	.status.on {
+		background: var(--bg-verified-bg);
+		color: var(--bg-verified-ink);
+	}
+	.status.off {
+		background: var(--bg-sand);
+		color: var(--bg-sand-ink);
+	}
+	.reason {
+		display: block;
+		max-width: 260px;
+		margin-top: 4px;
+		color: var(--bg-ink-2);
+		font-size: 13px;
+	}
+	.action {
+		text-align: right;
+	}
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
 	form {
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: 14px;
 	}
 	p {
 		margin: 0;

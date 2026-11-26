@@ -34,12 +34,26 @@ export function fittedSize(width: number, height: number): { width: number; heig
 	return { width: Math.round(width * scale), height: Math.round(height * scale) };
 }
 
+interface ScreenedPhoto {
+	readonly screening?: string;
+}
+
+export function refusedPhotos<Photo extends ScreenedPhoto>(photos: readonly Photo[]): Photo[] {
+	return photos.filter((photo) => photo.screening === 'refused');
+}
+
 export function publishBlocker(setup: {
 	nightlyCents: number;
-	photos: readonly unknown[];
+	photos: readonly ScreenedPhoto[];
 }): string {
+	const refused = refusedPhotos(setup.photos).length;
 	const missingPrice = setup.nightlyCents <= 0;
-	const missingPhoto = setup.photos.length < MIN_PHOTOS;
+	const missingPhoto = setup.photos.length - refused < MIN_PHOTOS;
+	if (refused) {
+		return refused === 1
+			? 'Remove the photo we cannot use before publishing.'
+			: `Remove the ${refused} photos we cannot use before publishing.`;
+	}
 	if (missingPrice && missingPhoto) {
 		return `Add at least ${MIN_PHOTOS} photos and a nightly price before publishing.`;
 	}

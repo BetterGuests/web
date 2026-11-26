@@ -140,4 +140,5 @@ export interface AdminListing {
 	readonly paused: boolean;
 	readonly reason: string;
 	readonly hostCancellations: number;
+	readonly coverPhotoUrl: string;
 }

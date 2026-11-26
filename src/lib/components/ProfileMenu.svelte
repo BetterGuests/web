@@ -281,28 +281,6 @@
 					<span class="label">Help center</span>
 					<Icon name="help" size={22} />
 				</a>
-				{#if adminState.admin}
-					<a
-						class="item"
-						role="menuitem"
-						tabindex="-1"
-						href={resolve('/admin/property-proofs')}
-						onclick={closeMenu}
-					>
-						<span class="label">Verify homeowners</span>
-						<Icon name="shield" size={22} />
-					</a>
-					<a
-						class="item"
-						role="menuitem"
-						tabindex="-1"
-						href={resolve('/admin/stay-reports')}
-						onclick={closeMenu}
-					>
-						<span class="label">Guest reports</span>
-						<Icon name="help" size={22} />
-					</a>
-				{/if}
 				<button
 					class="item"
 					type="button"
@@ -336,6 +314,18 @@
 						{/each}
 					</div>
 				</div>
+				{#if adminState.admin}
+					<a
+						class="admin"
+						role="menuitem"
+						tabindex="-1"
+						href={resolve('/admin')}
+						onclick={closeMenu}
+					>
+						<span class="label">Admin Backend</span>
+						<Icon name="shield" size={22} />
+					</a>
+				{/if}
 			</div>
 		</div>
 	{/if}
@@ -512,6 +502,33 @@
 	.theme-btn.on {
 		background: var(--bg-primary);
 		color: var(--bg-on-primary);
+	}
+	.admin {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		box-sizing: border-box;
+		width: 100%;
+		min-height: 52px;
+		margin-top: 8px;
+		padding: 10px 18px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-primary);
+		color: var(--bg-on-primary);
+		font-family: var(--bg-sans);
+		font-size: 17px;
+		font-weight: 500;
+		line-height: 22px;
+		text-decoration: none;
+		cursor: pointer;
+		transition: opacity var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.admin:hover {
+		opacity: 0.88;
+	}
+	.admin:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
 	}
 	.theme-btn:focus-visible {
 		outline: 2px solid var(--bg-focus);

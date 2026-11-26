@@ -5,10 +5,19 @@ import { MAX_PHOTO_BYTES, fittedSize } from '#lib/stays/listingMedia.ts';
 const UPLOAD_TYPE = 'image/jpeg';
 const UPLOAD_QUALITY = 0.86;
 
+export type PhotoScreening = 'pending' | 'passed' | 'refused';
+
 export interface SetupPhoto {
 	readonly id: string;
 	readonly url: string;
 	readonly altText: string;
+	readonly screening: PhotoScreening;
+	readonly refusal: string;
+}
+
+function screeningOf(photo: unknown): PhotoScreening {
+	const value = readOptionalString(photo, 'screening');
+	return value === 'pending' || value === 'refused' ? value : 'passed';
 }
 
 export interface ListingSetup {
@@ -26,7 +35,9 @@ function parseSetup(raw: unknown): ListingSetup {
 		photos: readArray(raw, 'photos').map((photo) => ({
 			id: readString(photo, 'id'),
 			url: readOptionalString(photo, 'url') ?? '',
-			altText: readOptionalString(photo, 'alt_text') ?? ''
+			altText: readOptionalString(photo, 'alt_text') ?? '',
+			screening: screeningOf(photo),
+			refusal: readOptionalString(photo, 'refusal') ?? ''
 		}))
 	};
 }

@@ -16,16 +16,13 @@
 		type ProofSummary
 	} from '#lib/api/proofs.ts';
 	import { Button } from '#lib/brand/index.ts';
-	import DocumentCheck from '#lib/components/DocumentCheck.svelte';
 
 	interface Props {
 		listingId: string;
-		personaCheck: boolean;
-		previousProofId?: string;
 		onresult: (proof: ProofSummary) => void;
 	}
 
-	let { listingId, personaCheck, previousProofId, onresult }: Props = $props();
+	let { listingId, onresult }: Props = $props();
 
 	let relationship = $state<Relationship>('owner');
 	let chosenDocument = $state<DocumentType>('deed');
@@ -34,7 +31,6 @@
 	let ownerName = $state('');
 	let ownerContact = $state('');
 	let expiresOn = $state('');
-	let uploadInstead = $state(false);
 	let uploading = $state(false);
 	let message = $state('');
 
@@ -43,7 +39,6 @@
 	const documentType = $derived(
 		rule.documents.includes(chosenDocument) ? chosenDocument : (rule.documents[0] ?? 'deed')
 	);
-	const usePersona = $derived(personaCheck && relationship === 'owner' && !uploadInstead);
 	const extras = $derived(
 		rule.attachments.flatMap((entry) => {
 			const chosen = attachments[entry.kind];
@@ -114,8 +109,7 @@
 	{:else if relationship === 'company_owner'}
 		Send a document naming the company at this address. Our team reviews it.
 	{:else}
-		Send a document with your name and the listing address. Deeds and recent tax bills can be
-		approved right away.
+		Send a document with your name and the listing address. Our team reviews it.
 	{/if}
 </p>
 
@@ -131,59 +125,48 @@
 	</select>
 </label>
 
-{#if usePersona}
-	<p class="hint">
-		Persona, our verification partner, checks and holds it, and the Better Guests team can see it
-		there.
-	</p>
-	<DocumentCheck {listingId} {documentType} {previousProofId} {onresult} />
-	<Button variant="ghost" size="md" onclick={() => (uploadInstead = true)}>
-		Upload it for manual review instead
-	</Button>
-{:else}
-	{#key relationship}
+{#key relationship}
+	<label class="field">
+		<span>File (PDF or image, up to 15 MB)</span>
+		<input
+			type="file"
+			accept={ACCEPTED_TYPES.join(',')}
+			onchange={(event) => (file = picked(event))}
+		/>
+	</label>
+	{#each rule.attachments as entry (entry.kind)}
 		<label class="field">
-			<span>File (PDF or image, up to 15 MB)</span>
+			<span>{entry.label}{entry.required ? '' : ' (optional)'}</span>
 			<input
 				type="file"
 				accept={ACCEPTED_TYPES.join(',')}
-				onchange={(event) => (file = picked(event))}
+				onchange={(event) => {
+					pickExtra(entry.kind, event);
+				}}
 			/>
 		</label>
-		{#each rule.attachments as entry (entry.kind)}
-			<label class="field">
-				<span>{entry.label}{entry.required ? '' : ' (optional)'}</span>
-				<input
-					type="file"
-					accept={ACCEPTED_TYPES.join(',')}
-					onchange={(event) => {
-						pickExtra(entry.kind, event);
-					}}
-				/>
-			</label>
-		{/each}
-	{/key}
-	{#if rule.needsOwner}
-		<label class="field">
-			<span>Owner’s name</span>
-			<input type="text" maxlength="200" autocomplete="off" bind:value={ownerName} />
-		</label>
-		<label class="field">
-			<span>Owner’s email or phone</span>
-			<input type="text" maxlength="254" autocomplete="off" bind:value={ownerContact} />
-		</label>
-		<label class="field">
-			<span>Your permission ends on</span>
-			<input type="date" min={today} bind:value={expiresOn} />
-		</label>
-	{/if}
-	<p class="hint">
-		Only the Better Guests team can see what you upload. We delete it soon after a rejection, or 90
-		days after approval.
-	</p>
-	{#if message}<p class="error" role="alert">{message}</p>{/if}
-	<Button loading={uploading} disabled={!file} onclick={send}>Send for review</Button>
+	{/each}
+{/key}
+{#if rule.needsOwner}
+	<label class="field">
+		<span>Owner’s name</span>
+		<input type="text" maxlength="200" autocomplete="off" bind:value={ownerName} />
+	</label>
+	<label class="field">
+		<span>Owner’s email or phone</span>
+		<input type="text" maxlength="254" autocomplete="off" bind:value={ownerContact} />
+	</label>
+	<label class="field">
+		<span>Your permission ends on</span>
+		<input type="date" min={today} bind:value={expiresOn} />
+	</label>
 {/if}
+<p class="hint">
+	Only the Better Guests team can see what you upload. We delete it soon after a rejection, or 90
+	days after approval.
+</p>
+{#if message}<p class="error" role="alert">{message}</p>{/if}
+<Button loading={uploading} disabled={!file} onclick={send}>Send for review</Button>
 
 <style>
 	.field {

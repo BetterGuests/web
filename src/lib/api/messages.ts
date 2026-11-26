@@ -1,7 +1,9 @@
 import { api } from '#lib/api/api.ts';
 import {
+	isRecord,
 	readArray,
 	readBoolean,
+	readField,
 	readNumber,
 	readOptionalString,
 	readString
@@ -22,6 +24,20 @@ export interface Conversation {
 	readonly lastMessageAt?: string;
 	readonly lastMessagePreview: string;
 	readonly unreadCount: number;
+	readonly counterpartyReplyMinutes?: number;
+}
+
+export const REACTION_EMOJI = ['👍', '❤️', '😂', '😮', '😢', '🙏'] as const;
+
+export interface Reaction {
+	readonly emoji: string;
+	readonly role: MessageRole;
+}
+
+export interface ReplyPreview {
+	readonly id: string;
+	readonly senderRole: SenderRole;
+	readonly body: string;
 }
 
 export interface ChatMessage {
@@ -31,6 +47,14 @@ export interface ChatMessage {
 	readonly body: string;
 	readonly createdAt: string;
 	readonly bookingId?: string;
+	readonly replyTo?: ReplyPreview;
+	readonly reactions: readonly Reaction[];
+}
+
+export interface OutgoingMessage {
+	readonly id: string;
+	readonly body: string;
+	readonly replyToId?: string;
 }
 
 export interface MessagePage {
@@ -48,13 +72,35 @@ export function parseConversation(raw: unknown): Conversation {
 		counterpartyAvatarUrl: readOptionalString(raw, 'counterparty_avatar_url'),
 		lastMessageAt: readOptionalString(raw, 'last_message_at'),
 		lastMessagePreview: readString(raw, 'last_message_preview'),
-		unreadCount: readNumber(raw, 'unread_count')
+		unreadCount: readNumber(raw, 'unread_count'),
+		counterpartyReplyMinutes: readOptionalPositive(raw, 'counterparty_reply_minutes')
 	};
+}
+
+function readOptionalPositive(raw: unknown, key: string): number | undefined {
+	const value = readNumber(raw, key, 0);
+	return value > 0 ? value : undefined;
 }
 
 function parseSender(value: string): SenderRole {
 	if (value === 'system') return 'system';
 	return value === 'host' ? 'host' : 'guest';
+}
+
+export function parseReactions(raw: unknown[]): Reaction[] {
+	return raw.map((reaction) => ({
+		emoji: readString(reaction, 'emoji'),
+		role: readString(reaction, 'role') === 'host' ? 'host' : 'guest'
+	}));
+}
+
+function parseReply(raw: unknown): ReplyPreview | undefined {
+	if (!isRecord(raw)) return undefined;
+	return {
+		id: readString(raw, 'id'),
+		senderRole: parseSender(readString(raw, 'sender_role')),
+		body: readString(raw, 'body')
+	};
 }
 
 export function parseMessage(raw: unknown): ChatMessage {
@@ -64,7 +110,9 @@ export function parseMessage(raw: unknown): ChatMessage {
 		senderRole: parseSender(readString(raw, 'sender_role')),
 		body: readString(raw, 'body'),
 		createdAt: readString(raw, 'created_at'),
-		bookingId: readOptionalString(raw, 'booking_id')
+		bookingId: readOptionalString(raw, 'booking_id'),
+		replyTo: parseReply(readField(raw, 'reply_to')),
+		reactions: parseReactions(readArray(raw, 'reactions'))
 	};
 }
 
@@ -108,12 +156,42 @@ export async function listMessages(
 	};
 }
 
-export async function sendMessage(id: string, body: string): Promise<ChatMessage> {
-	const raw = await api(`/api/v1/conversations/${encodeURIComponent(id)}/messages`, {
+function messagePath(conversationId: string, messageId?: string): string {
+	const base = `/api/v1/conversations/${encodeURIComponent(conversationId)}/messages`;
+	return messageId ? `${base}/${encodeURIComponent(messageId)}` : base;
+}
+
+export async function sendMessage(
+	conversationId: string,
+	outgoing: OutgoingMessage
+): Promise<ChatMessage> {
+	const raw = await api(messagePath(conversationId), {
 		method: 'POST',
-		body: { body }
+		body: { id: outgoing.id, body: outgoing.body, reply_to_id: outgoing.replyToId }
 	});
 	return parseMessage(raw);
+}
+
+export async function deleteMessage(conversationId: string, messageId: string): Promise<void> {
+	await api(messagePath(conversationId, messageId), { method: 'DELETE' });
+}
+
+export async function toggleReaction(
+	conversationId: string,
+	messageId: string,
+	emoji: string
+): Promise<Reaction[]> {
+	const raw = await api(`${messagePath(conversationId, messageId)}/reactions`, {
+		method: 'POST',
+		body: { emoji }
+	});
+	return parseReactions(readArray(raw, 'reactions'));
+}
+
+export async function sendTyping(conversationId: string): Promise<void> {
+	await api(`/api/v1/conversations/${encodeURIComponent(conversationId)}/typing`, {
+		method: 'POST'
+	});
 }
 
 export async function markRead(id: string): Promise<void> {

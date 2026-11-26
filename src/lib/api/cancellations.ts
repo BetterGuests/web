@@ -95,7 +95,8 @@ export async function listAdminListings(): Promise<AdminListing[]> {
 		city: readString(raw, 'city'),
 		paused: readBoolean(raw, 'paused'),
 		reason: readString(raw, 'reason'),
-		hostCancellations: readNumber(raw, 'host_cancellations')
+		hostCancellations: readNumber(raw, 'host_cancellations'),
+		coverPhotoUrl: readString(raw, 'cover_photo_url')
 	}));
 }
 

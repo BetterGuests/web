@@ -38,7 +38,7 @@ function amenityLabel(key: string): string {
 	return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-function hostId(name: string): string {
+export function hostId(name: string): string {
 	return name
 		.toLowerCase()
 		.replace(/[^a-z0-9]+/g, '-')

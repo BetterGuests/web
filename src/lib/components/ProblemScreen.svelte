@@ -60,8 +60,10 @@
 	.problem {
 		box-sizing: border-box;
 		display: flex;
+		flex: 1;
 		flex-direction: column;
 		width: 100%;
+		min-height: 0;
 	}
 	.standalone {
 		min-height: 100dvh;

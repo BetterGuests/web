@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import type { Conversation } from '#lib/api/messages.ts';
-	import { Avatar } from '#lib/brand/index.ts';
+	import StayFace from '#lib/components/StayFace.svelte';
 	import { shortTime } from '../../routes/messages/messageTime.ts';
 
 	interface Props {
@@ -22,11 +22,7 @@
 				aria-current={conversation.id === activeId ? 'page' : undefined}
 				href={resolve('/messages/[conversationId]', { conversationId: conversation.id })}
 			>
-				<Avatar
-					name={conversation.counterpartyName}
-					src={conversation.counterpartyAvatarUrl}
-					size="md"
-				/>
+				<StayFace {conversation} />
 				<span class="text">
 					<span class="top">
 						<span class="name">{conversation.counterpartyName}</span>

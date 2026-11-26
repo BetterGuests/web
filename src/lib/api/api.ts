@@ -2,11 +2,15 @@ import { browser } from '$app/env';
 import { browserClerk } from '#lib/auth/clerk.ts';
 import type { Clerk } from '#lib/auth/types.ts';
 import { readField, readString } from '#lib/api/json.ts';
+import { recallRead, rememberRead } from '#lib/api/readCache.ts';
+import { isCacheableRead, shouldUseSavedCopy } from '#lib/api/readCachePolicy.ts';
+import { showToast } from '#lib/ui/toast.svelte.ts';
 import type { ApiFailure, ApiOptions } from '#lib/api/types.ts';
 
 const DEFAULT_API_BASE_URL = 'http://localhost:8080';
 const CLERK_WAIT_MS = 5000;
 const CLERK_POLL_MS = 50;
+const SAVED_COPY_NOTICE = 'Try again later.';
 
 let apiBaseUrl = DEFAULT_API_BASE_URL;
 
@@ -72,6 +76,24 @@ function parseJson(text: string): unknown {
 export async function api(
 	path: string,
 	{ method = 'GET', body, fetch: fetchImpl, signal }: ApiOptions = {}
+): Promise<unknown> {
+	const keepsCopy = browser && isCacheableRead(method, path);
+	try {
+		const json = await request(path, { method, body, fetch: fetchImpl, signal });
+		if (keepsCopy) void rememberRead(path, json);
+		return json;
+	} catch (error) {
+		if (!keepsCopy || signal?.aborted || !shouldUseSavedCopy(failureOf(error).status)) throw error;
+		const saved = await recallRead(path);
+		if (!saved) throw error;
+		showToast(SAVED_COPY_NOTICE, { tone: 'info' });
+		return saved.json;
+	}
+}
+
+async function request(
+	path: string,
+	{ method = 'GET', body, fetch: fetchImpl, signal }: ApiOptions
 ): Promise<unknown> {
 	const doFetch = fetchImpl ?? fetch;
 	const headers: Record<string, string> = { Accept: 'application/json' };

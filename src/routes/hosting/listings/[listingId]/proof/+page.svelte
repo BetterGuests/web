@@ -6,9 +6,13 @@
 	import { page } from '$app/state';
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { isSignedIn, failureOf } from '#lib/api/api.ts';
-	import { fetchListingSetup, type ListingSetup } from '#lib/api/listingMedia.ts';
+	import {
+		fetchListingSetup,
+		removeListingPhoto,
+		type ListingSetup
+	} from '#lib/api/listingMedia.ts';
 	import { isListingPublished, publishListing } from '#lib/api/listings.ts';
-	import { documentLabel, fetchProofState, type ProofSummary } from '#lib/api/proofs.ts';
+	import { documentLabel, fetchProofStatus, type ProofSummary } from '#lib/api/proofs.ts';
 	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
 	import { idCheckPath, needsIdCheck } from '#lib/auth/hostGate.ts';
 	import { getVerificationStatus } from '#lib/auth/persona.ts';
@@ -19,7 +23,7 @@
 	import { proofFills } from '#lib/stays/listingBar.ts';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import { markHostListingPublished } from '#lib/stays/hostListings.ts';
-	import { publishBlocker } from '#lib/stays/listingMedia.ts';
+	import { publishBlocker, refusedPhotos } from '#lib/stays/listingMedia.ts';
 
 	type Phase = 'loading' | 'auth' | 'id' | 'ready' | 'error';
 
@@ -32,9 +36,11 @@
 	let published = $state(false);
 	let publishing = $state(false);
 	let setup = $state<ListingSetup | null>(null);
-	let personaCheck = $state(false);
 
 	const blocker = $derived(setup ? publishBlocker(setup) : '');
+	const refused = $derived(setup ? refusedPhotos(setup.photos) : []);
+	let removing = $state('');
+	let photoProblem = $state('');
 
 	const waiting = $derived(proof?.status === 'submitted');
 	const approved = $derived(proof?.status === 'approved');
@@ -51,7 +57,7 @@
 				phase = 'id';
 				return;
 			}
-			({ proof, personaCheck } = await fetchProofState(listingId));
+			proof = await fetchProofStatus(listingId);
 			published = proof?.status === 'approved' && (await isListingPublished(listingId));
 			if (published) rememberPublished();
 			setup = await fetchListingSetup(listingId);
@@ -89,8 +95,23 @@
 				return;
 			}
 			message = failureOf(error).message || 'That did not go through. Try again.';
+			setup = await fetchListingSetup(listingId).catch(() => setup);
 		} finally {
 			publishing = false;
+		}
+	}
+
+	async function removeRefused(photoId: string) {
+		if (removing) return;
+		removing = photoId;
+		photoProblem = '';
+		try {
+			setup = await removeListingPhoto(listingId, photoId);
+			if (!refusedPhotos(setup.photos).length) message = '';
+		} catch (error) {
+			photoProblem = failureOf(error).message || 'That did not go through. Try again.';
+		} finally {
+			removing = '';
 		}
 	}
 
@@ -151,6 +172,41 @@
 				</div>
 			{/if}
 
+			{#if refused.length}
+				<section class="refused" aria-label="Photos we cannot use">
+					<h2>{refused.length === 1 ? 'A photo we can’t use' : 'Photos we can’t use'}</h2>
+					<p class="lede">
+						Listings can only show your place, inside or out. Remove {refused.length === 1
+							? 'this photo'
+							: 'these photos'} to publish.
+					</p>
+					<ul>
+						{#each refused as photo (photo.id)}
+							<li>
+								<img src={photo.url} alt={photo.altText} />
+								<span
+									>{photo.refusal ? `We can’t use it: ${photo.refusal}.` : 'We can’t use it.'}</span
+								>
+								<Button
+									variant="secondary"
+									size="md"
+									loading={removing === photo.id}
+									disabled={!!removing && removing !== photo.id}
+									onclick={() => removeRefused(photo.id)}>Remove</Button
+								>
+							</li>
+						{/each}
+					</ul>
+					{#if photoProblem}<p class="error" role="alert">{photoProblem}</p>{/if}
+				</section>
+			{:else if setup && blocker && approved && !published}
+				<Button
+					variant="secondary"
+					href={resolve('/hosting/listings/[listingId]/photos', { listingId })}
+					>Go to photos and price</Button
+				>
+			{/if}
+
 			{#if published}
 				<Button href={resolve('/stays/[id]', { id: listingId })}>View listing</Button>
 			{:else if approved}
@@ -158,12 +214,7 @@
 			{/if}
 
 			{#if !approved && !waiting}
-				<AuthorityForm
-					{listingId}
-					{personaCheck}
-					previousProofId={proof?.id}
-					onresult={showProof}
-				/>
+				<AuthorityForm {listingId} onresult={showProof} />
 			{/if}
 		{/if}
 	</main>
@@ -275,6 +326,43 @@
 		box-shadow: var(--bg-shadow-rest);
 		font-size: 15px;
 		line-height: 1.4;
+	}
+	.refused {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+	}
+	.refused h2 {
+		margin: 0;
+		font-size: 18px;
+		font-weight: 500;
+		letter-spacing: -0.02em;
+	}
+	.refused ul {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.refused li {
+		display: grid;
+		grid-template-columns: 64px minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 12px;
+		padding: 10px;
+		border-radius: 18px;
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-rest);
+		font-size: 14px;
+		line-height: 1.35;
+	}
+	.refused img {
+		width: 64px;
+		height: 64px;
+		border-radius: 12px;
+		object-fit: cover;
 	}
 	.error {
 		margin: 0;

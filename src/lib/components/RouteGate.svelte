@@ -5,6 +5,7 @@
 	import { page } from '$app/state';
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { openAuth } from '#lib/auth/authOverlay.svelte.ts';
+	import { forgetReads } from '#lib/api/readCache.ts';
 	import { isMembersOnly, signInPromptFor } from '#lib/auth/protectedRoutes.ts';
 	import { BrandLoader, Skeleton } from '#lib/brand/index.ts';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
@@ -44,6 +45,7 @@
 
 	$effect(() => {
 		if (userId === null) {
+			if (wasSignedIn) void forgetReads();
 			wasSignedOut = true;
 		} else if (userId) {
 			wasSignedIn = true;

@@ -7,6 +7,7 @@ import {
 	priceInput,
 	photoRequirement,
 	publishBlocker,
+	refusedPhotos,
 	isRefusedPhoto,
 	refusedPhotoNotice
 } from './listingMedia.ts';
@@ -41,11 +42,29 @@ void test('large photos are scaled down and small ones are left alone', () => {
 });
 
 void test('publishing says exactly what is missing', () => {
-	const five = [1, 2, 3, 4, 5];
+	const checked = { screening: 'passed' };
+	const five = [checked, checked, checked, checked, checked];
 	assert.match(publishBlocker({ nightlyCents: 0, photos: [] }), /5 photos and a nightly price/);
 	assert.match(publishBlocker({ nightlyCents: 0, photos: five }), /nightly price/);
-	assert.match(publishBlocker({ nightlyCents: 100, photos: [1, 2, 3, 4] }), /at least 5 photos/);
+	assert.match(publishBlocker({ nightlyCents: 100, photos: five.slice(1) }), /at least 5 photos/);
 	assert.equal(publishBlocker({ nightlyCents: 100, photos: five }), '');
+});
+
+void test('photos still being checked do not block publishing', () => {
+	const photos = Array.from({ length: 5 }, () => ({ screening: 'pending' }));
+	assert.equal(publishBlocker({ nightlyCents: 100, photos }), '');
+});
+
+void test('refused photos must be removed before publishing', () => {
+	const checked = { screening: 'passed' };
+	const refused = { screening: 'refused' };
+	const six = [checked, checked, checked, checked, checked, refused];
+	assert.equal(
+		publishBlocker({ nightlyCents: 100, photos: six }),
+		'Remove the photo we cannot use before publishing.'
+	);
+	assert.match(publishBlocker({ nightlyCents: 100, photos: [...six, refused] }), /the 2 photos/);
+	assert.deepEqual(refusedPhotos(six), [refused]);
 });
 
 void test('the photo requirement counts what is still needed', () => {
