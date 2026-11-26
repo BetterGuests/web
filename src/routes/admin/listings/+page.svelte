@@ -3,7 +3,6 @@
 	import { resolve } from '$app/paths';
 	import { listAdminListings, pauseListing, unpauseListing } from '#lib/api/cancellations.ts';
 	import { Button, Skeleton, TextField } from '#lib/brand/index.ts';
-	import ChoiceTiles from '#lib/components/ChoiceTiles.svelte';
 	import DashboardPage from '#lib/components/DashboardPage.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
@@ -19,7 +18,8 @@
 		'Ownership or ID check problem',
 		'Host asked us to pause it',
 		OTHER_REASON
-	].map((label) => ({ value: label, label }));
+	];
+	const SKELETON_ROWS = 6;
 
 	let phase = $state<'loading' | 'ready' | 'error'>('loading');
 	let listings = $state<AdminListing[]>([]);
@@ -75,7 +75,20 @@
 
 <DashboardPage title="Listings" area="Admin" tabs={ADMIN_TABS}>
 	{#if phase === 'loading'}
-		<div aria-busy="true"><Skeleton height="320px" radius="22px" /></div>
+		<div class="frame" aria-busy="true" aria-label="Loading listings">
+			{#each { length: SKELETON_ROWS }, index (index)}
+				<div class="skeleton-row">
+					<Skeleton width="72px" height="54px" radius="8px" />
+					<div class="skeleton-names">
+						<Skeleton width="min(240px, 60%)" height="16px" />
+						<Skeleton width="110px" height="13px" />
+					</div>
+					<div class="skeleton-host"><Skeleton width="150px" height="14px" /></div>
+					<Skeleton width="110px" height="24px" radius="var(--bg-radius-pill)" />
+					<Skeleton width="68px" height="34px" radius="var(--bg-radius-pill)" />
+				</div>
+			{/each}
+		</div>
 	{:else if phase === 'error'}
 		<ProfileEmpty
 			image="/icons/guests.png"
@@ -117,7 +130,9 @@
 										<span class="photo-missing"></span>
 									{/if}
 									<span class="names">
-										<a href={resolve('/stays/[id]', { id: listing.listingId })}>{listing.title}</a>
+										<a class="open" href={resolve('/stays/[id]', { id: listing.listingId })}
+											>{listing.title}</a
+										>
 										<span class="meta">{listing.city}</span>
 									</span>
 								</div>
@@ -178,12 +193,15 @@
 		<p>
 			{pausing?.title} will stop taking new bookings. Current bookings stay. The host is told your reason.
 		</p>
-		<ChoiceTiles
-			legend="Reason"
-			name="pause-reason"
-			options={PAUSE_REASONS}
-			bind:value={pickedReason}
-		/>
+		<label class="field">
+			<span>Reason</span>
+			<select bind:value={pickedReason} required>
+				<option value="" disabled>Choose a reason</option>
+				{#each PAUSE_REASONS as option (option)}
+					<option value={option}>{option}</option>
+				{/each}
+			</select>
+		</label>
 		{#if pickedReason === OTHER_REASON}
 			<TextField label="Tell the host why" bind:value={otherReason} maxlength={200} required />
 		{/if}
@@ -202,9 +220,52 @@
 	.frame {
 		min-width: 0;
 		overflow-x: auto;
-		border-radius: 22px;
+		border-radius: 16px;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
+	}
+	.skeleton-row {
+		display: flex;
+		align-items: center;
+		gap: 16px;
+		padding: 12px 16px;
+		border-bottom: 1px solid var(--bg-hairline);
+	}
+	.skeleton-row:last-child {
+		border-bottom: 0;
+	}
+	.skeleton-names {
+		display: flex;
+		flex: 1 1 auto;
+		flex-direction: column;
+		gap: 6px;
+		min-width: 0;
+	}
+	.skeleton-host {
+		flex: 0 1 30%;
+	}
+	tbody tr {
+		position: relative;
+		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	tbody tr:hover {
+		background: var(--bg-sunken);
+	}
+	tbody tr:has(.open:focus-visible) {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: -2px;
+	}
+	.open::after {
+		position: absolute;
+		inset: 0;
+		content: '';
+	}
+	.open:focus-visible {
+		outline: none;
+	}
+	.action :global(.bg-button) {
+		position: relative;
+		z-index: 1;
 	}
 	table {
 		width: 100%;
@@ -230,7 +291,7 @@
 		border-bottom: 0;
 	}
 	tr.paused {
-		background: var(--bg-sunken);
+		background: color-mix(in srgb, var(--bg-sunken) 60%, transparent);
 	}
 	.listing {
 		display: flex;
@@ -253,10 +314,33 @@
 		gap: 2px;
 		min-width: 0;
 	}
-	a {
+	.open {
 		color: inherit;
 		font-weight: 600;
+		text-decoration: none;
 		text-wrap: pretty;
+	}
+	.field {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		color: var(--bg-ink-2);
+		font-size: 13px;
+	}
+	select {
+		box-sizing: border-box;
+		width: 100%;
+		padding: 12px 14px;
+		border: 1px solid var(--bg-hairline);
+		border-radius: 12px;
+		background: var(--bg-ground);
+		color: var(--bg-ink);
+		font: inherit;
+		font-size: 15px;
+	}
+	select:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
 	}
 	.meta {
 		color: var(--bg-ink-2);

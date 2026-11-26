@@ -1,7 +1,5 @@
 import type { ActivityDay } from '#lib/admin/userMap.ts';
 
-export type ContributionSeries = 'signIns' | 'joins';
-
 export interface ContributionCell {
 	readonly date: string;
 	readonly count: number;
@@ -15,10 +13,16 @@ export interface ContributionGrid {
 	readonly busiest: ContributionCell | null;
 }
 
+export const GRID_DAYS = 52 * 7;
 const DAYS_PER_WEEK = 7;
+const DAY_MS = 86_400_000;
 const TOP_LEVEL = 4;
 const MIN_WEEKS_BETWEEN_LABELS = 3;
 const monthName = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
+
+function dateAt(time: number): string {
+	return new Date(time).toISOString().slice(0, 10);
+}
 
 function weekdayOf(date: string): number {
 	return new Date(`${date}T00:00:00Z`).getUTCDay();
@@ -29,11 +33,17 @@ function levelFor(count: number, peak: number): ContributionCell['level'] {
 	return Math.min(TOP_LEVEL, Math.max(1, Math.ceil((count / peak) * TOP_LEVEL))) as 1 | 2 | 3 | 4;
 }
 
-export function contributionGrid(
-	days: readonly ActivityDay[],
-	series: ContributionSeries
-): ContributionGrid {
-	const counts = days.map((day) => (series === 'joins' ? day.joins : day.signIns));
+export function yearOfDays(days: readonly ActivityDay[], today: string, length = GRID_DAYS) {
+	const byDate = new Map(days.map((day) => [day.date, day.active]));
+	const end = Date.parse(`${today}T00:00:00Z`);
+	return Array.from({ length }, (_, index) => {
+		const date = dateAt(end - (length - 1 - index) * DAY_MS);
+		return { date, active: byDate.get(date) ?? 0 };
+	});
+}
+
+export function contributionGrid(days: readonly ActivityDay[]): ContributionGrid {
+	const counts = days.map((day) => day.active);
 	const peak = Math.max(0, ...counts);
 	const cells: (ContributionCell | null)[] = [];
 	const first = days[0];
@@ -61,7 +71,6 @@ export function contributionGrid(
 			months.push({ week: index, label: monthName.format(new Date(`${anchor.date}T00:00:00Z`)) });
 		}
 	});
-
 	const second = months[1];
 	if (months[0]?.week === 0 && second && second.week < MIN_WEEKS_BETWEEN_LABELS) months.shift();
 

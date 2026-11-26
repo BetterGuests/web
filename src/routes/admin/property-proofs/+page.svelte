@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
+	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import { onMount } from 'svelte';
 	import { isSignedIn, failureOf } from '#lib/api/api.ts';
 	import {
@@ -155,21 +156,27 @@
 			<p class="lede" role="alert">This page is only for the Better Guests team.</p>
 		{:else if phase === 'error'}
 			<ProblemScreen error={failure} onretry={load} />
+		{:else if items.length === 0}
+			<ProfileEmpty
+				image={showApproved ? '/icons/house.webp' : '/icons/document.webp'}
+				title={showApproved ? 'Nothing approved yet' : 'No documents waiting'}
+				message={showApproved
+					? 'Documents you approve show up here so you can withdraw them later.'
+					: 'Ownership and permission documents hosts send show up here.'}
+				actionLabel={showApproved ? 'Show waiting documents' : 'Show approved documents'}
+				onaction={switchList}
+			/>
 		{:else}
 			<p class="lede" role="status">
-				{#if showApproved}
-					{items.length
-						? 'Approved documents. Withdraw any that no longer hold up.'
-						: 'Nothing is approved yet.'}
-				{:else}
-					{items.length
-						? `${items.length} ${items.length === 1 ? 'document is' : 'documents are'} waiting. Check the name and the address match the listing.`
-						: 'Nothing is waiting for review.'}
-				{/if}
+				{showApproved
+					? 'Approved documents. Withdraw any that no longer hold up.'
+					: `${items.length} ${items.length === 1 ? 'document is' : 'documents are'} waiting. Check the name and the address match the listing.`}
 			</p>
-			<Button size="md" variant="secondary" onclick={switchList}>
-				{showApproved ? 'Show waiting documents' : 'Show approved documents'}
-			</Button>
+			<div class="switch">
+				<Button size="md" variant="secondary" onclick={switchList}>
+					{showApproved ? 'Show waiting documents' : 'Show approved documents'}
+				</Button>
+			</div>
 			{#if notice}<p class="notice" role="status">{notice}</p>{/if}
 
 			{#if items.length}
@@ -283,6 +290,9 @@
 </DashboardPage>
 
 <style>
+	.switch {
+		display: flex;
+	}
 	.content {
 		display: flex;
 		flex-direction: column;

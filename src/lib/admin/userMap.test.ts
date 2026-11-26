@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clusterByCountry, placeLabel, type MapMember } from './userMap.ts';
+import { cityPoints, clusterByCountry, placeLabel, type MapMember } from './userMap.ts';
 
 function member(id: string, city: string, country: string): MapMember {
 	return {
@@ -44,4 +44,24 @@ void test('leaves members without a known country off the map', () => {
 void test('labels a place with city and country name', () => {
 	assert.equal(placeLabel(member('a', 'Lisbon', 'PT')), 'Lisbon, Portugal');
 	assert.equal(placeLabel(member('a', '', '')), 'Unknown');
+});
+
+void test('puts each city at its looked-up spot and falls back to the country center', () => {
+	const points = cityPoints(
+		[
+			member('a', 'Phoenix', 'US'),
+			member('b', 'phoenix', 'US'),
+			member('c', 'Nowhere', 'US'),
+			member('d', '', 'PT')
+		],
+		new Map([['phoenix|US', { lat: 33.45, lon: -112.07 }]])
+	);
+	assert.deepEqual(
+		points.map((point) => [point.key, point.members.length, point.spot.lat]),
+		[
+			['phoenix|US', 2, 33.45],
+			['|PT', 1, 39.5],
+			['nowhere|US', 1, 39.5]
+		]
+	);
 });

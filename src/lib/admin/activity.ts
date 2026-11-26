@@ -46,7 +46,3 @@ function lastActiveTime(member: MapMember): number {
 export function byRecentActivity(members: readonly MapMember[]): MapMember[] {
 	return [...members].sort((a, b) => lastActiveTime(b) - lastActiveTime(a));
 }
-
-export function byNewest(members: readonly MapMember[]): MapMember[] {
-	return [...members].sort((a, b) => Date.parse(b.joinedAt) - Date.parse(a.joinedAt));
-}

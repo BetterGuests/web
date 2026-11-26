@@ -103,7 +103,7 @@
 	.cell {
 		display: block;
 		aspect-ratio: 1;
-		border-radius: 3px;
+		border-radius: 2px;
 		background: var(--level-0);
 	}
 	.cell[data-level='1'] {

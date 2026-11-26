@@ -1,96 +1,151 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import type { COETMap } from '@coet/map';
-	import type { CountryCluster } from '#lib/admin/userMap.ts';
+	import type { CityPoint } from '#lib/admin/userMap.ts';
+	import { keysInView } from '#lib/admin/view.ts';
 	import { appleMapPalette } from '#lib/stays/mapPalette.ts';
-	import Icon from '#lib/components/Icon.svelte';
+	import {
+		MAP_MAX_ZOOM,
+		MAP_MIN_ZOOM,
+		MAP_TRACKPAD_ZOOM_RATE,
+		MAP_WHEEL_ZOOM_RATE
+	} from '#lib/stays/mapZoom.ts';
 
-	interface Props {
-		clusters: readonly CountryCluster[];
-		selected: string | null;
-		live?: ReadonlySet<string>;
-		onselect: (code: string | null) => void;
+	interface Padding {
+		top: number;
+		right: number;
+		bottom: number;
+		left: number;
 	}
 
-	let { clusters, selected, live = new Set(), onselect }: Props = $props();
+	interface Props {
+		points: readonly CityPoint[];
+		live?: ReadonlySet<string>;
+		padding?: Padding;
+		spinning?: boolean;
+		onview: (keysInView: ReadonlySet<string> | null) => void;
+	}
 
-	const START = { lat: 28, lon: -30 };
-	const TILE_WIDTH = 512;
-	const GLOBE_FILL = 0.82;
-	const MAX_ZOOM = 8;
-	const MAP_FEATURES = { globe: true, terrain: false, hillshade: false, buildings: false };
-	const SMALLEST_BUBBLE = 28;
-	const BUBBLE_GROWTH = 12;
-	const LABELLED_COUNTRIES = 5;
-	const SPIN_DEGREES_PER_SECOND = 4;
+	let {
+		points,
+		live = new Set(),
+		padding = { top: 0, right: 0, bottom: 0, left: 0 },
+		spinning = $bindable(false),
+		onview
+	}: Props = $props();
+
+	const GLOBE_CAMERA = { lat: 20, lon: -95, zoom: MAP_MIN_ZOOM + 0.15, bearing: 0, pitch: 0 };
+	const SMALLEST_BUBBLE = 26;
+	const BUBBLE_GROWTH = 10;
+	const LABELLED_POINTS = 6;
+	const SPIN_DEGREES_PER_SECOND = 1.5;
+	const FILTER_FROM_ZOOM = MAP_MIN_ZOOM + 0.75;
+	const CITY_ZOOM = 6;
+	const FLIGHT_SECONDS = 1.2;
 
 	let host = $state<HTMLDivElement>();
 	let map = $state.raw<COETMap>();
 	let failed = $state(false);
-	let spinning = $state(false);
 
-	function globeZoom(width: number, height: number): number {
-		const diameter = Math.min(width, height) * GLOBE_FILL;
-		return Math.log2((diameter * Math.PI) / TILE_WIDTH);
+	function flyTo(position: { lat: number; lon: number; zoom: number }) {
+		if (!map) return;
+		spinning = false;
+		const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		if (reduced) map.jump(position);
+		else map.fly(position, { duration: FLIGHT_SECONDS });
 	}
+
+	function reportView() {
+		if (!map || !host) return;
+		const placed = map;
+		const camera = placed.currentCameraPosition();
+		if (camera.zoom < FILTER_FROM_ZOOM) {
+			onview(null);
+			return;
+		}
+		onview(
+			keysInView(points, camera, (spot) => placed.project(spot.lat, spot.lon), {
+				left: padding.left,
+				top: padding.top,
+				right: host.clientWidth - padding.right,
+				bottom: host.clientHeight - padding.bottom
+			})
+		);
+	}
+
+	$effect(() => {
+		if (!map) return;
+		const watched = map.map;
+		const report = () => {
+			reportView();
+		};
+		report();
+		watched.on('moveend', report);
+		return () => {
+			watched.off('moveend', report);
+		};
+	});
 
 	function bubbleSize(count: number): number {
 		return Math.round(SMALLEST_BUBBLE + BUBBLE_GROWTH * Math.log2(count));
 	}
 
-	function markerFor(cluster: CountryCluster, labelled: boolean): HTMLElement {
-		const people = cluster.members.length === 1 ? 'member' : 'members';
+	function markerFor(point: CityPoint, labelled: boolean): HTMLElement {
+		const people = point.members.length === 1 ? 'member' : 'members';
+		const place = point.city ? `${point.city}, ${point.countryName}` : point.countryName;
+		const holder = document.createElement('div');
 		const marker = document.createElement('div');
 		marker.className = 'user-marker';
 
 		const bubble = document.createElement('button');
 		bubble.type = 'button';
 		bubble.className = 'user-bubble';
-		bubble.classList.toggle('on', selected === cluster.code);
-		bubble.classList.toggle('live', live.has(cluster.code));
-		bubble.textContent = String(cluster.members.length);
-		bubble.setAttribute('aria-pressed', String(selected === cluster.code));
-		bubble.setAttribute('aria-label', `${cluster.name}: ${cluster.members.length} ${people}`);
-		bubble.title = cluster.cities.length
-			? `${cluster.name} · ${cluster.cities.join(', ')}`
-			: cluster.name;
-		const size = `${bubbleSize(cluster.members.length)}px`;
+		bubble.classList.toggle('live', live.has(point.key));
+		bubble.textContent = String(point.members.length);
+		bubble.setAttribute('aria-label', `${place}: ${point.members.length} ${people}`);
+		bubble.title = place;
+		const size = `${bubbleSize(point.members.length)}px`;
 		bubble.style.width = size;
 		bubble.style.height = size;
 		bubble.addEventListener('click', (event) => {
 			event.stopPropagation();
-			onselect(selected === cluster.code ? null : cluster.code);
+			flyTo({ ...point.spot, zoom: CITY_ZOOM });
 		});
 		marker.append(bubble);
 
 		if (labelled) {
 			const label = document.createElement('span');
 			label.className = 'user-label';
-			const place = document.createElement('strong');
-			place.textContent = (cluster.cities[0] ?? cluster.name).toLowerCase();
+			const name = document.createElement('strong');
+			name.textContent = (point.city || point.countryName).toLowerCase();
 			const detail = document.createElement('span');
-			detail.textContent = cluster.cities[0]
-				? cluster.name.toLowerCase()
-				: `${cluster.members.length} ${people}`;
-			label.append(place, detail);
+			detail.textContent = point.city
+				? point.countryName.toLowerCase()
+				: `${point.members.length} ${people}`;
+			label.append(name, detail);
 			marker.append(label);
 		}
-		return marker;
+		holder.append(marker);
+		return holder;
 	}
 
 	$effect(() => {
 		if (!map) return;
 		const placed = map;
-		const markers = clusters.map((cluster, index) =>
+		const markers = points.map((point, index) =>
 			placed.addMarker({
-				...cluster.spot,
-				element: markerFor(cluster, index < LABELLED_COUNTRIES),
+				...point.spot,
+				element: markerFor(point, index < LABELLED_POINTS),
 				anchor: 'center'
 			})
 		);
 		return () => {
 			for (const marker of markers) marker.remove();
 		};
+	});
+
+	$effect(() => {
+		map?.map.setPadding({ ...padding });
 	});
 
 	$effect(() => {
@@ -123,24 +178,30 @@
 		const repaint = () => {
 			created?.setPalette(appleMapPalette());
 		};
+		const resizing = new ResizeObserver(() => {
+			created?.resize();
+		});
 
 		import('@coet/map')
 			.then((lib) => {
 				if (disposed) return;
-				const fitted = globeZoom(container.clientWidth, container.clientHeight);
-				created = new lib.COETMap(container, {
-					...MAP_FEATURES,
-					camera: { ...START, zoom: fitted },
+				const options = {
+					camera: GLOBE_CAMERA,
 					palette: appleMapPalette(),
-					zoomRange: [fitted - 0.5, MAX_ZOOM],
+					hillshade: false,
+					terrain: false,
+					buildings: false,
+					atmosphere: false,
+					zoomRange: [MAP_MIN_ZOOM, MAP_MAX_ZOOM] satisfies [number, number],
 					onInteraction: () => {
 						spinning = false;
-					},
-					onClick: () => {
-						onselect(null);
 					}
-				});
+				};
+				created = new lib.COETMap(container, options);
+				created.map.scrollZoom.setWheelZoomRate(MAP_WHEEL_ZOOM_RATE);
+				created.map.scrollZoom.setZoomRate(MAP_TRACKPAD_ZOOM_RATE);
 				map = created;
+				resizing.observe(container);
 				spinning = !reduced.matches;
 				scheme.addEventListener('change', repaint);
 			})
@@ -150,6 +211,7 @@
 
 		return () => {
 			disposed = true;
+			resizing.disconnect();
 			scheme.removeEventListener('change', repaint);
 			created?.destroy();
 		};
@@ -160,18 +222,6 @@
 	<div class="canvas" bind:this={host} role="application" aria-label="Globe of members"></div>
 	{#if failed}
 		<p>The map could not load.</p>
-	{:else if map}
-		<button
-			type="button"
-			class="spin"
-			aria-pressed={spinning}
-			onclick={() => {
-				spinning = !spinning;
-			}}
-		>
-			<Icon name={spinning ? 'close' : 'globe'} size={16} />
-			{spinning ? 'Stop spinning' : 'Spin'}
-		</button>
 	{/if}
 </div>
 
@@ -179,10 +229,9 @@
 	.map {
 		--live: #23a55a;
 		position: relative;
+		width: 100%;
 		height: 100%;
-		min-height: 360px;
 		overflow: hidden;
-		border-radius: var(--bg-radius-card);
 		background: var(--bg-ground);
 		isolation: isolate;
 	}
@@ -192,7 +241,7 @@
 	}
 	p {
 		position: absolute;
-		top: 12px;
+		top: 50%;
 		left: 50%;
 		z-index: 1;
 		margin: 0;
@@ -201,25 +250,7 @@
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-raised);
 		font-size: 13px;
-		translate: -50% 0;
-	}
-	.spin {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-		position: absolute;
-		right: 14px;
-		bottom: 14px;
-		z-index: 1;
-		padding: 6px 14px;
-		border: 0;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-raised);
-		color: var(--bg-ink-2);
-		font: inherit;
-		font-size: 13px;
-		cursor: pointer;
+		translate: -50% -50%;
 	}
 	.map :global(.maplibregl-ctrl-attrib.maplibregl-compact) {
 		margin: 0 0 8px 8px;
@@ -239,10 +270,6 @@
 			center / 20px no-repeat;
 		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M12 11v5'/%3E%3Ccircle cx='12' cy='8' r='.6' fill='black'/%3E%3C/svg%3E")
 			center / 20px no-repeat;
-	}
-	.spin:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
 	}
 	.map :global(.user-marker) {
 		position: relative;
@@ -270,10 +297,6 @@
 	.map :global(.user-bubble:hover) {
 		scale: 1.08;
 	}
-	.map :global(.user-bubble.on) {
-		outline: 3px solid var(--bg-focus);
-		outline-offset: 2px;
-	}
 	.map :global(.user-bubble:focus-visible) {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
@@ -294,6 +317,7 @@
 		flex-direction: column;
 		width: max-content;
 		color: var(--bg-ink);
+		font-family: var(--bg-sans);
 		font-size: 13px;
 		line-height: 1.2;
 		pointer-events: none;

@@ -4,14 +4,15 @@
 	import {
 		ACTIVITY_LEVELS,
 		activityLevel,
-		byNewest,
 		byRecentActivity,
 		countByLevel,
 		type ActivityLevel
 	} from '#lib/admin/activity.ts';
-	import { contributionGrid, type ContributionSeries } from '#lib/admin/contributions.ts';
-	import { countryCode } from '#lib/admin/countryCentroids.ts';
-	import { clusterByCountry, placeLabel, type UserMapSummary } from '#lib/admin/userMap.ts';
+	import { locateCities, savedCitySpots } from '#lib/admin/cityPlaces.ts';
+	import { contributionGrid, yearOfDays } from '#lib/admin/contributions.ts';
+	import type { Coordinates } from '#lib/admin/countryCentroids.ts';
+	import { cityKey, cityPoints, placeKey, type UserMapSummary } from '#lib/admin/userMap.ts';
+	import { listPopularListings } from '#lib/api/cancellations.ts';
 	import { loadUserMap } from '#lib/api/userMap.ts';
 	import { Avatar, Segmented, Skeleton } from '#lib/brand/index.ts';
 	import ContributionGraph from '#lib/components/ContributionGraph.svelte';
@@ -21,82 +22,90 @@
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import UserWorldMap from '#lib/components/UserWorldMap.svelte';
 	import { ADMIN_TABS } from '#lib/content/dashboardTabs.ts';
+	import type { PopularListing } from '#lib/trips/types.ts';
 
-	const MEMBERS_SHOWN = 60;
-	const RANKED_SHOWN = 8;
-	const FACES_SHOWN = 12;
-	const SHORTCUT_ICONS: Record<string, string> = {
-		[resolve('/admin/property-proofs')]: 'shield',
-		[resolve('/admin/identity-reviews')]: 'idscan',
-		[resolve('/admin/stay-reports')]: 'warn',
-		[resolve('/admin/listings')]: 'grid'
-	};
-	const SHORTCUTS = ADMIN_TABS.filter((tab) => tab.href !== resolve('/admin'));
+	const FACES_SHOWN = 6;
 	const LABEL_ICON = 16;
-	const PERIODS = { today: 1, week: 7, month: 30 } as const;
+	const EDGE = 16;
+	const GAP = 12;
+	const LEFT_WIDTH = 300;
+	const RIGHT_WIDTH = 340;
+	const BOTTOM_HEIGHT = 244;
+	const HEADING_SPACE = 64;
+	const WIDE_LAYOUT = '(min-width: 1100px)';
+	const PERIOD_LEVELS: Record<string, readonly ActivityLevel[]> = {
+		today: ['online', 'today'],
+		week: ['online', 'today', 'week'],
+		month: ['online', 'today', 'week', 'month']
+	};
 	const PERIOD_OPTIONS = [
 		{ value: 'today', label: 'Today' },
 		{ value: 'week', label: 'Week' },
 		{ value: 'month', label: 'Month' }
 	];
-	const GRAPH_OPTIONS = [
-		{ value: 'signIns', label: 'Sign-ins' },
-		{ value: 'joins', label: 'Joins' }
-	];
-	const SORT_OPTIONS = [
-		{ value: 'recent', label: 'Recent' },
-		{ value: 'newest', label: 'Newest' }
-	];
 
 	let phase = $state<'loading' | 'ready' | 'error'>('loading');
 	let summary = $state.raw<UserMapSummary | null>(null);
-	let selected = $state<string | null>(null);
+	let located = $state.raw<ReadonlyMap<string, Coordinates>>(new Map());
+	let inView = $state.raw<ReadonlySet<string> | null>(null);
+	let popular = $state.raw<PopularListing[] | null>(null);
+	let popularFailed = $state(false);
 	let period = $state<string>('week');
-	let graphSeries = $state<string>('signIns');
-	let sortOrder = $state<string>('recent');
+	let spinning = $state(false);
+	let wide = $state(true);
 	let now = $state(Date.now());
 
-	const clusters = $derived(summary ? clusterByCountry(summary.members) : []);
-	const selectedCluster = $derived(clusters.find((cluster) => cluster.code === selected) ?? null);
-	const scope = $derived(selectedCluster?.members ?? summary?.members ?? []);
+	const members = $derived(summary?.members ?? []);
+	const scope = $derived(
+		inView ? members.filter((member) => inView?.has(cityKey(member) ?? '')) : members
+	);
+	const points = $derived(cityPoints(members, located));
 	const levels = $derived(countByLevel(scope, now));
-	const onlineCodes = $derived(
+	const liveKeys = $derived(
 		new Set(
-			(summary?.members ?? [])
+			members
 				.filter((member) => activityLevel(member.lastActiveAt, now) === 'online')
-				.map((member) => countryCode(member.country))
-				.filter((code): code is string => code !== null)
+				.map((member) => cityKey(member))
+				.filter((key): key is string => key !== null)
 		)
 	);
 	const events = $derived(
-		(summary?.events ?? []).filter((event) => !selected || countryCode(event.country) === selected)
-	);
-	const ranked = $derived(
-		[...scope]
-			.filter((member) => member.signIns30d > 0)
-			.sort((a, b) => b.signIns30d - a.signIns30d)
-			.slice(0, RANKED_SHOWN)
+		(summary?.events ?? []).filter(
+			(event) => !inView || inView.has(placeKey(event.city, event.country) ?? '')
+		)
 	);
 	const faces = $derived(
 		byRecentActivity(scope)
 			.filter((member) => activityLevel(member.lastActiveAt, now) !== 'quiet')
 			.slice(0, FACES_SHOWN)
 	);
-	const periodDays = $derived(PERIODS[period as keyof typeof PERIODS]);
-	const periodSignIns = $derived(
-		(summary?.days ?? []).slice(-periodDays).reduce((sum, day) => sum + day.signIns, 0)
+	const activeInPeriod = $derived(
+		(PERIOD_LEVELS[period] ?? []).reduce((sum, level) => sum + levels[level], 0)
 	);
-	const grid = $derived(contributionGrid(summary?.days ?? [], graphSeries as ContributionSeries));
-	const listed = $derived(
-		(sortOrder === 'newest' ? byNewest(scope) : byRecentActivity(scope)).slice(0, MEMBERS_SHOWN)
+	const today = $derived(new Date(now).toISOString().slice(0, 10));
+	const grid = $derived(contributionGrid(yearOfDays(summary?.days ?? [], today)));
+	const busiestDay = $derived(
+		grid.busiest
+			? new Intl.DateTimeFormat('en-US', {
+					month: 'short',
+					day: 'numeric',
+					timeZone: 'UTC'
+				}).format(new Date(`${grid.busiest.date}T00:00:00Z`))
+			: null
+	);
+	const mapPadding = $derived(
+		wide
+			? {
+					top: HEADING_SPACE,
+					right: EDGE + RIGHT_WIDTH + GAP,
+					bottom: EDGE + BOTTOM_HEIGHT + GAP,
+					left: EDGE + LEFT_WIDTH + GAP
+				}
+			: { top: 0, right: 0, bottom: 0, left: 0 }
 	);
 
 	const number = new Intl.NumberFormat('en-US');
-	const longDay = new Intl.DateTimeFormat('en-US', {
-		month: 'short',
-		day: 'numeric',
-		year: 'numeric'
-	});
+	const stars = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 	const clock = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
 	const relative = new Intl.RelativeTimeFormat('en-US', { numeric: 'auto' });
 
@@ -114,109 +123,182 @@
 		return scope.length ? `${(levels[level] / scope.length) * 100}%` : '0%';
 	}
 
-	function selectCountry(code: string | null) {
-		selected = code;
+	function showView(keys: ReadonlySet<string> | null) {
+		inView = keys;
 	}
 
-	async function load() {
+	async function loadPopular() {
+		try {
+			popular = await listPopularListings();
+			popularFailed = false;
+		} catch {
+			popularFailed = true;
+		}
+	}
+
+	async function placeCities(signal: AbortSignal) {
+		const keys = [...new Set(members.map(cityKey).filter((key): key is string => key !== null))];
+		located = await locateCities(keys, signal);
+	}
+
+	async function load(signal: AbortSignal) {
 		phase = 'loading';
 		try {
 			summary = await loadUserMap();
 			now = Date.now();
 			phase = 'ready';
+			await placeCities(signal);
 		} catch {
-			phase = 'error';
+			if (!summary) phase = 'error';
 		}
 	}
 
+	let controller = new AbortController();
+
+	function retry() {
+		controller.abort();
+		controller = new AbortController();
+		void load(controller.signal);
+	}
+
 	onMount(() => {
-		void load();
+		located = savedCitySpots();
+		const layout = window.matchMedia(WIDE_LAYOUT);
+		const relayout = () => {
+			wide = layout.matches;
+		};
+		relayout();
+		layout.addEventListener('change', relayout);
+		void load(controller.signal);
+		void loadPopular();
 		const tick = setInterval(() => {
 			now = Date.now();
 		}, 60_000);
 		return () => {
+			controller.abort();
 			clearInterval(tick);
+			layout.removeEventListener('change', relayout);
 		};
 	});
 </script>
 
-<DashboardPage title="Admin" area="Admin" tabs={ADMIN_TABS}>
+<DashboardPage title="Admin Dashboard" area="Admin" tabs={ADMIN_TABS} fullBleed>
+	<div
+		class="backdrop"
+		style:--edge="{EDGE}px"
+		style:--gap="{GAP}px"
+		style:--left="{LEFT_WIDTH}px"
+		style:--bottom="{BOTTOM_HEIGHT}px"
+	>
+		<UserWorldMap {points} live={liveKeys} padding={mapPadding} bind:spinning onview={showView} />
+	</div>
+
 	{#if phase === 'loading'}
-		<div class="loading" aria-busy="true">
-			<Skeleton height="640px" radius="22px" />
-			<Skeleton height="220px" radius="22px" />
+		<div class="board loading" aria-busy="true">
+			<div class="left"><Skeleton height="100%" radius="10px" /></div>
+			<div class="right"><Skeleton height="100%" radius="10px" /></div>
 		</div>
 	{:else if phase === 'error' || !summary}
-		<ProfileEmpty
-			image="/icons/guests.png"
-			title="We could not load members"
-			message="This page is only for the Better Guests team."
-			actionLabel="Try again"
-			onaction={load}
-		/>
+		<div class="panel failed">
+			<ProfileEmpty
+				image="/icons/guests.png"
+				title="We could not load members"
+				message="This page is only for the Better Guests team."
+				actionLabel="Try again"
+				onaction={retry}
+			/>
+		</div>
 	{:else}
-		<div class="board">
-			<aside class="panel left" aria-label="Members">
-				<div class="figures">
-					<div>
-						<h2 class="label"><Icon name="guests" size={LABEL_ICON} />Members</h2>
-						<p class="big">{number.format(summary.total)}</p>
-						<p class="sub">{number.format(clusters.length)} countries</p>
+		<div
+			class="board"
+			style:--left="{LEFT_WIDTH}px"
+			style:--right="{RIGHT_WIDTH}px"
+			style:--bottom="{BOTTOM_HEIGHT}px"
+			style:--gap="{GAP}px"
+		>
+			<aside class="panel left" aria-labelledby="popular-title">
+				<h2 id="popular-title" class="label">
+					<Icon name="star" size={LABEL_ICON} />Most popular listings
+				</h2>
+				{#if popularFailed}
+					<p class="quiet">We could not load listings.</p>
+				{:else if popular === null}
+					<div class="listing-skeleton" aria-busy="true">
+						<Skeleton height="56px" radius="6px" />
+						<Skeleton height="56px" radius="6px" />
+						<Skeleton height="56px" radius="6px" />
 					</div>
-					<div>
-						<h2 class="label"><Icon name="plus" size={LABEL_ICON} />Joined</h2>
-						<p class="big accent">{number.format(summary.joined30d)}</p>
-						<p class="sub">Last 30 days</p>
-					</div>
-				</div>
-
-				<h2 class="label section"><Icon name="star" size={LABEL_ICON} />Most active</h2>
-				<p class="sub">Sign-ins, last 30 days</p>
-				{#if ranked.length === 0}
-					<p class="quiet">No sign-ins in the last 30 days.</p>
+				{:else if popular.length === 0}
+					<p class="quiet">No published listings yet.</p>
 				{:else}
 					<ol class="ranked">
-						{#each ranked as member, index (member.id)}
+						{#each popular as listing, index (listing.listingId)}
 							<li>
-								<span class="rank">{index + 1}</span>
-								<span class="avatar-wrap">
-									<Avatar name={member.name} src={member.imageUrl || undefined} size="sm" />
-									{#if activityLevel(member.lastActiveAt, now) === 'online'}
-										<span class="online-dot" aria-hidden="true"></span>
-									{/if}
-								</span>
-								<span class="who">
-									<span class="name">{member.name}</span>
-									<span class="where">{placeLabel(member)}</span>
-								</span>
-								<span class="tally">{number.format(member.signIns30d)}</span>
+								<a href={resolve('/stays/[id]', { id: listing.listingId })}>
+									<span class="rank">{index + 1}</span>
+									<span class="thumb">
+										{#if listing.coverPhotoUrl}
+											<img src={listing.coverPhotoUrl} alt="" loading="lazy" />
+										{:else}
+											<Icon name="bed" size={18} />
+										{/if}
+									</span>
+									<span class="who">
+										<span class="name">{listing.title}</span>
+										<span class="where"
+											>{[listing.hostName, listing.city].filter(Boolean).join(' · ')}</span
+										>
+									</span>
+									<span class="tally">
+										<span>{number.format(listing.bookings)}</span>
+										{#if listing.reviews > 0}
+											<span class="rating"
+												><Icon name="star" size={11} />{stars.format(listing.rating)}</span
+											>
+										{/if}
+									</span>
+								</a>
 							</li>
 						{/each}
 					</ol>
 				{/if}
+				{#if summary.unplaced > 0 || summary.truncated}
+					<p class="sub footnote">
+						{#if summary.unplaced > 0}
+							{number.format(summary.unplaced)}
+							{summary.unplaced === 1
+								? 'member without a sign-in location is'
+								: 'members without a sign-in location are'} not on the globe.
+						{/if}
+						{#if summary.truncated}
+							The globe shows the newest {number.format(summary.members.length)} members.
+						{/if}
+					</p>
+				{/if}
 			</aside>
 
-			<section class="globe" aria-label="Globe of members">
-				<UserWorldMap {clusters} {selected} live={onlineCodes} onselect={selectCountry} />
-				<div class="map-chip">
-					{#if selectedCluster}
-						<Icon name="pin" size={LABEL_ICON} />
-						<span
-							><strong>{selectedCluster.name}</strong>
-							{number.format(selectedCluster.members.length)}</span
-						>
-						<button
-							type="button"
-							onclick={() => {
-								selectCountry(null);
-							}}>Show all</button
-						>
-					{:else}
-						<Icon name="pin" size={LABEL_ICON} />
-						<span>Tap a country to filter</span>
-					{/if}
+			<div class="center">
+				<div class="timeframe">
+					<Segmented
+						options={PERIOD_OPTIONS}
+						bind:value={period}
+						label="Time frame"
+						mode="radio"
+						fullWidth={false}
+					/>
 				</div>
-			</section>
+				<button
+					type="button"
+					class="spin"
+					aria-pressed={spinning}
+					onclick={() => {
+						spinning = !spinning;
+					}}
+				>
+					<Icon name={spinning ? 'close' : 'globe'} size={16} />
+					{spinning ? 'Stop spinning' : 'Spin'}
+				</button>
+			</div>
 
 			<aside class="panel right" aria-labelledby="stream-title">
 				<header class="stream-head">
@@ -230,36 +312,28 @@
 				</div>
 			</aside>
 
-			<section class="panel signins" aria-labelledby="signins-title">
-				<h2 id="signins-title" class="label"><Icon name="key" size={LABEL_ICON} />Sign-ins</h2>
-				<p class="big">{number.format(periodSignIns)}</p>
-				<div class="push">
-					<Segmented
-						options={PERIOD_OPTIONS}
-						bind:value={period}
-						label="Sign-in period"
-						mode="radio"
-						fullWidth={false}
-					/>
-				</div>
+			<section class="panel active" aria-labelledby="active-title">
+				<h2 id="active-title" class="label">
+					<Icon name="profile" size={LABEL_ICON} />Active members
+				</h2>
+				<p class="big">{number.format(activeInPeriod)}</p>
+				<p class="sub">
+					of {number.format(scope.length)}{inView ? ' in view' : ''}
+				</p>
 			</section>
 
-			<section class="panel contributions" aria-labelledby="graph-title">
+			<section class="panel monitor" aria-labelledby="monitor-title">
 				<header>
-					<h2 id="graph-title" class="label">
-						<Icon name="cal" size={LABEL_ICON} />
-						{number.format(grid.total)}
-						{graphSeries === 'joins' ? 'joins' : 'sign-ins'} in the last year
+					<h2 id="monitor-title" class="label">
+						<Icon name="cal" size={LABEL_ICON} />Activity
 					</h2>
-					<Segmented
-						options={GRAPH_OPTIONS}
-						bind:value={graphSeries}
-						label="Graph"
-						mode="radio"
-						fullWidth={false}
-					/>
+					<span class="sub">
+						Members active each day, last 12 months{busiestDay
+							? ` · busiest ${busiestDay} (${grid.busiest?.count ?? 0})`
+							: ''}
+					</span>
 				</header>
-				<ContributionGraph {grid} noun={graphSeries === 'joins' ? 'joins' : 'sign-ins'} />
+				<ContributionGraph {grid} noun="active members" />
 			</section>
 
 			<section class="panel online" aria-labelledby="online-title">
@@ -299,121 +373,95 @@
 				</ul>
 			</section>
 		</div>
-
-		<section class="panel people" aria-labelledby="people-title">
-			<header>
-				<h2 id="people-title" class="title">
-					<Icon name={selectedCluster ? 'pin' : 'globe'} size={20} />
-					{selectedCluster ? selectedCluster.name : 'Everyone'}
-					<span class="count">{number.format(scope.length)}</span>
-				</h2>
-				<Segmented
-					options={SORT_OPTIONS}
-					bind:value={sortOrder}
-					label="Sort members"
-					mode="radio"
-					fullWidth={false}
-				/>
-			</header>
-			<ul class="list">
-				{#each listed as member (member.id)}
-					{@const level = activityLevel(member.lastActiveAt, now)}
-					<li>
-						<span class="avatar-wrap">
-							<Avatar name={member.name} src={member.imageUrl || undefined} size="sm" />
-							{#if level === 'online'}<span class="online-dot" aria-hidden="true"></span>{/if}
-						</span>
-						<span class="who">
-							<span class="name">{member.name}</span>
-							<span class="where">{placeLabel(member)}</span>
-						</span>
-						<span class="when">
-							<span class="ago {level}">{lastSeen(member.lastActiveAt)}</span>
-							<span>Joined {longDay.format(new Date(member.joinedAt))}</span>
-						</span>
-					</li>
-				{/each}
-			</ul>
-			{#if scope.length > listed.length}
-				<p class="note">Showing {MEMBERS_SHOWN} of {number.format(scope.length)}.</p>
-			{/if}
-		</section>
-
-		<p class="note">
-			Everything here comes from Clerk. Places are each member’s latest sign-in, placed by country.
-			Sign-ins come from each member’s last 100 Clerk sessions, so heavy users may be undercounted.
-			The sign-in count and graph cover everyone, even with a country picked.
-			{#if summary.unplaced > 0}
-				{number.format(summary.unplaced)} with no sign-in location {summary.unplaced === 1
-					? 'is'
-					: 'are'} left off the globe.
-			{/if}
-			{#if summary.truncated}
-				Only the newest {number.format(summary.members.length)} members are included.
-			{/if}
-		</p>
-
-		<nav class="shortcuts" aria-label="Admin tools">
-			{#each SHORTCUTS as shortcut (shortcut.href)}
-				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-				<a href={shortcut.href}
-					><Icon name={SHORTCUT_ICONS[shortcut.href] ?? 'more'} size={18} />{shortcut.label}</a
-				>
-			{/each}
-		</nav>
 	{/if}
 </DashboardPage>
 
 <style>
-	.loading {
-		display: flex;
-		flex-direction: column;
-		gap: 16px;
+	.backdrop {
+		position: absolute;
+		inset: 0;
+		z-index: 0;
 	}
+	.backdrop :global(.maplibregl-ctrl-bottom-left) {
+		bottom: calc(var(--edge) + var(--bottom) + var(--gap));
+		left: calc(var(--edge) + var(--left) + var(--gap));
+	}
+
 	.board {
 		--live: #23a55a;
+		position: relative;
+		z-index: 1;
 		display: grid;
-		grid-template-columns: 290px minmax(0, 1fr) 330px;
-		grid-template-rows: clamp(560px, 70vh, 780px) auto;
+		flex: 1 1 auto;
+		grid-template-columns: var(--left) minmax(0, 1fr) var(--right);
+		grid-template-rows: minmax(420px, 1fr) var(--bottom);
 		grid-template-areas:
-			'left globe right'
-			'signins contributions online';
-		gap: 14px;
+			'left center right'
+			'active monitor online';
+		gap: var(--gap);
+		min-height: 0;
+		pointer-events: none;
+	}
+	.board.loading {
+		grid-template-columns: 300px minmax(0, 1fr) 340px;
+		grid-template-rows: 1fr;
+		grid-template-areas: 'left . right';
+		gap: 12px;
 	}
 	.panel {
 		--live: #23a55a;
 		display: flex;
 		flex-direction: column;
 		min-width: 0;
-		padding: 20px;
-		border-radius: 22px;
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-rest);
+		min-height: 0;
+		padding: 18px;
+		border: 1px solid color-mix(in srgb, var(--bg-ink) 9%, transparent);
+		border-radius: 10px;
+		background: color-mix(in srgb, var(--bg-card) 58%, transparent);
+		box-shadow: 0 8px 32px rgb(0 0 0 / 0.18);
+		-webkit-backdrop-filter: blur(20px) saturate(1.4);
+		backdrop-filter: blur(20px) saturate(1.4);
+		pointer-events: auto;
+	}
+	.panel.failed {
+		position: relative;
+		z-index: 1;
+		align-self: center;
+		width: min(520px, 100%);
 	}
 	.left {
 		grid-area: left;
 		overflow: hidden;
 	}
-	.globe {
-		position: relative;
-		grid-area: globe;
-	}
 	.right {
 		grid-area: right;
 		overflow: hidden;
 	}
-	.signins {
-		grid-area: signins;
+	.active {
+		grid-area: active;
 	}
-	.contributions {
-		grid-area: contributions;
+	.monitor {
+		grid-area: monitor;
+		overflow: hidden;
 	}
 	.online {
 		grid-area: online;
 	}
-	.push {
-		margin-top: auto;
-		padding-top: 16px;
+	.center {
+		position: relative;
+		grid-area: center;
+	}
+	.timeframe {
+		position: absolute;
+		bottom: 0;
+		left: 0;
+		padding: 4px;
+		border: 1px solid color-mix(in srgb, var(--bg-ink) 9%, transparent);
+		border-radius: var(--bg-radius-pill);
+		background: color-mix(in srgb, var(--bg-card) 58%, transparent);
+		-webkit-backdrop-filter: blur(20px) saturate(1.4);
+		backdrop-filter: blur(20px) saturate(1.4);
+		pointer-events: auto;
 	}
 
 	.label {
@@ -425,9 +473,7 @@
 		font-size: 15px;
 		font-weight: 600;
 	}
-	.label :global(.icon),
-	.title :global(.icon),
-	.map-chip :global(.icon) {
+	.label :global(.icon) {
 		flex: 0 0 auto;
 		color: var(--bg-ink-3);
 	}
@@ -450,31 +496,69 @@
 		color: var(--bg-ink-3);
 		font-size: 12px;
 	}
-	.figures {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 12px;
-	}
-	.figures .big {
-		font-size: 40px;
+	.footnote {
+		margin-top: auto;
+		padding-top: 12px;
+		line-height: 1.4;
 	}
 
 	.ranked {
 		display: flex;
 		flex-direction: column;
 		gap: 4px;
-		margin: 12px -8px 0;
+		min-height: 0;
+		margin: 12px -6px 0;
 		padding: 0;
 		overflow-y: auto;
 		list-style: none;
 	}
-	.ranked li {
+	.ranked a {
 		display: flex;
 		align-items: center;
 		gap: 10px;
-		padding: 8px;
-		border-radius: 12px;
-		background: color-mix(in srgb, var(--bg-sunken) 55%, transparent);
+		padding: 7px 6px;
+		border-radius: 6px;
+		background: color-mix(in srgb, var(--bg-sunken) 45%, transparent);
+		color: inherit;
+		text-decoration: none;
+		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.ranked a:hover {
+		background: var(--bg-sunken);
+	}
+	.ranked a:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
+	}
+	.thumb {
+		display: grid;
+		flex: 0 0 auto;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		overflow: hidden;
+		border-radius: 6px;
+		background: var(--bg-sunken);
+		color: var(--bg-ink-3);
+	}
+	.thumb img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.rating {
+		display: flex;
+		align-items: center;
+		gap: 2px;
+		color: var(--bg-ink-3);
+		font-size: 11px;
+		font-weight: 500;
+	}
+	.listing-skeleton {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		margin-top: 12px;
 	}
 	.rank {
 		width: 16px;
@@ -484,42 +568,78 @@
 		text-align: right;
 	}
 	.tally {
+		display: flex;
+		flex: 0 0 auto;
+		flex-direction: column;
+		align-items: flex-end;
 		color: var(--bg-ink-2);
 		font-size: 13px;
 		font-weight: 600;
 		font-variant-numeric: tabular-nums;
 	}
-
-	.map-chip {
+	.avatar-wrap {
+		position: relative;
+		flex: 0 0 auto;
+		display: flex;
+	}
+	.online-dot {
 		position: absolute;
-		top: 14px;
-		left: 14px;
-		z-index: 1;
+		right: -1px;
+		bottom: -1px;
+		width: 11px;
+		height: 11px;
+		border: 2px solid var(--bg-card);
+		border-radius: 50%;
+		background: var(--live);
+	}
+	.who {
+		display: flex;
+		flex: 1 1 auto;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.name,
+	.where {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.name {
+		font-weight: 500;
+	}
+	.where {
+		color: var(--bg-ink-2);
+		font-size: 13px;
+	}
+	.quiet {
+		margin: 12px 0 0;
+		color: var(--bg-ink-2);
+		font-size: 14px;
+	}
+
+	.spin {
+		position: absolute;
 		display: flex;
 		align-items: center;
-		gap: 10px;
-		padding: 6px 6px 6px 14px;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-raised);
+		gap: 8px;
+		border: 1px solid color-mix(in srgb, var(--bg-ink) 9%, transparent);
+		background: color-mix(in srgb, var(--bg-card) 58%, transparent);
+		-webkit-backdrop-filter: blur(20px) saturate(1.4);
+		backdrop-filter: blur(20px) saturate(1.4);
 		font-size: 14px;
-		font-variant-numeric: tabular-nums;
+		pointer-events: auto;
 	}
-	.map-chip span:last-child {
-		padding-right: 8px;
-		color: var(--bg-ink-2);
-	}
-	.map-chip button {
-		padding: 6px 12px;
-		border: 0;
+	.spin {
+		right: 0;
+		bottom: 0;
+		padding: 7px 14px 7px 12px;
 		border-radius: var(--bg-radius-pill);
-		background: var(--bg-primary);
-		color: var(--bg-on-primary);
+		color: var(--bg-ink-2);
 		font: inherit;
-		font-weight: 500;
+		font-size: 13px;
 		cursor: pointer;
 	}
-	.map-chip button:focus-visible {
+	.spin:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}
@@ -538,14 +658,12 @@
 		mask-image: linear-gradient(to bottom, black 85%, transparent);
 	}
 
-	.contributions header,
-	.people header {
+	.monitor header {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
-		margin-bottom: 16px;
+		align-items: baseline;
+		gap: 4px 12px;
+		margin-bottom: 12px;
 	}
 
 	.dot {
@@ -559,7 +677,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 6px;
-		margin: 10px 0 16px;
+		margin: 10px 0 12px;
 		padding: 0;
 		list-style: none;
 	}
@@ -573,10 +691,10 @@
 	.mix-bar {
 		display: flex;
 		gap: 3px;
-		height: 10px;
+		height: 8px;
 		margin-top: auto;
 		overflow: hidden;
-		border-radius: var(--bg-radius-pill);
+		border-radius: 2px;
 		background: var(--bg-sunken);
 	}
 	.seg,
@@ -606,8 +724,8 @@
 	.legend {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 6px 16px;
-		margin: 12px 0 0;
+		gap: 6px 14px;
+		margin: 10px 0 0;
 		padding: 0;
 		list-style: none;
 		font-size: 12px;
@@ -620,7 +738,7 @@
 	.swatch {
 		width: 9px;
 		height: 9px;
-		border-radius: 3px;
+		border-radius: 2px;
 	}
 	.legend-label {
 		color: var(--bg-ink-2);
@@ -630,166 +748,43 @@
 		font-variant-numeric: tabular-nums;
 	}
 
-	.people {
-		margin-top: 14px;
-	}
-	.title {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		margin: 0;
-		font-size: 19px;
-		font-weight: 600;
-	}
-	.count {
-		padding: 2px 10px;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-sunken);
-		font-size: 14px;
-		font-weight: 500;
-		font-variant-numeric: tabular-nums;
-	}
-	.list {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-		gap: 2px 16px;
-		max-height: 520px;
-		margin: 0 -8px;
-		padding: 0;
-		overflow-y: auto;
-		list-style: none;
-	}
-	.list li {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-		padding: 10px 8px;
-		border-radius: 14px;
-	}
-	.list li:hover {
-		background: var(--bg-sunken);
-	}
-	.avatar-wrap {
-		position: relative;
-		flex: 0 0 auto;
-		display: flex;
-	}
-	.online-dot {
-		position: absolute;
-		right: -1px;
-		bottom: -1px;
-		width: 11px;
-		height: 11px;
-		border: 2px solid var(--bg-card);
-		border-radius: 50%;
-		background: var(--live);
-	}
-	.who,
-	.when {
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-	}
-	.who {
-		flex: 1 1 auto;
-	}
-	.name {
-		overflow: hidden;
-		font-weight: 500;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	.where,
-	.when {
-		color: var(--bg-ink-2);
-		font-size: 13px;
-	}
-	.where {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	.when {
-		flex: 0 0 auto;
-		align-items: flex-end;
-		text-align: right;
-	}
-	.ago.online {
-		color: var(--live);
-		font-weight: 600;
-	}
-	.ago.today {
-		color: var(--bg-ink);
-	}
-	.ago.quiet {
-		color: var(--bg-ink-3);
-	}
-	.quiet {
-		margin: 12px 0 0;
-		color: var(--bg-ink-2);
-		font-size: 14px;
-	}
-
-	.note {
-		max-width: 80ch;
-		margin: 12px 0 0;
-		color: var(--bg-ink-2);
-		font-size: 13px;
-		line-height: 1.5;
-	}
-	.shortcuts {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-		margin-top: 20px;
-	}
-	.shortcuts a {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		padding: 10px 18px 10px 14px;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-sunken);
-		color: var(--bg-ink);
-		font-weight: 500;
-		text-decoration: none;
-	}
-	.shortcuts a:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
-	}
-
-	@media (max-width: 1180px) {
-		.board {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	@media (max-width: 1099px) {
+		.backdrop {
+			position: relative;
+			inset: auto;
+			height: 440px;
+			overflow: hidden;
+			border-radius: 10px;
+		}
+		.backdrop :global(.maplibregl-ctrl-bottom-left) {
+			bottom: 0;
+			left: 0;
+		}
+		.board,
+		.board.loading {
+			grid-template-columns: minmax(0, 1fr);
 			grid-template-rows: auto;
 			grid-template-areas:
-				'globe globe'
-				'left right'
-				'contributions contributions'
-				'signins online';
+				'center'
+				'active'
+				'online'
+				'monitor'
+				'left'
+				'right';
+			pointer-events: auto;
 		}
-		.globe {
-			height: 560px;
+		.center {
+			display: flex;
+		}
+		.timeframe {
+			position: static;
+		}
+		.spin {
+			display: none;
 		}
 		.left,
 		.right {
-			max-height: 560px;
-		}
-	}
-	@media (max-width: 700px) {
-		.board {
-			grid-template-columns: minmax(0, 1fr);
-			grid-template-areas:
-				'globe'
-				'signins'
-				'online'
-				'contributions'
-				'left'
-				'right';
-		}
-		.globe {
-			height: 420px;
+			max-height: 520px;
 		}
 	}
 </style>

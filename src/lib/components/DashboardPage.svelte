@@ -8,10 +8,17 @@
 		title: string;
 		area?: string;
 		tabs?: readonly DashboardTab[];
+		fullBleed?: boolean;
 		children: Snippet;
 	}
 
-	let { title, area = 'Dashboard', tabs = HOST_TABS, children }: Props = $props();
+	let {
+		title,
+		area = 'Dashboard',
+		tabs = HOST_TABS,
+		fullBleed = false,
+		children
+	}: Props = $props();
 </script>
 
 <svelte:head>
@@ -19,7 +26,7 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<div class="shell">
+<div class="shell" class:full-bleed={fullBleed}>
 	<SiteBar back>
 		{#snippet center()}
 			<DashboardTabs {tabs} label={area} />
@@ -51,6 +58,31 @@
 		gap: 20px;
 		min-width: 0;
 		padding: 24px var(--bg-page-x) 64px;
+	}
+	.full-bleed {
+		--bg-page-x: 16px;
+		min-height: 100dvh;
+	}
+	@media (min-width: 1100px) {
+		.full-bleed {
+			height: 100dvh;
+			overflow: hidden;
+		}
+		.full-bleed .body {
+			min-height: 0;
+		}
+	}
+	.full-bleed .body {
+		position: relative;
+		flex: 1 1 auto;
+		gap: 16px;
+		padding: 16px;
+		isolation: isolate;
+	}
+	.full-bleed .heading {
+		position: relative;
+		z-index: 1;
+		pointer-events: none;
 	}
 	.heading {
 		margin: 0;

@@ -3,6 +3,7 @@
 		value: string;
 		label: string;
 		disabled?: boolean;
+		count?: number;
 	}
 
 	interface Props {
@@ -132,6 +133,9 @@
 			}}
 		>
 			{option.label}
+			{#if option.count}
+				<span class="count" aria-label="{option.count} new">{option.count}</span>
+			{/if}
 		</button>
 	{/each}
 </div>
@@ -201,6 +205,22 @@
 	}
 	button:focus-visible {
 		outline: none;
+	}
+	.count {
+		display: inline-grid;
+		place-items: center;
+		min-width: 18px;
+		height: 18px;
+		margin-left: 6px;
+		padding: 0 5px;
+		box-sizing: border-box;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-accent);
+		color: #fff;
+		font-size: 11px;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+		vertical-align: 1px;
 	}
 	button:disabled {
 		opacity: 0.35;

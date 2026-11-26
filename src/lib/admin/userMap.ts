@@ -31,8 +31,7 @@ export interface MemberEvent {
 
 export interface ActivityDay {
 	readonly date: string;
-	readonly signIns: number;
-	readonly joins: number;
+	readonly active: number;
 }
 
 export interface UserMapSummary {
@@ -93,4 +92,53 @@ export function placeLabel(member: MapMember): string {
 	const country = code ? countryName(code) : member.country;
 	if (member.city && country) return `${member.city}, ${country}`;
 	return member.city || country || 'Unknown';
+}
+
+export interface CityPoint {
+	readonly key: string;
+	readonly city: string;
+	readonly countryCode: string;
+	readonly countryName: string;
+	readonly spot: Coordinates;
+	readonly members: readonly MapMember[];
+}
+
+export function placeKey(city: string, country: string): string | null {
+	const code = countryCode(country);
+	if (!code) return null;
+	const trimmed = city.trim();
+	return trimmed ? `${trimmed.toLowerCase()}|${code}` : `|${code}`;
+}
+
+export function cityKey(member: MapMember): string | null {
+	return placeKey(member.city, member.country);
+}
+
+export function cityPoints(
+	members: readonly MapMember[],
+	located: ReadonlyMap<string, Coordinates>
+): CityPoint[] {
+	const groups = new Map<string, MapMember[]>();
+	for (const member of members) {
+		const key = cityKey(member);
+		if (!key) continue;
+		const group = groups.get(key) ?? [];
+		group.push(member);
+		groups.set(key, group);
+	}
+	const points: CityPoint[] = [];
+	for (const [key, group] of groups) {
+		const [, code = ''] = key.split('|');
+		const spot = located.get(key) ?? centroidOf(code);
+		if (!spot) continue;
+		points.push({
+			key,
+			city: group[0]?.city.trim() ?? '',
+			countryCode: code,
+			countryName: countryName(code),
+			spot,
+			members: group
+		});
+	}
+	return points.sort((a, b) => b.members.length - a.members.length || a.key.localeCompare(b.key));
 }

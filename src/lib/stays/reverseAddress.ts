@@ -97,3 +97,9 @@ export async function searchAddresses(text: string, signal?: AbortSignal) {
 	const query = { q: text, limit: String(SUGGESTION_LIMIT) };
 	return suggestionsFromPhoton(await askPhoton('/api/', query, signal));
 }
+
+export async function findCity(text: string, signal?: AbortSignal) {
+	const body = await askPhoton('/api/', { q: text, limit: '1', osm_tag: 'place' }, signal);
+	const position = positionOf(featuresOf(body)[0]);
+	return position ? { lat: position[1], lon: position[0] } : null;
+}

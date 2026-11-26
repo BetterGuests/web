@@ -12,11 +12,14 @@
 </svelte:head>
 
 <main>
-	<ProblemScreen error={{ status }} backHref="/" />
+	<ProblemScreen error={{ status }} />
 </main>
 
 <style>
 	main {
+		display: flex;
+		flex-direction: column;
+		min-height: 100dvh;
 		background: var(--bg-ground);
 		color: var(--bg-ink);
 	}

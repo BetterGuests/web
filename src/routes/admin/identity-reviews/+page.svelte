@@ -12,6 +12,7 @@
 	import { BrandLoader, Button } from '#lib/brand/index.ts';
 	import DashboardPage from '#lib/components/DashboardPage.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
+	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import { ADMIN_TABS } from '#lib/content/dashboardTabs.ts';
 
 	type Phase = 'loading' | 'auth' | 'forbidden' | 'ready' | 'error';
@@ -96,11 +97,17 @@
 			<p class="lede" role="alert">This page is only for the Better Guests team.</p>
 		{:else if phase === 'error'}
 			<ProblemScreen error={failure} onretry={load} />
+		{:else if reviews.length === 0}
+			<ProfileEmpty
+				image="/icons/id-card.webp"
+				title="No ID checks waiting"
+				message="ID checks that need a person to look show up here."
+				actionLabel="Check again"
+				onaction={load}
+			/>
 		{:else}
 			<p class="lede" role="status">
-				{reviews.length
-					? `${reviews.length} ${reviews.length === 1 ? 'ID check is' : 'ID checks are'} waiting. Open each one in Persona before you decide.`
-					: 'Nothing is waiting for review.'}
+				{`${reviews.length} ${reviews.length === 1 ? 'ID check is' : 'ID checks are'} waiting. Open each one in Persona before you decide.`}
 			</p>
 			{#if notice}<p class="notice" role="status">{notice}</p>{/if}
 

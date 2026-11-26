@@ -187,7 +187,7 @@
 				onkeydown={handleMenuKey}
 			>
 				<a
-					class="item strong"
+					class="item"
 					role="menuitem"
 					tabindex="-1"
 					href={resolve('/account')}
@@ -436,9 +436,6 @@
 		text-decoration: none;
 		cursor: pointer;
 		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
-	}
-	.item.strong {
-		font-weight: 500;
 	}
 	.item:hover,
 	.item:focus-visible {

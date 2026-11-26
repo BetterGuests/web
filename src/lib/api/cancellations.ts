@@ -8,7 +8,12 @@ import {
 	readOptionalString,
 	readString
 } from '#lib/api/json.ts';
-import type { AdminListing, CancellationOptions, StayReport } from '#lib/trips/types.ts';
+import type {
+	AdminListing,
+	CancellationOptions,
+	PopularListing,
+	StayReport
+} from '#lib/trips/types.ts';
 
 function parseReport(raw: unknown): StayReport {
 	return {
@@ -96,6 +101,19 @@ export async function listAdminListings(): Promise<AdminListing[]> {
 		paused: readBoolean(raw, 'paused'),
 		reason: readString(raw, 'reason'),
 		hostCancellations: readNumber(raw, 'host_cancellations'),
+		coverPhotoUrl: readString(raw, 'cover_photo_url')
+	}));
+}
+
+export async function listPopularListings(): Promise<PopularListing[]> {
+	return readArray(await api('/api/v1/admin/listings/popular'), 'listings').map((raw) => ({
+		listingId: readString(raw, 'listing_id'),
+		title: readString(raw, 'title'),
+		hostName: readString(raw, 'host_name', 'Host'),
+		city: readString(raw, 'city'),
+		bookings: readNumber(raw, 'bookings'),
+		reviews: readNumber(raw, 'reviews'),
+		rating: readNumber(raw, 'rating'),
 		coverPhotoUrl: readString(raw, 'cover_photo_url')
 	}));
 }

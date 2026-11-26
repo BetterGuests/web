@@ -37,8 +37,7 @@ function parseEvent(raw: unknown): MemberEvent {
 function parseDay(raw: unknown): ActivityDay {
 	return {
 		date: readString(raw, 'date'),
-		signIns: readNumber(raw, 'sign_ins'),
-		joins: readNumber(raw, 'joins')
+		active: readNumber(raw, 'active')
 	};
 }
 

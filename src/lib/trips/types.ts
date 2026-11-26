@@ -132,6 +132,17 @@ export interface CancellationOptions {
 	readonly report?: StayReport;
 }
 
+export interface PopularListing {
+	readonly listingId: string;
+	readonly title: string;
+	readonly hostName: string;
+	readonly city: string;
+	readonly bookings: number;
+	readonly reviews: number;
+	readonly rating: number;
+	readonly coverPhotoUrl: string;
+}
+
 export interface AdminListing {
 	readonly listingId: string;
 	readonly title: string;
