@@ -100,6 +100,28 @@
 			</Button>
 		</article>
 
+		<article class="tile reviews">
+			<img class="art" src="/icons/chat-bubble.webp" alt="" width="96" height="96" loading="lazy" />
+			<h3>Know the guest before you say yes</h3>
+			<p>
+				When someone asks to stay, see how past hosts rated them, what those hosts wrote, and a
+				short summary when there is one.
+			</p>
+		</article>
+
+		<article class="tile systems">
+			<img class="art" src="/icons/document.webp" alt="" width="96" height="96" loading="lazy" />
+			<span class="soon">Coming soon</span>
+			<h3>Connect your property system</h3>
+			<p>
+				We are working toward bringing your listings across, so you do not have to type them twice.
+				Tell us which system you use.
+			</p>
+			<a class="leather apply" href="mailto:{CONTACT_SUPPORT}?subject=My%20property%20system">
+				Tell us yours
+			</a>
+		</article>
+
 		<article class="tile host">
 			<img class="house" src="/icons/house.webp" alt="" width="220" height="220" loading="lazy" />
 			<div class="copy">
@@ -176,9 +198,24 @@
 	.fair {
 		grid-column: span 2;
 	}
+	.reviews,
+	.systems {
+		grid-column: span 3;
+	}
 	.globe,
 	.host {
 		grid-column: 1 / -1;
+	}
+	.systems .apply {
+		margin-top: auto;
+	}
+	.soon {
+		padding: 4px 12px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-sunken);
+		color: var(--bg-ink-2);
+		font-size: 13px;
+		font-weight: 600;
 	}
 	.host {
 		flex-direction: row;
@@ -285,6 +322,8 @@
 	}
 	@media (max-width: 900px) {
 		.cashback,
+		.reviews,
+		.systems,
 		.verify,
 		.fair {
 			grid-column: 1 / -1;
