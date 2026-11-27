@@ -1,4 +1,9 @@
-export type Conversion = 'waitlist_joined' | 'booking_requested' | 'listing_published';
+export type Conversion =
+	| 'signup_started'
+	| 'signup_form_shown'
+	| 'waitlist_joined'
+	| 'booking_requested'
+	| 'listing_published';
 
 const COUNTED_PREFIX = 'bg.counted.';
 

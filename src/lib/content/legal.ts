@@ -28,7 +28,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 					'Payment details: handled by Stripe. We keep a payment reference and the last four digits of a card, never the full card number.',
 					'Identity verification: results from our verification provider. See the identity verification notice for biometric data.',
 					'Hosting documents: proof that you control a home you list, such as a utility bill, deed, lease or property tax bill. See the identity verification notice for who holds it and for how long.',
-					'Device and usage data: collected on every visit by our analytics provider, Visitors. It covers the pages you open, including their full web address, the site that sent you, links you follow to other sites, time on a page, page speed, device and connection details, your approximate location, and whether you joined the waitlist, requested a booking or published a listing. It sets no cookie that identifies you. See the cookie policy for how to opt out.',
+					'Device and usage data: collected on every visit by our analytics provider, Visitors. It covers the pages you open, including their full web address, the site that sent you, links you follow to other sites, time on a page, page speed, device and connection details, your approximate location, and whether you started signing up, joined the waitlist, requested a booking or published a listing. It sets no cookie that identifies you. See the cookie policy for how to opt out.',
 					'Error records: errors on our servers, so we can fix them.'
 				]
 			},

@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { useClerkContext } from 'svelte-clerk';
-	import { trackConversionOnce } from '#lib/analytics/conversions.ts';
+	import { trackConversion, trackConversionOnce } from '#lib/analytics/conversions.ts';
 	import { joinWaitlist } from '#lib/api/waitlist.ts';
 	import { readAgeGate } from '#lib/auth/age.ts';
 	import { launchEmailOf, launchMessage } from '#lib/auth/launchList.ts';
@@ -43,9 +43,16 @@
 		);
 	});
 
+	function showSignUp() {
+		stage = 'signUp';
+		trackConversion('signup_form_shown');
+	}
+
 	function start() {
+		trackConversion('signup_started');
 		const saved = readAgeGate();
-		stage = saved === 'adult' ? 'signUp' : saved === 'minor' ? 'blocked' : 'gate';
+		if (saved === 'adult') showSignUp();
+		else stage = saved === 'minor' ? 'blocked' : 'gate';
 		window.scrollTo({ top: 0 });
 	}
 
@@ -78,7 +85,7 @@
 		blocked={stage === 'blocked'}
 		onpass={(parts: DateParts) => {
 			rememberPendingDob(toIsoDate(parts));
-			stage = 'signUp';
+			showSignUp();
 		}}
 	/>
 {:else if askName || (!signedIn && stage === 'signUp')}
