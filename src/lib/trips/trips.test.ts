@@ -57,6 +57,10 @@ void test('a check-in time is shown in the listing time zone', () => {
 
 void test('team and pause notices open the right screen', () => {
 	assert.equal(notificationPath({ kind: 'report_filed', bookingId: 'b1' }), '/admin/stay-reports');
+	assert.equal(
+		notificationPath({ kind: 'user_report_filed', bookingId: '' }),
+		'/admin/user-reports'
+	);
 	const paused = { kind: 'listing_paused', bookingId: '' };
 	assert.equal(notificationPath({ ...paused, role: 'team' }), '/admin/listings');
 	assert.equal(notificationPath({ ...paused, role: 'host' }), '/hosting');

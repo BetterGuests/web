@@ -28,6 +28,9 @@
 	import { loadBooked } from '#lib/api/availability.ts';
 	import { defaultSelection, type BookedRange } from '#lib/stays/availability.ts';
 	import SiteBar from '#lib/components/SiteBar.svelte';
+	import ReportButton from '#lib/components/ReportButton.svelte';
+	import ReportDialog from '#lib/components/ReportDialog.svelte';
+	import { signedInToReport } from '#lib/reports/startReport.ts';
 	import { SHOWN, nextScrollTuck } from '#lib/ui/scrollTuck.ts';
 	import { recordCityVisit } from '#lib/stays/cityVisits.ts';
 	import { recordViewedStay } from '#lib/stays/viewedStays.svelte.ts';
@@ -155,6 +158,11 @@
 	let viewerIndex = $state(-1);
 	let amenitiesOpen = $state(false);
 	let openingChat = $state(false);
+	let reportingListing = $state(false);
+
+	async function reportListing() {
+		if (await signedInToReport()) reportingListing = true;
+	}
 
 	async function messageHost() {
 		if (openingChat) return;
@@ -604,6 +612,14 @@
 							</ul>
 							<Button size="md" disabled={openingChat} onclick={messageHost}>Message host</Button>
 							<span class="muted-line">Keep messages and payments on Better Guests.</span>
+							{#key stay.id}
+								<ReportButton
+									target="host"
+									label="Report this host"
+									name={stay.host.name}
+									context={{ listingId: stay.id }}
+								/>
+							{/key}
 						</div>
 					</div>
 				</section>
@@ -637,7 +653,14 @@
 					</div>
 				</section>
 				<hr />
-				<a class="report" href={resolve('/[slug]', { slug: 'help' })}>Report this listing</a>
+				<button class="report" type="button" onclick={reportListing}>Report this listing</button>
+				{#key stay.id}
+					<ReportDialog
+						bind:open={reportingListing}
+						target="listing"
+						context={{ listingId: stay.id }}
+					/>
+				{/key}
 			</div>
 
 			<div
@@ -1643,8 +1666,13 @@
 		display: inline-flex;
 		align-items: center;
 		width: fit-content;
+		padding: 0;
+		border: 0;
+		background: transparent;
 		color: var(--bg-ink-2);
+		font: inherit;
 		font-size: 14px;
+		cursor: pointer;
 		text-decoration: underline;
 		text-underline-offset: 3px;
 		user-select: none;

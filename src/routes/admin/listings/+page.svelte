@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { listAdminListings, pauseListing, unpauseListing } from '#lib/api/cancellations.ts';
 	import { Button, Skeleton, TextField } from '#lib/brand/index.ts';
+	import BanDialog from '#lib/components/BanDialog.svelte';
 	import DashboardPage from '#lib/components/DashboardPage.svelte';
 	import Dropdown from '#lib/components/Dropdown.svelte';
 	import Modal from '#lib/components/Modal.svelte';
@@ -30,6 +31,7 @@
 	let pickedReason = $state('');
 	let otherReason = $state('');
 	let busy = $state(false);
+	let banning = $state<{ accountId: string; name: string } | null>(null);
 
 	const reason = $derived(pickedReason === OTHER_REASON ? otherReason.trim() : pickedReason);
 
@@ -147,6 +149,15 @@
 								{/if}
 							</td>
 							<td class="action">
+								<Button
+									size="sm"
+									variant="ghost"
+									onclick={() => {
+										banning = { accountId: listing.hostId, name: listing.hostName };
+									}}
+								>
+									Ban host
+								</Button>
 								{#if listing.paused}
 									<Button
 										size="sm"
@@ -177,6 +188,14 @@
 		</div>
 	{/if}
 </DashboardPage>
+
+<BanDialog
+	person={banning}
+	onclose={() => (banning = null)}
+	onbanned={() => {
+		void load();
+	}}
+/>
 
 <Modal bind:open={confirmOpen} title="Pause this listing?" narrow>
 	<form
@@ -356,6 +375,7 @@
 	}
 	.action {
 		text-align: right;
+		white-space: nowrap;
 	}
 	.visually-hidden {
 		position: absolute;

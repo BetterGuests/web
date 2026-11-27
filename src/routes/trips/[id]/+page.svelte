@@ -12,6 +12,7 @@
 	import { getCashbackTrip } from '#lib/cashback/cashback.ts';
 	import GuestRating from '#lib/components/GuestRating.svelte';
 	import PageShell from '#lib/components/PageShell.svelte';
+	import ReportButton from '#lib/components/ReportButton.svelte';
 	import StayCancellation from '#lib/components/StayCancellation.svelte';
 	import StayOverview from '#lib/components/StayOverview.svelte';
 	import { formatMoment } from '#lib/trips/trips.ts';
@@ -164,6 +165,14 @@
 				</Button>
 				<Button variant="link" href="/hosting/reservations/{bookingId}">Task photos</Button>
 			{/if}
+			{#key bookingId}
+				<ReportButton
+					target={isGuest ? 'host' : 'guest'}
+					label={isGuest ? 'Report your host' : 'Report your guest'}
+					name={isGuest ? 'your host' : 'your guest'}
+					context={{ bookingId }}
+				/>
+			{/key}
 		</div>
 	{/if}
 </PageShell>

@@ -22,6 +22,7 @@ const LOOKS: Readonly<Record<string, BannerLook>> = {
 	problem_reported: { icon: '/icons/scales.webp', action: 'View' },
 	problem_resolved: { icon: '/icons/scales.webp', action: 'View' },
 	report_filed: { icon: '/icons/scales.webp', action: 'View' },
+	user_report_filed: { icon: '/icons/scales.webp', action: 'Review' },
 	identity_review: { icon: '/icons/id-card.webp', action: 'Review' },
 	identity_in_review: { icon: '/icons/id-card.webp', action: 'View' },
 	id_expiring: { icon: '/icons/id-card.webp', action: 'Update' },

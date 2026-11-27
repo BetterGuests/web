@@ -7,6 +7,7 @@
 	import { Avatar, Segmented, StayTile } from '#lib/brand/index.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
+	import ReportButton from '#lib/components/ReportButton.svelte';
 	import ReviewRow from '#lib/components/ReviewRow.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
 	import Stamp from '#lib/components/Stamp.svelte';
@@ -256,6 +257,12 @@
 			{:else}
 				<ReviewRow {reviews} label="Reviews of this host's places" showListing />
 			{/if}
+		</div>
+
+		<div class="report-host">
+			{#key host.id}
+				<ReportButton target="host" label="Report this host" name={host.name} places={host.stays} />
+			{/key}
 		</div>
 	</main>
 </div>
@@ -582,5 +589,10 @@
 	.listing {
 		flex: 0 0 var(--stay-column);
 		min-width: 0;
+	}
+	.report-host {
+		display: flex;
+		justify-content: center;
+		padding: 24px 0 48px;
 	}
 </style>

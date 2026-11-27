@@ -13,8 +13,10 @@ import type {
 	AdminListing,
 	CancellationOptions,
 	PopularListing,
-	StayReport
+	StayReport,
+	TeamStayReport
 } from '#lib/trips/types.ts';
+import { parseCancelledBy } from '#lib/trips/cancellation.ts';
 
 function parseReport(raw: unknown): StayReport {
 	return {
@@ -26,6 +28,16 @@ function parseReport(raw: unknown): StayReport {
 		refundCents: readNumber(raw, 'refund_cents'),
 		note: readString(raw, 'note'),
 		createdAt: readString(raw, 'created_at')
+	};
+}
+
+function parseTeamReport(raw: unknown): TeamStayReport {
+	return {
+		...parseReport(raw),
+		guestName: readString(raw, 'guest_name', 'Guest'),
+		hostName: readString(raw, 'host_name', 'Host'),
+		canDecide: readBoolean(raw, 'can_decide'),
+		resolvedAt: readOptionalString(raw, 'resolved_at')
 	};
 }
 
@@ -44,7 +56,7 @@ function parseOptions(raw: unknown): CancellationOptions {
 		reportClosesAt: readOptionalString(raw, 'report_closes_at'),
 		cancellation: isRecord(cancellation)
 			? {
-					cancelledBy: cancelledBy === 'host' || cancelledBy === 'expired' ? cancelledBy : 'guest',
+					cancelledBy: parseCancelledBy(cancelledBy),
 					refundCents: readNumber(cancellation, 'refund_cents'),
 					refunded: readString(cancellation, 'refund_status') === 'succeeded'
 				}
@@ -78,8 +90,9 @@ export async function reportProblem(
 	return parseOptions(raw);
 }
 
-export async function listOpenReports(): Promise<StayReport[]> {
-	return readArray(await api('/api/v1/admin/stay-reports'), 'reports').map(parseReport);
+export async function listStayReports(status: 'open' | 'resolved'): Promise<TeamStayReport[]> {
+	const json = await api(`/api/v1/admin/stay-reports?status=${status}`);
+	return readArray(json, 'reports').map(parseTeamReport);
 }
 
 export async function decideReport(
@@ -96,6 +109,7 @@ export async function decideReport(
 export async function listAdminListings(): Promise<AdminListing[]> {
 	return readArray(await api('/api/v1/admin/listings'), 'listings').map((raw) => ({
 		listingId: readString(raw, 'listing_id'),
+		hostId: readString(raw, 'host_id'),
 		title: readString(raw, 'title'),
 		hostName: readString(raw, 'host_name', 'Host'),
 		city: readString(raw, 'city'),

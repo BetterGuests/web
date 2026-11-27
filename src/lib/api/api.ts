@@ -5,6 +5,8 @@ import { readField, readString } from '#lib/api/json.ts';
 import { recallRead, rememberRead } from '#lib/api/readCache.ts';
 import { isCacheableRead, shouldUseSavedCopy } from '#lib/api/readCachePolicy.ts';
 import { InFlight } from '#lib/api/inFlight.ts';
+import { isSuspendedRefusal } from '#lib/auth/suspended.ts';
+import { suspension } from '#lib/auth/suspension.svelte.ts';
 import type { ApiFailure, ApiOptions } from '#lib/api/types.ts';
 
 const DEFAULT_API_BASE_URL = 'http://localhost:8080';
@@ -125,10 +127,12 @@ async function request(
 	const json = parseJson(text);
 
 	if (!response.ok) {
+		const code = readString(json, 'code');
+		if (browser && isSuspendedRefusal(response.status, code)) suspension.active = true;
 		throw new ApiError(
 			response.status,
 			readString(json, 'error') || response.statusText || 'Request failed',
-			readString(json, 'code')
+			code
 		);
 	}
 	return json;

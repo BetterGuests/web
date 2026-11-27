@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
+	import ReportButton from '#lib/components/ReportButton.svelte';
 	import ReviewSummary from '#lib/components/ReviewSummary.svelte';
 	import type { PageProps } from './$types';
 	import type { ReviewDecision } from '#lib/cashback/types.ts';
@@ -101,6 +102,14 @@
 			<Button variant="secondary" size="md" href="/trips/{data.bookingId}">
 				Check-in status and guest
 			</Button>
+			{#key data.bookingId}
+				<ReportButton
+					target="guest"
+					label="Report your guest"
+					name="your guest"
+					context={{ bookingId: data.bookingId }}
+				/>
+			{/key}
 
 			{#if data.reviews?.canReview}
 				<section class="card notice review-prompt" aria-label="Review your guest">

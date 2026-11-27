@@ -7,6 +7,9 @@
 	import { openAuth } from '#lib/auth/authOverlay.svelte.ts';
 	import { forgetReads } from '#lib/api/readCache.ts';
 	import { isMembersOnly, signInPromptFor } from '#lib/auth/protectedRoutes.ts';
+	import { browserClerk } from '#lib/auth/clerk.ts';
+	import { suspension } from '#lib/auth/suspension.svelte.ts';
+	import { CONTACT_SUPPORT } from '#lib/content/contacts.ts';
 	import { BrandLoader, Skeleton } from '#lib/brand/index.ts';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
@@ -46,6 +49,7 @@
 	$effect(() => {
 		if (userId === null) {
 			if (wasSignedIn) void forgetReads();
+			suspension.active = false;
 			wasSignedOut = true;
 		} else if (userId) {
 			wasSignedIn = true;
@@ -55,7 +59,18 @@
 	});
 </script>
 
-{#if open}
+{#if suspension.active}
+	<main class="gate">
+		<ProfileEmpty
+			minHeight="70vh"
+			image="/icons/guests.png"
+			title="Your account is suspended"
+			message="You cannot use Better Guests with this account. If you think this is a mistake, email {CONTACT_SUPPORT}."
+			actionLabel="Sign out"
+			onaction={() => void browserClerk()?.signOut()}
+		/>
+	</main>
+{:else if open}
 	{@render children()}
 {:else}
 	<SiteBar />

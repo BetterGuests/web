@@ -128,6 +128,15 @@ export interface StayReport {
 	readonly createdAt: string;
 }
 
+export interface TeamStayReport extends StayReport {
+	readonly guestName: string;
+	readonly hostName: string;
+	readonly canDecide: boolean;
+	readonly resolvedAt?: string;
+}
+
+export type CancelledBy = 'guest' | 'host' | 'expired' | 'team';
+
 export interface CancellationOptions {
 	readonly role: TripRole;
 	readonly canCancel: boolean;
@@ -138,7 +147,7 @@ export interface CancellationOptions {
 	readonly canReport: boolean;
 	readonly reportClosesAt?: string;
 	readonly cancellation?: {
-		readonly cancelledBy: 'guest' | 'host' | 'expired';
+		readonly cancelledBy: CancelledBy;
 		readonly refundCents: number;
 		readonly refunded: boolean;
 	};
@@ -158,6 +167,7 @@ export interface PopularListing {
 
 export interface AdminListing {
 	readonly listingId: string;
+	readonly hostId: string;
 	readonly title: string;
 	readonly hostName: string;
 	readonly city: string;

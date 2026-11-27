@@ -63,7 +63,7 @@
 				{money(options.cancellation.refundCents)}
 				{options.cancellation.refunded ? 'was refunded to' : 'is on its way back to'}
 				{isGuest ? 'your card' : 'the guest'}.
-			{:else if options.cancellation.cancelledBy === 'expired'}
+			{:else if options.cancellation.cancelledBy === 'expired' || options.cancellation.cancelledBy === 'team'}
 				No charge was made.
 			{:else}
 				No refund was due.

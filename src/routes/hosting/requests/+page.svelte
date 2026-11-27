@@ -19,6 +19,7 @@
 	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
 	import { BrandLoader, Button, TopBar } from '#lib/brand/index.ts';
 	import GuestRating from '#lib/components/GuestRating.svelte';
+	import ReportButton from '#lib/components/ReportButton.svelte';
 	import ReviewSummary from '#lib/components/ReviewSummary.svelte';
 
 	type Phase = 'loading' | 'auth' | 'ready' | 'error';
@@ -165,6 +166,12 @@
 								disabled={busyId === request.id}
 								onclick={() => messageGuest(request)}>Message</Button
 							>
+							<ReportButton
+								target="guest"
+								label="Report"
+								name={request.guestName}
+								context={{ bookingId: request.id }}
+							/>
 						</div>
 					</li>
 				{/each}

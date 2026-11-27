@@ -40,6 +40,7 @@
 			{ t: 'circle', cx: 19, cy: 12, r: 1.9, fill: true }
 		],
 		pencil: [{ t: 'path', d: 'M4 20l1-4.5L16 4.5a2.1 2.1 0 0 1 3 3L8.5 19z M14 6.5l3 3' }],
+		flag: [{ t: 'path', d: 'M6 21V4.5M6 5h11.5l-2.3 4 2.3 4H6', m: true }],
 		trash: [{ t: 'path', d: 'M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.9 12.5h9.2L17.5 7M10 11v5M14 11v5' }],
 		copy: [
 			{ t: 'rect', x: 8.5, y: 8.5, w: 11, h: 11, rx: 2.5, m: true },
