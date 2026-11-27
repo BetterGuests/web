@@ -3,6 +3,7 @@
 	import { Button, TextField } from '#lib/brand/index.ts';
 	import EarlyBento from '#lib/components/early/EarlyBento.svelte';
 	import EarlyDetails from '#lib/components/early/EarlyDetails.svelte';
+	import EarlyReviews from '#lib/components/early/EarlyReviews.svelte';
 	import FloatingHouse from '#lib/components/early/FloatingHouse.svelte';
 	import HeroReel from '#lib/components/early/HeroReel.svelte';
 	import ShareActions from '#lib/components/early/ShareActions.svelte';
@@ -30,6 +31,7 @@
 
 	const sectionLinks = [
 		{ label: 'Features', href: '#features' },
+		{ label: 'Reviews', href: '#reviews' },
 		{ label: 'How to get in', href: '#how' },
 		{ label: 'Questions', href: '#faq' }
 	];
@@ -96,6 +98,7 @@
 		</ul>
 
 		<EarlyBento />
+		<EarlyReviews />
 		<EarlyDetails />
 
 		<section class="invite" aria-labelledby="invite-title">

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Questions from '#lib/components/early/Questions.svelte';
+
 	const steps = [
 		{
 			art: '/icons/leather-suitcase.png',
@@ -33,6 +35,10 @@
 				'No. They are optional. You pay the normal price, and skipping them costs you nothing.'
 		},
 		{
+			question: 'When can I read my review?',
+			answer: 'Once you have both left one, or 14 days after the stay ends.'
+		},
+		{
 			question: 'Will a host see my ID?',
 			answer: 'No. Hosts see a confirmation. Never your ID, your selfie or your address.'
 		},
@@ -58,14 +64,7 @@
 
 <section id="faq" class="block faq" aria-labelledby="faq-title">
 	<h2 id="faq-title">Questions</h2>
-	<div class="list">
-		{#each questions as item (item.question)}
-			<details name="early-faq">
-				<summary>{item.question}</summary>
-				<p>{item.answer}</p>
-			</details>
-		{/each}
-	</div>
+	<Questions {questions} />
 </section>
 
 <style>
@@ -123,50 +122,6 @@
 	strong {
 		color: var(--bg-ink);
 		font-weight: 600;
-	}
-	.list {
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-		width: 100%;
-		max-width: 720px;
-		margin-inline: auto;
-	}
-	details {
-		border: 1px solid var(--bg-hairline);
-		border-radius: 20px;
-		background: var(--bg-card);
-	}
-	summary {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 16px;
-		min-height: 56px;
-		padding: 0 20px;
-		border-radius: 20px;
-		font-weight: 500;
-		list-style: none;
-		cursor: pointer;
-	}
-	summary::-webkit-details-marker {
-		display: none;
-	}
-	summary::after {
-		content: '+';
-		color: var(--bg-ink-3);
-		font-size: 22px;
-		font-weight: 400;
-	}
-	details[open] summary::after {
-		content: '−';
-	}
-	summary:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
-	}
-	details p {
-		padding: 0 20px 20px;
 	}
 	@media (max-width: 900px) {
 		.steps {

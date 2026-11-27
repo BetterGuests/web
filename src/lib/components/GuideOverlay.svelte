@@ -6,7 +6,7 @@
 	import Modal from '#lib/components/Modal.svelte';
 	import { GUIDES } from '#lib/content/guides.ts';
 	import { closeHowItWorks, howItWorks } from '#lib/content/howItWorks.svelte.ts';
-	import { playCashSound } from '#lib/ui/cashSound.ts';
+	import { playCashSound, readyCashSound } from '#lib/ui/cashSound.ts';
 
 	const SWIPE_PX = 40;
 	const RAIN_DELAY_MS = 250;
@@ -71,6 +71,7 @@
 	}
 
 	function advance() {
+		if (howItWorks.guide === 'cashback') readyCashSound();
 		if (current === last) finish();
 		else goTo(current + 1);
 	}

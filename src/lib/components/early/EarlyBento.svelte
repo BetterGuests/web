@@ -100,15 +100,6 @@
 			</Button>
 		</article>
 
-		<article class="tile reviews">
-			<img class="art" src="/icons/chat-bubble.webp" alt="" width="96" height="96" loading="lazy" />
-			<h3>Know the guest before you say yes</h3>
-			<p>
-				When someone asks to stay, see how past hosts rated them, what those hosts wrote, and a
-				short summary when there is one.
-			</p>
-		</article>
-
 		<article class="tile systems">
 			<img class="art" src="/icons/document.webp" alt="" width="96" height="96" loading="lazy" />
 			<span class="soon">Coming soon</span>
@@ -198,11 +189,8 @@
 	.fair {
 		grid-column: span 2;
 	}
-	.reviews,
-	.systems {
-		grid-column: span 3;
-	}
 	.globe,
+	.systems,
 	.host {
 		grid-column: 1 / -1;
 	}
@@ -322,8 +310,6 @@
 	}
 	@media (max-width: 900px) {
 		.cashback,
-		.reviews,
-		.systems,
 		.verify,
 		.fair {
 			grid-column: 1 / -1;
