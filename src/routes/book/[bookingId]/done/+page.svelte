@@ -6,6 +6,7 @@
 	import { resolve } from '$app/paths';
 	import { getBooking } from '#lib/api/bookings.ts';
 	import { getStripe } from '#lib/api/stripe.ts';
+	import { storedClientSecret } from '#lib/checkout/paymentReturn.ts';
 	import { bookingStep } from '#lib/checkout/bookingStep.ts';
 	import { Button } from '#lib/brand/index.ts';
 	import Shell from '../../Shell.svelte';
@@ -55,8 +56,8 @@
 
 	async function load() {
 		const params = page.url.searchParams;
-		const secret = params.get('payment_intent_client_secret');
 		const redirectStatus = params.get('redirect_status');
+		const secret = redirectStatus ? storedClientSecret(sessionStorage, page.url.pathname) : null;
 		if (!secret && !redirectStatus) {
 			await loadFromBooking();
 			return;

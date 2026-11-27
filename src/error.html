@@ -4,6 +4,31 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<title>%sveltekit.status% · We are parked for a moment · Better Guests</title>
+		<script>
+			(function () {
+				var url = new URL(location.href);
+				var names = Array.from(url.searchParams.keys()).filter(function (name) {
+					return /client_secret$/.test(name);
+				});
+				if (!names.length) return;
+				var secret = url.searchParams.get('payment_intent_client_secret');
+				names.forEach(function (name) {
+					url.searchParams.delete(name);
+				});
+				history.replaceState(history.state, '', url.href);
+				try {
+					if (secret)
+						sessionStorage.setItem(
+							'bg.payment-return',
+							JSON.stringify({ path: url.pathname, secret: secret })
+						);
+				} catch (e) {}
+			})();
+		</script>
+		<script
+			src="https://cdn.visitors.now/v.js"
+			data-token="282780c9-d38f-400a-b154-ef1306622246"
+		></script>
 		<style>
 			:root {
 				color-scheme: light dark;

@@ -11,14 +11,14 @@ import type { FooterLink, LegalPage } from '#lib/content/types.ts';
 export const UPDATED = 'November 22, 2026';
 const TASK_POLICY_UPDATED = 'November 25, 2026';
 const DOCUMENT_POLICY_UPDATED = 'November 26, 2026';
-const SUPPORT_CHAT_UPDATED = 'November 26, 2026';
+const ANALYTICS_UPDATED = 'November 27, 2026';
 
 export const pages: Readonly<Record<string, LegalPage>> = {
 	privacy: {
 		title: 'Privacy policy',
 		lead: 'What we collect, why we collect it, who sees it, and the choices you have.',
 		legal: true,
-		updated: DOCUMENT_POLICY_UPDATED,
+		updated: ANALYTICS_UPDATED,
 		sections: [
 			{
 				heading: 'What we collect',
@@ -28,7 +28,8 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 					'Payment details: handled by Stripe. We keep a payment reference and the last four digits of a card, never the full card number.',
 					'Identity verification: results from our verification provider. See the identity verification notice for biometric data.',
 					'Hosting documents: proof that you control a home you list, such as a utility bill, deed, lease or property tax bill. See the identity verification notice for who holds it and for how long.',
-					'Device and usage data: pages visited and errors, collected only with your consent for analytics.'
+					'Device and usage data: collected on every visit by our analytics provider, Visitors. It covers the pages you open, including their full web address, the site that sent you, links you follow to other sites, time on a page, page speed, device and connection details, your approximate location, and whether you joined the waitlist, requested a booking or published a listing. It sets no cookie that identifies you. See the cookie policy for how to opt out.',
+					'Error records: errors on our servers, so we can fix them.'
 				]
 			},
 			{
@@ -39,13 +40,14 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 					'To check listings with software. An AI provider screens each listing photo and turns down photos that are explicit, violent or hateful, show personal documents or contact details, or are not of the home. Our own software reads hosting documents for the name, address and date, and can approve a utility bill that clearly matches. Software never rejects a hosting document; a person does. If you think a decision about a photo or document is wrong, email us and a person will review it.',
 					'To keep the service safe, prevent fraud and enforce our terms.',
 					'To send service messages about your trips and account.',
+					'To see how the site is used and make it faster.',
 					'To send marketing only if you opted in. You can opt out at any time.'
 				]
 			},
 			{
 				heading: 'Who we share it with',
 				body: [
-					'We share only what is needed with hosts, payment processors, our identity verification provider, the AI provider that screens listing photos, our hosting and email providers, our live chat provider (tawk.to) if you start a chat, and authorities when the law requires it. We do not sell your personal information.'
+					'We share only what is needed with hosts, payment processors, our identity verification provider, the AI provider that screens listing photos, our hosting and email providers, our analytics provider (Visitors), our live chat provider (tawk.to) if you start a chat, and authorities when the law requires it. We do not sell your personal information.'
 				]
 			},
 			{
@@ -234,7 +236,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 		title: 'Cookie policy',
 		lead: 'The cookies and similar tools we use, and how to control them.',
 		legal: true,
-		updated: SUPPORT_CHAT_UPDATED,
+		updated: ANALYTICS_UPDATED,
 		sections: [
 			{
 				heading: 'Essential cookies',
@@ -249,17 +251,26 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				]
 			},
 			{
-				heading: 'Analytics and advertising',
+				heading: 'Analytics',
 				body: [
-					'Off until you accept. If you accept, we may load analytics and advertising tags such as the Meta Pixel. If you decline, they never load. Non essential cookies default to off.'
+					'On for every visit, without a cookie that identifies you. Our analytics provider, Visitors, briefly sets and removes a test cookie that holds no ID. Choosing Decline in the cookie banner does not turn analytics off.',
+					'Visitors receives your IP address and browser details. It says it uses them to work out your approximate location and to count visits with a scrambled code that changes daily, then discards the address, apart from temporary records used to block excessive traffic.',
+					'Your browser stores a note that your waitlist signup was counted, so it is counted once. If you turn analytics off, it also stores that choice.'
+				]
+			},
+			{
+				heading: 'Advertising',
+				body: [
+					'Off until you accept. If you accept, we may load advertising tags such as the Meta Pixel. If you decline, they never load.'
 				]
 			},
 			{
 				heading: 'Your choices',
 				list: [
-					'Change your choice any time from the cookie settings link in the footer.',
+					'Change your advertising choice any time from the cookie settings link in the footer.',
+					'Turn analytics off in this browser by adding ?visitors=false to the end of a page address and opening it. Use ?visitors=true to turn it back on.',
 					'Clear cookies in your browser settings.',
-					'Use a browser or extension that sends a global privacy signal. We honor it.'
+					'Use a browser or extension that sends a Global Privacy Control or Do Not Track signal. Our analytics then records nothing, and we honor Global Privacy Control for advertising.'
 				]
 			}
 		]

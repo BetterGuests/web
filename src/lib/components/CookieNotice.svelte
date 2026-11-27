@@ -17,7 +17,8 @@
 		transition:fly={{ y: 24, duration: motionMs(260), easing: cubicOut }}
 	>
 		<p>
-			We use essential cookies to run the site. Analytics and ad cookies stay off unless you accept.
+			We use essential cookies to run the site. Our analytics sets no cookie that identifies you. Ad
+			cookies stay off unless you accept.
 			<a href={resolve('/[slug]', { slug: 'cookies' })}>Cookie policy</a>
 		</p>
 		<div class="actions">

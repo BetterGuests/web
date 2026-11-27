@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { trackConversionOnce } from '#lib/analytics/conversions.ts';
 	import { failureOf } from '#lib/api/api.ts';
 	import { joinWaitlist } from '#lib/api/waitlist.ts';
 	import { normalizeEmail } from '#lib/auth/contact.ts';
@@ -28,6 +29,7 @@
 		try {
 			await joinWaitlist(address, page.data.visitor?.country ?? '');
 			joined = address;
+			trackConversionOnce('waitlist_joined');
 		} catch (error) {
 			problem =
 				failureOf(error).status === BAD_REQUEST

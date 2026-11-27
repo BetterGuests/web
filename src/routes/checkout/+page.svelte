@@ -27,6 +27,7 @@
 	import { brandAppearance } from '#lib/checkout/stripeAppearance.ts';
 	import { PAYMENT_ELEMENT_OPTIONS } from '#lib/checkout/paymentElement.ts';
 	import { PENDING_BOOKING_KEY } from '#lib/checkout/redirectReturn.ts';
+	import { trackConversion } from '#lib/analytics/conversions.ts';
 	import type { ErrorMessage } from '#lib/checkout/types.ts';
 	import {
 		resultForError,
@@ -297,6 +298,7 @@
 		if (reached === 'success' || reached === 'delayed') {
 			confirmed = true;
 			sessionStorage.removeItem(PENDING_BOOKING_KEY);
+			trackConversion('booking_requested');
 		}
 		result = reached;
 	}

@@ -13,6 +13,7 @@
 	} from '#lib/api/listingMedia.ts';
 	import { listHostListings } from '#lib/api/hosting.ts';
 	import { publishListing } from '#lib/api/listings.ts';
+	import { trackConversion } from '#lib/analytics/conversions.ts';
 	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
 	import { idCheckPath, needsIdCheck } from '#lib/auth/hostGate.ts';
 	import { getVerificationStatus } from '#lib/auth/persona.ts';
@@ -91,6 +92,7 @@
 		message = '';
 		try {
 			await publishListing(listingId);
+			trackConversion('listing_published');
 			await chooseHeadline();
 			published = true;
 			rememberPublished();

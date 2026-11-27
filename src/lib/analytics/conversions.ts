@@ -1,0 +1,22 @@
+export type Conversion = 'waitlist_joined' | 'booking_requested' | 'listing_published';
+
+const COUNTED_PREFIX = 'bg.counted.';
+
+export function trackConversion(conversion: Conversion): void {
+	try {
+		window.visitors?.track(conversion);
+	} catch {
+		return;
+	}
+}
+
+export function trackConversionOnce(conversion: Conversion): void {
+	try {
+		const key = `${COUNTED_PREFIX}${conversion}`;
+		if (!window.visitors || localStorage.getItem(key)) return;
+		localStorage.setItem(key, '1');
+	} catch {
+		return;
+	}
+	trackConversion(conversion);
+}

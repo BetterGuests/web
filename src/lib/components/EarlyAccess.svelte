@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { useClerkContext } from 'svelte-clerk';
+	import { trackConversionOnce } from '#lib/analytics/conversions.ts';
 	import { joinWaitlist } from '#lib/api/waitlist.ts';
 	import { readAgeGate } from '#lib/auth/age.ts';
 	import { launchEmailOf, launchMessage } from '#lib/auth/launchList.ts';
@@ -32,9 +33,14 @@
 	$effect(() => {
 		if (!launchEmail || launchEmail === listedEmail) return;
 		listedEmail = launchEmail;
-		joinWaitlist(launchEmail, page.data.visitor?.country ?? '').catch(() => {
-			listedEmail = '';
-		});
+		joinWaitlist(launchEmail, page.data.visitor?.country ?? '').then(
+			() => {
+				trackConversionOnce('waitlist_joined');
+			},
+			() => {
+				listedEmail = '';
+			}
+		);
 	});
 
 	function start() {

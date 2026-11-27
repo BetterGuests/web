@@ -17,6 +17,7 @@
 	import Shell from '../../Shell.svelte';
 	import { bookingStep, isConfirmingPayment } from '#lib/checkout/bookingStep.ts';
 	import { PENDING_BOOKING_KEY, redirectOutcome } from '#lib/checkout/redirectReturn.ts';
+	import { trackConversion } from '#lib/analytics/conversions.ts';
 	import { describeApiError } from '#lib/checkout/errors.ts';
 	import type { ErrorMessage } from '#lib/checkout/types.ts';
 
@@ -81,7 +82,10 @@
 		);
 		if (outcome === 'none') return;
 		sessionStorage.removeItem(PENDING_BOOKING_KEY);
-		if (outcome === 'secured') return;
+		if (outcome === 'secured') {
+			trackConversion('booking_requested');
+			return;
+		}
 		paymentFailed = true;
 		try {
 			await actOnBooking(bookingId, 'cancel');

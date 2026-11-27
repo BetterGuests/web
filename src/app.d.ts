@@ -21,6 +21,7 @@ declare global {
 
 	interface Window {
 		Persona?: PersonaSdk;
+		visitors?: { track: (event: string) => void };
 	}
 }
 
