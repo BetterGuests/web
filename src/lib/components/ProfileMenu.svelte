@@ -50,6 +50,13 @@
 
 	const entries = $derived<Entry[]>([
 		{
+			label: 'Reviews',
+			path: '/account',
+			hash: '#reviews',
+			icon: 'star',
+			alerts: sections.reviews
+		},
+		{
 			label: 'Wishlists',
 			path: '/account',
 			hash: '#wishlists',
@@ -241,17 +248,6 @@
 					<NotificationBadge count={notificationState.unread} />
 					<Icon name="bell" size={22} />
 				</a>
-				<a
-					class="item"
-					role="menuitem"
-					tabindex="-1"
-					href={resolve('/reviews')}
-					onclick={closeMenu}
-				>
-					<span class="label">Reviews</span>
-					<NotificationBadge count={sections.reviews} />
-					<Icon name="star" size={22} />
-				</a>
 				<!-- eslint-disable svelte/no-navigation-without-resolve -->
 				{#each entries as entry (entry.label)}
 					<a
@@ -281,13 +277,7 @@
 					<span class="label">Settings</span>
 					<Icon name="gear" size={22} />
 				</button>
-				<a
-					class="item"
-					role="menuitem"
-					tabindex="-1"
-					href={resolve('/[slug]', { slug: 'help' })}
-					onclick={closeMenu}
-				>
+				<a class="item" role="menuitem" tabindex="-1" href={resolve('/help')} onclick={closeMenu}>
 					<span class="label">Help center</span>
 					<Icon name="help" size={22} />
 				</a>

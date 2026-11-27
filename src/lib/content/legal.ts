@@ -11,6 +11,7 @@ import type { FooterLink, LegalPage } from '#lib/content/types.ts';
 export const UPDATED = 'November 22, 2026';
 const TASK_POLICY_UPDATED = 'November 25, 2026';
 const DOCUMENT_POLICY_UPDATED = 'November 26, 2026';
+const SUPPORT_CHAT_UPDATED = 'November 26, 2026';
 
 export const pages: Readonly<Record<string, LegalPage>> = {
 	privacy: {
@@ -44,7 +45,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 			{
 				heading: 'Who we share it with',
 				body: [
-					'We share only what is needed with hosts, payment processors, our identity verification provider, the AI provider that screens listing photos, our hosting and email providers, and authorities when the law requires it. We do not sell your personal information.'
+					'We share only what is needed with hosts, payment processors, our identity verification provider, the AI provider that screens listing photos, our hosting and email providers, our live chat provider (tawk.to) if you start a chat, and authorities when the law requires it. We do not sell your personal information.'
 				]
 			},
 			{
@@ -233,11 +234,18 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 		title: 'Cookie policy',
 		lead: 'The cookies and similar tools we use, and how to control them.',
 		legal: true,
+		updated: SUPPORT_CHAT_UPDATED,
 		sections: [
 			{
 				heading: 'Essential cookies',
 				body: [
 					'Always on. They keep you signed in, protect forms against forgery and remember your consent choice. The service does not work without them.'
+				]
+			},
+			{
+				heading: 'Live chat',
+				body: [
+					'Our help page offers live chat run by tawk.to. It loads only after you choose to start a chat, and then sets its own cookies to keep your conversation open.'
 				]
 			},
 			{
@@ -410,34 +418,6 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				heading: 'Security',
 				body: [
 					'We encrypt data, limit access by role, rate limit abuse, and review dependencies and access regularly. Found a vulnerability? Email security@better-guests.com and we will respond within 3 business days.'
-				]
-			}
-		]
-	},
-	help: {
-		title: 'Help',
-		lead: 'Answers and ways to reach us.',
-		sections: [
-			{
-				heading: 'Bookings',
-				list: [
-					'Find your trips under Trips after signing in.',
-					'Cancel from your trip page. It shows your refund before you confirm.',
-					'Not paid yet? A booking is confirmed only after payment succeeds.'
-				]
-			},
-			{
-				heading: 'Verification',
-				list: [
-					'Verification takes about two minutes and is done once.',
-					'Stuck in review? We usually clear it within one business day.',
-					'See the identity verification notice for what is collected.'
-				]
-			},
-			{
-				heading: 'Contact us',
-				body: [
-					`Email ${CONTACT_SUPPORT}. We reply within one business day. To report a listing, use the Report this listing link on the stay page.`
 				]
 			}
 		]

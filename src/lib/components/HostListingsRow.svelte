@@ -18,7 +18,7 @@
 		rememberHostListing,
 		type HostListing
 	} from '#lib/stays/hostListings.ts';
-	import { alreadyGone, refusalReason } from '#lib/stays/listingRemoval.ts';
+	import { alreadyGone, DELETE_WARNING, refusalReason } from '#lib/stays/listingRemoval.ts';
 	import { toggleAll, toggleOne } from '#lib/ui/selection.ts';
 	import { showToast } from '#lib/ui/toast.svelte.ts';
 
@@ -178,7 +178,7 @@
 <ConfirmDelete
 	bind:open={confirming}
 	title={doomedTitle}
-	message="This cannot be undone. Photos and ownership documents are deleted too. Only drafts with no bookings can be deleted."
+	message={DELETE_WARNING}
 	busy={deleting}
 	error={failure}
 	onconfirm={destroy}

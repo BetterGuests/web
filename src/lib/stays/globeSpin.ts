@@ -1,4 +1,5 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
+import { onClickOutsideGlobe } from './globeClick.ts';
 
 export const SPIN_DEGREES_PER_SECOND = 1;
 export const SPIN_MAX_ZOOM = 3.5;
@@ -10,6 +11,7 @@ const USER_INPUT_EVENTS = ['mousedown', 'touchstart', 'wheel'] as const;
 export interface GlobeSpin {
 	hold: () => void;
 	release: () => void;
+	resume: () => void;
 	stop: () => void;
 }
 
@@ -65,9 +67,16 @@ export function spinGlobe(map: MapLibreMap): GlobeSpin {
 	}
 
 	if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-		return { hold: () => undefined, release: () => undefined, stop: () => undefined };
+		const still = () => undefined;
+		return { hold: still, release: still, resume: still, stop: still };
 	}
 
+	function resume() {
+		clearTimeout(resumeTimer);
+		leg();
+	}
+
+	const stopOutsideClicks = onClickOutsideGlobe(map, resume);
 	map.on('moveend', onMoveEnd);
 	for (const type of USER_INPUT_EVENTS) map.on(type, interrupt);
 	leg();
@@ -82,9 +91,11 @@ export function spinGlobe(map: MapLibreMap): GlobeSpin {
 			held = false;
 			resumeLater();
 		},
+		resume,
 		stop() {
 			stopped = true;
 			clearTimeout(resumeTimer);
+			stopOutsideClicks();
 			map.off('moveend', onMoveEnd);
 			for (const type of USER_INPUT_EVENTS) map.off(type, interrupt);
 			halt();

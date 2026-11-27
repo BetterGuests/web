@@ -1,10 +1,8 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import type { COETMap } from '@coet/map';
 	import { Skeleton } from '#lib/brand/index.ts';
+	import BaseMap from '#lib/components/BaseMap.svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import { appleMapPalette, watchSiteTheme } from '#lib/stays/mapPalette.ts';
-	import { MAP_MAX_ZOOM, MAP_MIN_ZOOM } from '#lib/stays/mapZoom.ts';
 	import { routeBounds } from '#lib/stays/route.ts';
 	import type { TripSpot } from '#lib/trips/tripPlaces.svelte.ts';
 
@@ -15,11 +13,10 @@
 	const FIT_MAX_ZOOM = 11;
 	const FIT_PADDING = 72;
 	const FLY_MS = 900;
-	const MAP_FEATURES = { globe: false, terrain: false, hillshade: false };
 
-	let host = $state<HTMLDivElement>();
 	let map = $state.raw<COETMap>();
 	let failed = $state(false);
+	let drawn = $state(false);
 	let pins: Record<string, HTMLElement> = {};
 	let framedTrips = '';
 
@@ -91,46 +88,23 @@
 		for (const spot of spots) pins[spot.id]?.classList.toggle('focused', spot.id === focused);
 	});
 
-	onMount(() => {
-		if (!host) return;
-		const container = host;
-		let created: COETMap | undefined;
-		let disposed = false;
-		const scheme = window.matchMedia('(prefers-color-scheme: dark)');
-		const repaint = () => {
-			created?.setPalette(appleMapPalette());
-		};
-		const stopThemeWatch = watchSiteTheme(repaint);
-
-		import('@coet/map')
-			.then((lib) => {
-				if (disposed) return;
-				created = new lib.COETMap(container, {
-					...MAP_FEATURES,
-					camera: OVERVIEW,
-					palette: appleMapPalette(),
-					zoomRange: [MAP_MIN_ZOOM, MAP_MAX_ZOOM]
-				});
-				map = created;
-				scheme.addEventListener('change', repaint);
-			})
-			.catch(() => {
-				failed = true;
-			});
-
-		return () => {
-			disposed = true;
-			scheme.removeEventListener('change', repaint);
-			stopThemeWatch();
-			created?.destroy();
-		};
-	});
+	function zoom(step: number) {
+		map?.zoomBy(step);
+	}
 </script>
 
 <div class="map">
-	<div class="canvas" bind:this={host} role="application" aria-label="Map of your trips"></div>
-	{#if !map && !failed}
-		<div class="loading" aria-hidden="true">
+	<BaseMap
+		camera={OVERVIEW}
+		label="Map of your trips"
+		globe={false}
+		buildings
+		bind:map
+		bind:failed
+		bind:drawn
+	/>
+	{#if !failed}
+		<div class="loading" class:gone={drawn} aria-hidden="true">
 			<Skeleton height="100%" radius="var(--bg-radius-card, 24px)" />
 		</div>
 	{/if}
@@ -139,10 +113,22 @@
 	{:else if map}
 		<div class="controls">
 			<div class="zoom">
-				<button type="button" aria-label="Zoom in" onclick={() => map?.zoomBy(1)}>
+				<button
+					type="button"
+					aria-label="Zoom in"
+					onclick={() => {
+						zoom(1);
+					}}
+				>
 					<Icon name="plus" size={18} />
 				</button>
-				<button type="button" aria-label="Zoom out" onclick={() => map?.zoomBy(-1)}>
+				<button
+					type="button"
+					aria-label="Zoom out"
+					onclick={() => {
+						zoom(-1);
+					}}
+				>
 					<span class="minus" aria-hidden="true"></span>
 				</button>
 			</div>
@@ -168,14 +154,15 @@
 		background: var(--bg-sunken);
 		isolation: isolate;
 	}
-	.canvas {
-		position: absolute;
-		inset: 0;
-	}
 	.loading {
 		position: absolute;
 		inset: 0;
 		z-index: 2;
+		pointer-events: none;
+		transition: opacity 250ms ease-out;
+	}
+	.loading.gone {
+		opacity: 0;
 	}
 	.note {
 		position: absolute;

@@ -41,8 +41,14 @@ void test('a server without the delete route is explained in plain words', () =>
 	assert.equal(refusalReason({ status: 405, message: 'Method Not Allowed' }), old);
 });
 
-void test('a real refusal keeps the reason the server gave', () => {
-	const reason = 'only a draft with no bookings and no recently withdrawn proof can be deleted';
-	assert.equal(refusalReason({ status: 409, message: reason }), reason);
+void test('a real refusal reads the reason the server gave as a sentence', () => {
+	assert.equal(
+		refusalReason({ status: 409, message: 'a paused listing cannot be deleted' }),
+		'A paused listing cannot be deleted.'
+	);
+	assert.equal(
+		refusalReason({ status: 409, message: 'Already a sentence.' }),
+		'Already a sentence.'
+	);
 	assert.equal(refusalReason({ status: 0, message: '' }), 'That did not go through. Try again.');
 });

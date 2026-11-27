@@ -5,7 +5,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { tripsHref, wishlistsHref } from '#lib/stays/wishlistRoutes.ts';
+	import { reviewsHref, tripsHref, wishlistsHref } from '#lib/stays/wishlistRoutes.ts';
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { openAuth, openAuthFromLink } from '#lib/auth/authOverlay.svelte.ts';
 	import { openHowItWorks } from '#lib/content/howItWorks.svelte.ts';
@@ -87,14 +87,14 @@
 	const MENU_LINKS = [
 		{ label: 'List on Better Guests', href: resolve('/[slug]', { slug: 'host' }) },
 		{ label: 'Win direct bookings', href: resolve('/[slug]', { slug: 'host' }) },
-		{ label: 'Visit help center', href: resolve('/[slug]', { slug: 'help' }) }
+		{ label: 'Visit help center', href: resolve('/help') }
 	];
 	const SIGNED_IN_LINKS = [
 		{ label: 'Wishlists', href: wishlistsHref() },
 		{ label: 'Trips', href: tripsHref() },
 		{ label: 'Messages', href: resolve('/messages') },
 		{ label: 'Notifications', href: resolve('/notifications') },
-		{ label: 'Reviews', href: resolve('/reviews') },
+		{ label: 'Reviews', href: reviewsHref() },
 		{ label: 'Profile', href: resolve('/account') }
 	];
 	const DASHBOARD_LINK = { label: 'Dashboard', href: resolve('/hosting') };
@@ -116,7 +116,7 @@
 		[tripsHref()]: sections.trips,
 		[resolve('/messages')]: notificationState.messages,
 		[resolve('/notifications')]: notificationState.unread,
-		[resolve('/reviews')]: sections.reviews
+		[reviewsHref()]: sections.reviews
 	});
 	const signedInLinks = $derived([
 		...(hostState.hosting ? [DASHBOARD_LINK] : []),

@@ -2,6 +2,7 @@
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { Button, RowSkeleton, StayRow, StayTile } from '#lib/brand/index.ts';
 	import { refreshAll } from '$app/navigation';
+	import { page } from '$app/state';
 	import type { PageProps } from './$types';
 	import type { Stay } from '#lib/stays/types.ts';
 	import Icon from '#lib/components/Icon.svelte';
@@ -16,6 +17,8 @@
 	import { tileFields } from '#lib/stays/stayPricing.ts';
 	import { toggleSavedStay } from '#lib/stays/saveToWishlist.svelte.ts';
 	import { isSaved } from '#lib/stays/wishlists.svelte.ts';
+
+	const DESCRIPTION = 'Every guest verified, every host vetted. Find a stay, or list your place.';
 
 	const search = createSearch();
 
@@ -115,10 +118,16 @@
 
 <svelte:head>
 	<title>Better Guests · Stay where you’re already trusted</title>
-	<meta
-		name="description"
-		content="Every guest verified, every host vetted. Find a stay, or list your place."
-	/>
+	<meta name="description" content={DESCRIPTION} />
+	<meta property="og:title" content="Stay where you’re already trusted" />
+	<meta property="og:description" content={DESCRIPTION} />
+	<meta property="og:type" content="website" />
+	<meta property="og:url" content="{page.url.origin}/" />
+	<meta property="og:image" content="{page.url.origin}/social-banner.jpg" />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
+	<meta property="og:image:alt" content="Better Guests" />
+	<meta name="twitter:card" content="summary_large_image" />
 </svelte:head>
 
 <SiteBar {search} placement="fixed" overlay />

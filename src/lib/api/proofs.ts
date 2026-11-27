@@ -44,6 +44,10 @@ export interface ReviewItem {
 	readonly ownerContact?: string;
 	readonly expiresOn?: string;
 	readonly attachments: readonly ReviewAttachment[];
+	readonly rejectionReason?: string;
+	readonly withdrawn: boolean;
+	readonly erasing: boolean;
+	readonly overturnNote?: string;
 }
 
 export interface DocumentScan {
@@ -127,7 +131,11 @@ function parseReviewItem(raw: unknown): ReviewItem {
 		ownerName: readOptionalString(raw, 'owner_name'),
 		ownerContact: readOptionalString(raw, 'owner_contact'),
 		expiresOn: readOptionalString(raw, 'authority_expires_on'),
-		attachments
+		attachments,
+		rejectionReason: readOptionalString(raw, 'rejection_reason'),
+		withdrawn: isRecord(raw) && raw.withdrawn === true,
+		erasing: isRecord(raw) && raw.erasing === true,
+		overturnNote: readOptionalString(raw, 'overturn_note')
 	};
 }
 
@@ -157,4 +165,20 @@ export async function revokeProof(id: string, reason: string): Promise<void> {
 		method: 'POST',
 		body: { reason }
 	});
+}
+
+export async function listRejectedProofs(): Promise<ReviewItem[]> {
+	const json = await api('/api/v1/admin/property-proofs?status=rejected');
+	return readArray(json, 'proofs').map(parseReviewItem);
+}
+
+export async function overturnProof(id: string, note: string): Promise<void> {
+	await api(`/api/v1/admin/property-proofs/${encodeURIComponent(id)}/overturn`, {
+		method: 'POST',
+		body: { note }
+	});
+}
+
+export async function eraseProof(id: string): Promise<void> {
+	await api(`/api/v1/admin/property-proofs/${encodeURIComponent(id)}/erase`, { method: 'POST' });
 }

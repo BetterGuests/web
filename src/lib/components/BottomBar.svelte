@@ -17,6 +17,7 @@
 		'/design',
 		'/map',
 		'/messages/',
+		'/hosting/messages/',
 		'/hosting/new',
 		'/hosting/listings/',
 		'/stay-preview'

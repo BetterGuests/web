@@ -84,12 +84,12 @@ export function api(path: string, options: ApiOptions = {}): Promise<unknown> {
 
 async function readWithSavedCopy(
 	path: string,
-	{ method = 'GET', body, fetch: fetchImpl, signal }: ApiOptions
+	{ method = 'GET', body, fetch: fetchImpl, signal, savedCopy }: ApiOptions
 ): Promise<unknown> {
 	const keepsCopy = browser && isCacheableRead(method, path);
 	try {
 		const json = await request(path, { method, body, fetch: fetchImpl, signal });
-		if (keepsCopy) void rememberRead(path, json);
+		if (keepsCopy) void rememberRead(path, savedCopy ? savedCopy(json) : json);
 		return json;
 	} catch (error) {
 		if (!keepsCopy || signal?.aborted || !shouldUseSavedCopy(failureOf(error).status)) throw error;

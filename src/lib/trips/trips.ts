@@ -22,6 +22,12 @@ export const US_TIME_ZONES: readonly { value: string; label: string }[] = [
 
 type Trip = Pick<BookingDetail, 'status' | 'startsOn' | 'endsOn' | 'role'>;
 
+const OPEN_STATUSES: readonly BookingDetail['status'][] = ['requested', 'pending', 'confirmed'];
+
+export function isOpenTrip(trip: Pick<BookingDetail, 'status' | 'endsOn'>, today: string): boolean {
+	return OPEN_STATUSES.includes(trip.status) && trip.endsOn >= today;
+}
+
 export interface TripGroups<T> {
 	readonly now: T[];
 	readonly upcoming: T[];
@@ -30,10 +36,7 @@ export interface TripGroups<T> {
 
 export function groupTrips<T extends Trip>(bookings: readonly T[], today: string): TripGroups<T> {
 	const mine = bookings.filter((booking) => booking.role === 'guest');
-	const open = mine.filter(
-		(booking) =>
-			['requested', 'pending', 'confirmed'].includes(booking.status) && booking.endsOn >= today
-	);
+	const open = mine.filter((booking) => isOpenTrip(booking, today));
 	const byArrival = (first: T, second: T) => first.startsOn.localeCompare(second.startsOn);
 	const underway = (booking: T) => booking.status === 'confirmed' && booking.startsOn <= today;
 	return {
@@ -123,6 +126,26 @@ const TRIP_PAGE_STATUSES: readonly BookingDetail['status'][] = [
 	'cancelled'
 ];
 
+export function tripAction(trip: Pick<BookingDetail, 'id' | 'status'>): {
+	readonly label: string;
+	readonly path: string;
+} {
+	const labels: Partial<Record<BookingDetail['status'], string>> = {
+		requested: 'View request',
+		pending: 'Finish payment'
+	};
+	return { label: labels[trip.status] ?? 'Manage trip', path: tripDestination(trip) };
+}
+
 export function tripDestination(trip: Pick<BookingDetail, 'id' | 'status'>): string {
 	return TRIP_PAGE_STATUSES.includes(trip.status) ? `/trips/${trip.id}` : `/book/${trip.id}`;
+}
+
+export function tripCardPath(
+	trip: Pick<BookingDetail, 'id' | 'listingId' | 'status' | 'endsOn'>,
+	today: string
+): string {
+	return isOpenTrip(trip, today)
+		? `/stays/${trip.listingId}?trip=${trip.id}`
+		: tripDestination(trip);
 }

@@ -1,4 +1,6 @@
 import { api } from '#lib/api/api.ts';
+import type { BookingStatus } from '#lib/api/bookings.ts';
+import { withoutPrivateDetails } from '#lib/messages/privateDetails.ts';
 import {
 	isRecord,
 	readArray,
@@ -28,6 +30,14 @@ export interface Conversation {
 	readonly canDelete: boolean;
 	readonly pinned: boolean;
 	readonly stayEnded: boolean;
+	readonly stay?: ConversationStay;
+}
+
+export interface ConversationStay {
+	readonly bookingId: string;
+	readonly startsOn: string;
+	readonly endsOn: string;
+	readonly status: BookingStatus;
 }
 
 export const REACTION_EMOJI = ['👍', '❤️', '😂', '😮', '😢', '🙏'] as const;
@@ -52,6 +62,9 @@ export interface ChatMessage {
 	readonly bookingId?: string;
 	readonly replyTo?: ReplyPreview;
 	readonly reactions: readonly Reaction[];
+	readonly automatic?: boolean;
+	readonly private?: boolean;
+	readonly details?: string;
 }
 
 export interface OutgoingMessage {
@@ -79,7 +92,18 @@ export function parseConversation(raw: unknown): Conversation {
 		counterpartyReplyMinutes: readOptionalPositive(raw, 'counterparty_reply_minutes'),
 		canDelete: readBoolean(raw, 'can_delete'),
 		pinned: readBoolean(raw, 'pinned'),
-		stayEnded: readBoolean(raw, 'stay_ended')
+		stayEnded: readBoolean(raw, 'stay_ended'),
+		stay: parseStay(readField(raw, 'stay'))
+	};
+}
+
+function parseStay(raw: unknown): ConversationStay | undefined {
+	if (!isRecord(raw)) return undefined;
+	return {
+		bookingId: readString(raw, 'booking_id'),
+		startsOn: readString(raw, 'starts_on'),
+		endsOn: readString(raw, 'ends_on'),
+		status: readString(raw, 'status') as BookingStatus
 	};
 }
 
@@ -118,7 +142,10 @@ export function parseMessage(raw: unknown): ChatMessage {
 		createdAt: readString(raw, 'created_at'),
 		bookingId: readOptionalString(raw, 'booking_id'),
 		replyTo: parseReply(readField(raw, 'reply_to')),
-		reactions: parseReactions(readArray(raw, 'reactions'))
+		reactions: parseReactions(readArray(raw, 'reactions')),
+		automatic: readBoolean(raw, 'automatic'),
+		private: readBoolean(raw, 'private'),
+		details: readOptionalString(raw, 'details')
 	};
 }
 
@@ -152,10 +179,10 @@ export async function listMessages(
 	options: FetchOptions = {}
 ): Promise<MessagePage> {
 	const query = before ? `?before=${encodeURIComponent(before)}` : '';
-	const raw = await api(
-		`/api/v1/conversations/${encodeURIComponent(id)}/messages${query}`,
-		options
-	);
+	const raw = await api(`/api/v1/conversations/${encodeURIComponent(id)}/messages${query}`, {
+		...options,
+		savedCopy: withoutPrivateDetails
+	});
 	return {
 		messages: readArray(raw, 'messages').map(parseMessage),
 		hasMore: readBoolean(raw, 'has_more')

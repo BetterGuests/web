@@ -27,7 +27,7 @@
 			title: 'Company',
 			links: [
 				legalSlugLink({ href: '/trust', label: 'Trust and safety' }),
-				legalSlugLink({ href: '/help', label: 'Help' })
+				{ path: '/help', href: resolve('/help'), label: 'Help' }
 			]
 		},
 		{

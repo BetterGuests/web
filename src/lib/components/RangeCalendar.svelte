@@ -9,6 +9,8 @@
 		oncomplete?: () => void;
 		stacked?: boolean;
 		booked?: readonly BookedRange[];
+		locked?: boolean;
+		monthCount?: number;
 	}
 
 	let {
@@ -16,7 +18,9 @@
 		end = $bindable(null),
 		oncomplete,
 		stacked = false,
-		booked = []
+		booked = [],
+		locked = false,
+		monthCount = 2
 	}: Props = $props();
 
 	const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -27,7 +31,9 @@
 	let viewYear = $state(anchor.getFullYear());
 	let viewMonth = $state(anchor.getMonth());
 
-	const months = $derived([buildMonth(viewYear, viewMonth), buildMonth(viewYear, viewMonth + 1)]);
+	const months = $derived(
+		Array.from({ length: monthCount }, (_, index) => buildMonth(viewYear, viewMonth + index))
+	);
 	const STACK_MONTHS = 12;
 	const stackedMonths = $derived(
 		Array.from({ length: STACK_MONTHS }, (_, index) =>
@@ -44,6 +50,7 @@
 	}
 
 	function pickDay(day: Date) {
+		if (locked) return;
 		const next = nextSelection(day, { start, end }, booked);
 		if (next.start === start && next.end === end) return;
 		start = next.start;
@@ -63,12 +70,13 @@
 	{#each month.cells as day, index (index)}
 		{#if day}
 			{@const kind = dayKind(day)}
-			{@const taken = kind === 'none' && isUnavailable(day, { start, end }, booked)}
+			{@const taken = !locked && kind === 'none' && isUnavailable(day, { start, end }, booked)}
 			<div class="daycell {kind}" class:ranged={end && kind !== 'none'}>
 				<button
 					type="button"
 					class="day {kind}"
-					disabled={day < today || taken}
+					disabled={locked ? kind === 'none' && day < today : day < today || taken}
+					aria-disabled={locked || undefined}
 					aria-pressed={kind !== 'none'}
 					aria-label={day.toLocaleDateString('en-US', {
 						weekday: 'long',
@@ -105,7 +113,7 @@
 		</div>
 	</div>
 {:else}
-	<div class="months">
+	<div class="months" class:single={monthCount === 1} class:locked>
 		{#each months as month, monthIndex (month.name)}
 			<div class="month">
 				<div class="month-head">
@@ -135,7 +143,7 @@
 						type="button"
 						class="nav"
 						aria-label="Next month"
-						style:visibility={monthIndex === 1 ? 'visible' : 'hidden'}
+						style:visibility={monthIndex === months.length - 1 ? 'visible' : 'hidden'}
 						onclick={() => {
 							shiftMonth(1);
 						}}
@@ -169,6 +177,16 @@
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 32px;
+	}
+	.months.single {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.locked .day {
+		cursor: default;
+	}
+	.locked .day:hover:not(.start):not(.end) {
+		background: transparent;
+		box-shadow: none;
 	}
 	.month {
 		display: flex;

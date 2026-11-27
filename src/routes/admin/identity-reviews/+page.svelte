@@ -1,17 +1,20 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import { DEMO_IDENTITY_REVIEWS, isDemo } from '#lib/admin/demo.ts';
+	import { DEMO_IDENTITY_REVIEWS, DEMO_REJECTED_REVIEWS, isDemo } from '#lib/admin/demo.ts';
 	import { failureOf, isSignedIn } from '#lib/api/api.ts';
 	import {
 		decideIdentityReview,
+		eraseIdentityReview,
 		listIdentityReviews,
+		listRejectedIdentityReviews,
+		overturnIdentityReview,
 		shortReasonLabel,
-		type IdentityReview
+		type IdentityReview,
+		type RejectedIdentityReview
 	} from '#lib/api/identityReviews.ts';
-	import type { Decision } from '#lib/api/proofs.ts';
 	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
-	import { Button, Skeleton } from '#lib/brand/index.ts';
+	import { Button, Segmented, Skeleton } from '#lib/brand/index.ts';
 	import DashboardPage from '#lib/components/DashboardPage.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
@@ -19,8 +22,12 @@
 	import IdPreview from './IdPreview.svelte';
 
 	type Phase = 'loading' | 'auth' | 'forbidden' | 'ready' | 'error';
+	type View = 'waiting' | 'rejected';
+	type Action = 'approve' | 'reject' | 'overturn' | 'erase';
+	type Draft = 'none' | 'overturn' | 'erase';
 
 	const FORBIDDEN = 403;
+	const NOTE_LIMIT = 1000;
 	const PERSONA_INQUIRY_URL = 'https://app.withpersona.com/dashboard/inquiries/';
 	const LOADING_ROWS = [1, 2, 3, 4];
 	const NAME_REASONS = ['name_changed', 'name_unconfirmed'];
@@ -28,26 +35,42 @@
 	const demo = isDemo(page.url);
 
 	let phase = $state<Phase>('loading');
+	let view = $state<View>('waiting');
 	let reviews = $state<IdentityReview[]>([]);
+	let rejected = $state<RejectedIdentityReview[]>([]);
 	let selectedId = $state<string | null>(null);
-	let busy = $state<Decision | null>(null);
+	let busy = $state<Action | null>(null);
+	let draft = $state<Draft>('none');
+	let note = $state('');
 	let error = $state('');
 	let notice = $state('');
 	let failure = $state<unknown>(null);
 
+	const items = $derived<IdentityReview[]>(view === 'waiting' ? reviews : rejected);
 	const selected = $derived(
-		reviews.find((review) => review.verificationId === selectedId) ?? reviews[0]
+		items.find((review) => review.verificationId === selectedId) ?? items[0]
 	);
-	const position = $derived(selected ? reviews.indexOf(selected) + 1 : 0);
+	const selectedRejection = $derived(
+		view === 'rejected'
+			? rejected.find((review) => review.verificationId === selected?.verificationId)
+			: undefined
+	);
+	const position = $derived(selected ? items.indexOf(selected) + 1 : 0);
 	const oldestWaiting = $derived(reviews.at(0)?.completedAt);
-	const nameChecks = $derived(
-		reviews.filter((review) => review.reasons.some((reason) => NAME_REASONS.includes(reason)))
-			.length
-	);
+	const viewOptions = $derived([
+		{ value: 'waiting', label: 'Waiting', count: reviews.length },
+		{ value: 'rejected', label: 'Rejected', count: rejected.length }
+	]);
+
+	async function fetchBoth() {
+		if (demo) return;
+		[reviews, rejected] = await Promise.all([listIdentityReviews(), listRejectedIdentityReviews()]);
+	}
 
 	async function load() {
 		if (demo) {
 			reviews = [...DEMO_IDENTITY_REVIEWS];
+			rejected = [...DEMO_REJECTED_REVIEWS];
 			phase = 'ready';
 			return;
 		}
@@ -56,7 +79,7 @@
 			return;
 		}
 		try {
-			reviews = await listIdentityReviews();
+			await fetchBoth();
 			phase = 'ready';
 		} catch (problem) {
 			failure = problem;
@@ -64,36 +87,120 @@
 		}
 	}
 
-	function pick(review: IdentityReview) {
-		selectedId = review.verificationId;
+	function resetDraft() {
+		draft = 'none';
+		note = '';
 		error = '';
+	}
+
+	function pick(review: IdentityReview) {
+		if (review.verificationId === selected?.verificationId) return;
+		selectedId = review.verificationId;
+		resetDraft();
+	}
+
+	function switchView(next: string) {
+		view = next === 'rejected' ? 'rejected' : 'waiting';
+		selectedId = null;
+		notice = '';
+		resetDraft();
 	}
 
 	function nextAfter(review: IdentityReview): string | null {
-		const index = reviews.indexOf(review);
-		return (reviews[index + 1] ?? reviews[index - 1])?.verificationId ?? null;
+		const index = items.indexOf(review);
+		return (items[index + 1] ?? items[index - 1])?.verificationId ?? null;
 	}
 
-	async function decide(review: IdentityReview, decision: Decision) {
+	async function run(
+		review: IdentityReview,
+		action: Action,
+		work: () => Promise<void>,
+		applyDemo: () => void,
+		done: string,
+		moveOn: boolean
+	) {
 		if (busy) return;
-		busy = decision;
+		busy = action;
 		error = '';
 		const following = nextAfter(review);
-		const done = `${decision === 'approve' ? 'Approved' : 'Rejected'} ${displayName(review)}`;
 		try {
 			if (demo) {
-				reviews = reviews.filter((open) => open.verificationId !== review.verificationId);
+				applyDemo();
 			} else {
-				await decideIdentityReview(review.verificationId, decision);
-				reviews = await listIdentityReviews();
+				await work();
+				await fetchBoth();
 			}
 			notice = done;
-			selectedId = following;
+			if (moveOn) selectedId = following;
+			resetDraft();
 		} catch (problem) {
 			error = failureOf(problem).message || 'That did not go through.';
 		} finally {
 			busy = null;
 		}
+	}
+
+	function removeFromWaiting(review: IdentityReview) {
+		reviews = reviews.filter((open) => open.verificationId !== review.verificationId);
+	}
+
+	function decide(review: IdentityReview, decision: 'approve' | 'reject') {
+		void run(
+			review,
+			decision,
+			() => decideIdentityReview(review.verificationId, decision),
+			() => {
+				removeFromWaiting(review);
+				if (decision === 'reject') {
+					rejected = [
+						{
+							...review,
+							rejectedAt: new Date().toISOString(),
+							automatic: false,
+							erased: false
+						},
+						...rejected
+					];
+				}
+			},
+			`${decision === 'approve' ? 'Approved' : 'Rejected'} ${displayName(review)}`,
+			true
+		);
+	}
+
+	function overturn(review: IdentityReview) {
+		const written = note.trim();
+		if (!written) {
+			error = 'Write why.';
+			return;
+		}
+		void run(
+			review,
+			'overturn',
+			() => overturnIdentityReview(review.verificationId, written),
+			() => {
+				rejected = rejected.filter((open) => open.verificationId !== review.verificationId);
+			},
+			`Approved ${displayName(review)}`,
+			true
+		);
+	}
+
+	function erase(review: IdentityReview) {
+		void run(
+			review,
+			'erase',
+			() => eraseIdentityReview(review.verificationId),
+			() => {
+				rejected = rejected.map((open) =>
+					open.verificationId === review.verificationId
+						? { ...open, erased: true, newName: '' }
+						: open
+				);
+			},
+			`Deleted ID data for ${displayName(review)}`,
+			false
+		);
 	}
 
 	function displayName(review: IdentityReview): string {
@@ -125,8 +232,20 @@
 	}
 
 	function subtitle(review: IdentityReview): string {
-		const checked = `Checked ${formatDate(review.completedAt)}`;
-		return review.previousName ? `Last ID: ${review.previousName} · ${checked}` : checked;
+		const rejection = rejected.find((open) => open.verificationId === review.verificationId);
+		const when =
+			view === 'rejected' && rejection
+				? `Rejected ${formatDate(rejection.rejectedAt)}`
+				: `Checked ${formatDate(review.completedAt)}`;
+		return review.previousName ? `Last ID: ${review.previousName} · ${when}` : when;
+	}
+
+	function rowMeta(review: IdentityReview): string {
+		if (view === 'waiting') return `waiting ${waitedFor(review.completedAt)}`;
+		const rejection = rejected.find((open) => open.verificationId === review.verificationId);
+		if (!rejection) return '';
+		if (rejection.erased) return 'deleted';
+		return `rejected ${waitedFor(rejection.rejectedAt)} ago${rejection.automatic ? ' · auto' : ''}`;
 	}
 
 	function rowReasons(review: IdentityReview): string {
@@ -183,26 +302,40 @@
 						<dd>{oldestWaiting ? waitedFor(oldestWaiting) : '—'}</dd>
 					</div>
 					<div class="stat">
-						<dt>Name checks</dt>
-						<dd>{nameChecks}</dd>
+						<dt>Rejected</dt>
+						<dd>{rejected.length}</dd>
 					</div>
 				</dl>
+			</div>
+
+			<div class="toolbar">
+				<Segmented
+					options={viewOptions}
+					value={view}
+					label="ID checks"
+					mode="radio"
+					fullWidth={false}
+					onchange={switchView}
+				/>
 				{#if demo}<span class="demo-tag">Demo</span>{/if}
 				{#if notice}<p class="notice" role="status">{notice}</p>{/if}
 			</div>
 
-			{#if reviews.length === 0 || !selected}
+			{#if items.length === 0 || !selected}
 				<ProfileEmpty
 					image="/icons/id-card.webp"
-					title="No ID checks waiting"
+					title={view === 'rejected' ? 'Nothing rejected' : 'No ID checks waiting'}
 					message="All caught up."
 					actionLabel="Check again"
 					onaction={load}
 				/>
 			{:else}
 				<div class="workspace">
-					<ol class="queue" aria-label="Waiting ID checks">
-						{#each reviews as review (review.verificationId)}
+					<ol
+						class="queue"
+						aria-label={view === 'rejected' ? 'Rejected ID checks' : 'Waiting ID checks'}
+					>
+						{#each items as review (review.verificationId)}
 							<li>
 								<button
 									type="button"
@@ -219,7 +352,7 @@
 									<span class="queue-text">
 										<span class="queue-title">{displayName(review)}</span>
 										<span class="queue-reason">{rowReasons(review)}</span>
-										<span class="queue-meta">waiting {waitedFor(review.completedAt)}</span>
+										<span class="queue-meta">{rowMeta(review)}</span>
 									</span>
 								</button>
 							</li>
@@ -229,13 +362,15 @@
 					<section class="compare" aria-labelledby="compare-title">
 						<header class="compare-head">
 							<div class="compare-heading">
-								<p class="eyebrow">{position} of {reviews.length}</p>
+								<p class="eyebrow">{position} of {items.length}</p>
 								<h2 id="compare-title">{displayName(selected)}</h2>
 								<p class="sub">{subtitle(selected)}</p>
 								<ul class="chips" aria-label="Flags">
 									{#each selected.reasons as reason (reason)}
 										<li class="chip">{shortReasonLabel(reason)}</li>
 									{/each}
+									{#if selectedRejection?.automatic}<li class="chip neutral">Automatic</li>{/if}
+									{#if selectedRejection?.erased}<li class="chip neutral">Deleted</li>{/if}
 								</ul>
 							</div>
 							<!-- eslint-disable svelte/no-navigation-without-resolve -->
@@ -251,36 +386,120 @@
 						</header>
 
 						<div class="detail-body">
-							<IdPreview verificationId={selected.verificationId} {demo} />
+							{#if selectedRejection?.erased}
+								<p class="erased">ID data deleted</p>
+							{:else}
+								<IdPreview verificationId={selected.verificationId} {demo} />
+							{/if}
 						</div>
 
-						<footer class="actions-bar">
-							{#if error}<p class="error" role="alert">{error}</p>{/if}
-							{#if selected.reasons.some((reason) => NAME_REASONS.includes(reason))}
-								<p class="consequence">Approve resets property proofs</p>
-							{/if}
-							<div class="actions">
-								<Button
-									size="md"
-									fullWidth
-									loading={busy === 'approve'}
-									disabled={busy !== null}
-									onclick={() => decide(selected, 'approve')}
-								>
-									Approve
-								</Button>
-								<Button
-									size="md"
-									variant="danger"
-									fullWidth
-									loading={busy === 'reject'}
-									disabled={busy !== null}
-									onclick={() => decide(selected, 'reject')}
-								>
-									Reject
-								</Button>
-							</div>
-						</footer>
+						{#if view === 'waiting'}
+							<footer class="actions-bar">
+								{#if error}<p class="error" role="alert">{error}</p>{/if}
+								{#if selected.reasons.some((reason) => NAME_REASONS.includes(reason))}
+									<p class="consequence">Approve resets property proofs</p>
+								{/if}
+								<div class="actions">
+									<Button
+										size="md"
+										fullWidth
+										loading={busy === 'approve'}
+										disabled={busy !== null}
+										onclick={() => {
+											decide(selected, 'approve');
+										}}
+									>
+										Approve
+									</Button>
+									<Button
+										size="md"
+										variant="danger"
+										fullWidth
+										loading={busy === 'reject'}
+										disabled={busy !== null}
+										onclick={() => {
+											decide(selected, 'reject');
+										}}
+									>
+										Reject
+									</Button>
+								</div>
+							</footer>
+						{:else if selectedRejection && !selectedRejection.erased}
+							<footer class="actions-bar">
+								{#if draft === 'overturn'}
+									<label class="field">
+										<span>Why approve</span>
+										<textarea rows="3" maxlength={NOTE_LIMIT} bind:value={note}></textarea>
+									</label>
+								{/if}
+								{#if error}<p class="error" role="alert">{error}</p>{/if}
+								{#if draft === 'overturn' && selected.reasons.some( (reason) => NAME_REASONS.includes(reason) )}
+									<p class="consequence">Approve resets property proofs</p>
+								{/if}
+								{#if draft === 'erase'}
+									<p class="consequence">Deletes photos and name. Can't be undone.</p>
+								{/if}
+								<div class="actions">
+									{#if draft === 'overturn'}
+										<Button
+											size="md"
+											fullWidth
+											loading={busy === 'overturn'}
+											disabled={busy !== null}
+											onclick={() => {
+												overturn(selected);
+											}}
+										>
+											Approve
+										</Button>
+										<Button
+											size="md"
+											variant="ghost"
+											fullWidth
+											disabled={busy !== null}
+											onclick={resetDraft}
+										>
+											Cancel
+										</Button>
+									{:else if draft === 'erase'}
+										<Button
+											size="md"
+											variant="danger"
+											fullWidth
+											loading={busy === 'erase'}
+											disabled={busy !== null}
+											onclick={() => {
+												erase(selected);
+											}}
+										>
+											Delete ID data
+										</Button>
+										<Button
+											size="md"
+											variant="ghost"
+											fullWidth
+											disabled={busy !== null}
+											onclick={resetDraft}
+										>
+											Cancel
+										</Button>
+									{:else}
+										<Button
+											size="md"
+											variant="secondary"
+											fullWidth
+											onclick={() => (draft = 'overturn')}
+										>
+											Approve…
+										</Button>
+										<Button size="md" variant="danger" fullWidth onclick={() => (draft = 'erase')}>
+											Delete
+										</Button>
+									{/if}
+								</div>
+							</footer>
+						{/if}
 					</section>
 				</div>
 			{/if}
@@ -498,6 +717,38 @@
 		color: #e8b04a;
 		font-size: 12px;
 		font-weight: 600;
+	}
+	.chip.neutral {
+		background: var(--bg-sunken);
+		color: var(--bg-ink-2);
+	}
+	.erased {
+		display: grid;
+		place-items: center;
+		height: 100%;
+		min-height: 240px;
+		margin: 0;
+		color: var(--bg-ink-3);
+		font-size: 15px;
+	}
+	.field {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		color: var(--bg-ink-2);
+		font-size: 13px;
+	}
+	textarea {
+		box-sizing: border-box;
+		width: 100%;
+		padding: 10px 12px;
+		border: 1px solid var(--bg-ink-2);
+		border-radius: 12px;
+		background: var(--bg-ground);
+		color: var(--bg-ink);
+		font: inherit;
+		font-size: 15px;
+		resize: vertical;
 	}
 	.persona {
 		flex: 0 0 auto;

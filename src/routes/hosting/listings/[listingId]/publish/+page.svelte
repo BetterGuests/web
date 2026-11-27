@@ -11,19 +11,25 @@
 		removeListingPhoto,
 		type ListingSetup
 	} from '#lib/api/listingMedia.ts';
+	import { listHostListings } from '#lib/api/hosting.ts';
 	import { publishListing } from '#lib/api/listings.ts';
 	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
 	import { idCheckPath, needsIdCheck } from '#lib/auth/hostGate.ts';
 	import { getVerificationStatus } from '#lib/auth/persona.ts';
 	import { BrandLoader, Button } from '#lib/brand/index.ts';
+	import { fireworks } from '#lib/brand/components/celebrate.ts';
 	import ListingStepBar from '#lib/components/ListingStepBar.svelte';
 	import ListingTopBar from '#lib/components/ListingTopBar.svelte';
+	import PublishedCelebration from '#lib/components/PublishedCelebration.svelte';
 	import { publishFills } from '#lib/stays/listingBar.ts';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import { markHostListingPublished } from '#lib/stays/hostListings.ts';
 	import { publishBlocker, refusedPhotos } from '#lib/stays/listingMedia.ts';
+	import { LIVE_HEADLINE, publishedHeadline } from '#lib/stays/publishedHeadline.ts';
 
 	type Phase = 'loading' | 'auth' | 'id' | 'ready' | 'error';
+
+	const FIREWORK_COLORS = ['#EA580C', '#F59E0B', '#FDBA74', '#EADFCB'];
 
 	const ctx = useClerkContext();
 	const listingId = $derived(page.params.listingId ?? '');
@@ -33,6 +39,7 @@
 	let published = $state(false);
 	let publishing = $state(false);
 	let setup = $state<ListingSetup | null>(null);
+	let headline = $state(LIVE_HEADLINE);
 
 	const blocker = $derived(setup ? publishBlocker(setup) : '');
 	const refused = $derived(setup ? refusedPhotos(setup.photos) : []);
@@ -53,7 +60,10 @@
 			}
 			setup = await fetchListingSetup(listingId);
 			published = setup.status === 'published';
-			if (published) rememberPublished();
+			if (published) {
+				rememberPublished();
+				await chooseHeadline();
+			}
 			phase = 'ready';
 		} catch (error) {
 			failure = error;
@@ -69,14 +79,22 @@
 		if (ctx.auth.userId) markHostListingPublished(ctx.auth.userId, listingId);
 	}
 
+	async function chooseHeadline() {
+		headline = await listHostListings()
+			.then((listings) => publishedHeadline(listings, listingId))
+			.catch(() => LIVE_HEADLINE);
+	}
+
 	async function publish() {
 		if (publishing) return;
 		publishing = true;
 		message = '';
 		try {
 			await publishListing(listingId);
+			await chooseHeadline();
 			published = true;
 			rememberPublished();
+			void fireworks({ palette: FIREWORK_COLORS });
 		} catch (error) {
 			const agePath = ageConfirmationPath(error, page.url.pathname);
 			if (agePath) {
@@ -139,8 +157,7 @@
 		{:else if phase === 'error'}
 			<ProblemScreen error={failure} onretry={load} />
 		{:else if published}
-			<h1>Your listing is live</h1>
-			<p class="lede">Guests can find it and book it now.</p>
+			<PublishedCelebration photoUrl={setup?.photos[0]?.url ?? ''} {headline} />
 		{:else}
 			<h1>Publish your listing</h1>
 			{#if refused.length}

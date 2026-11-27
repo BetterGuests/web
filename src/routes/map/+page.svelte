@@ -14,6 +14,7 @@
 	import { Button, ListingCard } from '#lib/brand/index.ts';
 	import { toggleSavedStay } from '#lib/stays/saveToWishlist.svelte.ts';
 	import { isSaved } from '#lib/stays/wishlists.svelte.ts';
+	import BaseMap from '#lib/components/BaseMap.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import StayFiltersPanel from '#lib/components/StayFiltersPanel.svelte';
 	import { motionMs } from '#lib/ui/motion.ts';
@@ -23,15 +24,9 @@
 	import type { PageData } from './$types';
 	import { clusterLabel, clusterPoints } from '#lib/stays/cluster.ts';
 	import type { Cluster, LatLon, Stay } from '#lib/stays/types.ts';
-	import {
-		MAP_MAX_ZOOM,
-		MAP_MIN_ZOOM,
-		MAP_TRACKPAD_ZOOM_RATE,
-		MAP_WHEEL_ZOOM_RATE
-	} from '#lib/stays/mapZoom.ts';
-	import { attachGlobeGlow, zoomForVisibleGlobeRadius } from '#lib/stays/globeGlow.ts';
+	import { MAP_MAX_ZOOM, MAP_MIN_ZOOM } from '#lib/stays/mapZoom.ts';
+	import { zoomForVisibleGlobeRadius } from '#lib/stays/globeGlow.ts';
 	import { SPIN_MAX_ZOOM, spinGlobe, type GlobeSpin } from '#lib/stays/globeSpin.ts';
-	import { appleMapPalette, reliefSource, watchSiteTheme } from '#lib/stays/mapPalette.ts';
 	import { MapTilt } from '#lib/stays/mapTilt.svelte.ts';
 	import { DEFAULT_FILTERS, countActiveFilters, matchesFilters } from '#lib/stays/stayFilters.ts';
 	import { formatUsd, nightlyPrice, nightlyWas, savingLabel } from '#lib/stays/stayPricing.ts';
@@ -308,7 +303,6 @@
 		badge: HTMLButtonElement;
 	}
 
-	let mapEl = $state<HTMLElement>();
 	let coetMap = $state<COETMap>();
 	let spin: GlobeSpin | undefined;
 
@@ -546,59 +540,27 @@
 		return pin;
 	}
 
-	onMount(() => {
-		let cancelled = false;
-		let stopGlow: (() => void) | undefined;
-		const scheme = window.matchMedia('(prefers-color-scheme: dark)');
-		const repaint = () => {
-			coetMap?.setPalette(appleMapPalette());
-		};
-		const stopThemeWatch = watchSiteTheme(repaint);
-		scheme.addEventListener('change', repaint);
-		void import('@coet/map').then((lib) => {
-			if (cancelled || !mapEl) return;
-			const padding = mapPadding();
-			const options = {
-				camera: { ...GLOBE_CAMERA, zoom: globeFitZoom(padding) },
-				palette: appleMapPalette(),
-				sources: { ...lib.DEFAULT_SOURCES, relief: reliefSource() },
-				hillshade: false,
-				terrain: false,
-				buildings: false,
-				atmosphere: false,
-				attributionPosition: 'bottom-right',
-				zoomRange: [Math.min(MAP_MIN_ZOOM, globeFitZoom(padding)), MAP_MAX_ZOOM] satisfies [
-					number,
-					number
-				]
-			};
-			const instance = new lib.COETMap(mapEl, options);
-			instance.map.setPadding(padding);
-			stopGlow = attachGlobeGlow(instance.map, 'globe-glow');
-			spin = spinGlobe(instance.map);
-			instance.map.scrollZoom.setWheelZoomRate(MAP_WHEEL_ZOOM_RATE);
-			instance.map.scrollZoom.setZoomRate(MAP_TRACKPAD_ZOOM_RATE);
-			for (const stay of stays) {
-				const pin = pinFor(stay);
-				pins[stay.id] = pin;
-				instance.addMarker({ ...stay.coords, element: markerHolder(pin), anchor: 'center' });
-			}
-			instance.map.on('movestart', () => {
-				preview = null;
-			});
-			coetMap = instance;
-			tilt.attach(instance);
+	function setUpMap(instance: COETMap) {
+		instance.map.setPadding(mapPadding());
+		spin = spinGlobe(instance.map);
+		for (const stay of stays) {
+			const pin = pinFor(stay);
+			pins[stay.id] = pin;
+			instance.addMarker({ ...stay.coords, element: markerHolder(pin), anchor: 'center' });
+		}
+		instance.map.on('movestart', () => {
+			preview = null;
 		});
+		coetMap = instance;
+		tilt.attach(instance);
+	}
+
+	onMount(() => {
 		return () => {
-			cancelled = true;
 			clearTimeout(previewTimer);
 			cancelAnimationFrame(clusterFrame);
 			clearClusterMarkers();
-			scheme.removeEventListener('change', repaint);
-			stopThemeWatch();
 			spin?.stop();
-			stopGlow?.();
-			coetMap?.destroy();
 		};
 	});
 
@@ -716,7 +678,14 @@
 	style:--tray-desktop-top="{TRAY_DESKTOP_TOP}px"
 	style:--site-bar-height="{SITE_BAR_HEIGHT}px"
 >
-	<div bind:this={mapEl} class="map" role="application" aria-label="Map of stays"></div>
+	<div class="map">
+		<BaseMap
+			camera={globeCamera()}
+			zoomRange={[Math.min(MAP_MIN_ZOOM, globeFitZoom(mapPadding())), MAP_MAX_ZOOM]}
+			label="Map of stays"
+			onready={setUpMap}
+		/>
+	</div>
 	{#if !coetMap}
 		<div class="map-skeleton" aria-hidden="true"></div>
 	{/if}
@@ -939,29 +908,6 @@
 	.map {
 		position: absolute;
 		inset: 0;
-		--globe-halo: rgba(13, 158, 244, 0.26);
-		--globe-rim: rgba(255, 255, 255, 0.6);
-	}
-	@media (prefers-color-scheme: dark) {
-		:global(:root:not([data-theme='light'])) .map {
-			--globe-halo: rgba(86, 140, 255, 0.3);
-			--globe-rim: rgba(150, 196, 255, 0.4);
-		}
-	}
-	:global(:root[data-theme='dark']) .map {
-		--globe-halo: rgba(86, 140, 255, 0.3);
-		--globe-rim: rgba(150, 196, 255, 0.4);
-	}
-	.map :global(.globe-glow) {
-		position: absolute;
-		top: 0;
-		left: 0;
-		border-radius: 50%;
-		box-shadow:
-			0 0 56px 10px var(--globe-halo),
-			inset 0 0 28px 4px var(--globe-rim);
-		pointer-events: none;
-		will-change: transform;
 	}
 	.no-stays {
 		position: absolute;

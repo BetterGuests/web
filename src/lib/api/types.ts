@@ -7,6 +7,7 @@ export interface ApiOptions {
 	body?: unknown;
 	fetch?: typeof fetch;
 	signal?: AbortSignal;
+	savedCopy?: (json: unknown) => unknown;
 }
 
 export interface ApiFailure {

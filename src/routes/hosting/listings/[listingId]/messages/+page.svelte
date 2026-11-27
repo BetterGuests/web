@@ -1,0 +1,265 @@
+<script lang="ts">
+	import '#lib/brand/components/stay-row.css';
+	import { onMount, tick } from 'svelte';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import {
+		deleteAutoMessage,
+		getAutoMessages,
+		saveAutoMessage,
+		type AutoMessage,
+		type AutoMessageOverview
+	} from '#lib/api/autoMessages.ts';
+	import { getArrivalGuide } from '#lib/api/stays.ts';
+	import { Skeleton } from '#lib/brand/index.ts';
+	import AutoMessageCard from '#lib/components/AutoMessageCard.svelte';
+	import AutoMessageForm from '#lib/components/AutoMessageForm.svelte';
+	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
+	import CreateCard from '#lib/components/CreateCard.svelte';
+	import PageShell from '#lib/components/PageShell.svelte';
+	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
+	import { dragScroll } from '#lib/dragScroll.ts';
+	import {
+		MAX_AUTO_MESSAGES,
+		type AutoMessageDraft,
+		type FillValues
+	} from '#lib/stays/autoMessages.ts';
+	import { formatClock } from '#lib/trips/trips.ts';
+	import type { ArrivalGuide } from '#lib/trips/types.ts';
+	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
+
+	interface Editing {
+		key: string;
+		id?: string;
+		draft: AutoMessageDraft;
+	}
+
+	const listingId = $derived(page.params.listingId ?? '');
+
+	let overview = $state<AutoMessageOverview | null>(null);
+	let guide = $state<ArrivalGuide | null>(null);
+	let editing = $state<Editing | null>(null);
+	let failed = $state(false);
+	let failure = $state<unknown>(null);
+	let saving = $state(false);
+	let confirming = $state(false);
+	let deleting = $state(false);
+	let deleteError = $state('');
+	let editor = $state<HTMLElement>();
+
+	const room = $derived((overview?.messages.length ?? 0) < MAX_AUTO_MESSAGES);
+	const preview = $derived<FillValues>({
+		'{guest_name}': 'Alex',
+		'{listing_title}': overview?.listingTitle ?? '',
+		'{check_in_time}': formatClock(guide?.checkInTime ?? ''),
+		'{check_out_time}': formatClock(guide?.checkOutTime ?? ''),
+		'{entry_instructions}': guide?.entryInstructions ?? '',
+		'{entry_code}': guide?.entryCode ?? '',
+		'{wifi_name}': guide?.wifiName ?? '',
+		'{wifi_password}': guide?.wifiPassword ?? '',
+		'{checkout_instructions}': guide?.checkoutInstructions ?? ''
+	});
+
+	async function load() {
+		failed = false;
+		try {
+			[overview, guide] = await Promise.all([
+				getAutoMessages(listingId),
+				getArrivalGuide(listingId)
+			]);
+		} catch (error) {
+			failure = error;
+			failed = true;
+		}
+	}
+
+	async function edit(key: string, source: AutoMessageDraft, id?: string) {
+		editing = {
+			key,
+			id,
+			draft: {
+				name: source.name,
+				trigger: source.trigger,
+				body: source.body,
+				private: source.private,
+				enabled: source.enabled
+			}
+		};
+		await tick();
+		editor?.scrollIntoView({ block: 'nearest' });
+	}
+
+	function editSaved(message: AutoMessage) {
+		void edit(message.id, message, message.id);
+	}
+
+	function writeOwn() {
+		void edit('new', {
+			name: '',
+			trigger: 'before_check_in',
+			body: '',
+			private: true,
+			enabled: true
+		});
+	}
+
+	async function refresh() {
+		overview = await getAutoMessages(listingId);
+	}
+
+	async function save() {
+		if (!editing || saving) return;
+		saving = true;
+		try {
+			await saveAutoMessage(listingId, editing.draft, editing.id);
+			await refresh();
+			editing = null;
+			showToast('Message saved.', { tone: 'info' });
+		} catch (error) {
+			showToast(toastMessage(error));
+		} finally {
+			saving = false;
+		}
+	}
+
+	function askToDelete() {
+		deleteError = '';
+		confirming = true;
+	}
+
+	async function remove() {
+		if (!editing?.id) return;
+		deleting = true;
+		deleteError = '';
+		try {
+			await deleteAutoMessage(listingId, editing.id);
+			confirming = false;
+			editing = null;
+			await refresh();
+		} catch (error) {
+			deleteError = toastMessage(error);
+		} finally {
+			deleting = false;
+		}
+	}
+
+	onMount(() => {
+		void load();
+	});
+</script>
+
+<PageShell title="Automatic messages">
+	{#if failed}
+		<ProblemScreen error={failure} onretry={load} />
+	{:else if !overview || !guide}
+		<div class="bg-state-fill" aria-busy="true"><Skeleton height="220px" radius="22px" /></div>
+	{:else}
+		<p class="meta">
+			{overview.listingTitle}. These go to each confirmed guest as messages from you, once per
+			booking, in the listing’s time zone. A new or switched-on message only goes out at times still
+			ahead.
+		</p>
+		<p class="meta">
+			{guide.saved
+				? 'Codes, Wi-Fi and steps fill in from your'
+				: 'Messages that use codes or entry steps wait until you save your'}
+			<a href={resolve('/hosting/listings/[listingId]/arrival', { listingId })}>check-in details</a
+			>.
+		</p>
+		{#if overview.messages.length > 0}
+			<section class="bg-stay-row" aria-labelledby="yours">
+				<h2 id="yours">Your messages</h2>
+				<ul class="bg-stay-list" use:dragScroll>
+					{#each overview.messages as message (message.id)}
+						<li class="bg-stay-item">
+							<AutoMessageCard
+								{message}
+								status={message.enabled ? 'On' : 'Off'}
+								selected={editing?.key === message.id}
+								onclick={() => {
+									editSaved(message);
+								}}
+							/>
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
+		{#if room}
+			<section class="bg-stay-row" aria-labelledby="add">
+				<h2 id="add">Add a message</h2>
+				<ul class="bg-stay-list" use:dragScroll>
+					{#each overview.suggestions as suggestion (suggestion.trigger)}
+						<li class="bg-stay-item">
+							<AutoMessageCard
+								message={suggestion}
+								status="Suggested"
+								selected={editing?.key === suggestion.trigger}
+								onclick={() => void edit(suggestion.trigger, suggestion)}
+							/>
+						</li>
+					{/each}
+					<li class="bg-stay-item own">
+						<CreateCard label="Write your own" onclick={writeOwn} />
+					</li>
+				</ul>
+			</section>
+		{/if}
+		{#if editing}
+			<div class="editor" bind:this={editor}>
+				{#key editing.key}
+					<AutoMessageForm
+						bind:draft={editing.draft}
+						{preview}
+						saved={Boolean(editing.id)}
+						{saving}
+						onsave={() => void save()}
+						ondelete={askToDelete}
+						oncancel={() => (editing = null)}
+					/>
+				{/key}
+			</div>
+		{/if}
+	{/if}
+</PageShell>
+
+<ConfirmDelete
+	bind:open={confirming}
+	title="Delete this message?"
+	message="Guests who already got it keep it. Nobody else will get it."
+	busy={deleting}
+	error={deleteError}
+	onconfirm={() => void remove()}
+/>
+
+<style>
+	.meta {
+		max-width: 640px;
+		margin: 0;
+		color: var(--bg-ink-2);
+		font-size: 15px;
+		line-height: 1.45;
+	}
+	.meta a {
+		color: inherit;
+		font-weight: 600;
+	}
+	h2 {
+		margin: 0;
+		font-size: 18px;
+		font-weight: 600;
+	}
+	.bg-stay-list {
+		margin-block: calc(-1 * var(--stay-focus-room));
+		margin-inline: 0;
+		padding-inline: 0;
+	}
+	.own {
+		display: flex;
+		align-items: stretch;
+	}
+	.editor {
+		display: flex;
+		justify-content: center;
+	}
+</style>

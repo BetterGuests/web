@@ -132,17 +132,6 @@
 		<path class="tick thin" d="M311 98l5 5 9-10" />
 		<path class="plus accent" d="M180 258v14M173 265h14" />
 		<circle class="spark" cx="60" cy="256" r="5" />
-	{:else if name === 'team'}
-		<rect class="card" x="40" y="100" width="164" height="124" rx="20" />
-		<rect class="sand" x="52" y="112" width="140" height="82" rx="12" />
-		<circle class="sun" cx="164" cy="134" r="10" />
-		<path class="hill" d="M52 194l36-40 28 28 20-18 56 30z" />
-		<rect class="bar soft" x="58" y="204" width="90" height="9" rx="4.5" />
-		<circle class="lens" cx="236" cy="150" r="42" />
-		<path class="handle" d="M266 182l36 40" />
-		<path class="line" d="M214 150c8-14 16-20 22-20s14 6 22 20" />
-		<circle class="spark accent" cx="306" cy="92" r="5" />
-		<circle class="spark" cx="40" cy="64" r="5" />
 	{:else if name === 'decision'}
 		<path class="line" d="M180 82v152" />
 		<rect class="card" x="132" y="232" width="96" height="18" rx="9" />
@@ -296,18 +285,6 @@
 		stroke: var(--bg-ink);
 		stroke-width: 2;
 		stroke-linejoin: round;
-	}
-	.lens {
-		fill: var(--bg-card);
-		stroke: var(--bg-ink);
-		stroke-width: 3;
-		fill-opacity: 0.55;
-	}
-	.handle {
-		fill: none;
-		stroke: var(--bg-ink);
-		stroke-width: 8;
-		stroke-linecap: round;
 	}
 	.pan {
 		fill: var(--bg-sand);

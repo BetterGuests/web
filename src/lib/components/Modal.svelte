@@ -197,8 +197,12 @@
 		right: 16px;
 		left: auto;
 		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-rest);
+		box-shadow: inset 0 0 0 1px var(--bg-secondary-border);
 		transform: none;
+	}
+	.modal.bare .close:hover {
+		background: var(--bg-card);
+		box-shadow: inset 0 0 0 1px var(--bg-secondary-border-hover);
 	}
 	.modal.bare .body {
 		display: flex;

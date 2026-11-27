@@ -11,7 +11,7 @@
 	import TripRow from '#lib/components/TripRow.svelte';
 	import { localDay } from '#lib/stays/hostDashboard.ts';
 	import { isMappable, tripPlace, type TripSpot } from '#lib/trips/tripPlaces.svelte.ts';
-	import { groupTrips, tripDestination } from '#lib/trips/trips.ts';
+	import { groupTrips, tripCardPath } from '#lib/trips/trips.ts';
 	import type { PendingReview } from '#lib/trips/types.ts';
 	import Footer from '#lib/components/Footer.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
@@ -43,7 +43,7 @@
 					id: trip.id,
 					...place,
 					year: trip.startsOn.slice(0, 4),
-					href: resolve(tripDestination(trip))
+					href: resolve(tripCardPath(trip, localDay(new Date())) as '/')
 				}
 			];
 		})

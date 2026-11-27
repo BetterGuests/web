@@ -4,7 +4,7 @@ import type { CashbackArt } from '#lib/cashback/types.ts';
 export type GuideId = 'cashback' | 'verification' | 'disputes';
 
 export type GuideArtName =
-	CashbackArt | 'id' | 'scan' | 'selfie' | 'confirm' | 'flag' | 'evidence' | 'team' | 'decision';
+	CashbackArt | 'id' | 'scan' | 'selfie' | 'confirm' | 'flag' | 'evidence' | 'decision';
 
 export interface GuideStep {
 	readonly key: string;
@@ -57,12 +57,6 @@ export const GUIDES: Readonly<Record<GuideId, Guide>> = {
 				art: 'evidence',
 				title: 'You both see the same record.',
 				body: 'The photo and the reason stay with the trip.'
-			},
-			{
-				key: 'team',
-				art: 'team',
-				title: 'Silence counts as yes.',
-				body: 'A photo your host does not reject in time counts toward your cash back.'
 			},
 			{
 				key: 'decision',

@@ -3,12 +3,17 @@
 	import { slide } from 'svelte/transition';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { failureOf } from '#lib/api/api.ts';
 	import { deleteConversation, pinConversation, type Conversation } from '#lib/api/messages.ts';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import ConversationMenu from '#lib/components/ConversationMenu.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import StayFace from '#lib/components/StayFace.svelte';
+	import { Avatar } from '#lib/brand/index.ts';
+	import { inboxHref, threadHref } from '#lib/messages/inboxRoutes.ts';
+	import { stayCover } from '#lib/messages/stayCovers.svelte.ts';
+	import { groupByListing, stayLine } from '#lib/messages/stayGroups.ts';
 	import { prefersReducedMotion } from '#lib/ui/motion.ts';
 	import { shortTime } from '../../routes/messages/messageTime.ts';
 
@@ -129,7 +134,8 @@
 			await deleteConversation(target.id);
 			removed.add(target.id);
 			confirmingDelete = false;
-			if (target.id === activeId) await goto(resolve('/messages'), { replace: true });
+			// eslint-disable-next-line svelte/no-navigation-without-resolve
+			if (target.id === activeId) await goto(inboxHref(page.url.pathname), { replace: true });
 			if (onchange) {
 				await onchange();
 				removed.delete(target.id);
@@ -144,15 +150,16 @@
 	}
 </script>
 
-{#snippet row(conversation: Conversation)}
+{#snippet row(conversation: Conversation, grouped: boolean)}
 	{@const unread = conversation.unreadCount > 0 && conversation.id !== activeId}
 	<li class="item" class:deletable={conversation.canDelete}>
+		<!-- eslint-disable svelte/no-navigation-without-resolve -->
 		<a
 			class="row"
 			class:unread
 			class:active={conversation.id === activeId}
 			aria-current={conversation.id === activeId ? 'page' : undefined}
-			href={resolve('/messages/[conversationId]', { conversationId: conversation.id })}
+			href={threadHref(page.url.pathname, conversation.id)}
 			oncontextmenu={(event) => {
 				onContextMenu(event, conversation);
 			}}
@@ -164,7 +171,15 @@
 			onpointercancel={cancelPress}
 			onclick={onRowClick}
 		>
-			<StayFace {conversation} />
+			{#if grouped}
+				<Avatar
+					name={conversation.counterpartyName}
+					src={conversation.counterpartyAvatarUrl}
+					size="md"
+				/>
+			{:else}
+				<StayFace {conversation} />
+			{/if}
 			<span class="text">
 				<span class="top">
 					<span class="name">
@@ -175,7 +190,10 @@
 					</span>
 					<span class="when">{shortTime(conversation.lastMessageAt)}</span>
 				</span>
-				<span class="stay">{conversation.listingTitle}</span>
+				{#if !grouped}
+					<span class="stay">{conversation.listingTitle}</span>
+				{/if}
+				<span class="stay">{stayLine(conversation.stay)}</span>
 				<span class="preview">
 					{conversation.lastMessagePreview || 'No messages yet. Say hello.'}
 				</span>
@@ -186,6 +204,7 @@
 				</span>
 			{/if}
 		</a>
+		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		{#if conversation.canDelete}
 			<button
 				type="button"
@@ -202,16 +221,42 @@
 	</li>
 {/snippet}
 
+{#snippet listings(shown: readonly Conversation[])}
+	{#each groupByListing(shown) as group (group.listingId)}
+		{@const cover = stayCover(group.listingId)}
+		<section class="listing" aria-labelledby="listing-{group.listingId}">
+			<h3 class="listing-head" id="listing-{group.listingId}">
+				<a href={resolve('/stays/[id]', { id: group.listingId })}>
+					{#if cover}
+						<img src={cover.url} alt="" draggable="false" />
+					{/if}
+					<span class="listing-title">{group.listingTitle}</span>
+				</a>
+				{#if group.hosting}
+					<span class="mine">Your listing</span>
+				{/if}
+			</h3>
+			<ul class="list">
+				{#each group.conversations as conversation (conversation.id)}
+					{@render row(conversation, true)}
+				{/each}
+			</ul>
+		</section>
+	{/each}
+{/snippet}
+
 <div class="lists">
 	{#if pinned.length > 0 || current.length > 0}
-		<ul class="list">
-			{#each pinned as conversation (conversation.id)}
-				{@render row(conversation)}
-			{/each}
-			{#each current as conversation (conversation.id)}
-				{@render row(conversation)}
-			{/each}
-		</ul>
+		<div class="groups">
+			{#if pinned.length > 0}
+				<ul class="list">
+					{#each pinned as conversation (conversation.id)}
+						{@render row(conversation, false)}
+					{/each}
+				</ul>
+			{/if}
+			{@render listings(current)}
+		</div>
 	{/if}
 
 	{#if hidden.length > 0}
@@ -232,15 +277,13 @@
 				</span>
 			</button>
 			{#if showHidden}
-				<ul
+				<div
 					id="hidden-conversations"
-					class="list"
+					class="groups"
 					transition:slide={{ duration: prefersReducedMotion() ? 0 : 220 }}
 				>
-					{#each hidden as conversation (conversation.id)}
-						{@render row(conversation)}
-					{/each}
-				</ul>
+					{@render listings(hidden)}
+				</div>
 			{/if}
 		</section>
 	{/if}
@@ -275,9 +318,14 @@
 <style>
 	.lists {
 		display: flex;
+		flex: 1 0 auto;
 		flex-direction: column;
+		justify-content: space-between;
 		gap: 16px;
 		max-width: 720px;
+	}
+	.hidden {
+		margin-top: auto;
 	}
 	.list {
 		display: flex;
@@ -451,8 +499,60 @@
 	.toggle-hint {
 		font-size: 13px;
 	}
-	.hidden .list {
+	.hidden .groups {
 		padding-top: 8px;
+	}
+	.groups {
+		display: flex;
+		flex-direction: column;
+		gap: 20px;
+	}
+	.listing {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+	.listing-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		min-width: 0;
+		margin: 0;
+		font-size: 15px;
+		font-weight: 600;
+	}
+	.listing-head a {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-width: 0;
+		border-radius: 10px;
+		color: var(--bg-ink);
+		text-decoration: none;
+	}
+	.listing-head a:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
+	}
+	.listing-head img {
+		flex: none;
+		width: 36px;
+		height: 36px;
+		border-radius: 10px;
+		object-fit: cover;
+		background: var(--bg-sunken);
+	}
+	.listing-title {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.mine {
+		flex: none;
+		color: var(--bg-ink-2);
+		font-size: 13px;
+		font-weight: 400;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.chevron {

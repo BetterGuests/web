@@ -1,18 +1,17 @@
 <script lang="ts">
-	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import ConversationPeople from '#lib/components/ConversationPeople.svelte';
+	import ReportDialog from '#lib/components/ReportDialog.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import MessageMenu from '#lib/components/MessageMenu.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { cubicOut } from 'svelte/easing';
 	import { scale, slide } from 'svelte/transition';
-	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { failureOf } from '#lib/api/api.ts';
 	import {
-		deleteConversation,
 		deleteMessage,
 		getConversation,
 		listMessages,
@@ -40,6 +39,8 @@
 		type ComposerSnapshot
 	} from '#lib/messages/motion.ts';
 	import { snapAway } from '#lib/messages/snap.ts';
+	import { shownText } from '#lib/messages/privateDetails.ts';
+	import { inboxHref } from '#lib/messages/inboxRoutes.ts';
 	import { armSandSound, playSandSound } from '#lib/ui/sandSound.ts';
 	import {
 		MAX_SEND_ATTEMPTS,
@@ -92,10 +93,18 @@
 		{ mine: false, width: '48%', height: '56px' }
 	];
 
-	let { conversationId, onactivity }: { conversationId: string; onactivity: () => void } = $props();
+	interface Props {
+		conversationId: string;
+		seed?: Conversation;
+		onactivity: () => void;
+	}
+
+	let { conversationId, seed, onactivity }: Props = $props();
+
+	let reporting = $state(false);
 
 	let phase = $state<Phase>('loading');
-	let conversation = $state<Conversation | null>(null);
+	let conversation = $state<Conversation | null>(untrack(() => seed) ?? null);
 	let messages = $state<ThreadMessage[]>([]);
 	let hasMore = $state(false);
 	let loadingEarlier = $state(false);
@@ -110,9 +119,6 @@
 	let scroller = $state<HTMLDivElement>();
 	let threadList = $state<HTMLOListElement>();
 	let field = $state<HTMLTextAreaElement>();
-	let confirmingDelete = $state(false);
-	let deletingConversation = $state(false);
-	let deleteError = $state('');
 
 	const rows = new Map<string, HTMLElement>();
 	const bubbles = new Map<string, HTMLElement>();
@@ -394,7 +400,7 @@
 
 	async function copy(message: ThreadMessage) {
 		try {
-			await navigator.clipboard.writeText(message.body);
+			await navigator.clipboard.writeText(shownText(message));
 			showToast('Copied', { tone: 'info', ms: 1800 });
 		} catch {
 			showToast('Copy did not work in this browser.');
@@ -604,7 +610,7 @@
 		if (type !== 'message') return;
 		const incoming = parseMessage(data.message);
 		if (messages.some((message) => message.id === incoming.id)) {
-			messages = mergeMessages(messages, [incoming]);
+			if (!incoming.private) messages = mergeMessages(messages, [incoming]);
 			return;
 		}
 		const fromThem = incoming.senderRole !== 'system' && incoming.senderRole !== conversation?.role;
@@ -618,6 +624,7 @@
 			liveFrom ? { kind: 'morph', from: liveFrom } : { kind: 'received' }
 		);
 		if (fromThem) void acknowledge();
+		if (incoming.private) await catchUp();
 	}
 
 	function onVisible() {
@@ -654,29 +661,6 @@
 		};
 	});
 
-	function askToDeleteConversation() {
-		deleteError = '';
-		confirmingDelete = true;
-	}
-
-	async function removeConversation() {
-		deletingConversation = true;
-		deleteError = '';
-		try {
-			await deleteConversation(conversationId);
-			confirmingDelete = false;
-			forgetDraft();
-			onactivity();
-			await goto(resolve('/messages'), { replace: true });
-		} catch (error) {
-			const { status, message } = failureOf(error);
-			deleteError =
-				status === 409 && message ? message : 'That conversation was not deleted. Try again.';
-		} finally {
-			deletingConversation = false;
-		}
-	}
-
 	function chipIn(node: Element) {
 		return scale(node, { start: 0.6, duration: reducedMotion() ? 0 : 200, easing: cubicOut });
 	}
@@ -689,26 +673,34 @@
 
 <section class="screen">
 	<header class="head" class:bare={phase === 'error'}>
-		<a class="back" href={resolve('/messages')} aria-label="Back to messages">
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+		<a class="back" href={inboxHref(page.url.pathname)} aria-label="Back to messages">
 			<Icon name="back" size={22} />
 		</a>
 		{#if conversation}
 			<ConversationPeople {conversation} bookingId={latestBookingId} />
-			{#if conversation.canDelete}
-				<button
-					type="button"
-					class="discard"
-					aria-label="Delete conversation"
-					title="Delete conversation"
-					onclick={askToDeleteConversation}
-				>
-					<Icon name="trash" size={20} />
-				</button>
-			{/if}
+			{@const other = conversation.role === 'guest' ? 'host' : 'guest'}
+			<button
+				class="report"
+				type="button"
+				aria-label="Report {conversation.counterpartyName}"
+				title="Report this {other}"
+				onclick={() => (reporting = true)}
+			>
+				<Icon name="flag" size={20} />
+			</button>
+			{#key conversation.id}
+				<ReportDialog
+					bind:open={reporting}
+					target={other}
+					name={conversation.counterpartyName}
+					context={{ conversationId: conversation.id }}
+				/>
+			{/key}
 		{/if}
 	</header>
 
-	{#if phase === 'loading'}
+	{#if phase === 'loading' && !conversation}
 		<ol class="thread column placeholder" aria-busy="true" aria-label="Loading messages">
 			{#each LOADING_BUBBLES as bubble, index (index)}
 				<li class="line" class:mine={bubble.mine}>
@@ -722,166 +714,198 @@
 	{:else if phase === 'error'}
 		<ProblemScreen error={failure} onretry={load} />
 	{:else if conversation}
-		{#if replyPace}
-			<p class="pace" role="note">
-				<span class="pulse" aria-hidden="true"></span>
-				{conversation.counterpartyName} usually replies {replyPace}
-			</p>
-		{/if}
 		{#if !realtime.connected}
 			<p class="offline" role="status">Reconnecting. New messages may be a moment late.</p>
 		{/if}
-		<div class="scroll" bind:this={scroller}>
-			{#if hasMore}
-				<div class="earlier">
-					<Button variant="ghost" size="sm" loading={loadingEarlier} onclick={loadEarlier}>
-						Load earlier messages
-					</Button>
-				</div>
+		<div class="viewport">
+			{#if replyPace}
+				<p class="pace" role="note">
+					<span class="pulse" aria-hidden="true"></span>
+					{conversation.counterpartyName} usually replies {replyPace}
+				</p>
 			{/if}
-			{#if messages.length === 0}
-				<div class="empty">
-					<img src="/icons/chat-bubble.webp" alt="" width="160" height="146" draggable="false" />
-					<p>No messages yet. Say hello to {conversation.counterpartyName.replace(/\.$/, '')}.</p>
-				</div>
-			{/if}
-			<ol class="thread column" aria-live="polite" aria-label="Messages" bind:this={threadList}>
-				{#each messages as message, index (message.id)}
-					{#if index === 0 || !sameDay(messages[index - 1]?.createdAt ?? '', message.createdAt)}
-						<li class="day" aria-hidden="true">{dayLabel(message.createdAt)}</li>
+			<div class="scroll" bind:this={scroller} aria-busy={phase === 'loading'}>
+				{#if phase === 'ready'}
+					{#if hasMore}
+						<div class="earlier">
+							<Button variant="ghost" size="sm" loading={loadingEarlier} onclick={loadEarlier}>
+								Load earlier messages
+							</Button>
+						</div>
 					{/if}
-					{#if message.removed}
-						<li class="gone" {@attach register(message.id, rows)}>
-							{authorName(message)} deleted a message
-						</li>
-					{:else if message.senderRole === 'system'}
-						<li class="update" {@attach register(message.id, rows)}>
-							<p>{message.body}</p>
-							{#if message.bookingId}
-								<a href={resolve('/trips/[id]', { id: message.bookingId })}>View stay</a>
+					{#if messages.length === 0}
+						<div class="empty">
+							<img
+								src="/icons/chat-bubble.webp"
+								alt=""
+								width="160"
+								height="146"
+								draggable="false"
+							/>
+							<p>
+								No messages yet. Say hello to {conversation.counterpartyName.replace(/\.$/, '')}.
+							</p>
+						</div>
+					{/if}
+					<ol
+						class="thread column arriving"
+						aria-live="polite"
+						aria-label="Messages"
+						bind:this={threadList}
+					>
+						{#each messages as message, index (message.id)}
+							{#if index === 0 || !sameDay(messages[index - 1]?.createdAt ?? '', message.createdAt)}
+								<li class="day" aria-hidden="true">{dayLabel(message.createdAt)}</li>
 							{/if}
-							<time datetime={message.createdAt}>{clockTime(message.createdAt)}</time>
-						</li>
-					{:else}
-						{@const mine = isMine(message)}
-						{@const groups = groupReactions(message.reactions, conversation.role)}
-						<li class="line" class:mine {@attach register(message.id, rows)}>
-							{#if !mine}
-								<span class="face">
-									{#if endsRun(messages, index)}
-										<Avatar
-											name={conversation.counterpartyName}
-											src={conversation.counterpartyAvatarUrl}
-											size="sm"
-										/>
-									{/if}
-								</span>
-							{/if}
-							<div class="stack">
-								{#if message.replyTo}
-									<button
-										type="button"
-										class="echo"
-										class:from-me={message.replyTo.senderRole === conversation.role}
-										disabled={!message.replyTo.body}
-										aria-label="Replying to {authorName(message.replyTo)}: {message.replyTo.body ||
-											'message deleted'}"
-										onclick={() => {
-											if (message.replyTo) jumpTo(message.replyTo.id);
-										}}
-									>
-										{message.replyTo.body || 'Message deleted'}
-									</button>
-								{/if}
-								<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-								<div
-									class="bubble"
-									class:held={menu?.id === message.id}
-									class:failed={message.status === 'failed'}
-									tabindex="0"
-									role="article"
-									aria-label="{authorName(message)}: {message.body}"
-									{@attach register(message.id, bubbles)}
-									oncontextmenu={(event) => {
-										onBubbleContextMenu(event, message);
-									}}
-									onpointerdown={(event) => {
-										onPressStart(event, message);
-									}}
-									onpointermove={onPressMove}
-									onpointerup={cancelPress}
-									onpointercancel={cancelPress}
-								>
+							{#if message.removed}
+								<li class="gone" {@attach register(message.id, rows)}>
+									{authorName(message)} deleted a message
+								</li>
+							{:else if message.senderRole === 'system'}
+								<li class="update" {@attach register(message.id, rows)}>
 									<p>{message.body}</p>
-									{#if message.status === 'failed'}
-										<button
-											type="button"
-											class="unsent"
-											onclick={() => {
-												retry(message.id);
-											}}
+									{#if message.bookingId}
+										<a
+											href={conversation.role === 'host'
+												? resolve('/hosting/reservations/[bookingId]', {
+														bookingId: message.bookingId
+													})
+												: resolve('/trips/[id]', { id: message.bookingId })}>View stay</a
 										>
-											<Icon name="warn" size={14} /> Not sent. Tap to try again
-										</button>
-									{:else if message.status === 'sending'}
-										<span class="sending">Sending</span>
-									{:else}
-										<time datetime={message.createdAt}>{clockTime(message.createdAt)}</time>
 									{/if}
-								</div>
-								{#if groups.length > 0}
-									<div class="chips">
-										{#each groups as group (group.emoji)}
+									<time datetime={message.createdAt}>{clockTime(message.createdAt)}</time>
+								</li>
+							{:else}
+								{@const mine = isMine(message)}
+								{@const groups = groupReactions(message.reactions, conversation.role)}
+								<li class="line" class:mine {@attach register(message.id, rows)}>
+									{#if !mine}
+										<span class="face">
+											{#if endsRun(messages, index)}
+												<Avatar
+													name={conversation.counterpartyName}
+													src={conversation.counterpartyAvatarUrl}
+													size="sm"
+												/>
+											{/if}
+										</span>
+									{/if}
+									<div class="stack">
+										{#if message.replyTo}
 											<button
 												type="button"
-												class="chip"
-												class:on={group.mine}
-												data-emoji={group.emoji}
-												aria-pressed={group.mine}
-												aria-label="{group.emoji} {group.count}{group.mine
-													? ', including you'
-													: ''}"
-												in:chipIn
-												onclick={() => react(message, group.emoji)}
+												class="echo"
+												class:from-me={message.replyTo.senderRole === conversation.role}
+												disabled={!message.replyTo.body}
+												aria-label="Replying to {authorName(message.replyTo)}: {message.replyTo
+													.body || 'message deleted'}"
+												onclick={() => {
+													if (message.replyTo) jumpTo(message.replyTo.id);
+												}}
 											>
-												<span>{group.emoji}</span>
-												{#if group.count > 1}<span class="count">{group.count}</span>{/if}
+												{message.replyTo.body || 'Message deleted'}
 											</button>
-										{/each}
+										{/if}
+										<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+										<div
+											class="bubble"
+											class:held={menu?.id === message.id}
+											class:failed={message.status === 'failed'}
+											tabindex="0"
+											role="article"
+											aria-label="{authorName(message)}: {shownText(message)}"
+											{@attach register(message.id, bubbles)}
+											oncontextmenu={(event) => {
+												onBubbleContextMenu(event, message);
+											}}
+											onpointerdown={(event) => {
+												onPressStart(event, message);
+											}}
+											onpointermove={onPressMove}
+											onpointerup={cancelPress}
+											onpointercancel={cancelPress}
+										>
+											<p>{shownText(message)}</p>
+											{#if message.automatic}
+												<span class="auto">
+													{message.private ? 'Automatic · Private stay details' : 'Automatic'}
+												</span>
+											{/if}
+											{#if message.status === 'failed'}
+												<button
+													type="button"
+													class="unsent"
+													onclick={() => {
+														retry(message.id);
+													}}
+												>
+													<Icon name="warn" size={14} /> Not sent. Tap to try again
+												</button>
+											{:else if message.status === 'sending'}
+												<span class="sending">Sending</span>
+											{:else}
+												<time datetime={message.createdAt}>{clockTime(message.createdAt)}</time>
+											{/if}
+										</div>
+										{#if groups.length > 0}
+											<div class="chips">
+												{#each groups as group (group.emoji)}
+													<button
+														type="button"
+														class="chip"
+														class:on={group.mine}
+														data-emoji={group.emoji}
+														aria-pressed={group.mine}
+														aria-label="{group.emoji} {group.count}{group.mine
+															? ', including you'
+															: ''}"
+														in:chipIn
+														onclick={() => react(message, group.emoji)}
+													>
+														<span>{group.emoji}</span>
+														{#if group.count > 1}<span class="count">{group.count}</span>{/if}
+													</button>
+												{/each}
+											</div>
+										{/if}
+									</div>
+								</li>
+							{/if}
+						{/each}
+						{#if theyAreTyping}
+							<li class="line typing" aria-hidden="true">
+								<span class="face">
+									<Avatar
+										name={conversation.counterpartyName}
+										src={conversation.counterpartyAvatarUrl}
+										size="sm"
+									/>
+								</span>
+								{#if theirDraft}
+									<div
+										class="bubble live"
+										bind:this={liveBubble}
+										in:scale={{
+											start: 0.85,
+											duration: reducedMotion() ? 0 : 200,
+											easing: cubicOut
+										}}
+									>
+										<p>{theirDraft}<span class="caret"></span></p>
+									</div>
+								{:else}
+									<div
+										class="bubble dots"
+										in:scale={{ start: 0.7, duration: reducedMotion() ? 0 : 220, easing: cubicOut }}
+									>
+										<span></span><span></span><span></span>
 									</div>
 								{/if}
-							</div>
-						</li>
-					{/if}
-				{/each}
-				{#if theyAreTyping}
-					<li class="line typing" aria-hidden="true">
-						<span class="face">
-							<Avatar
-								name={conversation.counterpartyName}
-								src={conversation.counterpartyAvatarUrl}
-								size="sm"
-							/>
-						</span>
-						{#if theirDraft}
-							<div
-								class="bubble live"
-								bind:this={liveBubble}
-								in:scale={{ start: 0.85, duration: reducedMotion() ? 0 : 200, easing: cubicOut }}
-							>
-								<p>{theirDraft}<span class="caret"></span></p>
-							</div>
-						{:else}
-							<div
-								class="bubble dots"
-								in:scale={{ start: 0.7, duration: reducedMotion() ? 0 : 220, easing: cubicOut }}
-							>
-								<span></span><span></span><span></span>
-							</div>
+							</li>
 						{/if}
-					</li>
+					</ol>
 				{/if}
-			</ol>
+			</div>
 		</div>
 		<p class="sr-only" role="status">
 			{theyAreTyping ? `${conversation.counterpartyName} is typing` : ''}
@@ -926,15 +950,6 @@
 		</form>
 	{/if}
 </section>
-
-<ConfirmDelete
-	bind:open={confirmingDelete}
-	title="Delete this conversation?"
-	message={`It will be removed from your messages. ${conversation?.counterpartyName ?? 'The other person'} keeps their copy. If either of you writes again, it comes back with only the new messages.`}
-	busy={deletingConversation}
-	error={deleteError}
-	onconfirm={() => void removeConversation()}
-/>
 
 {#if menu && menuMessage && conversation}
 	{@const target = menuMessage}
@@ -1000,11 +1015,16 @@
 		box-shadow: inset 0 0 0 1px var(--bg-hairline);
 		color: inherit;
 	}
-	.discard {
+	.back:focus-visible,
+	.report:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
+	}
+	.report {
 		display: flex;
+		grid-column: 3;
 		align-items: center;
 		justify-content: center;
-		grid-column: 3;
 		width: 44px;
 		height: 44px;
 		padding: 0;
@@ -1013,20 +1033,11 @@
 		background: transparent;
 		color: var(--bg-ink-2);
 		cursor: pointer;
-		transition:
-			background var(--bg-hover-time) var(--bg-hover-ease),
-			color var(--bg-hover-time) var(--bg-hover-ease);
+		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
 	}
-	@media (hover: hover) {
-		.discard:hover {
-			background: var(--bg-sunken);
-			color: var(--bg-error);
-		}
-	}
-	.discard:focus-visible,
-	.back:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
+	.report:hover {
+		background: var(--bg-sunken);
+		color: var(--bg-ink);
 	}
 	.pace {
 		display: flex;
@@ -1062,6 +1073,37 @@
 		font-size: 13px;
 		text-align: center;
 	}
+	.viewport {
+		position: relative;
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		min-height: 0;
+	}
+	.viewport .pace {
+		position: absolute;
+		top: 10px;
+		left: 50%;
+		z-index: 2;
+		margin: 0;
+		box-shadow: var(--bg-shadow-rest);
+		transform: translateX(-50%);
+		animation: pace-in var(--motion-page) linear;
+		white-space: nowrap;
+	}
+	.arriving {
+		animation: thread-in var(--motion-page) linear;
+	}
+	@keyframes thread-in {
+		from {
+			opacity: 0;
+		}
+	}
+	@keyframes pace-in {
+		from {
+			opacity: 0;
+		}
+	}
 	.scroll {
 		position: relative;
 		display: flex;
@@ -1094,11 +1136,11 @@
 		width: 160px;
 		height: auto;
 		user-select: none;
-		animation: empty-art-in 520ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+		animation: thread-in var(--motion-page) linear;
 	}
 	.empty p {
 		margin: 0;
-		animation: empty-text-in 420ms 120ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+		animation: thread-in var(--motion-page) linear;
 	}
 	.thread {
 		display: flex;
@@ -1182,6 +1224,7 @@
 		white-space: pre-wrap;
 	}
 	.bubble time,
+	.auto,
 	.sending {
 		display: block;
 		margin-top: 4px;
@@ -1446,18 +1489,6 @@
 			transform: translateY(-4px);
 		}
 	}
-	@keyframes empty-art-in {
-		from {
-			opacity: 0;
-			transform: translateY(16px) scale(0.9) rotate(-4deg);
-		}
-	}
-	@keyframes empty-text-in {
-		from {
-			opacity: 0;
-			transform: translateY(8px);
-		}
-	}
 	@keyframes blink {
 		50% {
 			opacity: 0;
@@ -1496,6 +1527,8 @@
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.pace,
+		.viewport .pace,
+		.arriving,
 		.gone,
 		.empty img,
 		.empty p,
@@ -1519,7 +1552,7 @@
 	}
 	@media (max-width: 720px) {
 		.head {
-			padding: max(10px, env(safe-area-inset-top)) 12px 8px;
+			padding: max(24px, env(safe-area-inset-top)) 12px 8px;
 		}
 		.column,
 		.earlier,

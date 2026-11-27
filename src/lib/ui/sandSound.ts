@@ -1,13 +1,16 @@
-const SAND_VOLUME = 0.32;
-const GRAINS_PER_SECOND = 900;
-const GRAIN_MIN_MS = 1.5;
-const GRAIN_MAX_MS = 7;
-const HISS_LEVEL = 0.12;
-const BANDPASS_HZ = 3400;
-const BANDPASS_Q = 0.6;
-const HIGHPASS_HZ = 700;
-const ATTACK_SECONDS = 0.05;
-const RELEASE_SECONDS = 0.45;
+const SAND_VOLUME = 0.1;
+const GRAINS_PER_SECOND = 360;
+const GRAIN_MIN_MS = 0.8;
+const GRAIN_MAX_MS = 3.5;
+const GRAIN_LOUDNESS = 0.45;
+const HISS_LEVEL = 0.24;
+const BANDPASS_HZ = 5200;
+const BANDPASS_Q = 0.35;
+const BANDPASS_DRIFT = 1.25;
+const HIGHPASS_HZ = 1600;
+const LOWPASS_HZ = 9000;
+const ATTACK_SECONDS = 0.2;
+const RELEASE_SECONDS = 0.75;
 const UNLOCK_EVENTS = ['pointerdown', 'keydown'] as const;
 
 let context: AudioContext | null = null;
@@ -46,7 +49,7 @@ function sandBuffer(audio: AudioContext, seconds: number): AudioBuffer {
 		const span = Math.floor(
 			((GRAIN_MIN_MS + Math.random() * (GRAIN_MAX_MS - GRAIN_MIN_MS)) / 1000) * rate
 		);
-		const loudness = Math.random() ** 2;
+		const loudness = GRAIN_LOUDNESS * Math.random() ** 3;
 		for (let offset = 0; offset < span && start + offset < length; offset++) {
 			const shape = Math.sin((Math.PI * offset) / span);
 			const at = start + offset;
@@ -62,6 +65,7 @@ export function playSandSound(seconds: number): void {
 	const source = context.createBufferSource();
 	const highpass = context.createBiquadFilter();
 	const bandpass = context.createBiquadFilter();
+	const lowpass = context.createBiquadFilter();
 	const gain = context.createGain();
 	source.buffer = sandBuffer(context, seconds);
 	highpass.type = 'highpass';
@@ -69,6 +73,8 @@ export function playSandSound(seconds: number): void {
 	bandpass.type = 'bandpass';
 	bandpass.frequency.value = BANDPASS_HZ;
 	bandpass.Q.value = BANDPASS_Q;
+	lowpass.type = 'lowpass';
+	lowpass.frequency.value = LOWPASS_HZ;
 	const startsAt = context.currentTime;
 	const endsAt = startsAt + seconds;
 	gain.gain.setValueAtTime(0, startsAt);
@@ -79,8 +85,13 @@ export function playSandSound(seconds: number): void {
 	);
 	gain.gain.exponentialRampToValueAtTime(0.0001, endsAt);
 	bandpass.frequency.setValueAtTime(BANDPASS_HZ, startsAt);
-	bandpass.frequency.linearRampToValueAtTime(BANDPASS_HZ * 1.4, endsAt);
-	source.connect(highpass).connect(bandpass).connect(gain).connect(context.destination);
+	bandpass.frequency.linearRampToValueAtTime(BANDPASS_HZ * BANDPASS_DRIFT, endsAt);
+	source
+		.connect(highpass)
+		.connect(bandpass)
+		.connect(lowpass)
+		.connect(gain)
+		.connect(context.destination);
 	source.start(startsAt);
 	source.stop(endsAt);
 }

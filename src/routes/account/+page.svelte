@@ -11,6 +11,7 @@
 	import HostListingsRow from '#lib/components/HostListingsRow.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
+	import ProfileReviews from '#lib/components/ProfileReviews.svelte';
 	import ProfileStaysRow from '#lib/components/ProfileStaysRow.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
 	import WishlistGrid from '#lib/components/WishlistGrid.svelte';
@@ -288,11 +289,7 @@
 						href="/hosting/new"
 					/>
 				{:else if publicTab === 'reviews'}
-					<ProfileEmpty
-						image="/icons/guests.png"
-						title="No reviews yet"
-						message="Every review here comes from a verified stay."
-					/>
+					<ProfileReviews />
 				{:else if publicTab === 'wishlists'}
 					<div class="private">
 						<WishlistGrid {stays} loading={!staysLoaded} />

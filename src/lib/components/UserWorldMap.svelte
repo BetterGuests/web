@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import type { COETMap } from '@coet/map';
 	import type { GeoJSONSource } from 'maplibre-gl';
 	import {
@@ -10,13 +9,9 @@
 	} from '#lib/admin/globeEffects.ts';
 	import type { CityPoint } from '#lib/admin/userMap.ts';
 	import { keysInView } from '#lib/admin/view.ts';
-	import { appleMapPalette, reliefSource, watchSiteTheme } from '#lib/stays/mapPalette.ts';
-	import {
-		MAP_MAX_ZOOM,
-		MAP_MIN_ZOOM,
-		MAP_TRACKPAD_ZOOM_RATE,
-		MAP_WHEEL_ZOOM_RATE
-	} from '#lib/stays/mapZoom.ts';
+	import BaseMap from '#lib/components/BaseMap.svelte';
+	import { onClickOutsideGlobe, pointIsOnGlobe } from '#lib/stays/globeClick.ts';
+	import { MAP_MIN_ZOOM } from '#lib/stays/mapZoom.ts';
 
 	interface Padding {
 		top: number;
@@ -70,18 +65,6 @@
 	let autoSpin = $state(false);
 	let hovering = $state(false);
 	const spinning = $derived(autoSpin && !hovering);
-
-	const GLOBE_EDGE_TOLERANCE_PX = 2;
-
-	function pointerIsOnGlobe(event: PointerEvent): boolean {
-		if (!map || !host) return false;
-		const bounds = host.getBoundingClientRect();
-		const x = event.clientX - bounds.left;
-		const y = event.clientY - bounds.top;
-		const surface = map.map.unproject([x, y]);
-		const back = map.map.project(surface);
-		return Math.hypot(back.x - x, back.y - y) <= GLOBE_EDGE_TOLERANCE_PX;
-	}
 
 	function flyTo(position: { lat: number; lon: number; zoom: number }) {
 		if (!map) return;
@@ -299,54 +282,17 @@
 		};
 	});
 
-	onMount(() => {
-		if (!host) return;
-		const container = host;
-		let created: COETMap | undefined;
-		let disposed = false;
-		const scheme = window.matchMedia('(prefers-color-scheme: dark)');
-		const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-		const repaint = () => {
-			created?.setPalette(appleMapPalette());
-		};
-		const stopThemeWatch = watchSiteTheme(repaint);
-		const resizing = new ResizeObserver(() => {
-			created?.resize();
+	function startSpinUnlessReduced() {
+		autoSpin = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	}
+
+	$effect(() => {
+		if (!map) return;
+		const watched = map.map;
+		return onClickOutsideGlobe(watched, () => {
+			hovering = false;
+			if (watched.getZoom() < FILTER_FROM_ZOOM) startSpinUnlessReduced();
 		});
-
-		import('@coet/map')
-			.then((lib) => {
-				if (disposed) return;
-				const options = {
-					camera: GLOBE_CAMERA,
-					palette: appleMapPalette(),
-					sources: { ...lib.DEFAULT_SOURCES, relief: reliefSource() },
-					hillshade: false,
-					terrain: false,
-					buildings: false,
-					atmosphere: false,
-					attributionPosition: 'bottom-right',
-					zoomRange: [MAP_MIN_ZOOM, MAP_MAX_ZOOM] satisfies [number, number]
-				};
-				created = new lib.COETMap(container, options);
-				created.map.scrollZoom.setWheelZoomRate(MAP_WHEEL_ZOOM_RATE);
-				created.map.scrollZoom.setZoomRate(MAP_TRACKPAD_ZOOM_RATE);
-				map = created;
-				resizing.observe(container);
-				autoSpin = !reduced.matches;
-				scheme.addEventListener('change', repaint);
-			})
-			.catch(() => {
-				failed = true;
-			});
-
-		return () => {
-			disposed = true;
-			resizing.disconnect();
-			stopThemeWatch();
-			scheme.removeEventListener('change', repaint);
-			created?.destroy();
-		};
 	});
 </script>
 
@@ -354,13 +300,20 @@
 	class="map"
 	role="presentation"
 	onpointermove={(event) => {
-		hovering = pointerIsOnGlobe(event);
+		hovering = !!map && pointIsOnGlobe(map.map, event.clientX, event.clientY);
 	}}
 	onpointerleave={() => {
 		hovering = false;
 	}}
 >
-	<div class="canvas" bind:this={host} role="application" aria-label="Globe of members"></div>
+	<BaseMap
+		camera={GLOBE_CAMERA}
+		label="Globe of members"
+		bind:map
+		bind:element={host}
+		bind:failed
+		onready={startSpinUnlessReduced}
+	/>
 	{#if failed}
 		<p>The map could not load.</p>
 	{/if}
@@ -375,10 +328,6 @@
 		overflow: visible;
 		background: var(--bg-ground);
 		isolation: isolate;
-	}
-	.canvas {
-		position: absolute;
-		inset: 0;
 	}
 	p {
 		position: absolute;

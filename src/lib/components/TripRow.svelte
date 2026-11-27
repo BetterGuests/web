@@ -2,7 +2,8 @@
 	import { resolve } from '$app/paths';
 	import { formatRange, type BookingDetail } from '#lib/api/bookings.ts';
 	import { tripPlace } from '#lib/trips/tripPlaces.svelte.ts';
-	import { tripDestination } from '#lib/trips/trips.ts';
+	import { localDay } from '#lib/stays/hostDashboard.ts';
+	import { tripCardPath } from '#lib/trips/trips.ts';
 
 	let {
 		title,
@@ -15,6 +16,8 @@
 		trips: readonly BookingDetail[];
 		onfocus?: (tripId: string | null) => void;
 	} = $props();
+
+	const today = localDay(new Date());
 
 	const STATUS_LABELS: Record<BookingDetail['status'], string> = {
 		requested: 'Waiting for the host',
@@ -33,7 +36,7 @@
 			{@const cover = tripPlace(trip.listingId)?.coverUrl}
 			<li>
 				<a
-					href={resolve(tripDestination(trip))}
+					href={resolve(tripCardPath(trip, today) as '/')}
 					onpointerenter={() => onfocus?.(trip.id)}
 					onpointerleave={() => onfocus?.(null)}
 					onfocus={() => onfocus?.(trip.id)}

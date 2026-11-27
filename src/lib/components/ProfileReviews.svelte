@@ -4,7 +4,6 @@
 	import { resolve } from '$app/paths';
 	import { getReviewsAboutMe, listPendingReviews } from '#lib/api/reviews.ts';
 	import { Skeleton } from '#lib/brand/index.ts';
-	import PageShell from '#lib/components/PageShell.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import ReviewRow from '#lib/components/ReviewRow.svelte';
 	import type { PendingReview, ReviewList } from '#lib/trips/types.ts';
@@ -31,7 +30,7 @@
 	});
 </script>
 
-<PageShell title="Reviews">
+<div class="reviews">
 	{#if phase === 'loading'}
 		<div class="bg-state-fill" aria-busy="true"><Skeleton height="120px" radius="22px" /></div>
 	{:else if phase === 'error'}
@@ -40,7 +39,7 @@
 		<ProfileEmpty
 			image="/icons/guests.png"
 			title="No reviews yet"
-			message="After a stay, you and your host can review each other."
+			message="Every review here comes from a verified stay."
 		/>
 	{:else}
 		{#if pending.length}
@@ -69,9 +68,15 @@
 			</section>
 		{/if}
 	{/if}
-</PageShell>
+</div>
 
 <style>
+	.reviews {
+		display: flex;
+		flex-direction: column;
+		gap: 28px;
+		min-width: 0;
+	}
 	section {
 		display: flex;
 		flex-direction: column;

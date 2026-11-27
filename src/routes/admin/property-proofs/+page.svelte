@@ -6,8 +6,11 @@
 	import {
 		decideProof,
 		documentLabel,
+		eraseProof,
 		listApprovedProofs,
+		listRejectedProofs,
 		listSubmittedProofs,
+		overturnProof,
 		revokeProof,
 		type ReviewItem
 	} from '#lib/api/proofs.ts';
@@ -17,10 +20,12 @@
 	import { ADMIN_TABS } from '#lib/content/dashboardTabs.ts';
 
 	type Phase = 'loading' | 'auth' | 'forbidden' | 'ready' | 'error';
-	type View = 'waiting' | 'approved';
+	type View = 'waiting' | 'approved' | 'rejected';
+	type RejectedDraft = 'none' | 'overturn' | 'erase';
 
 	const FORBIDDEN = 403;
 	const REASON_LIMIT = 500;
+	const NOTE_LIMIT = 1000;
 	const LOADING_ROWS = [1, 2, 3, 4];
 	const PREVIEWABLE_IMAGES = ['image/jpeg', 'image/png', 'image/webp'];
 	const SCAN_VERDICTS: Record<string, string> = {
@@ -64,6 +69,9 @@
 	let view = $state<View>('waiting');
 	let waiting = $state<ReviewItem[]>([]);
 	let approved = $state<ReviewItem[]>([]);
+	let rejected = $state<ReviewItem[]>([]);
+	let rejectedDraft = $state<RejectedDraft>('none');
+	let note = $state('');
 	let selectedId = $state<string | null>(null);
 	let busy = $state(false);
 	let rejecting = $state(false);
@@ -73,7 +81,7 @@
 	let notice = $state('');
 	let failure = $state<unknown>(null);
 
-	const items = $derived(view === 'waiting' ? waiting : approved);
+	const items = $derived(view === 'waiting' ? waiting : view === 'approved' ? approved : rejected);
 	const reasonOptions = $derived(view === 'approved' ? WITHDRAW_REASONS : REJECT_REASONS);
 	const writtenReason = $derived(pickedReason === OTHER_REASON ? reason.trim() : pickedReason);
 	const selected = $derived(items.find((item) => item.id === selectedId) ?? items[0]);
@@ -82,8 +90,13 @@
 	const oldestWaiting = $derived(waiting.at(0)?.createdAt);
 	const viewOptions = $derived([
 		{ value: 'waiting', label: 'Waiting', count: waiting.length },
-		{ value: 'approved', label: 'Approved', count: approved.length }
+		{ value: 'approved', label: 'Approved', count: approved.length },
+		{ value: 'rejected', label: 'Rejected', count: rejected.length }
 	]);
+
+	function fetchAll() {
+		return Promise.all([listSubmittedProofs(), listApprovedProofs(), listRejectedProofs()]);
+	}
 
 	async function load() {
 		if (!(await isSignedIn()) && !(await requestSignIn())) {
@@ -91,7 +104,7 @@
 			return;
 		}
 		try {
-			[waiting, approved] = await Promise.all([listSubmittedProofs(), listApprovedProofs()]);
+			[waiting, approved, rejected] = await fetchAll();
 			phase = 'ready';
 		} catch (problem) {
 			failure = problem;
@@ -101,7 +114,7 @@
 
 	async function refreshQuietly() {
 		try {
-			[waiting, approved] = await Promise.all([listSubmittedProofs(), listApprovedProofs()]);
+			[waiting, approved, rejected] = await fetchAll();
 		} catch {
 			return;
 		}
@@ -112,6 +125,8 @@
 		pickedReason = '';
 		reason = '';
 		error = '';
+		rejectedDraft = 'none';
+		note = '';
 	}
 
 	function pick(item: ReviewItem) {
@@ -121,7 +136,7 @@
 	}
 
 	function switchView(next: string) {
-		view = next === 'approved' ? 'approved' : 'waiting';
+		view = next === 'approved' || next === 'rejected' ? next : 'waiting';
 		selectedId = null;
 		notice = '';
 		resetDraft();
@@ -174,6 +189,37 @@
 				? `Withdrawn. ${item.listingTitle} stops taking bookings until new proof is approved.`
 				: `Rejected ${item.listingTitle}. The host can send a new document.`
 		);
+	}
+
+	function overturn(item: ReviewItem) {
+		const written = note.trim();
+		if (!written) {
+			error = 'Write why.';
+			return;
+		}
+		void settle(
+			item,
+			() => overturnProof(item.id, written),
+			`Approved ${item.listingTitle}. The host can publish now.`
+		);
+	}
+
+	function erase(item: ReviewItem) {
+		void settle(item, () => eraseProof(item.id), `Deleting the document for ${item.listingTitle}.`);
+	}
+
+	function queueMeta(item: ReviewItem): string {
+		if (view === 'waiting' || !item.reviewedAt) return `waiting ${waitedFor(item.createdAt)}`;
+		if (view === 'approved') {
+			const how = item.overturnNote
+				? 'approved after rejection'
+				: item.autoApproved
+					? 'approved automatically'
+					: 'approved';
+			return `${how} ${formatDate(item.reviewedAt)}`;
+		}
+		if (item.erasing || !item.documentUrl) return `deleted · ${formatDate(item.reviewedAt)}`;
+		return `${item.withdrawn ? 'withdrawn' : 'rejected'} ${formatDate(item.reviewedAt)}`;
 	}
 
 	function formatSize(bytes: number): string {
@@ -255,6 +301,10 @@
 					<dt>Approved</dt>
 					<dd>{approved.length}</dd>
 				</div>
+				<div class="stat">
+					<dt>Rejected</dt>
+					<dd>{rejected.length}</dd>
+				</div>
 			</dl>
 
 			<div class="toolbar">
@@ -272,16 +322,26 @@
 			{#if items.length === 0 || !selected}
 				<ProfileEmpty
 					image={view === 'approved' ? '/icons/house.webp' : '/icons/document.webp'}
-					title={view === 'approved' ? 'Nothing approved yet' : 'No documents waiting'}
+					title={view === 'approved'
+						? 'Nothing approved yet'
+						: view === 'rejected'
+							? 'Nothing rejected'
+							: 'No documents waiting'}
 					message={view === 'approved'
 						? 'Documents you approve show up here so you can withdraw them later.'
-						: 'Ownership and permission documents hosts send show up here.'}
+						: view === 'rejected'
+							? 'Rejected documents stay here for 30 days.'
+							: 'Ownership and permission documents hosts send show up here.'}
 				/>
 			{:else}
 				<div class="workspace">
 					<ol
 						class="queue"
-						aria-label={view === 'approved' ? 'Approved documents' : 'Waiting documents'}
+						aria-label={view === 'approved'
+							? 'Approved documents'
+							: view === 'rejected'
+								? 'Rejected documents'
+								: 'Waiting documents'}
 					>
 						{#each items as item (item.id)}
 							<li>
@@ -303,10 +363,7 @@
 										<span class="queue-title">{item.listingTitle}</span>
 										<span class="queue-address">{item.address}</span>
 										<span class="queue-meta">
-											{documentLabel(item.documentType)} ·
-											{view === 'approved' && item.reviewedAt
-												? `${item.autoApproved ? 'approved automatically' : 'approved'} ${formatDate(item.reviewedAt)}`
-												: `waiting ${waitedFor(item.createdAt)}`}
+											{documentLabel(item.documentType)} · {queueMeta(item)}
 										</span>
 									</span>
 								</button>
@@ -350,6 +407,8 @@
 										></iframe>
 									{:else if selected.documentUrl}
 										<p class="preview empty">This file type has no preview. Open it full size.</p>
+									{:else if view === 'rejected'}
+										<p class="preview empty">Document deleted</p>
 									{:else}
 										<p class="preview empty" role="alert">
 											The document link is unavailable. Refresh to retry.
@@ -378,6 +437,20 @@
 							<div class="pane check">
 								<h3>Check against</h3>
 								<div class="diff" role="table" aria-label="What the document must show">
+									{#if view === 'rejected' && selected.rejectionReason}
+										<div class="diff-row" role="row">
+											<span class="diff-label" role="rowheader">
+												{selected.withdrawn ? 'Withdrawn for' : 'Rejected for'}
+											</span>
+											<span class="diff-value" role="cell">{selected.rejectionReason}</span>
+										</div>
+									{/if}
+									{#if view === 'approved' && selected.overturnNote}
+										<div class="diff-row" role="row">
+											<span class="diff-label" role="rowheader">Approved after rejection</span>
+											<span class="diff-value" role="cell">{selected.overturnNote}</span>
+										</div>
+									{/if}
 									<div class="diff-row" role="row">
 										<span class="diff-label" role="rowheader">
 											{selected.ownerName ? 'Owner named by host' : 'Name on ID'}
@@ -459,6 +532,15 @@
 								{#if selected.ownListing}
 									<p class="note" role="note">This is your listing.</p>
 								{/if}
+								{#if view === 'rejected' && rejectedDraft === 'overturn'}
+									<label class="field">
+										<span>Why approve</span>
+										<textarea rows="3" maxlength={NOTE_LIMIT} bind:value={note}></textarea>
+									</label>
+								{/if}
+								{#if view === 'rejected' && rejectedDraft === 'erase'}
+									<p class="hint">Deletes the document and its attachments. Can't be undone.</p>
+								{/if}
 								{#if rejecting}
 									<fieldset class="reasons">
 										<legend>Reason the host will see</legend>
@@ -490,7 +572,69 @@
 								{#if error}<p class="error" role="alert">{error}</p>{/if}
 
 								<div class="actions">
-									{#if rejecting}
+									{#if view === 'rejected'}
+										{#if selected.erasing || !selected.documentUrl}
+											<p class="hint">Nothing left to act on.</p>
+										{:else if rejectedDraft === 'overturn'}
+											<Button
+												size="md"
+												fullWidth
+												loading={busy}
+												onclick={() => {
+													overturn(selected);
+												}}
+											>
+												Approve
+											</Button>
+											<Button
+												size="md"
+												variant="ghost"
+												fullWidth
+												disabled={busy}
+												onclick={resetDraft}
+											>
+												Cancel
+											</Button>
+										{:else if rejectedDraft === 'erase'}
+											<Button
+												size="md"
+												variant="danger"
+												fullWidth
+												loading={busy}
+												onclick={() => {
+													erase(selected);
+												}}
+											>
+												Delete document
+											</Button>
+											<Button
+												size="md"
+												variant="ghost"
+												fullWidth
+												disabled={busy}
+												onclick={resetDraft}
+											>
+												Cancel
+											</Button>
+										{:else}
+											<Button
+												size="md"
+												variant="secondary"
+												fullWidth
+												onclick={() => (rejectedDraft = 'overturn')}
+											>
+												Approve…
+											</Button>
+											<Button
+												size="md"
+												variant="danger"
+												fullWidth
+												onclick={() => (rejectedDraft = 'erase')}
+											>
+												Delete
+											</Button>
+										{/if}
+									{:else if rejecting}
 										<Button
 											variant="danger"
 											size="md"
@@ -555,6 +699,7 @@
 	}
 	.content {
 		display: flex;
+		flex: 1 1 auto;
 		flex-direction: column;
 		gap: 16px;
 		min-width: 0;
@@ -567,7 +712,7 @@
 	}
 	.stats {
 		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 200px));
+		grid-template-columns: repeat(4, minmax(0, 200px));
 		gap: 12px;
 		margin: 0;
 	}
@@ -601,8 +746,8 @@
 	.workspace {
 		display: grid;
 		grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+		flex: 1 1 auto;
 		gap: 16px;
-		align-items: start;
 		min-height: 560px;
 	}
 	.queue {
@@ -689,7 +834,7 @@
 		display: flex;
 		flex-direction: column;
 		min-width: 0;
-		min-height: 560px;
+		min-height: 0;
 		overflow: hidden;
 		border-radius: 22px;
 		background: var(--bg-card);
@@ -733,6 +878,7 @@
 		display: grid;
 		flex: 1;
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		min-height: 0;
 	}
 	.pane {
 		display: flex;
@@ -947,6 +1093,42 @@
 		color: var(--bg-error, #b3261e);
 		font-size: 14px;
 	}
+	@media (min-width: 861px) {
+		:global(.shell:has(.proof-review)) {
+			height: 100dvh;
+			overflow: hidden;
+		}
+		:global(.shell:has(.proof-review) .body) {
+			min-height: 0;
+			padding-bottom: 24px;
+		}
+		.content,
+		.workspace {
+			min-height: 0;
+		}
+		.queue,
+		.panes {
+			overflow-y: auto;
+			scrollbar-width: none;
+		}
+		.queue::-webkit-scrollbar,
+		.panes::-webkit-scrollbar {
+			display: none;
+		}
+		.queue {
+			min-height: 0;
+			padding: 2px;
+		}
+		.actions {
+			position: sticky;
+			bottom: 0;
+			margin-inline: -18px;
+			margin-bottom: -18px;
+			padding: 12px 18px 18px;
+			border-top: 1px solid var(--bg-hairline);
+			background: var(--bg-card);
+		}
+	}
 	@media (max-width: 1100px) {
 		.panes {
 			grid-template-columns: minmax(0, 1fr);
@@ -974,7 +1156,7 @@
 			scroll-snap-align: start;
 		}
 		.stats {
-			grid-template-columns: repeat(3, minmax(0, 1fr));
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 	}
 </style>

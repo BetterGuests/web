@@ -5,6 +5,7 @@
 	import { Segmented } from '#lib/brand/index.ts';
 	import { notificationState } from '#lib/notifications/notificationState.svelte.ts';
 	import type { DashboardTab } from '#lib/content/dashboardTabs.ts';
+	import { isHostingInbox } from '#lib/messages/inboxRoutes.ts';
 
 	let { tabs, label }: { tabs: readonly DashboardTab[]; label: string } = $props();
 
@@ -15,7 +16,10 @@
 			count: tab.href === resolve('/hosting/messages') ? notificationState.hostMessages : 0
 		}))
 	);
-	const current = $derived(tabs.find((tab) => tab.href === page.url.pathname)?.href ?? '');
+	const current = $derived(
+		tabs.find((tab) => tab.href === page.url.pathname)?.href ??
+			(isHostingInbox(page.url.pathname) ? resolve('/hosting/messages') : '')
+	);
 
 	function open(href: string) {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve

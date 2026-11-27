@@ -524,7 +524,13 @@ export class COETMap {
 	 * the globe's horizon. anchor: where on the element the coordinate sits.
 	 */
 	addMarker({ lat, lon, element, anchor = 'bottom', offset = [0, 0] }) {
-		const marker = new maplibregl.Marker({ element, anchor, offset, opacityWhenCovered: '0' })
+		const marker = new maplibregl.Marker({
+			element,
+			anchor,
+			offset,
+			opacityWhenCovered: '0',
+			subpixelPositioning: true
+		})
 			.setLngLat([lon, lat])
 			.addTo(this.map);
 		return {

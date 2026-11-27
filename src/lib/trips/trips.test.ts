@@ -5,6 +5,8 @@ import {
 	formatMoment,
 	groupTrips,
 	notificationPath,
+	tripAction,
+	tripCardPath,
 	tripDestination
 } from './trips.ts';
 
@@ -89,4 +91,24 @@ void test('a booked or finished trip opens its trip page and an unpaid one opens
 	assert.equal(tripDestination({ id: 'b', status: 'cancelled' }), '/trips/b');
 	assert.equal(tripDestination({ id: 'c', status: 'pending' }), '/book/c');
 	assert.equal(tripDestination({ id: 'd', status: 'requested' }), '/book/d');
+});
+
+void test('a current or upcoming trip card opens the listing with that trip', () => {
+	const card = (status: 'requested' | 'confirmed' | 'completed' | 'cancelled', endsOn: string) =>
+		tripCardPath({ id: 'b1', listingId: 'l1', status, endsOn }, '2026-12-03');
+
+	assert.equal(card('confirmed', '2026-12-03'), '/stays/l1?trip=b1');
+	assert.equal(card('requested', '2026-12-20'), '/stays/l1?trip=b1');
+	assert.equal(card('confirmed', '2026-12-02'), '/trips/b1');
+	assert.equal(card('completed', '2026-11-03'), '/trips/b1');
+	assert.equal(card('cancelled', '2027-01-03'), '/trips/b1');
+});
+
+void test('the listing trip panel leads to payment, the request or the trip', () => {
+	assert.deepEqual(tripAction({ id: 'b1', status: 'pending' }), {
+		label: 'Finish payment',
+		path: '/book/b1'
+	});
+	assert.equal(tripAction({ id: 'b1', status: 'requested' }).label, 'View request');
+	assert.equal(tripAction({ id: 'b1', status: 'confirmed' }).path, '/trips/b1');
 });

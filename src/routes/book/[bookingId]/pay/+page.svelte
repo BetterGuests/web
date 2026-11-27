@@ -16,6 +16,7 @@
 	import { describeApiError, describeCardError, formatCents } from '#lib/checkout/errors.ts';
 	import type { ErrorMessage } from '#lib/checkout/types.ts';
 	import { PAYMENT_ELEMENT_OPTIONS } from '#lib/checkout/paymentElement.ts';
+	import { brandAppearance } from '#lib/checkout/stripeAppearance.ts';
 	import type { PageProps } from './$types';
 
 	type Phase = 'loading' | 'auth' | 'ready' | 'error';
@@ -55,23 +56,6 @@
 	let paymentElement: StripePaymentElement | null = null;
 
 	const total = $derived(checkout ? formatCents(checkout.amount_cents, checkout.currency) : '');
-
-	function stripeAppearance() {
-		const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-		return {
-			theme: 'flat',
-			variables: {
-				fontFamily: 'Geist, system-ui, sans-serif',
-				colorPrimary: dark ? '#f2ede4' : '#1f1b16',
-				colorBackground: dark ? '#29241f' : '#f2ede4',
-				colorText: dark ? '#f2ede4' : '#1f1b16',
-				colorTextSecondary: dark ? '#b9b0a3' : '#5e574d',
-				colorDanger: dark ? '#e59a86' : '#9b3f2a',
-				borderRadius: '16px',
-				spacingUnit: '4px'
-			}
-		} as const;
-	}
 
 	async function start() {
 		phase = 'loading';
@@ -120,7 +104,7 @@
 			elements = stripe.elements({
 				clientSecret: created.client_secret,
 				customerSessionClientSecret: created.customer_session_client_secret,
-				appearance: stripeAppearance()
+				appearance: brandAppearance()
 			});
 			paymentElement = elements.create('payment', PAYMENT_ELEMENT_OPTIONS);
 			paymentElement.on('ready', () => (paymentReady = true));

@@ -23,16 +23,48 @@ export function shortReasonLabel(reason: string): string {
 	return SHORT_REASON_LABELS[reason] ?? 'Look closer';
 }
 
-export async function listIdentityReviews(): Promise<IdentityReview[]> {
-	const raw = await api('/api/v1/admin/identity-reviews');
-	return readArray(raw, 'reviews').map((item) => ({
+export interface RejectedIdentityReview extends IdentityReview {
+	readonly rejectedAt: string;
+	readonly automatic: boolean;
+	readonly erased: boolean;
+}
+
+function parseReview(item: unknown): IdentityReview {
+	return {
 		verificationId: readString(item, 'verification_id'),
 		inquiryId: readString(item, 'persona_inquiry_id'),
 		reasons: readArray(item, 'reasons').filter((reason) => typeof reason === 'string'),
 		completedAt: readString(item, 'completed_at'),
 		newName: readString(item, 'new_name'),
 		previousName: readString(item, 'previous_name')
+	};
+}
+
+export async function listIdentityReviews(): Promise<IdentityReview[]> {
+	return readArray(await api('/api/v1/admin/identity-reviews'), 'reviews').map(parseReview);
+}
+
+export async function listRejectedIdentityReviews(): Promise<RejectedIdentityReview[]> {
+	const raw = await api('/api/v1/admin/identity-reviews?status=rejected');
+	return readArray(raw, 'reviews').map((item) => ({
+		...parseReview(item),
+		rejectedAt: readString(item, 'rejected_at'),
+		automatic: readBoolean(item, 'automatic'),
+		erased: readBoolean(item, 'erased')
 	}));
+}
+
+export async function overturnIdentityReview(verificationId: string, note: string): Promise<void> {
+	await api(`/api/v1/admin/identity-reviews/${encodeURIComponent(verificationId)}/overturn`, {
+		method: 'POST',
+		body: { note }
+	});
+}
+
+export async function eraseIdentityReview(verificationId: string): Promise<void> {
+	await api(`/api/v1/admin/identity-reviews/${encodeURIComponent(verificationId)}/erase`, {
+		method: 'POST'
+	});
 }
 
 export async function decideIdentityReview(

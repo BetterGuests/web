@@ -35,7 +35,7 @@
 
 	const SIGNED_OUT: Item[][] = [
 		[
-			{ label: 'Help Center', href: resolve('/[slug]', { slug: 'help' }), style: 'plain' },
+			{ label: 'Help Center', href: resolve('/help'), style: 'plain' },
 			{
 				label: 'Become a host',
 				sub: 'List here. Already on Airbnb? Sync your calendar.',
@@ -72,7 +72,7 @@
 			{ label: 'Account settings', href: resolve('/account'), icon: 'gear', style: 'icon' },
 			{
 				label: 'Help Center',
-				href: resolve('/[slug]', { slug: 'help' }),
+				href: resolve('/help'),
 				icon: 'help',
 				style: 'icon'
 			}
@@ -112,7 +112,7 @@
 		{ label: 'List on Better Guests', href: resolve('/[slug]', { slug: 'host' }), style: 'plain' },
 		{ label: 'Win direct bookings', href: resolve('/[slug]', { slug: 'host' }), style: 'plain' },
 		{ label: 'How cashback works', action: 'cashback', style: 'plain' },
-		{ label: 'Visit help center', href: resolve('/[slug]', { slug: 'help' }), style: 'plain' }
+		{ label: 'Visit help center', href: resolve('/help'), style: 'plain' }
 	];
 
 	const GHOST_SIGNED_OUT: Item[][] = [

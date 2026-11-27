@@ -1,14 +1,20 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { browser } from '$app/env';
 	import type { PageProps } from './$types';
 	import { goto } from '$app/navigation';
 	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
 	import { openConversation } from '#lib/api/messages.ts';
+	import { formatRange, getBooking, type BookingDetail } from '#lib/api/bookings.ts';
+	import { page } from '$app/state';
+	import TripPanel from '#lib/components/TripPanel.svelte';
+	import { localDay } from '#lib/stays/hostDashboard.ts';
+	import { isOpenTrip, tripAction } from '#lib/trips/trips.ts';
 	import { openAuthFromLink, requireAccount } from '#lib/auth/authOverlay.svelte.ts';
 	import { toggleSavedStay } from '#lib/stays/saveToWishlist.svelte.ts';
 	import { isSaved } from '#lib/stays/wishlists.svelte.ts';
 	import { resolve } from '$app/paths';
-	import { Avatar, Button } from '#lib/brand/index.ts';
+	import { Avatar, Button, Skeleton } from '#lib/brand/index.ts';
 	import Stamp from '#lib/components/Stamp.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
@@ -36,6 +42,7 @@
 	import { recordViewedStay } from '#lib/stays/viewedStays.svelte.ts';
 	import { dragScroll } from '#lib/dragScroll.ts';
 	import NearbyMap from '#lib/components/NearbyMap.svelte';
+	import OwnerListingActions from '#lib/components/OwnerListingActions.svelte';
 	import { amenityIcon } from '#lib/stays/amenityIcons.ts';
 	import {
 		formatUsd,
@@ -154,6 +161,33 @@
 		};
 	});
 
+	const tripId = $derived(browser ? page.url.searchParams.get('trip') : null);
+	let trip = $state.raw<BookingDetail | null>(null);
+	let tripLoading = $state(false);
+
+	$effect(() => {
+		const id = tripId;
+		const listingId = stay.id;
+		let stale = false;
+		trip = null;
+		tripLoading = id !== null;
+		if (id === null) return;
+		untrack(() => getBooking(id))
+			.then((found) => {
+				const mine = found.listingId === listingId && found.role === 'guest';
+				if (!stale && mine && isOpenTrip(found, localDay(new Date()))) trip = found;
+			})
+			.catch((failure: unknown) => {
+				console.warn('Could not load the trip', failure);
+			})
+			.finally(() => {
+				if (!stale) tripLoading = false;
+			});
+		return () => {
+			stale = true;
+		};
+	});
+
 	let tourOpen = $state(false);
 	let viewerIndex = $state(-1);
 	let amenitiesOpen = $state(false);
@@ -169,7 +203,9 @@
 		openingChat = true;
 		try {
 			if (!(await requireAccount())) return;
-			const conversation = await openConversation({ listingId: stay.id });
+			const conversation = await openConversation(
+				trip ? { bookingId: trip.id } : { listingId: stay.id }
+			);
 			await goto(resolve('/messages/[conversationId]', { conversationId: conversation.id }));
 		} catch (error) {
 			showToast(toastMessage(error));
@@ -375,6 +411,8 @@
 			</button>
 		</section>
 
+		<OwnerListingActions listingId={stay.id} />
+
 		<div class="columns">
 			<div class="details">
 				<section class="overview">
@@ -431,6 +469,13 @@
 					{/if}
 				</section>
 				<hr />
+
+				{#if trip}
+					<div class="phone-trip">
+						<TripPanel {trip} messaging={openingChat} onmessage={messageHost} />
+						<hr />
+					</div>
+				{/if}
 
 				<ul class="highlights">
 					<li>
@@ -668,87 +713,105 @@
 				bind:offsetHeight={sidebarHeight}
 				style:--sidebar-height="{sidebarHeight}px"
 			>
-				<aside id="booking" class="booking" aria-label="Book this stay">
-					{#if hasPrice}
-						<div class="price-row">
-							<span class="serif price">{formatUsd(nightly)}</span>
-							<span class="muted-line">
-								night{#if was > 0}
-									· <s>{formatUsd(was)}</s>{/if}
+				{#if trip}
+					<TripPanel {trip} messaging={openingChat} onmessage={messageHost} />
+				{:else if tripLoading}
+					<Skeleton height="520px" radius="var(--bg-radius-card)" />
+				{:else}
+					<aside id="booking" class="booking" aria-label="Book this stay">
+						{#if hasPrice}
+							<div class="price-row">
+								<span class="serif price">{formatUsd(nightly)}</span>
+								<span class="muted-line">
+									night{#if was > 0}
+										· <s>{formatUsd(was)}</s>{/if}
+								</span>
+							</div>
+							{#if savingLabel(stay)}
+								<span class="saving">{savingLabel(stay)}</span>
+							{/if}
+						{/if}
+
+						<form class="book-form" onsubmit={reserve}>
+							<BookingFields
+								bind:start
+								bind:end
+								bind:guests
+								maxGuests={stay.guests}
+								{petsAllowed}
+								{booked}
+							/>
+							<Button type="submit" variant="accent" fullWidth>Request to book</Button>
+							{#if reserveHint}<p class="reserve-hint" role="alert">{reserveHint}</p>{/if}
+						</form>
+
+						{#if nights}
+							<dl class="breakdown">
+								<div>
+									<dt>{formatUsd(nightly)} × {nights} night{nights === 1 ? '' : 's'}</dt>
+									<dd>{formatUsd(subtotal)}</dd>
+								</div>
+								{#if memberSavings > 0}
+									<div class="save-row">
+										<dt>Member savings</dt>
+										<dd>You save {formatUsd(memberSavings)}</dd>
+									</div>
+								{/if}
+								<div class="total">
+									<dt>Total before taxes</dt>
+									<dd>{formatUsd(subtotal)}</dd>
+								</div>
+							</dl>
+						{/if}
+
+						<span class="center muted-line">
+							Already a member? <a
+								href={resolve('/sign-in/[...rest]', { rest: '' })}
+								onclick={openAuthFromLink}>Log in</a
+							>
+						</span>
+						<hr />
+						<div class="assurance">
+							<Stamp size={22} color="var(--bg-verified-ink)" />
+							<span>
+								Verified guests book this home instantly. Verification takes about two minutes and
+								is shared only with hosts you book.
 							</span>
 						</div>
-						{#if savingLabel(stay)}
-							<span class="saving">{savingLabel(stay)}</span>
-						{/if}
-					{/if}
-
-					<form class="book-form" onsubmit={reserve}>
-						<BookingFields
-							bind:start
-							bind:end
-							bind:guests
-							maxGuests={stay.guests}
-							{petsAllowed}
-							{booked}
-						/>
-						<Button type="submit" variant="accent" fullWidth>Request to book</Button>
-						{#if reserveHint}<p class="reserve-hint" role="alert">{reserveHint}</p>{/if}
-					</form>
-
-					{#if nights}
-						<dl class="breakdown">
-							<div>
-								<dt>{formatUsd(nightly)} × {nights} night{nights === 1 ? '' : 's'}</dt>
-								<dd>{formatUsd(subtotal)}</dd>
-							</div>
-							{#if memberSavings > 0}
-								<div class="save-row">
-									<dt>Member savings</dt>
-									<dd>You save {formatUsd(memberSavings)}</dd>
-								</div>
-							{/if}
-							<div class="total">
-								<dt>Total before taxes</dt>
-								<dd>{formatUsd(subtotal)}</dd>
-							</div>
-						</dl>
-					{/if}
-
-					<span class="center muted-line">
-						Already a member? <a
-							href={resolve('/sign-in/[...rest]', { rest: '' })}
-							onclick={openAuthFromLink}>Log in</a
-						>
-					</span>
-					<hr />
-					<div class="assurance">
-						<Stamp size={22} color="var(--bg-verified-ink)" />
-						<span>
-							Verified guests book this home instantly. Verification takes about two minutes and is
-							shared only with hosts you book.
-						</span>
-					</div>
-				</aside>
+					</aside>
+				{/if}
 				{@render houseRulesCard()}
 			</div>
 		</div>
 	</main>
 
-	<div class="reserve-bar">
-		<button type="button" class="reserve-text" onclick={() => (datesOpen = true)}>
-			{#if nights}
-				<span>
-					{#if was > 0}<s class="was-total">{formatUsd(was * nights)}</s>{/if}
-					<strong>{formatUsd(subtotal)}</strong>
-				</span>
-				<span class="muted-line">for {nights} night{nights === 1 ? '' : 's'} · {dateSummary}</span>
-			{:else}
-				<span><strong>{formatUsd(nightly)}</strong> night</span>
-				<span class="muted-line">{dateSummary}</span>
-			{/if}
-		</button>
-		<Button onclick={reserve} variant="accent" size="md">Reserve</Button>
-	</div>
+	{#if trip}
+		{@const action = tripAction(trip)}
+		<div class="reserve-bar">
+			<span class="trip-dates">
+				<strong>{formatRange(trip.startsOn, trip.endsOn)}</strong>
+				<span class="muted-line">{trip.nights} night{trip.nights === 1 ? '' : 's'}</span>
+			</span>
+			<Button href={resolve(action.path as '/')} variant="accent" size="md">{action.label}</Button>
+		</div>
+	{:else if !tripLoading}
+		<div class="reserve-bar">
+			<button type="button" class="reserve-text" onclick={() => (datesOpen = true)}>
+				{#if nights}
+					<span>
+						{#if was > 0}<s class="was-total">{formatUsd(was * nights)}</s>{/if}
+						<strong>{formatUsd(subtotal)}</strong>
+					</span>
+					<span class="muted-line">for {nights} night{nights === 1 ? '' : 's'} · {dateSummary}</span
+					>
+				{:else}
+					<span><strong>{formatUsd(nightly)}</strong> night</span>
+					<span class="muted-line">{dateSummary}</span>
+				{/if}
+			</button>
+			<Button onclick={reserve} variant="accent" size="md">Reserve</Button>
+		</div>
+	{/if}
 </div>
 
 {#snippet houseRulesCard()}
@@ -1685,6 +1748,15 @@
 	.reserve-bar {
 		display: none;
 	}
+	.trip-dates {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		font-size: 16px;
+	}
+	.phone-trip {
+		display: none;
+	}
 	.dates-sheet {
 		display: flex;
 		flex-direction: column;
@@ -1783,6 +1855,9 @@
 		}
 		.sidebar {
 			display: none;
+		}
+		.phone-trip {
+			display: contents;
 		}
 		.phone-rules {
 			display: block;

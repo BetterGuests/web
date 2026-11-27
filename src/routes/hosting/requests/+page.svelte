@@ -84,7 +84,9 @@
 		busyId = request.id;
 		try {
 			const conversation = await openConversation({ bookingId: request.id });
-			await goto(resolve('/messages/[conversationId]', { conversationId: conversation.id }));
+			await goto(
+				resolve('/hosting/messages/[conversationId]', { conversationId: conversation.id })
+			);
 		} catch {
 			errors = { ...errors, [request.id]: 'We could not open the chat. Try again.' };
 		} finally {

@@ -1,4 +1,8 @@
-import type { IdentityReview, ReviewedID } from '#lib/api/identityReviews.ts';
+import type {
+	IdentityReview,
+	RejectedIdentityReview,
+	ReviewedID
+} from '#lib/api/identityReviews.ts';
 import type { UserReport } from '#lib/api/userReports.ts';
 import type { TeamStayReport } from '#lib/trips/types.ts';
 
@@ -43,6 +47,42 @@ export const DEMO_IDENTITY_REVIEWS: IdentityReview[] = [
 	}
 ];
 
+export const DEMO_REJECTED_REVIEWS: RejectedIdentityReview[] = [
+	{
+		verificationId: 'demo-rejected-1',
+		inquiryId: 'inq_demo_rejected_young',
+		reasons: ['under_age'],
+		completedAt: '2026-11-23T20:14:00Z',
+		newName: 'Jordan Ellis',
+		previousName: '',
+		rejectedAt: '2026-11-23T20:14:00Z',
+		automatic: true,
+		erased: false
+	},
+	{
+		verificationId: 'demo-rejected-2',
+		inquiryId: 'inq_demo_rejected_copy',
+		reasons: ['duplicate_identity'],
+		completedAt: '2026-11-22T13:02:00Z',
+		newName: 'Samuel Ortiz',
+		previousName: '',
+		rejectedAt: '2026-11-22T16:40:00Z',
+		automatic: false,
+		erased: false
+	},
+	{
+		verificationId: 'demo-rejected-3',
+		inquiryId: 'inq_demo_rejected_erased',
+		reasons: ['previously_declined'],
+		completedAt: '2026-11-18T09:30:00Z',
+		newName: '',
+		previousName: '',
+		rejectedAt: '2026-11-18T11:00:00Z',
+		automatic: false,
+		erased: true
+	}
+];
+
 const DEMO_FRONT = '/admin-demo/id-front.svg';
 const DEMO_BACK = '/admin-demo/id-back.svg';
 const DEMO_SELFIE = '/admin-demo/selfie.svg';
@@ -77,6 +117,11 @@ const DEMO_PREVIEWS: Record<string, ReviewedID[]> = {
 	'demo-id-2': [
 		demoID('this', 'DANIEL OKAFOR', '1988-09-17', 'pp', 'NG', '2033-01-10'),
 		demoID('other_account', 'DANIEL OKAFOR', '1988-09-17', 'dl', 'US', '2029-09-17')
+	],
+	'demo-rejected-1': [demoID('this', 'JORDAN ELLIS', '2009-03-14', 'dl', 'US', '2029-03-14')],
+	'demo-rejected-2': [
+		demoID('this', 'SAMUEL ORTIZ', '1985-11-02', 'dl', 'US', '2030-11-02'),
+		demoID('other_account', 'SAMUEL ORTIZ', '1985-11-02', 'pp', 'MX', '2031-07-19')
 	],
 	'demo-id-3': [demoID('this', 'TYLER JAMES REED', '2001-12-03', 'dl', 'CA', '2028-12-03')],
 	'demo-id-4': [
