@@ -40,6 +40,7 @@
 		type ComposerSnapshot
 	} from '#lib/messages/motion.ts';
 	import { snapAway } from '#lib/messages/snap.ts';
+	import { armSandSound, playSandSound } from '#lib/ui/sandSound.ts';
 	import {
 		MAX_SEND_ATTEMPTS,
 		groupReactions,
@@ -323,14 +324,14 @@
 		void deliver(outgoing);
 	}
 
-	async function vanish(id: string, leaveNote = false) {
+	async function vanish(id: string, leaveNote = false, audible = false) {
 		if (vanishing.has(id)) return;
 		vanishing.add(id);
 		const bubble = bubbles.get(id);
 		const row = rows.get(id);
 		const extras = [...(row?.querySelectorAll<HTMLElement>('.chips, .echo') ?? [])];
 		await Promise.all(extras.map(clearAway));
-		if (bubble) await snapAway(bubble);
+		if (bubble) await snapAway(bubble, audible ? { ondissolve: playSandSound } : {});
 		if (leaveNote) {
 			messages = withRemovalNote(messages, id);
 		} else {
@@ -348,14 +349,14 @@
 	async function remove(message: ThreadMessage) {
 		if (message.status) {
 			outbox.delete(message.id);
-			await vanish(message.id);
+			await vanish(message.id, false, true);
 			return;
 		}
 		const request = deleteMessage(conversationId, message.id).then(
 			() => true,
 			() => false
 		);
-		const [deleted] = await Promise.all([request, vanish(message.id)]);
+		const [deleted] = await Promise.all([request, vanish(message.id, false, true)]);
 		if (deleted) {
 			onactivity();
 			return;
@@ -640,6 +641,7 @@
 			void onFrame(frame.type, frame.data);
 		});
 		document.addEventListener('visibilitychange', onVisible);
+		const disarmSand = armSandSound();
 		return () => {
 			lifecycle.ended = true;
 			stopSharing();
@@ -648,6 +650,7 @@
 			clearTimeout(typingTimer);
 			cancelPress();
 			document.removeEventListener('visibilitychange', onVisible);
+			disarmSand();
 		};
 	});
 

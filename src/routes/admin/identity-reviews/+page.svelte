@@ -6,7 +6,7 @@
 	import {
 		decideIdentityReview,
 		listIdentityReviews,
-		reasonLabel,
+		shortReasonLabel,
 		type IdentityReview
 	} from '#lib/api/identityReviews.ts';
 	import type { Decision } from '#lib/api/proofs.ts';
@@ -22,17 +22,28 @@
 
 	const FORBIDDEN = 403;
 	const PERSONA_INQUIRY_URL = 'https://app.withpersona.com/dashboard/inquiries/';
+	const LOADING_ROWS = [1, 2, 3, 4];
+	const NAME_REASONS = ['name_changed', 'name_unconfirmed'];
 
-	const LOADING_CARDS = [1, 2, 3];
+	const demo = isDemo(page.url);
 
 	let phase = $state<Phase>('loading');
 	let reviews = $state<IdentityReview[]>([]);
-	let busyId = $state<string | null>(null);
-	let errors = $state<Record<string, string>>({});
+	let selectedId = $state<string | null>(null);
+	let busy = $state<Decision | null>(null);
+	let error = $state('');
 	let notice = $state('');
 	let failure = $state<unknown>(null);
-	let opened = $state<Record<string, boolean>>({});
-	const demo = isDemo(page.url);
+
+	const selected = $derived(
+		reviews.find((review) => review.verificationId === selectedId) ?? reviews[0]
+	);
+	const position = $derived(selected ? reviews.indexOf(selected) + 1 : 0);
+	const oldestWaiting = $derived(reviews.at(0)?.completedAt);
+	const nameChecks = $derived(
+		reviews.filter((review) => review.reasons.some((reason) => NAME_REASONS.includes(reason)))
+			.length
+	);
 
 	async function load() {
 		if (demo) {
@@ -47,42 +58,53 @@
 		try {
 			reviews = await listIdentityReviews();
 			phase = 'ready';
-		} catch (error) {
-			failure = error;
-			phase = failureOf(error).status === FORBIDDEN ? 'forbidden' : 'error';
+		} catch (problem) {
+			failure = problem;
+			phase = failureOf(problem).status === FORBIDDEN ? 'forbidden' : 'error';
 		}
+	}
+
+	function pick(review: IdentityReview) {
+		selectedId = review.verificationId;
+		error = '';
+	}
+
+	function nextAfter(review: IdentityReview): string | null {
+		const index = reviews.indexOf(review);
+		return (reviews[index + 1] ?? reviews[index - 1])?.verificationId ?? null;
 	}
 
 	async function decide(review: IdentityReview, decision: Decision) {
-		if (busyId) return;
-		if (demo) {
-			reviews = reviews.filter((open) => open.verificationId !== review.verificationId);
-			notice = decision === 'approve' ? 'Demo: ID check approved.' : 'Demo: ID check rejected.';
-			return;
-		}
-		busyId = review.verificationId;
-		errors = { ...errors, [review.verificationId]: '' };
+		if (busy) return;
+		busy = decision;
+		error = '';
+		const following = nextAfter(review);
+		const done = `${decision === 'approve' ? 'Approved' : 'Rejected'} ${displayName(review)}`;
 		try {
-			await decideIdentityReview(review.verificationId, decision);
-			notice = decision === 'approve' ? 'ID check approved.' : 'ID check rejected.';
-		} catch (error) {
-			errors = {
-				...errors,
-				[review.verificationId]: failureOf(error).message || 'That did not go through.'
-			};
-		}
-		try {
-			reviews = await listIdentityReviews();
-		} catch (error) {
-			failure = error;
-			phase = 'error';
+			if (demo) {
+				reviews = reviews.filter((open) => open.verificationId !== review.verificationId);
+			} else {
+				await decideIdentityReview(review.verificationId, decision);
+				reviews = await listIdentityReviews();
+			}
+			notice = done;
+			selectedId = following;
+		} catch (problem) {
+			error = failureOf(problem).message || 'That did not go through.';
 		} finally {
-			busyId = null;
+			busy = null;
 		}
 	}
 
-	function changesName(review: IdentityReview): boolean {
-		return review.reasons.some((reason) => reason.startsWith('name_'));
+	function displayName(review: IdentityReview): string {
+		return review.newName || 'No name read';
+	}
+
+	function initials(review: IdentityReview): string {
+		const words = (review.newName || review.previousName).split(/\s+/).filter(Boolean);
+		const first = words.at(0)?.at(0) ?? '?';
+		const last = words.length > 1 ? (words.at(-1)?.at(0) ?? '') : '';
+		return `${first}${last}`.toUpperCase();
 	}
 
 	function formatDate(value: string): string {
@@ -92,6 +114,25 @@
 			hour: 'numeric',
 			minute: '2-digit'
 		});
+	}
+
+	function waitedFor(value: string): string {
+		const minutes = Math.max(1, Math.round((Date.now() - Date.parse(value)) / 60_000));
+		if (minutes < 60) return `${minutes} min`;
+		const hours = Math.round(minutes / 60);
+		if (hours < 48) return `${hours} h`;
+		return `${Math.round(hours / 24)} days`;
+	}
+
+	function subtitle(review: IdentityReview): string {
+		const checked = `Checked ${formatDate(review.completedAt)}`;
+		return review.previousName ? `Last ID: ${review.previousName} · ${checked}` : checked;
+	}
+
+	function rowReasons(review: IdentityReview): string {
+		const [first, ...rest] = review.reasons;
+		if (!first) return 'Look closer';
+		return rest.length > 0 ? `${shortReasonLabel(first)} +${rest.length}` : shortReasonLabel(first);
 	}
 
 	onMount(() => {
@@ -104,23 +145,24 @@
 </svelte:head>
 
 <DashboardPage title="Review ID checks" area="Admin" tabs={ADMIN_TABS}>
-	<div class="content">
+	<div class="content id-review">
 		{#if phase === 'loading'}
-			<div class="bg-state-fill loading" aria-busy="true" aria-label="Loading ID checks">
-				<Skeleton width="min(520px, 80%)" height="16px" radius="6px" />
-				<ul class="row" aria-hidden="true">
-					{#each LOADING_CARDS as card (card)}
-						<li class="card">
-							<Skeleton width="65%" height="22px" radius="6px" />
-							<Skeleton width="80%" height="14px" radius="6px" />
-							<Skeleton width="60%" height="14px" radius="6px" />
-							<Skeleton width="45%" height="12px" radius="6px" />
-							<div class="loading-action">
-								<Skeleton height="44px" radius="var(--bg-radius-pill)" />
+			<div class="bg-state-fill workspace" aria-busy="true" aria-label="Loading ID checks">
+				<ul class="queue" aria-hidden="true">
+					{#each LOADING_ROWS as row (row)}
+						<li class="queue-skeleton">
+							<Skeleton width="56px" height="56px" radius="16px" />
+							<div class="skeleton-lines">
+								<Skeleton width="70%" height="16px" radius="6px" />
+								<Skeleton width="55%" height="13px" radius="6px" />
+								<Skeleton width="40%" height="13px" radius="6px" />
 							</div>
 						</li>
 					{/each}
 				</ul>
+				<div class="compare">
+					<Skeleton height="100%" radius="22px" />
+				</div>
 			</div>
 		{:else if phase === 'auth'}
 			<p class="lede">Log in to review ID checks.</p>
@@ -129,90 +171,135 @@
 			<p class="lede" role="alert">This page is only for the Better Guests team.</p>
 		{:else if phase === 'error'}
 			<ProblemScreen error={failure} onretry={load} />
-		{:else if reviews.length === 0}
-			<ProfileEmpty
-				image="/icons/id-card.webp"
-				title="No ID checks waiting"
-				message="ID checks that need a person to look show up here."
-				actionLabel="Check again"
-				onaction={load}
-			/>
 		{:else}
-			{#if demo}<p class="notice" role="status">Demo data. Nothing you click here is saved.</p>{/if}
-			<p class="lede" role="status">
-				{`${reviews.length} ${reviews.length === 1 ? 'ID check is' : 'ID checks are'} waiting. Open each one in Persona before you decide.`}
-			</p>
-			{#if notice}<p class="notice" role="status">{notice}</p>{/if}
+			<div class="toolbar">
+				<dl class="stats">
+					<div class="stat">
+						<dt>Waiting</dt>
+						<dd>{reviews.length}</dd>
+					</div>
+					<div class="stat">
+						<dt>Oldest waiting</dt>
+						<dd>{oldestWaiting ? waitedFor(oldestWaiting) : '—'}</dd>
+					</div>
+					<div class="stat">
+						<dt>Name checks</dt>
+						<dd>{nameChecks}</dd>
+					</div>
+				</dl>
+				{#if demo}<span class="demo-tag">Demo</span>{/if}
+				{#if notice}<p class="notice" role="status">{notice}</p>{/if}
+			</div>
 
-			<ul class="row">
-				{#each reviews as review (review.verificationId)}
-					<li class="card" class:open={opened[review.verificationId]}>
-						<h2 class="name">{review.newName || 'No name on file'}</h2>
-						{#if review.previousName}
-							<p class="owner">Last ID: <strong>{review.previousName}</strong></p>
-						{/if}
-						{#each review.reasons as reason (reason)}
-							<p class="owner">{reasonLabel(reason)}</p>
+			{#if reviews.length === 0 || !selected}
+				<ProfileEmpty
+					image="/icons/id-card.webp"
+					title="No ID checks waiting"
+					message="All caught up."
+					actionLabel="Check again"
+					onaction={load}
+				/>
+			{:else}
+				<div class="workspace">
+					<ol class="queue" aria-label="Waiting ID checks">
+						{#each reviews as review (review.verificationId)}
+							<li>
+								<button
+									type="button"
+									class="queue-item"
+									class:current={review.verificationId === selected.verificationId}
+									aria-current={review.verificationId === selected.verificationId
+										? 'true'
+										: undefined}
+									onclick={() => {
+										pick(review);
+									}}
+								>
+									<span class="badge" aria-hidden="true">{initials(review)}</span>
+									<span class="queue-text">
+										<span class="queue-title">{displayName(review)}</span>
+										<span class="queue-reason">{rowReasons(review)}</span>
+										<span class="queue-meta">waiting {waitedFor(review.completedAt)}</span>
+									</span>
+								</button>
+							</li>
 						{/each}
-						<p class="meta">Checked {formatDate(review.completedAt)}</p>
-						<div class="links">
-							<Button
-								size="sm"
-								variant="ghost"
-								aria-expanded={opened[review.verificationId] ?? false}
-								onclick={() =>
-									(opened = {
-										...opened,
-										[review.verificationId]: !opened[review.verificationId]
-									})}
-							>
-								{opened[review.verificationId] ? 'Hide ID' : 'Show ID'}
-							</Button>
+					</ol>
+
+					<section class="compare" aria-labelledby="compare-title">
+						<header class="compare-head">
+							<div class="compare-heading">
+								<p class="eyebrow">{position} of {reviews.length}</p>
+								<h2 id="compare-title">{displayName(selected)}</h2>
+								<p class="sub">{subtitle(selected)}</p>
+								<ul class="chips" aria-label="Flags">
+									{#each selected.reasons as reason (reason)}
+										<li class="chip">{shortReasonLabel(reason)}</li>
+									{/each}
+								</ul>
+							</div>
 							<!-- eslint-disable svelte/no-navigation-without-resolve -->
 							<a
-								class="doc"
-								href={`${PERSONA_INQUIRY_URL}${encodeURIComponent(review.inquiryId)}`}
+								class="persona"
+								href={`${PERSONA_INQUIRY_URL}${encodeURIComponent(selected.inquiryId)}`}
 								target="_blank"
 								rel="noopener noreferrer"
 							>
 								Open in Persona
 							</a>
 							<!-- eslint-enable svelte/no-navigation-without-resolve -->
+						</header>
+
+						<div class="detail-body">
+							<IdPreview verificationId={selected.verificationId} {demo} />
 						</div>
-						{#if opened[review.verificationId]}
-							<IdPreview verificationId={review.verificationId} {demo} />
-						{/if}
-						{#if changesName(review)}
-							<p class="hint">Approving sends this host’s property documents back for new proof.</p>
-						{/if}
-						{#if errors[review.verificationId]}
-							<p class="error" role="alert">{errors[review.verificationId]}</p>
-						{/if}
-						<div class="actions">
-							<Button
-								size="md"
-								loading={busyId === review.verificationId}
-								onclick={() => decide(review, 'approve')}>Approve</Button
-							>
-							<Button
-								size="md"
-								variant="danger"
-								disabled={busyId === review.verificationId}
-								onclick={() => decide(review, 'reject')}>Reject</Button
-							>
-						</div>
-					</li>
-				{/each}
-			</ul>
+
+						<footer class="actions-bar">
+							{#if error}<p class="error" role="alert">{error}</p>{/if}
+							{#if selected.reasons.some((reason) => NAME_REASONS.includes(reason))}
+								<p class="consequence">Approve resets property proofs</p>
+							{/if}
+							<div class="actions">
+								<Button
+									size="md"
+									fullWidth
+									loading={busy === 'approve'}
+									disabled={busy !== null}
+									onclick={() => decide(selected, 'approve')}
+								>
+									Approve
+								</Button>
+								<Button
+									size="md"
+									variant="danger"
+									fullWidth
+									loading={busy === 'reject'}
+									disabled={busy !== null}
+									onclick={() => decide(selected, 'reject')}
+								>
+									Reject
+								</Button>
+							</div>
+						</footer>
+					</section>
+				</div>
+			{/if}
 		{/if}
 	</div>
 </DashboardPage>
 
 <style>
+	:global(html:has(.id-review)) {
+		scrollbar-width: none;
+	}
+	:global(html:has(.id-review)::-webkit-scrollbar) {
+		display: none;
+	}
 	.content {
 		display: flex;
+		flex: 1 1 auto;
 		flex-direction: column;
-		gap: 12px;
+		gap: 16px;
 		min-width: 0;
 	}
 	.lede {
@@ -221,94 +308,280 @@
 		font-size: 15px;
 		line-height: 1.45;
 	}
+	.toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 12px 16px;
+	}
+	.stats {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 200px));
+		gap: 12px;
+		margin: 0;
+	}
+	.stat {
+		padding: 14px 16px;
+		border-radius: var(--bg-radius-card, 18px);
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-rest);
+	}
+	.stat dt {
+		color: var(--bg-ink-2);
+		font-size: 13px;
+	}
+	.stat dd {
+		margin: 4px 0 0;
+		font-size: 28px;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+	.demo-tag {
+		padding: 4px 10px;
+		border: 1px solid var(--bg-accent);
+		border-radius: var(--bg-radius-pill, 999px);
+		color: var(--bg-accent);
+		font-size: 12px;
+		font-weight: 600;
+	}
 	.notice {
 		margin: 0;
 		color: var(--bg-accent);
 		font-size: 14px;
 	}
-	.loading {
+	.workspace {
+		display: grid;
+		flex: 1 1 auto;
+		grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+		gap: 16px;
+		min-height: 560px;
+	}
+	.queue {
 		display: flex;
 		flex-direction: column;
-		gap: 14px;
-	}
-	.loading .card {
-		gap: 10px;
-		min-height: 220px;
-	}
-	.loading-action {
-		margin-top: auto;
-	}
-	.row {
-		display: flex;
-		align-items: flex-start;
-		gap: 14px;
+		gap: 8px;
 		margin: 0;
-		padding: 4px 2px 12px;
-		overflow-x: auto;
+		padding: 2px;
 		list-style: none;
-		scrollbar-width: none;
-		scroll-snap-type: x proximity;
 	}
-	.row::-webkit-scrollbar {
-		display: none;
+	.queue-item {
+		box-sizing: border-box;
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		width: 100%;
+		height: 88px;
+		padding: 12px;
+		border: 1px solid transparent;
+		border-radius: 18px;
+		background: var(--bg-card);
+		color: var(--bg-ink);
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+		transition: border-color var(--bg-hover-time, 150ms) var(--bg-hover-ease, ease-out);
 	}
-	.card {
-		flex: 0 0 min(340px, 88vw);
+	.queue-item:hover {
+		border-color: var(--bg-hairline);
+	}
+	.queue-item.current {
+		border-color: var(--bg-accent);
+	}
+	.queue-item:focus-visible {
+		outline: 2px solid var(--bg-focus, var(--bg-accent));
+		outline-offset: 2px;
+	}
+	.badge {
+		display: grid;
+		flex: 0 0 auto;
+		place-items: center;
+		width: 56px;
+		height: 56px;
+		border-radius: 16px;
+		background: var(--bg-sunken);
+		color: var(--bg-ink-2);
+		font-size: 18px;
+		font-weight: 600;
+	}
+	.queue-text {
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
+		gap: 2px;
 		min-width: 0;
-		padding: 18px;
+	}
+	.queue-title,
+	.queue-reason,
+	.queue-meta {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.queue-title {
+		font-size: 16px;
+		font-weight: 600;
+	}
+	.queue-reason {
+		color: var(--bg-ink-2);
+		font-size: 13px;
+	}
+	.queue-meta {
+		color: var(--bg-ink-3);
+		font-size: 13px;
+	}
+	.queue-skeleton {
+		box-sizing: border-box;
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		height: 88px;
+		padding: 12px;
+	}
+	.skeleton-lines {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: 8px;
+	}
+	.compare {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		min-height: 0;
+		overflow: hidden;
 		border-radius: 22px;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
-		scroll-snap-align: start;
 	}
-	.name {
+	.compare-head {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 16px;
+		padding: 16px 18px;
+		border-bottom: 1px solid var(--bg-hairline);
+	}
+	.compare-heading {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+	}
+	.eyebrow {
 		margin: 0;
-		font-size: 20px;
+		color: var(--bg-ink-3);
+		font-size: 12px;
+		font-variant-numeric: tabular-nums;
+	}
+	.compare-heading h2 {
+		margin: 0;
+		font-size: 22px;
 		font-weight: 600;
 		overflow-wrap: anywhere;
 	}
-	.owner {
-		margin: 0;
-		font-size: 16px;
-		overflow-wrap: anywhere;
-	}
-	.meta,
-	.hint {
+	.sub {
 		margin: 0;
 		color: var(--bg-ink-2);
 		font-size: 14px;
 	}
-	.hint {
-		font-size: 12px;
-	}
-	.card.open {
-		flex-basis: min(560px, 88vw);
-	}
-	.links {
+	.chips {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
-		gap: 4px 14px;
-		margin-top: 6px;
+		gap: 6px;
+		margin: 8px 0 0;
+		padding: 0;
+		list-style: none;
 	}
-	.doc {
-		color: var(--bg-accent);
-		font-size: 15px;
+	.chip {
+		padding: 4px 10px;
+		border-radius: var(--bg-radius-pill, 999px);
+		background: color-mix(in srgb, #e8b04a 16%, transparent);
+		color: #e8b04a;
+		font-size: 12px;
 		font-weight: 600;
+	}
+	.persona {
+		flex: 0 0 auto;
+		color: var(--bg-accent);
+		font-size: 14px;
+		font-weight: 600;
+		text-decoration: none;
+	}
+	.persona:hover {
+		text-decoration: underline;
 		text-underline-offset: 3px;
 	}
-	.actions {
+	.detail-body {
+		flex: 1 1 auto;
+		min-height: 0;
+		overflow-y: auto;
+		scrollbar-width: none;
+	}
+	.detail-body::-webkit-scrollbar {
+		display: none;
+	}
+	.actions-bar {
 		display: flex;
-		flex-wrap: wrap;
+		flex-direction: column;
 		gap: 8px;
-		margin-top: 12px;
+		padding: 12px 18px 16px;
+		border-top: 1px solid var(--bg-hairline);
+	}
+	.actions {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 8px;
+	}
+	.consequence {
+		margin: 0;
+		color: var(--bg-ink-3);
+		font-size: 12px;
 	}
 	.error {
-		margin: 6px 0 0;
-		color: var(--bg-danger, #b3261e);
+		margin: 0;
+		color: var(--bg-error, #b3261e);
 		font-size: 14px;
+	}
+	@media (min-width: 861px) {
+		:global(.shell:has(.id-review)) {
+			height: 100dvh;
+			overflow: hidden;
+		}
+		:global(.shell:has(.id-review) .body) {
+			min-height: 0;
+			padding-bottom: 24px;
+		}
+		.content,
+		.workspace {
+			min-height: 0;
+		}
+		.queue {
+			min-height: 0;
+			overflow-y: auto;
+			scrollbar-width: none;
+		}
+		.queue::-webkit-scrollbar {
+			display: none;
+		}
+	}
+	@media (max-width: 860px) {
+		.workspace {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.queue {
+			flex-direction: row;
+			overflow-x: auto;
+			scrollbar-width: none;
+			scroll-snap-type: x proximity;
+		}
+		.queue::-webkit-scrollbar {
+			display: none;
+		}
+		.queue li {
+			flex: 0 0 min(280px, 80vw);
+			scroll-snap-align: start;
+		}
+		.stats {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
 	}
 </style>

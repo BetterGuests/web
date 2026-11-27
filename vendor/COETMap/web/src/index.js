@@ -171,9 +171,48 @@ function tintForGlobe(style, globeColors) {
 	}
 }
 
+const RELIEF_SOURCE = 'coet-relief';
+const RELIEF_FULL_UNTIL_ZOOM = 4;
+const RELIEF_GONE_AT_ZOOM = 7;
+const RELIEF_TILE_SIZE = 512;
+
+function reliefFade(fullValue) {
+	return ['interpolate', ['linear'], ['zoom'], RELIEF_FULL_UNTIL_ZOOM, fullValue, RELIEF_GONE_AT_ZOOM, 0];
+}
+
+function addRelief(style, relief, globe = {}) {
+	style.sources[RELIEF_SOURCE] = {
+		type: 'raster',
+		tiles: [relief.tiles],
+		tileSize: RELIEF_TILE_SIZE,
+		maxzoom: relief.maxzoom,
+		attribution: relief.attribution
+	};
+	const aboveBackground = style.layers.findIndex((l) => l.id === 'background') + 1;
+	style.layers.splice(aboveBackground, 0, {
+		id: 'relief',
+		type: 'raster',
+		source: RELIEF_SOURCE,
+		maxzoom: RELIEF_GONE_AT_ZOOM,
+		paint: {
+			'raster-opacity': reliefFade(1),
+			'raster-fade-duration': 0,
+			...globe.relief
+		}
+	});
+	if (globe.reliefTint && globe.land) {
+		style.layers.splice(aboveBackground + 1, 0, {
+			id: 'relief-tint',
+			type: 'background',
+			maxzoom: RELIEF_GONE_AT_ZOOM,
+			paint: { 'background-color': globe.land, 'background-opacity': reliefFade(globe.reliefTint) }
+		});
+	}
+}
+
 /**
- * @param {Record<string, string | { land?: string, water?: string, park?: string }>} palette
- * @param {{ tiles: string, glyphs: string, terrain: string }} [sources]
+ * @param {Record<string, string | { land?: string, water?: string, park?: string, relief?: Record<string, number>, reliefTint?: number }>} palette
+ * @param {{ tiles: string, glyphs: string, terrain: string, relief?: { tiles: string, maxzoom: number, attribution?: string } }} [sources]
  * @param {{ globe?: boolean, terrain?: boolean, buildings?: boolean, hillshade?: boolean, atmosphere?: boolean }} [features]
  */
 export function buildStyle(palette, sources = DEFAULT_SOURCES, features = {}) {
@@ -194,6 +233,7 @@ export function buildStyle(palette, sources = DEFAULT_SOURCES, features = {}) {
 	if (features.atmosphere !== true) style.sky = { ...style.sky, 'atmosphere-blend': 0 };
 	if (features.hillshade === false) style.layers = style.layers.filter((l) => l.id !== 'hillshade');
 	if (palette.globe) tintForGlobe(style, palette.globe);
+	if (sources.relief) addRelief(style, sources.relief, palette.globe);
 	return style;
 }
 

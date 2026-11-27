@@ -18,7 +18,12 @@ const APPLE_LIGHT: MapPalette = {
 	label: '#4a4a4c',
 	labelStrong: '#1c1c1e',
 	halo: '#ffffff',
-	globe: { land: '#b1de81', water: '#0d9ef4', park: '#9fcc81' }
+	globe: {
+		land: '#b1de81',
+		water: '#0d9ef4',
+		park: '#9fcc81',
+		relief: { 'raster-saturation': 0.35, 'raster-contrast': 0.08 }
+	}
 };
 
 const APPLE_DARK: MapPalette = {
@@ -39,8 +44,24 @@ const APPLE_DARK: MapPalette = {
 	label: '#c7c7cc',
 	labelStrong: '#f2f2f7',
 	halo: '#1c1c1e',
-	globe: { land: '#2f6f62', water: '#0f2149', park: '#245f55' }
+	globe: {
+		land: '#2f6f62',
+		water: '#0f2149',
+		park: '#245f55',
+		relief: { 'raster-brightness-max': 0.7, 'raster-contrast': 0.1 },
+		reliefTint: 0.5
+	}
 };
+
+const RELIEF_MAX_ZOOM = 5;
+
+export function reliefSource() {
+	return {
+		tiles: `${location.origin}/relief/{z}/{x}/{y}.webp`,
+		maxzoom: RELIEF_MAX_ZOOM,
+		attribution: 'Natural Earth'
+	};
+}
 
 export function appleMapPalette(): MapPalette {
 	const forced = document.documentElement.dataset.theme;

@@ -26,6 +26,9 @@ const MAX_FRAME_MS = 32;
 const FADE_OUT_MS = 160;
 const FALLBACK_BUFFER_MS = 400;
 const SHRINK_TO = 0.86;
+const POP_MS = 220;
+const POP_SCALE = 1.08;
+const POP_EASING = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
 
 interface Grain {
 	readonly x: number;
@@ -188,7 +191,25 @@ function visible(rect: DOMRect): boolean {
 	);
 }
 
-export async function snapAway(bubble: HTMLElement): Promise<void> {
+async function pop(bubble: HTMLElement): Promise<void> {
+	bubble.style.transformOrigin = 'center';
+	await bubble
+		.animate(
+			[
+				{ transform: 'scale(1)' },
+				{ transform: `scale(${POP_SCALE})`, offset: 0.45 },
+				{ transform: 'scale(1)' }
+			],
+			{ duration: POP_MS, easing: POP_EASING }
+		)
+		.finished.catch(() => undefined);
+}
+
+export interface SnapOptions {
+	readonly ondissolve?: (seconds: number) => void;
+}
+
+export async function snapAway(bubble: HTMLElement, options: SnapOptions = {}): Promise<void> {
 	const rect = bubble.getBoundingClientRect();
 	if (reducedMotion() || !visible(rect)) {
 		await bubble
@@ -204,6 +225,8 @@ export async function snapAway(bubble: HTMLElement): Promise<void> {
 	if (!layer) return;
 	const { canvas, context } = layer;
 	const end = Math.max(...grains.map((grain) => grain.releaseAt + grain.life), SWEEP_MS);
+	await pop(bubble);
+	options.ondissolve?.(end / 1000);
 	shrink(bubble);
 	sweepMask(bubble);
 

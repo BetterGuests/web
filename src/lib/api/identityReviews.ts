@@ -2,14 +2,6 @@ import { api } from '#lib/api/api.ts';
 import { readArray, readBoolean, readString } from '#lib/api/json.ts';
 import type { Decision } from '#lib/api/proofs.ts';
 
-const REASON_LABELS: Record<string, string> = {
-	name_changed: 'The name is different from the last ID',
-	name_unconfirmed: 'We could not compare the name with the last ID',
-	under_age: 'The ID shows someone under 18',
-	duplicate_identity: 'This identity is on another account',
-	previously_declined: 'An earlier check was declined'
-};
-
 export interface IdentityReview {
 	readonly verificationId: string;
 	readonly inquiryId: string;
@@ -19,8 +11,16 @@ export interface IdentityReview {
 	readonly previousName: string;
 }
 
-export function reasonLabel(reason: string): string {
-	return REASON_LABELS[reason] ?? 'Needs a closer look';
+const SHORT_REASON_LABELS: Record<string, string> = {
+	name_changed: 'Name changed',
+	name_unconfirmed: 'Name not read',
+	under_age: 'Under 18',
+	duplicate_identity: 'On another account',
+	previously_declined: 'Declined before'
+};
+
+export function shortReasonLabel(reason: string): string {
+	return SHORT_REASON_LABELS[reason] ?? 'Look closer';
 }
 
 export async function listIdentityReviews(): Promise<IdentityReview[]> {

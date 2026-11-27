@@ -138,7 +138,12 @@ export type MapPaletteKey =
 	| 'labelStrong'
 	| 'halo';
 
-export type GlobeTint = Readonly<Partial<Record<'land' | 'water' | 'park', string>>>;
+export type GlobeTint = Readonly<
+	Partial<Record<'land' | 'water' | 'park', string>> & {
+		relief?: Readonly<Record<string, number>>;
+		reliefTint?: number;
+	}
+>;
 
 export type MapPalette = Readonly<Record<MapPaletteKey, string>> & { readonly globe?: GlobeTint };
 

@@ -10,7 +10,7 @@
 	} from '#lib/admin/globeEffects.ts';
 	import type { CityPoint } from '#lib/admin/userMap.ts';
 	import { keysInView } from '#lib/admin/view.ts';
-	import { appleMapPalette, watchSiteTheme } from '#lib/stays/mapPalette.ts';
+	import { appleMapPalette, reliefSource, watchSiteTheme } from '#lib/stays/mapPalette.ts';
 	import {
 		MAP_MAX_ZOOM,
 		MAP_MIN_ZOOM,
@@ -320,6 +320,7 @@
 				const options = {
 					camera: GLOBE_CAMERA,
 					palette: appleMapPalette(),
+					sources: { ...lib.DEFAULT_SOURCES, relief: reliefSource() },
 					hillshade: false,
 					terrain: false,
 					buildings: false,

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import type { COETMap } from '@coet/map';
-	import { appleMapPalette, watchSiteTheme } from '#lib/stays/mapPalette.ts';
+	import { appleMapPalette, reliefSource, watchSiteTheme } from '#lib/stays/mapPalette.ts';
 	import { PIN_ICON } from '#lib/stays/mapPin.ts';
 	import '#lib/ui/map-pin.css';
 
@@ -63,6 +63,7 @@
 					...MAP_FEATURES,
 					camera: start ? { ...start, zoom: HOME_ZOOM } : OVERVIEW,
 					palette: appleMapPalette(),
+					sources: { ...lib.DEFAULT_SOURCES, relief: reliefSource() },
 					zoomRange: [2, 18],
 					onClick: (hit) => {
 						onpick(hit.lat, hit.lon);

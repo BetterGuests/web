@@ -29,7 +29,9 @@
 		MAP_TRACKPAD_ZOOM_RATE,
 		MAP_WHEEL_ZOOM_RATE
 	} from '#lib/stays/mapZoom.ts';
-	import { appleMapPalette, watchSiteTheme } from '#lib/stays/mapPalette.ts';
+	import { attachGlobeGlow, zoomForVisibleGlobeRadius } from '#lib/stays/globeGlow.ts';
+	import { SPIN_MAX_ZOOM, spinGlobe, type GlobeSpin } from '#lib/stays/globeSpin.ts';
+	import { appleMapPalette, reliefSource, watchSiteTheme } from '#lib/stays/mapPalette.ts';
 	import { MapTilt } from '#lib/stays/mapTilt.svelte.ts';
 	import { DEFAULT_FILTERS, countActiveFilters, matchesFilters } from '#lib/stays/stayFilters.ts';
 	import { formatUsd, nightlyPrice, nightlyWas, savingLabel } from '#lib/stays/stayPricing.ts';
@@ -42,6 +44,7 @@
 	const stays = $derived(data.stays);
 
 	const GLOBE_CAMERA = { lat: 20, lon: -95, zoom: MAP_MIN_ZOOM + 0.15, bearing: 0, pitch: 0 };
+	const GLOBE_FILL = 0.78;
 	const RECENTER_SECONDS = 1.2;
 	const CITY_ZOOM = 10.5;
 	const PLACE_PADDING = 48;
@@ -151,6 +154,7 @@
 	let trayStage = $state<TrayStage>('half');
 	const trayOpen = $derived(trayStage !== 'closed');
 	let viewportHeight = $state(800);
+	let viewportWidth = $state(1280);
 	let dragTop = $state<number | null>(null);
 	let dragStartY = 0;
 	let dragStartTop = 0;
@@ -306,6 +310,7 @@
 
 	let mapEl = $state<HTMLElement>();
 	let coetMap = $state<COETMap>();
+	let spin: GlobeSpin | undefined;
 
 	let clusteredIds = $state(new Set<string>());
 	let clusterMarkers: ClusterEntry[] = [];
@@ -468,12 +473,43 @@
 		}
 	});
 
+	function mapPadding() {
+		const wide = viewportWidth >= TRAY_MIN_VIEWPORT;
+		return { left: trayOpen && wide ? TRAY_WIDTH + TRAY_GUTTER * 2 : 0, top: SITE_BAR_HEIGHT };
+	}
+
+	function globeFitZoom(padding: { left: number; top: number }) {
+		const width = viewportWidth - padding.left;
+		const height = viewportHeight - padding.top;
+		return zoomForVisibleGlobeRadius(
+			(Math.min(width, height) * GLOBE_FILL) / 2,
+			GLOBE_CAMERA.lat,
+			viewportHeight
+		);
+	}
+
+	function globeCamera() {
+		return { ...GLOBE_CAMERA, zoom: globeFitZoom(mapPadding()) };
+	}
+
 	$effect(() => {
 		const map = coetMap;
 		if (!map) return;
-		const wide = window.innerWidth >= TRAY_MIN_VIEWPORT;
-		const left = trayOpen && wide ? TRAY_WIDTH + TRAY_GUTTER * 2 : 0;
-		map.map.easeTo({ padding: { left }, duration: TRAY_SLIDE_MS });
+		const padding = mapPadding();
+		const fitZoom = globeFitZoom(padding);
+		map.map.setMinZoom(Math.min(MAP_MIN_ZOOM, fitZoom));
+		const current = map.map.getPadding();
+		const atGlobe = map.map.getZoom() <= SPIN_MAX_ZOOM;
+		const settled =
+			current.left === padding.left &&
+			current.top === padding.top &&
+			(!atGlobe || Math.abs(map.map.getZoom() - fitZoom) < 0.01);
+		if (settled) return;
+		map.map.easeTo({
+			padding,
+			...(atGlobe ? { zoom: fitZoom } : {}),
+			duration: TRAY_SLIDE_MS
+		});
 	});
 
 	function clearFilters() {
@@ -500,14 +536,19 @@
 			void goto(resolve('/stays/[id]', { id: stay.id }));
 		});
 		pin.addEventListener('pointerenter', () => {
+			spin?.hold();
 			showPreview(stay.id, pin);
 		});
-		pin.addEventListener('pointerleave', scheduleHidePreview);
+		pin.addEventListener('pointerleave', () => {
+			spin?.release();
+			scheduleHidePreview();
+		});
 		return pin;
 	}
 
 	onMount(() => {
 		let cancelled = false;
+		let stopGlow: (() => void) | undefined;
 		const scheme = window.matchMedia('(prefers-color-scheme: dark)');
 		const repaint = () => {
 			coetMap?.setPalette(appleMapPalette());
@@ -516,17 +557,25 @@
 		scheme.addEventListener('change', repaint);
 		void import('@coet/map').then((lib) => {
 			if (cancelled || !mapEl) return;
+			const padding = mapPadding();
 			const options = {
-				camera: GLOBE_CAMERA,
+				camera: { ...GLOBE_CAMERA, zoom: globeFitZoom(padding) },
 				palette: appleMapPalette(),
+				sources: { ...lib.DEFAULT_SOURCES, relief: reliefSource() },
 				hillshade: false,
 				terrain: false,
 				buildings: false,
 				atmosphere: false,
 				attributionPosition: 'bottom-right',
-				zoomRange: [MAP_MIN_ZOOM, MAP_MAX_ZOOM] satisfies [number, number]
+				zoomRange: [Math.min(MAP_MIN_ZOOM, globeFitZoom(padding)), MAP_MAX_ZOOM] satisfies [
+					number,
+					number
+				]
 			};
 			const instance = new lib.COETMap(mapEl, options);
+			instance.map.setPadding(padding);
+			stopGlow = attachGlobeGlow(instance.map, 'globe-glow');
+			spin = spinGlobe(instance.map);
 			instance.map.scrollZoom.setWheelZoomRate(MAP_WHEEL_ZOOM_RATE);
 			instance.map.scrollZoom.setZoomRate(MAP_TRACKPAD_ZOOM_RATE);
 			for (const stay of stays) {
@@ -547,6 +596,8 @@
 			clearClusterMarkers();
 			scheme.removeEventListener('change', repaint);
 			stopThemeWatch();
+			spin?.stop();
+			stopGlow?.();
 			coetMap?.destroy();
 		};
 	});
@@ -623,7 +674,9 @@
 
 	async function recenter() {
 		userCity ??= await currentPosition();
-		const camera = userCity ? { ...userCity, zoom: CITY_ZOOM, bearing: 0, pitch: 0 } : GLOBE_CAMERA;
+		const camera = userCity
+			? { ...userCity, zoom: CITY_ZOOM, bearing: 0, pitch: 0 }
+			: globeCamera();
 		coetMap?.fly(camera, { duration: RECENTER_SECONDS, altitudeStyle: 'overviewFirst' });
 	}
 </script>
@@ -653,7 +706,7 @@
 	<title>Map · Better Guests</title>
 </svelte:head>
 
-<svelte:window bind:innerHeight={viewportHeight} />
+<svelte:window bind:innerHeight={viewportHeight} bind:innerWidth={viewportWidth} />
 
 <div
 	class="page"
@@ -886,6 +939,29 @@
 	.map {
 		position: absolute;
 		inset: 0;
+		--globe-halo: rgba(13, 158, 244, 0.26);
+		--globe-rim: rgba(255, 255, 255, 0.6);
+	}
+	@media (prefers-color-scheme: dark) {
+		:global(:root:not([data-theme='light'])) .map {
+			--globe-halo: rgba(86, 140, 255, 0.3);
+			--globe-rim: rgba(150, 196, 255, 0.4);
+		}
+	}
+	:global(:root[data-theme='dark']) .map {
+		--globe-halo: rgba(86, 140, 255, 0.3);
+		--globe-rim: rgba(150, 196, 255, 0.4);
+	}
+	.map :global(.globe-glow) {
+		position: absolute;
+		top: 0;
+		left: 0;
+		border-radius: 50%;
+		box-shadow:
+			0 0 56px 10px var(--globe-halo),
+			inset 0 0 28px 4px var(--globe-rim);
+		pointer-events: none;
+		will-change: transform;
 	}
 	.no-stays {
 		position: absolute;
@@ -935,8 +1011,8 @@
 	.controls {
 		position: absolute;
 		top: calc(var(--site-bar-height) + 12px);
-		right: 16px;
-		left: 16px;
+		right: var(--bg-page-x);
+		left: var(--bg-page-x);
 		z-index: 4;
 		display: flex;
 		justify-content: flex-end;

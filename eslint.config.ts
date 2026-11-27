@@ -32,10 +32,6 @@ export default defineConfig([
 		languageOptions: { parserOptions: { parser: ts.parser } }
 	},
 	{
-		files: ['**/*.js', '**/*.cjs', '**/*.mjs'],
-		extends: [ts.configs.disableTypeChecked]
-	},
-	{
 		rules: {
 			'@typescript-eslint/consistent-type-imports': [
 				'error',
@@ -50,5 +46,13 @@ export default defineConfig([
 				{ allowNumber: true, allowBoolean: true }
 			]
 		}
+	},
+	{
+		files: ['**/*.js', '**/*.cjs', '**/*.mjs'],
+		extends: [ts.configs.disableTypeChecked]
+	},
+	{
+		files: ['**/*.cjs'],
+		rules: { '@typescript-eslint/no-require-imports': 'off' }
 	}
 ]);

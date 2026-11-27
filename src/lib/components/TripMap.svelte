@@ -63,14 +63,7 @@
 			image.draggable = false;
 			photo.append(image);
 		}
-		const label = document.createElement('span');
-		label.className = 'trip-pin-label';
-		label.textContent = spot.city;
-		const year = document.createElement('span');
-		year.className = 'trip-pin-year';
-		year.textContent = spot.year;
-		label.append(document.createElement('br'), year);
-		pin.append(photo, label);
+		pin.append(photo);
 		return pin;
 	}
 
@@ -284,17 +277,6 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-	}
-	.map :global(.trip-pin-label) {
-		color: var(--bg-ink);
-		font-size: 12px;
-		font-weight: 500;
-		line-height: 1.25;
-		text-align: center;
-		white-space: nowrap;
-	}
-	.map :global(.trip-pin-year) {
-		color: var(--bg-ink-2);
 	}
 	.map :global(.trip-pin:hover),
 	.map :global(.trip-pin.focused) {
