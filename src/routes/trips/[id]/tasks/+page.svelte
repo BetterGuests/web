@@ -21,7 +21,7 @@
 	import { submitTaskPhoto } from '#lib/cashback/cashback.ts';
 	import { describeError } from '#lib/cashback/cashbackErrors.ts';
 	import { canPreviewPhoto, photoProblem } from '#lib/cashback/photos.ts';
-	import type { CashbackBundle } from '#lib/cashback/types.ts';
+	import type { CashbackBundle, CashbackTask } from '#lib/cashback/types.ts';
 	import { tick } from 'svelte';
 	import type { PageProps } from './$types';
 
@@ -257,8 +257,8 @@
 			</section>
 
 			<p class="meta fine">
-				Each bundle earns {formatMoney(bundles[0]?.amount ?? 0)} when every photo is sent and your host
-				does not reject one. Up to {formatMoney(maxBack)} for this stay. {windowNotice}
+				Each bundle earns its amount when every photo is sent and your host does not reject one. Up
+				to {formatMoney(maxBack)} for this stay. {windowNotice}
 				{payoutLine} All optional.
 				<a href={resolve('/[slug]', { slug: 'task-policy' })}>Task policy</a>
 			</p>
@@ -447,6 +447,7 @@
 			{#if drafting}
 				<h2 id="sheet-title" class="serif sheet-title">Send this <em>photo?</em></h2>
 				<p class="lede">{task.hint}</p>
+				{@render howTo(task)}
 				{#if sendError}<p class="error" role="alert">{sendError}</p>{/if}
 				<div class="sheet-actions">
 					<Button fullWidth loading={sending} onclick={sendPhoto}>Send photo</Button>
@@ -504,6 +505,7 @@
 			{:else}
 				<h2 id="sheet-title" class="serif sheet-title">{task.label}</h2>
 				<p class="lede">{task.hint}</p>
+				{@render howTo(task)}
 				{#if sendError}<p class="error" role="alert">{sendError}</p>{/if}
 				<div class="sheet-actions">
 					{#if !trip?.verified}
@@ -534,6 +536,16 @@
 		</div>
 	{/if}
 </dialog>
+
+{#snippet howTo(chore: CashbackTask)}
+	{#if chore.instructions}<p class="lede how">{chore.instructions}</p>{/if}
+	{#if chore.exampleUrl}
+		<figure class="example">
+			<img src={chore.exampleUrl} alt="Your host’s example of {chore.label.toLowerCase()}" />
+			<figcaption class="meta">Your host’s example</figcaption>
+		</figure>
+	{/if}
+{/snippet}
 
 <style>
 	:global(body) {
@@ -577,6 +589,23 @@
 		line-height: 1;
 	}
 
+	.how {
+		white-space: pre-line;
+		overflow-wrap: anywhere;
+	}
+	.example {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		margin: 0;
+	}
+	.example img {
+		width: 100%;
+		max-height: 220px;
+		border-radius: 16px;
+		object-fit: contain;
+		background: var(--bg-sunken);
+	}
 	.card {
 		border-radius: 22px;
 		background: var(--bg-card);

@@ -100,7 +100,7 @@
 	async function toProof(event: SubmitEvent) {
 		event.preventDefault();
 		if (await storePrice()) {
-			await goto(resolve('/hosting/listings/[listingId]/publish', { listingId }));
+			await goto(resolve('/hosting/listings/[listingId]/welcome', { listingId }));
 		}
 	}
 

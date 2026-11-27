@@ -3,18 +3,21 @@
 	import { Button, CheckMark, moneyRainInside, prefersReducedMotion } from '#lib/brand/index.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
-	import { BUNDLE_AMOUNT } from '#lib/cashback/constants.ts';
-	import {
-		PREVIEW_MAX_BACK,
-		PREVIEW_ROOMS,
-		PREVIEW_STEPS,
-		isRoomEarned
-	} from '#lib/cashback/preview.ts';
+	import { formatMoney } from '#lib/cashback/bundles.ts';
+	import { offeredBack } from '#lib/cashback/constants.ts';
+	import type { CashBackGroup } from '#lib/stays/types.ts';
+	import { isRoomEarned, previewRooms } from '#lib/cashback/preview.ts';
 	import { createReplayGate } from '#lib/cashback/replayGate.ts';
 	import { openHowItWorks } from '#lib/content/howItWorks.svelte.ts';
 
 	const STEP_MS = 240;
 	const REPLAY_REST_MS = 2000;
+
+	let { offer }: { offer?: readonly CashBackGroup[] } = $props();
+
+	const rooms = $derived(previewRooms(offer));
+	const steps = $derived(rooms.flatMap((room) => room.tasks).length);
+	const total = $derived(offeredBack(offer));
 
 	let checkedSteps = $state(0);
 	let explainerOpen = $state(false);
@@ -22,7 +25,7 @@
 	const playOnIntent: Attachment<HTMLElement> = (card) => {
 		const gate = createReplayGate((done) => {
 			if (prefersReducedMotion()) {
-				checkedSteps = PREVIEW_STEPS;
+				checkedSteps = steps;
 				done();
 				return () => undefined;
 			}
@@ -30,7 +33,7 @@
 			checkedSteps = 0;
 			const timer = setInterval(() => {
 				checkedSteps += 1;
-				if (checkedSteps < PREVIEW_STEPS) return;
+				if (checkedSteps < steps) return;
 				clearInterval(timer);
 				stopRain = moneyRainInside(card, done);
 			}, STEP_MS);
@@ -84,13 +87,13 @@
 </script>
 
 <article class="money" {@attach playOnIntent}>
-	<h2>Earn up to <span class="total">${PREVIEW_MAX_BACK}</span> back</h2>
+	<h2>Earn up to <span class="total">{formatMoney(total)}</span> back</h2>
 	<p class="copy">
-		Optional tasks during your stay. Take a photo of each task, and ${BUNDLE_AMOUNT} goes back to your
-		card for every finished bundle.
+		Optional tasks during your stay. Take a photo of each task, and money goes back to your card for
+		every finished bundle. Never more than 25% of what you pay.
 	</p>
 	<div class="rooms">
-		{#each PREVIEW_ROOMS as room (room.name)}
+		{#each rooms as room (room.name)}
 			<section class="room" aria-label={room.name}>
 				<h3>
 					<span class="room-name">
@@ -98,7 +101,7 @@
 						{room.name}
 					</span>
 					<span class="amount" class:earned={isRoomEarned(room, checkedSteps)}>
-						+${BUNDLE_AMOUNT}
+						+{formatMoney(room.amount)}
 					</span>
 				</h3>
 				<ul>
@@ -149,17 +152,17 @@
 <Modal bind:open={explainerOpen} title="How money back works">
 	<div class="explainer">
 		<p class="copy">
-			Do a bundle, snap a photo of each task, and ${BUNDLE_AMOUNT} goes back to your card. Every task
-			is optional. Your host has 72 hours after checkout to reject a photo.
+			Do a bundle, snap a photo of each task, and its amount goes back to your card. Every task is
+			optional. Your host has 72 hours after checkout to reject a photo.
 		</p>
-		{#each PREVIEW_ROOMS as room (room.name)}
+		{#each rooms as room (room.name)}
 			<section aria-label={room.name}>
 				<h3>
 					<span class="room-name">
 						<Icon name={room.icon} size={20} />
 						{room.name}
 					</span>
-					<span class="amount earned">+${BUNDLE_AMOUNT}</span>
+					<span class="amount earned">+{formatMoney(room.amount)}</span>
 				</h3>
 				<ul class="gallery">
 					{#each room.tasks as task (task.label)}

@@ -50,7 +50,7 @@
 					they earned. Guests pay no service fee.
 				</p>
 				<p class="lede">
-					Cash back is up to $150 per stay, and never more than 25% of what the guest paid.
+					You set cash back for each listing. It is never more than 25% of what the guest paid.
 				</p>
 				{#if !payouts.ready}
 					<p class="lede">

@@ -7,6 +7,7 @@ export interface PreviewTask {
 }
 
 export interface PreviewRoom {
+	readonly amount: number;
 	readonly name: string;
 	readonly icon: string;
 	readonly tasks: readonly PreviewTask[];
@@ -40,16 +41,51 @@ const ROOMS = [
 	}
 ];
 
-function numbered(): PreviewRoom[] {
+const OFFER_ART: Readonly<Record<string, { icon: string; image: string }>> = {
+	kitchen: { icon: 'amenity-dishes', image: 'kitchen' },
+	beds_towels: { icon: 'bed', image: 'task-strip-bed' },
+	lock_up: { icon: 'key', image: 'task-take-out-trash' }
+};
+
+const OTHER_ART = { icon: 'key', image: 'kitchen' };
+
+type RoomSource = Omit<PreviewRoom, 'tasks'> & {
+	readonly tasks: readonly Omit<PreviewTask, 'step'>[];
+};
+
+function numbered(rooms: readonly RoomSource[]): PreviewRoom[] {
 	let step = 0;
-	return ROOMS.map((room) => ({
-		name: room.name,
-		icon: room.icon,
+	return rooms.map((room) => ({
+		...room,
 		tasks: room.tasks.map((task) => ({ ...task, step: ++step }))
 	}));
 }
 
-export const PREVIEW_ROOMS: readonly PreviewRoom[] = numbered();
+export function previewRooms(
+	offer?: readonly {
+		readonly key: string;
+		readonly label: string;
+		readonly amount: number;
+		readonly chores: readonly string[];
+	}[]
+): readonly PreviewRoom[] {
+	if (!offer) return PREVIEW_ROOMS;
+	return numbered(
+		offer.map((group) => {
+			const art = OFFER_ART[group.key] ?? OTHER_ART;
+			return {
+				name: group.label,
+				icon: art.icon,
+				amount: group.amount,
+				tasks: group.chores.map((label) => ({ label, image: art.image }))
+			};
+		})
+	);
+}
+
+export const PREVIEW_ROOMS: readonly PreviewRoom[] = numbered(
+	ROOMS.map((room) => ({ ...room, amount: BUNDLE_AMOUNT }))
+);
 
 export const PREVIEW_STEPS = PREVIEW_ROOMS.flatMap((room) => room.tasks).length;
 

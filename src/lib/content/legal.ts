@@ -210,8 +210,8 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 			{
 				heading: 'Cash back',
 				list: [
-					`Each bundle earns $${BUNDLE_AMOUNT} when every photo in it counts. A partly finished bundle earns nothing.`,
-					`The most you can earn is $${MAX_BACK} per stay, and never more than 25% of what you paid.`,
+					`Your host sets the chores and the amount for each bundle before you book. The standard is $${BUNDLE_AMOUNT}. A bundle earns its amount when every photo in it counts, and a partly finished bundle earns nothing.`,
+					`The standard offer is up to $${MAX_BACK} per stay. Your listing shows its own amounts, which are never more than 25% of what you paid.`,
 					'Cash back is refunded to the card you paid with after review closes.',
 					'It comes out of the host’s payout.',
 					'If a payment is disputed or was refunded another way, cash back waits while our team checks it.'

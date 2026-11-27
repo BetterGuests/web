@@ -5,8 +5,12 @@ export const MAX_BACK = BUNDLE_AMOUNT * BUNDLE_COUNT;
 const CAP_PERCENT = 25;
 const CENTS_PER_DOLLAR = 100;
 
-export function maxBackFor(stayTotal: number): number {
-	if (stayTotal <= 0) return MAX_BACK;
+export function offeredBack(offer?: readonly { readonly amount: number }[]): number {
+	return offer ? offer.reduce((sum, group) => sum + group.amount, 0) : MAX_BACK;
+}
+
+export function maxBackFor(stayTotal: number, offered: number = MAX_BACK): number {
+	if (stayTotal <= 0) return offered;
 	const capCents = Math.floor((Math.round(stayTotal * CENTS_PER_DOLLAR) * CAP_PERCENT) / 100);
-	return Math.min(MAX_BACK, capCents / CENTS_PER_DOLLAR);
+	return Math.min(offered, capCents / CENTS_PER_DOLLAR);
 }

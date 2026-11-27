@@ -57,7 +57,7 @@ export const FAQ_TOPICS: readonly FaqTopic[] = [
 		questions: [
 			{
 				question: 'How do I earn money back?',
-				answer: `Verified guests can do optional checkout tasks and send a photo of each one. Every finished bundle earns $${BUNDLE_AMOUNT}, up to $${MAX_BACK} per stay and never more than 25% of what you paid.`
+				answer: `Verified guests can do optional checkout tasks and send a photo of each one. Hosts set the chores and amounts, and each listing shows them. The standard is $${BUNDLE_AMOUNT} for each finished bundle, up to $${MAX_BACK} per stay. It is never more than 25% of what you paid.`
 			},
 			{
 				question: 'When are task photos due?',

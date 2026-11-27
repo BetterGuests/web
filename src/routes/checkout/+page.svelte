@@ -19,7 +19,7 @@
 	import { requireAccount } from '#lib/auth/authOverlay.svelte.ts';
 	import { Button, Skeleton } from '#lib/brand/index.ts';
 	import { formatMoney } from '#lib/cashback/bundles.ts';
-	import { maxBackFor } from '#lib/cashback/constants.ts';
+	import { maxBackFor, offeredBack } from '#lib/cashback/constants.ts';
 	import { nightlyPrice } from '#lib/stays/stayPricing.ts';
 	import { describeApiError, describeCardError, formatCents } from '#lib/checkout/errors.ts';
 	import { findOverlapping, isPaidTrip } from '#lib/checkout/otherTrip.ts';
@@ -83,7 +83,10 @@
 	let paymentElement: StripePaymentElement | null = null;
 
 	const maxBack = $derived(
-		maxBackFor(hold ? hold.amount_cents / 100 : nightlyPrice(data.stay) * nights)
+		maxBackFor(
+			hold ? hold.amount_cents / 100 : nightlyPrice(data.stay) * nights,
+			offeredBack(data.stay.cashBack)
+		)
 	);
 	const total = $derived(hold ? formatCents(hold.amount_cents, hold.currency) : '');
 	const perNight = $derived(

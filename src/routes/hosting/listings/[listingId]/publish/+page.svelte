@@ -12,6 +12,7 @@
 		type ListingSetup
 	} from '#lib/api/listingMedia.ts';
 	import { listHostListings } from '#lib/api/hosting.ts';
+	import { fetchChorePlan } from '#lib/api/chores.ts';
 	import { publishListing } from '#lib/api/listings.ts';
 	import { trackConversion } from '#lib/analytics/conversions.ts';
 	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
@@ -19,9 +20,13 @@
 	import { getVerificationStatus } from '#lib/auth/persona.ts';
 	import { BrandLoader, Button } from '#lib/brand/index.ts';
 	import { fireworks } from '#lib/brand/components/celebrate.ts';
+	import ChoreEditor from '#lib/components/ChoreEditor.svelte';
+	import HouseRulesEditor from '#lib/components/HouseRulesEditor.svelte';
+	import ListingPreview from '#lib/components/ListingPreview.svelte';
 	import ListingStepBar from '#lib/components/ListingStepBar.svelte';
 	import ListingTopBar from '#lib/components/ListingTopBar.svelte';
 	import PublishedCelebration from '#lib/components/PublishedCelebration.svelte';
+	import type { ChoreGroup } from '#lib/stays/chorePlan.ts';
 	import { publishFills } from '#lib/stays/listingBar.ts';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import { markHostListingPublished } from '#lib/stays/hostListings.ts';
@@ -40,6 +45,7 @@
 	let published = $state(false);
 	let publishing = $state(false);
 	let setup = $state<ListingSetup | null>(null);
+	let chorePlan = $state<ChoreGroup[] | null>(null);
 	let headline = $state(LIVE_HEADLINE);
 
 	const blocker = $derived(setup ? publishBlocker(setup) : '');
@@ -48,6 +54,14 @@
 	let photoProblem = $state('');
 
 	let failure = $state<unknown>(null);
+
+	function keepSetup(saved: ListingSetup) {
+		setup = saved;
+	}
+
+	function keepChores(saved: ChoreGroup[]) {
+		chorePlan = saved;
+	}
 
 	async function load() {
 		if (!(await isSignedIn()) && !(await requestSignIn())) {
@@ -64,6 +78,8 @@
 			if (published) {
 				rememberPublished();
 				await chooseHeadline();
+			} else {
+				chorePlan = await fetchChorePlan(listingId).catch(() => null);
 			}
 			phase = 'ready';
 		} catch (error) {
@@ -199,6 +215,13 @@
 			{:else}
 				<p class="lede">Guests can find and book it as soon as you publish.</p>
 			{/if}
+			{#if setup}
+				{#if setup.photos.length}<ListingPreview {setup} />{/if}
+				<HouseRulesEditor {listingId} {setup} onsaved={keepSetup} />
+				{#if chorePlan}
+					<ChoreEditor {listingId} plan={chorePlan} onsaved={keepChores} />
+				{/if}
+			{/if}
 		{/if}
 	</main>
 
@@ -214,7 +237,7 @@
 						size="md"
 						href={published
 							? resolve('/hosting/listings/[listingId]/photos', { listingId })
-							: resolve('/hosting/listings/[listingId]/price', { listingId })}
+							: resolve('/hosting/listings/[listingId]/welcome', { listingId })}
 					>
 						{published ? 'Edit photos and price' : 'Back'}
 					</Button>

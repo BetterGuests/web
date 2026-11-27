@@ -7,6 +7,8 @@ export interface CashbackTask {
 	readonly key: string;
 	readonly label: string;
 	readonly hint: string;
+	readonly instructions?: string;
+	readonly exampleUrl?: string;
 	readonly status: TaskStatus;
 	readonly note?: string;
 	readonly photoUrl?: string;

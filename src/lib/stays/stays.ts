@@ -2,6 +2,7 @@ import { api, failureOf, setApiBaseUrl } from '#lib/api/api.ts';
 import {
 	isRecord,
 	readArray,
+	readBoolean,
 	readField,
 	readNumber,
 	readOptionalString,
@@ -9,7 +10,14 @@ import {
 } from '#lib/api/json.ts';
 import { readListingPhotos } from '#lib/stays/listingPhotos.ts';
 import { SAMPLE_NIGHTS } from '#lib/stays/stayPricing.ts';
-import type { HostProfile, LoadContext, Stay, StayCategory, StayType } from '#lib/stays/types.ts';
+import type {
+	CashBackGroup,
+	HostProfile,
+	LoadContext,
+	Stay,
+	StayCategory,
+	StayType
+} from '#lib/stays/types.ts';
 
 const CENTS_PER_DOLLAR = 100;
 const PARAGRAPH_BREAK = /\n{2,}/;
@@ -46,12 +54,23 @@ export function hostId(name: string): string {
 		.replace(/^-|-$/g, '');
 }
 
+function readCashBack(listing: unknown): CashBackGroup[] | undefined {
+	if (!Array.isArray(readField(listing, 'cash_back'))) return undefined;
+	return readArray(listing, 'cash_back').map((group) => ({
+		key: readString(group, 'key'),
+		label: readString(group, 'label'),
+		amount: readNumber(group, 'amount_cents') / 100,
+		chores: readArray(group, 'chores').filter((chore) => typeof chore === 'string')
+	}));
+}
+
 export function toStay(listing: unknown): Stay {
 	const place = readField(listing, 'location');
 	const city = readString(place, 'city');
 	const location = [city, readString(place, 'region')].filter(Boolean).join(', ');
 	const price = readField(listing, 'price');
 	const nightly = isRecord(price) ? readNumber(price, 'nightly_cents') / CENTS_PER_DOLLAR : null;
+	const cashBack = readCashBack(listing);
 	const hostName = readString(listing, 'host_name') || 'Host';
 	const beds = readNumber(listing, 'beds');
 	const bedsLabel = `${beds} ${beds === 1 ? 'bed' : 'beds'}`;
@@ -70,7 +89,10 @@ export function toStay(listing: unknown): Stay {
 		coords: { lat: latitude, lon: longitude },
 		type: TYPE_LABELS[readString(listing, 'property_type')] ?? 'House',
 		category: stayCategory(listing),
-		earnsMoneyBack: true,
+		earnsMoneyBack: cashBack === undefined || cashBack.length > 0,
+		cashBack,
+		rules: readArray(listing, 'rules').map((rule) => readString(rule, 'title')),
+		rulesSet: readBoolean(listing, 'rules_set'),
 		openToUnverified: true,
 		meta: `${city} · ${bedsLabel}`,
 		bedsLabel,

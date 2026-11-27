@@ -26,7 +26,8 @@
 	import ReviewSummary from '#lib/components/ReviewSummary.svelte';
 	import { formatClock } from '#lib/trips/trips.ts';
 	import { formatMoney } from '#lib/cashback/bundles.ts';
-	import { maxBackFor } from '#lib/cashback/constants.ts';
+	import { maxBackFor, offeredBack } from '#lib/cashback/constants.ts';
+	import { hostRules } from '#lib/stays/houseRules.ts';
 	import MoneyBackCard from '#lib/components/MoneyBackCard.svelte';
 	import PhotoTour from '#lib/components/PhotoTour.svelte';
 	import BookingFields from '#lib/components/BookingFields.svelte';
@@ -125,9 +126,9 @@
 			icon: 'moon',
 			text: `Minimum stay: ${stay.minimumNights} ${stay.minimumNights === 1 ? 'night' : 'nights'}`
 		},
-		{ icon: 'quiet', text: 'Quiet hours: 10:00 PM to 8:00 AM' },
 		{ icon: 'guests', text: `${stay.guests} guests maximum` },
-		{ icon: 'pets', text: petsAllowed ? 'Pets allowed' : 'No pets' }
+		{ icon: 'pets', text: petsAllowed ? 'Pets allowed' : 'No pets' },
+		...hostRules(stay.rules, stay.rulesSet).map((text) => ({ icon: 'quiet', text }))
 	]);
 
 	const saved = $derived(isSaved(stay.id));
@@ -518,7 +519,7 @@
 				<hr />
 
 				<section class="priority" aria-label="Money back and house rules">
-					<MoneyBackCard />
+					{#if stay.earnsMoneyBack}<MoneyBackCard offer={stay.cashBack} />{/if}
 					<div class="phone-rules">{@render houseRulesCard()}</div>
 				</section>
 				<hr />
@@ -681,20 +682,24 @@
 								<li><Icon name="check" size={20} />Smoke alarm</li>
 							</ul>
 						</div>
-						<div class="know-col">
-							<strong>Money back</strong>
-							<ul>
-								<li class="earn">
-									<Icon name="coin" size={20} />Get up to {formatMoney(maxBackFor(subtotal))} back
-								</li>
-								<li><Icon name="check" size={20} />Optional, no penalty</li>
-								<li><Icon name="cal" size={20} />Send photos within 24 hours of checkout</li>
-							</ul>
-							<Button href={resolve('/[slug]', { slug: 'task-policy' })} variant="link" size="md">
-								{#snippet trailing()}<Icon name="chevron" size={16} />{/snippet}
-								Task policy
-							</Button>
-						</div>
+						{#if stay.earnsMoneyBack}
+							<div class="know-col">
+								<strong>Money back</strong>
+								<ul>
+									<li class="earn">
+										<Icon name="coin" size={20} />Get up to {formatMoney(
+											maxBackFor(subtotal, offeredBack(stay.cashBack))
+										)} back
+									</li>
+									<li><Icon name="check" size={20} />Optional, no penalty</li>
+									<li><Icon name="cal" size={20} />Send photos within 24 hours of checkout</li>
+								</ul>
+								<Button href={resolve('/[slug]', { slug: 'task-policy' })} variant="link" size="md">
+									{#snippet trailing()}<Icon name="chevron" size={16} />{/snippet}
+									Task policy
+								</Button>
+							</div>
+						{/if}
 					</div>
 				</section>
 				<hr />
@@ -818,7 +823,7 @@
 	<article class="pcard">
 		<h2 class="serif">House rules</h2>
 		<ul class="rules">
-			{#each houseRules.slice(0, 4) as rule (rule.text)}
+			{#each houseRules.slice(0, 4) as rule, index (index)}
 				<li><Icon name={rule.icon} size={20} />{rule.text}</li>
 			{/each}
 		</ul>
@@ -875,7 +880,7 @@
 
 <Modal bind:open={rulesOpen} title="House rules">
 	<ul class="amenity-list">
-		{#each houseRules as rule (rule.text)}
+		{#each houseRules as rule, index (index)}
 			<li><Icon name={rule.icon} size={24} />{rule.text}</li>
 		{/each}
 	</ul>

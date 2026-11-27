@@ -1,5 +1,11 @@
 import { ApiError, api } from '#lib/api/api.ts';
-import { readArray, readNumber, readOptionalString, readString } from '#lib/api/json.ts';
+import {
+	readArray,
+	readBoolean,
+	readNumber,
+	readOptionalString,
+	readString
+} from '#lib/api/json.ts';
 import { MAX_PHOTO_BYTES, fittedSize } from '#lib/stays/listingMedia.ts';
 
 const UPLOAD_TYPE = 'image/jpeg';
@@ -20,7 +26,22 @@ function screeningOf(photo: unknown): PhotoScreening {
 	return value === 'pending' || value === 'refused' ? value : 'passed';
 }
 
+export interface ListingFacts {
+	readonly title: string;
+	readonly city: string;
+	readonly propertyType: string;
+	readonly maxGuests: number;
+	readonly bedrooms: number;
+	readonly beds: number;
+	readonly bathrooms: number;
+	readonly checkInTime: string;
+	readonly checkOutTime: string;
+}
+
 export interface ListingSetup {
+	readonly facts: ListingFacts;
+	readonly rules: readonly string[];
+	readonly rulesSet: boolean;
 	readonly status: string;
 	readonly nightlyCents: number;
 	readonly photos: readonly SetupPhoto[];
@@ -28,8 +49,25 @@ export interface ListingSetup {
 
 const listingPath = (id: string) => `/api/v1/listings/${encodeURIComponent(id)}`;
 
+function parseFacts(raw: unknown): ListingFacts {
+	return {
+		title: readString(raw, 'title'),
+		city: readString(raw, 'city'),
+		propertyType: readString(raw, 'property_type'),
+		maxGuests: readNumber(raw, 'max_guests'),
+		bedrooms: readNumber(raw, 'bedrooms'),
+		beds: readNumber(raw, 'beds'),
+		bathrooms: readNumber(raw, 'bathrooms'),
+		checkInTime: readString(raw, 'check_in_time'),
+		checkOutTime: readString(raw, 'check_out_time')
+	};
+}
+
 function parseSetup(raw: unknown): ListingSetup {
 	return {
+		facts: parseFacts(raw),
+		rules: readArray(raw, 'rules').map((rule) => readString(rule, 'title')),
+		rulesSet: readBoolean(raw, 'rules_set'),
 		status: readString(raw, 'status'),
 		nightlyCents: readNumber(raw, 'nightly_price_cents'),
 		photos: readArray(raw, 'photos').map((photo) => ({
@@ -44,6 +82,15 @@ function parseSetup(raw: unknown): ListingSetup {
 
 export async function fetchListingSetup(id: string): Promise<ListingSetup> {
 	return parseSetup(await api(`${listingPath(id)}/setup`));
+}
+
+export async function setHouseRules(id: string, rules: readonly string[]): Promise<ListingSetup> {
+	return parseSetup(
+		await api(`${listingPath(id)}/rules`, {
+			method: 'PUT',
+			body: { rules: rules.map((title) => ({ title })) }
+		})
+	);
 }
 
 export async function setNightlyPrice(id: string, cents: number): Promise<ListingSetup> {
@@ -107,9 +154,9 @@ async function withoutHiddenData(file: File): Promise<Blob> {
 	return blob;
 }
 
-export async function uploadListingPhoto(id: string, file: File): Promise<ListingSetup> {
+async function sendPhoto(ticketPath: string, file: File): Promise<string> {
 	const photo = await withoutHiddenData(file);
-	const ticket = await api(`${listingPath(id)}/photos/uploads`, {
+	const ticket = await api(ticketPath, {
 		method: 'POST',
 		body: { content_type: UPLOAD_TYPE, size_bytes: photo.size }
 	});
@@ -124,10 +171,16 @@ export async function uploadListingPhoto(id: string, file: File): Promise<Listin
 		throw new ApiError(0, 'The upload did not finish. Check your connection and try again.');
 	}
 	if (!response.ok) throw new ApiError(response.status, 'The upload was refused.');
+	return readString(ticket, 'photo_key');
+}
+
+export function uploadChoreExample(id: string, file: File): Promise<string> {
+	return sendPhoto(`${listingPath(id)}/chores/photo-upload`, file);
+}
+
+export async function uploadListingPhoto(id: string, file: File): Promise<ListingSetup> {
+	const photoKey = await sendPhoto(`${listingPath(id)}/photos/uploads`, file);
 	return parseSetup(
-		await api(`${listingPath(id)}/photos`, {
-			method: 'POST',
-			body: { photo_key: readString(ticket, 'photo_key') }
-		})
+		await api(`${listingPath(id)}/photos`, { method: 'POST', body: { photo_key: photoKey } })
 	);
 }

@@ -35,8 +35,8 @@
 		touch: boolean;
 		startX: number;
 		startY: number;
-		offsetX: number;
-		offsetY: number;
+		shareX: number;
+		shareY: number;
 		holdTimer?: ReturnType<typeof setTimeout>;
 	}
 
@@ -62,8 +62,8 @@
 		if (!tile || !gridElement || !grab) return;
 		const gridBox = gridElement.getBoundingClientRect();
 		lift = {
-			x: pointer.x - gridBox.left - grab.offsetX - tile.offsetLeft,
-			y: pointer.y - gridBox.top - grab.offsetY - tile.offsetTop
+			x: pointer.x - gridBox.left - grab.shareX * tile.offsetWidth - tile.offsetLeft,
+			y: pointer.y - gridBox.top - grab.shareY * tile.offsetHeight - tile.offsetTop
 		};
 	}
 
@@ -77,8 +77,8 @@
 			touch,
 			startX: event.clientX,
 			startY: event.clientY,
-			offsetX: event.clientX - box.left,
-			offsetY: event.clientY - box.top
+			shareX: (event.clientX - box.left) / box.width,
+			shareY: (event.clientY - box.top) / box.height
 		};
 		pointer = { x: event.clientX, y: event.clientY };
 		if (touch) grab.holdTimer = setTimeout(liftTile, TOUCH_HOLD_MS);
@@ -294,7 +294,8 @@
 		padding: 0;
 		list-style: none;
 	}
-	.empty .slot {
+	.empty .slot,
+	.photo:first-child {
 		grid-column: 1 / -1;
 	}
 	.photo {
@@ -332,6 +333,10 @@
 	}
 	.pending {
 		aspect-ratio: 4 / 3;
+	}
+	.photo:first-child img,
+	.pending:first-child {
+		aspect-ratio: 16 / 9;
 	}
 	.badge {
 		position: absolute;

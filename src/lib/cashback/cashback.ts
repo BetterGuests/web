@@ -53,6 +53,8 @@ function mapTask(raw: unknown): CashbackTask {
 		key: readString(raw, 'key'),
 		label: readString(raw, 'label'),
 		hint: readString(raw, 'hint'),
+		instructions: readOptionalString(raw, 'instructions'),
+		exampleUrl: readOptionalString(raw, 'example_url'),
 		status: parseTaskStatus(readString(raw, 'status')),
 		note: readOptionalString(raw, 'note'),
 		photoUrl: readOptionalString(raw, 'photo_url'),

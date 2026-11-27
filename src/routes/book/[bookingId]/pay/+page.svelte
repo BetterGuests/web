@@ -9,8 +9,6 @@
 	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import { getStripe } from '#lib/api/stripe.ts';
-	import { formatMoney } from '#lib/cashback/bundles.ts';
-	import { BUNDLE_AMOUNT } from '#lib/cashback/constants.ts';
 	import { BrandLoader, Button, Row } from '#lib/brand/index.ts';
 	import Shell from '../../Shell.svelte';
 	import { describeApiError, describeCardError, formatCents } from '#lib/checkout/errors.ts';
@@ -183,7 +181,7 @@
 
 		<aside class="card nudge" aria-label="Earn money back">
 			<p class="nudge-title">
-				Earn back up to <b>{formatMoney(BUNDLE_AMOUNT)}</b> on every bundle.
+				Earn <b>money back</b> for each bundle of small tasks you finish.
 			</p>
 			<p class="meta">
 				Do a few small tasks before you leave. Snap a photo of each. Get money back. It is optional.
