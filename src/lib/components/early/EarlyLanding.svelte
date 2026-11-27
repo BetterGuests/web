@@ -7,6 +7,7 @@
 	import FloatingHouse from '#lib/components/early/FloatingHouse.svelte';
 	import HeroReel from '#lib/components/early/HeroReel.svelte';
 	import ShareActions from '#lib/components/early/ShareActions.svelte';
+	import ShineWord from '#lib/components/early/ShineWord.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
 
@@ -62,7 +63,7 @@
 		<header class="hero">
 			<FloatingHouse />
 			{#if signedIn}
-				<h1>You’re on the <em>list</em></h1>
+				<h1>You’re on the <ShineWord word="list" /></h1>
 				<div role="status">
 					<p class="lead">{listMessage}</p>
 				</div>
@@ -70,7 +71,7 @@
 				<ShareActions />
 			{:else}
 				<p class="badge"><span>New</span>Early access is open</p>
-				<h1>Better guests get <em>rewarded</em></h1>
+				<h1>Better guests get <ShineWord word="rewarded" /></h1>
 				<p class="lead">
 					Guest ID verification built in. Get on the list now and bring the friends you travel with.
 				</p>
@@ -154,6 +155,13 @@
 		width: 100%;
 		padding: 16px var(--bg-page-x);
 	}
+	.landing :global(:is(h1, h2, h3, img, svg, summary, strong, a, .badge, .eyebrow, .soon)) {
+		-webkit-user-select: none;
+		user-select: none;
+	}
+	.landing :global(:is(img, svg)) {
+		-webkit-user-drag: none;
+	}
 	main {
 		display: flex;
 		flex-direction: column;
@@ -203,11 +211,6 @@
 		letter-spacing: -0.065em;
 		line-height: 1;
 		text-wrap: balance;
-	}
-	h1 em {
-		color: var(--bg-accent);
-		font-style: italic;
-		padding-right: 0.06em;
 	}
 	.lead {
 		max-width: 46ch;

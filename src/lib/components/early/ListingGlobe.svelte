@@ -3,7 +3,6 @@
 	import { page } from '$app/state';
 	import BaseMap from '#lib/components/BaseMap.svelte';
 	import { addListingPins, loadGlobePills } from '#lib/components/early/listingPins.ts';
-	import { swayGlobe } from '#lib/components/early/swayGlobe.ts';
 	import type { GlobePill } from '#lib/gate/globePills.ts';
 	import { zoomForVisibleGlobeRadius } from '#lib/stays/globeGlow.ts';
 
@@ -17,7 +16,6 @@
 	let size = $state<{ width: number; radius: number }>();
 	let globe = $state<COETMap>();
 	let pills = $state<GlobePill[]>([]);
-	let stopSway: (() => void) | undefined;
 
 	$effect(() => {
 		if (!frame) return;
@@ -43,15 +41,12 @@
 		watcher.observe(target);
 		return () => {
 			watcher.disconnect();
-			stopSway?.();
 		};
 	});
 
 	$effect(() => {
 		if (!globe || pills.length === 0) return;
-		return addListingPins(globe, pills, () => {
-			stopSway?.();
-		});
+		return addListingPins(globe, pills);
 	});
 
 	const height = $derived(size ? size.radius + GLOW_ROOM_PX : undefined);
@@ -72,7 +67,6 @@
 		]) {
 			handler.disable();
 		}
-		stopSway = swayGlobe(map);
 		globe = created;
 	}
 </script>
@@ -132,24 +126,13 @@
 		font-weight: 600;
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
-		cursor: grab;
-		touch-action: none;
 		user-select: none;
 		-webkit-user-select: none;
-		transition: scale var(--bg-hover-time) var(--bg-hover-ease);
 	}
 	.half :global(.listing-pill img) {
 		width: 30px;
 		height: 30px;
 		border-radius: 50%;
 		object-fit: cover;
-	}
-	.half :global(.listing-pill:active) {
-		scale: 1.08;
-		cursor: grabbing;
-	}
-	.half :global(.listing-pill:focus-visible) {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 3px;
 	}
 </style>

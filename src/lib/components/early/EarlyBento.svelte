@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Button, CheckMark } from '#lib/brand/index.ts';
 	import ListingGlobe from '#lib/components/early/ListingGlobe.svelte';
+	import SystemBeams from '#lib/components/early/SystemBeams.svelte';
 	import { BUNDLE_AMOUNT, MAX_BACK } from '#lib/cashback/constants.ts';
 	import { CONTACT_SUPPORT } from '#lib/content/contacts.ts';
 	import { openHowItWorks } from '#lib/content/howItWorks.svelte.ts';
@@ -25,7 +26,7 @@
 		<article class="tile globe">
 			<div class="copy">
 				<h3>Starting in the United States</h3>
-				<p>Places are already going up. Drag the globe, or move a price pill around.</p>
+				<p>Places are already going up. Drag the globe to look around.</p>
 			</div>
 			<div class="sphere"><ListingGlobe /></div>
 		</article>
@@ -101,16 +102,18 @@
 		</article>
 
 		<article class="tile systems">
-			<img class="art" src="/icons/document.webp" alt="" width="96" height="96" loading="lazy" />
-			<span class="soon">Coming soon</span>
-			<h3>Connect your property system</h3>
-			<p>
-				We are working toward bringing your listings across, so you do not have to type them twice.
-				Tell us which system you use.
-			</p>
-			<a class="leather apply" href="mailto:{CONTACT_SUPPORT}?subject=My%20property%20system">
-				Tell us yours
-			</a>
+			<div class="copy">
+				<span class="soon">Coming soon</span>
+				<h3>Connect your property system</h3>
+				<p>
+					We are working toward bringing your listings across from Hospitable, Lodgify, Guesty,
+					OwnerRez and Hostaway, so you do not have to type them twice.
+				</p>
+				<a class="leather apply" href="mailto:{CONTACT_SUPPORT}?subject=My%20property%20system">
+					Tell us yours
+				</a>
+			</div>
+			<SystemBeams />
 		</article>
 
 		<article class="tile host">
@@ -194,8 +197,18 @@
 	.host {
 		grid-column: 1 / -1;
 	}
-	.systems .apply {
-		margin-top: auto;
+	.systems {
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		gap: 32px;
+	}
+	.systems .copy {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 12px;
+		max-width: 420px;
 	}
 	.soon {
 		padding: 4px 12px;
@@ -309,6 +322,13 @@
 		text-decoration: none;
 	}
 	@media (max-width: 900px) {
+		.systems {
+			flex-direction: column;
+			align-items: stretch;
+		}
+		.systems :global(.beams) {
+			align-self: center;
+		}
 		.cashback,
 		.verify,
 		.fair {

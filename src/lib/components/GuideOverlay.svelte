@@ -26,7 +26,7 @@
 		if (!paying || !host || prefersReducedMotion()) return;
 		let stopRain: (() => void) | undefined;
 		const timer = setTimeout(() => {
-			playCashSound();
+			void playCashSound();
 			stopRain = moneyRainInside(host, () => undefined);
 		}, RAIN_DELAY_MS);
 		return () => {
@@ -66,7 +66,7 @@
 		const earns = howItWorks.guide === 'cashback';
 		closeHowItWorks();
 		if (!earns || prefersReducedMotion()) return;
-		playCashSound();
+		void playCashSound();
 		void moneyRain(PAGE_RAIN);
 	}
 
