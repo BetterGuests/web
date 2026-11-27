@@ -55,6 +55,6 @@
 			message="Conversations with your guests will show up here."
 		/>
 	{:else}
-		<ConversationList conversations={fromGuests} />
+		<ConversationList conversations={fromGuests} onchange={refreshQuietly} />
 	{/if}
 </DashboardPage>

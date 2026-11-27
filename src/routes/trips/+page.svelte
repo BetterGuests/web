@@ -170,7 +170,7 @@
 			<div class="map-column" aria-hidden="true">
 				<Skeleton height="100%" radius="var(--bg-radius-card, 24px)" />
 			</div>
-		{:else if phase === 'ready' && shownTrips.length}
+		{:else if phase === 'ready'}
 			<aside class="map-column" aria-label="Trip map">
 				<TripMap {spots} focused={focusedTrip} />
 			</aside>
@@ -229,7 +229,9 @@
 	.head {
 		display: flex;
 		align-items: center;
+		justify-content: space-between;
 		gap: 16px;
+		width: 100%;
 		margin-bottom: 16px;
 	}
 	.heading {

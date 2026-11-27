@@ -115,8 +115,13 @@
 	});
 
 	const activeFilterCount = $derived(countActiveFilters(filters));
+	const EXACT_COUNT_LIMIT = 99;
+	function staysCountLabel(count: number) {
+		if (count <= EXACT_COUNT_LIMIT) return `${count} ${count === 1 ? 'stay' : 'stays'}`;
+		return `${EXACT_COUNT_LIMIT}+ stays`;
+	}
 	const trayHeading = $derived(
-		`${listed.length > 1 ? 'Over ' : ''}${listed.length} ${listed.length === 1 ? 'home' : 'homes'}${rawWhere ? ` in ${rawWhere}` : ''}`
+		`${staysCountLabel(listed.length)}${rawWhere ? ` in ${rawWhere}` : ''}`
 	);
 	let filtersOpen = $state(false);
 

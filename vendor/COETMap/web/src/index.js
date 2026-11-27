@@ -11,10 +11,13 @@
  * north, pitch from straight down.
  */
 import * as maplibregl from 'maplibre-gl';
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import template from '../../shared/style.template.json';
 import defaultSources from '../../shared/sources.json';
 import roles from '../../shared/palette.roles.json';
+
+maplibregl.setWorkerUrl(maplibreWorkerUrl);
 
 const DEG = 180 / Math.PI;
 export const PALETTE_ROLES = Object.keys(roles.roles);
@@ -141,9 +144,35 @@ const EMPTY = { type: 'FeatureCollection', features: [] };
 
 // ── Style ────────────────────────────────────────────────────────────────────────────────
 
+const GLOBE_COLORS_UNTIL_ZOOM = 3;
+const STREET_COLORS_FROM_ZOOM = 7;
+const GLOBE_TINTED_PAINT = [
+	{ layer: 'background', property: 'background-color', role: 'land' },
+	{ layer: 'water', property: 'fill-color', role: 'water' },
+	{ layer: 'landcover-wood', property: 'fill-color', role: 'park' },
+	{ layer: 'landcover-grass', property: 'fill-color', role: 'park' },
+	{ layer: 'park', property: 'fill-color', role: 'park' }
+];
+
+function tintForGlobe(style, globeColors) {
+	for (const { layer, property, role } of GLOBE_TINTED_PAINT) {
+		const target = style.layers.find((l) => l.id === layer);
+		const globeColor = globeColors[role];
+		if (!target?.paint || !globeColor) continue;
+		target.paint[property] = [
+			'interpolate',
+			['linear'],
+			['zoom'],
+			GLOBE_COLORS_UNTIL_ZOOM,
+			globeColor,
+			STREET_COLORS_FROM_ZOOM,
+			target.paint[property]
+		];
+	}
+}
+
 /**
- * Fills the shared style template with a palette and sources.
- * @param {Record<string, string>} palette one CSS color per role
+ * @param {Record<string, string | { land?: string, water?: string, park?: string }>} palette
  * @param {{ tiles: string, glyphs: string, terrain: string }} [sources]
  * @param {{ globe?: boolean, terrain?: boolean, buildings?: boolean, hillshade?: boolean, atmosphere?: boolean }} [features]
  */
@@ -162,8 +191,9 @@ export function buildStyle(palette, sources = DEFAULT_SOURCES, features = {}) {
 	if (features.globe === false) style.projection = { type: 'mercator' };
 	if (features.terrain === false) delete style.terrain;
 	if (features.buildings === false) style.layers = style.layers.filter((l) => l.id !== 'building-3d');
-	if (features.atmosphere === false) style.sky = { ...style.sky, 'atmosphere-blend': 0 };
+	if (features.atmosphere !== true) style.sky = { ...style.sky, 'atmosphere-blend': 0 };
 	if (features.hillshade === false) style.layers = style.layers.filter((l) => l.id !== 'hillshade');
+	if (palette.globe) tintForGlobe(style, palette.globe);
 	return style;
 }
 
@@ -233,7 +263,7 @@ export class COETMap {
 	 * @param {HTMLElement} container
 	 * @param {object} o
 	 * @param {CameraPosition} o.camera
-	 * @param {Record<string, string>} o.palette
+	 * @param {Record<string, string | { land?: string, water?: string, park?: string }>} o.palette
 	 * @param {object} [o.sources]
 	 * @param {boolean} [o.globe=true] [o.terrain=true] [o.buildings=true] [o.interactive=true]
 	 * @param {'collapsed' | 'expanded'} [o.attribution='collapsed'] data credits as the ⓘ button, or open

@@ -73,7 +73,7 @@
 					href="/"
 				/>
 			{:else}
-				<ConversationList {conversations} {activeId} />
+				<ConversationList {conversations} {activeId} onchange={refresh} />
 			{/if}
 		</aside>
 		<main class="chat">

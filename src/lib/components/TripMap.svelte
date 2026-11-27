@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import type { COETMap } from '@coet/map';
+	import { Skeleton } from '#lib/brand/index.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import { appleMapPalette, watchSiteTheme } from '#lib/stays/mapPalette.ts';
 	import { MAP_MAX_ZOOM, MAP_MIN_ZOOM } from '#lib/stays/mapZoom.ts';
@@ -135,6 +136,11 @@
 
 <div class="map">
 	<div class="canvas" bind:this={host} role="application" aria-label="Map of your trips"></div>
+	{#if !map && !failed}
+		<div class="loading" aria-hidden="true">
+			<Skeleton height="100%" radius="var(--bg-radius-card, 24px)" />
+		</div>
+	{/if}
 	{#if failed}
 		<p class="note">The map could not load.</p>
 	{:else if map}
@@ -172,6 +178,11 @@
 	.canvas {
 		position: absolute;
 		inset: 0;
+	}
+	.loading {
+		position: absolute;
+		inset: 0;
+		z-index: 2;
 	}
 	.note {
 		position: absolute;

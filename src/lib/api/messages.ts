@@ -26,6 +26,8 @@ export interface Conversation {
 	readonly unreadCount: number;
 	readonly counterpartyReplyMinutes?: number;
 	readonly canDelete: boolean;
+	readonly pinned: boolean;
+	readonly stayEnded: boolean;
 }
 
 export const REACTION_EMOJI = ['👍', '❤️', '😂', '😮', '😢', '🙏'] as const;
@@ -75,7 +77,9 @@ export function parseConversation(raw: unknown): Conversation {
 		lastMessagePreview: readString(raw, 'last_message_preview'),
 		unreadCount: readNumber(raw, 'unread_count'),
 		counterpartyReplyMinutes: readOptionalPositive(raw, 'counterparty_reply_minutes'),
-		canDelete: readBoolean(raw, 'can_delete')
+		canDelete: readBoolean(raw, 'can_delete'),
+		pinned: readBoolean(raw, 'pinned'),
+		stayEnded: readBoolean(raw, 'stay_ended')
 	};
 }
 
@@ -180,6 +184,13 @@ export async function deleteMessage(conversationId: string, messageId: string): 
 
 export async function deleteConversation(id: string): Promise<void> {
 	await api(`/api/v1/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export async function pinConversation(id: string, pinned: boolean): Promise<void> {
+	await api(`/api/v1/conversations/${encodeURIComponent(id)}/pin`, {
+		method: 'PUT',
+		body: { pinned }
+	});
 }
 
 export async function toggleReaction(

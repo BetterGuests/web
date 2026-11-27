@@ -39,7 +39,7 @@
 					onfocus={() => onfocus?.(trip.id)}
 					onblur={() => onfocus?.(null)}
 				>
-					<span class="thumb" style:--tilt={index % 2 === 0 ? '-6deg' : '6deg'}>
+					<span class="thumb" style:--tilt={index % 2 === 0 ? '-2deg' : '2deg'}>
 						{#if cover}<img src={cover} alt="" loading="lazy" />{/if}
 					</span>
 					<span class="text">
@@ -81,8 +81,8 @@
 		gap: 18px;
 		padding: 12px;
 		border-radius: 22px;
-		border: 1px solid var(--bg-hairline);
 		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-lift);
 		color: inherit;
 		text-decoration: none;
 		transition: background 150ms ease-out;
@@ -111,6 +111,9 @@
 		overflow: hidden;
 		border-radius: 14px;
 		background: var(--bg-sunken);
+		box-shadow:
+			0 0 0 3px var(--bg-on-primary),
+			var(--bg-shadow-lift);
 	}
 	.thumb img {
 		display: block;

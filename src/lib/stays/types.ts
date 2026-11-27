@@ -138,7 +138,9 @@ export type MapPaletteKey =
 	| 'labelStrong'
 	| 'halo';
 
-export type MapPalette = Readonly<Record<MapPaletteKey, string>>;
+export type GlobeTint = Readonly<Partial<Record<'land' | 'water' | 'park', string>>>;
+
+export type MapPalette = Readonly<Record<MapPaletteKey, string>> & { readonly globe?: GlobeTint };
 
 export interface NearbyPlace {
 	id: string;

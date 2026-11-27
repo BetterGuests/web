@@ -1,57 +1,294 @@
 <script lang="ts">
+	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+	import { slide } from 'svelte/transition';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import type { Conversation } from '#lib/api/messages.ts';
+	import { failureOf } from '#lib/api/api.ts';
+	import { deleteConversation, pinConversation, type Conversation } from '#lib/api/messages.ts';
+	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
+	import ConversationMenu from '#lib/components/ConversationMenu.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import StayFace from '#lib/components/StayFace.svelte';
+	import { prefersReducedMotion } from '#lib/ui/motion.ts';
 	import { shortTime } from '../../routes/messages/messageTime.ts';
+
+	const LONG_PRESS_MS = 500;
+	const PRESS_SLOP_PX = 10;
 
 	interface Props {
 		conversations: readonly Conversation[];
 		activeId?: string;
+		onchange?: () => void | Promise<void>;
 	}
 
-	let { conversations, activeId }: Props = $props();
+	let { conversations, activeId, onchange }: Props = $props();
+
+	interface OpenMenu {
+		readonly conversation: Conversation;
+		readonly x: number;
+		readonly y: number;
+	}
+
+	const pinOverrides = new SvelteMap<string, boolean>();
+	const removed = new SvelteSet<string>();
+
+	let menu = $state<OpenMenu | null>(null);
+	let pendingDelete = $state<Conversation | null>(null);
+	let confirmingDelete = $state(false);
+	let deleting = $state(false);
+	let deleteError = $state('');
+	let hiddenExpanded = $state<boolean | undefined>(undefined);
+	let press: { timer: ReturnType<typeof setTimeout>; x: number; y: number } | null = null;
+	let suppressClick = false;
+
+	const visible = $derived(
+		conversations
+			.filter((conversation) => !removed.has(conversation.id))
+			.map((conversation) => ({
+				...conversation,
+				pinned: pinOverrides.get(conversation.id) ?? conversation.pinned
+			}))
+	);
+	const pinned = $derived(visible.filter((conversation) => conversation.pinned));
+	const current = $derived(
+		visible.filter((conversation) => !conversation.pinned && !conversation.stayEnded)
+	);
+	const hidden = $derived(
+		visible.filter((conversation) => !conversation.pinned && conversation.stayEnded)
+	);
+	const showHidden = $derived(
+		hiddenExpanded ?? hidden.some((conversation) => conversation.id === activeId)
+	);
+
+	function openMenu(conversation: Conversation, x: number, y: number) {
+		menu = { conversation, x, y };
+	}
+
+	function onContextMenu(event: MouseEvent, conversation: Conversation) {
+		event.preventDefault();
+		openMenu(conversation, event.clientX, event.clientY);
+	}
+
+	function startPress(event: PointerEvent, conversation: Conversation) {
+		if (event.pointerType !== 'touch') return;
+		cancelPress();
+		const { clientX: x, clientY: y } = event;
+		press = {
+			x,
+			y,
+			timer: setTimeout(() => {
+				press = null;
+				suppressClick = true;
+				openMenu(conversation, x, y);
+			}, LONG_PRESS_MS)
+		};
+	}
+
+	function movePress(event: PointerEvent) {
+		if (!press) return;
+		if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > PRESS_SLOP_PX) cancelPress();
+	}
+
+	function cancelPress() {
+		if (press) clearTimeout(press.timer);
+		press = null;
+	}
+
+	function onRowClick(event: MouseEvent) {
+		if (!suppressClick) return;
+		suppressClick = false;
+		event.preventDefault();
+	}
+
+	async function togglePin(conversation: Conversation) {
+		const next = !conversation.pinned;
+		pinOverrides.set(conversation.id, next);
+		try {
+			await pinConversation(conversation.id, next);
+			if (onchange) {
+				await onchange();
+				pinOverrides.delete(conversation.id);
+			}
+		} catch {
+			pinOverrides.set(conversation.id, !next);
+		}
+	}
+
+	function askToDelete(conversation: Conversation) {
+		pendingDelete = conversation;
+		deleteError = '';
+		confirmingDelete = true;
+	}
+
+	async function removeConversation() {
+		const target = pendingDelete;
+		if (!target) return;
+		deleting = true;
+		deleteError = '';
+		try {
+			await deleteConversation(target.id);
+			removed.add(target.id);
+			confirmingDelete = false;
+			if (target.id === activeId) await goto(resolve('/messages'), { replace: true });
+			if (onchange) {
+				await onchange();
+				removed.delete(target.id);
+			}
+		} catch (error) {
+			const { status, message } = failureOf(error);
+			deleteError =
+				status === 409 && message ? message : 'That conversation was not deleted. Try again.';
+		} finally {
+			deleting = false;
+		}
+	}
 </script>
 
-<ul class="list">
-	{#each conversations as conversation (conversation.id)}
-		<li>
-			<a
-				class="row"
-				class:unread={conversation.unreadCount > 0 && conversation.id !== activeId}
-				class:active={conversation.id === activeId}
-				aria-current={conversation.id === activeId ? 'page' : undefined}
-				href={resolve('/messages/[conversationId]', { conversationId: conversation.id })}
-			>
-				<StayFace {conversation} />
-				<span class="text">
-					<span class="top">
-						<span class="name">{conversation.counterpartyName}</span>
-						<span class="when">{shortTime(conversation.lastMessageAt)}</span>
+{#snippet row(conversation: Conversation)}
+	{@const unread = conversation.unreadCount > 0 && conversation.id !== activeId}
+	<li class="item" class:deletable={conversation.canDelete}>
+		<a
+			class="row"
+			class:unread
+			class:active={conversation.id === activeId}
+			aria-current={conversation.id === activeId ? 'page' : undefined}
+			href={resolve('/messages/[conversationId]', { conversationId: conversation.id })}
+			oncontextmenu={(event) => {
+				onContextMenu(event, conversation);
+			}}
+			onpointerdown={(event) => {
+				startPress(event, conversation);
+			}}
+			onpointermove={movePress}
+			onpointerup={cancelPress}
+			onpointercancel={cancelPress}
+			onclick={onRowClick}
+		>
+			<StayFace {conversation} />
+			<span class="text">
+				<span class="top">
+					<span class="name">
+						{#if conversation.pinned}
+							<span class="pinned" aria-label="Pinned"><Icon name="pin" size={14} /></span>
+						{/if}
+						{conversation.counterpartyName}
 					</span>
-					<span class="stay">{conversation.listingTitle}</span>
-					<span class="preview">
-						{conversation.lastMessagePreview || 'No messages yet. Say hello.'}
-					</span>
+					<span class="when">{shortTime(conversation.lastMessageAt)}</span>
 				</span>
-				{#if conversation.unreadCount > 0 && conversation.id !== activeId}
-					<span class="badge" aria-label="{conversation.unreadCount} unread">
-						{conversation.unreadCount}
-					</span>
-				{/if}
-			</a>
-		</li>
-	{/each}
-</ul>
+				<span class="stay">{conversation.listingTitle}</span>
+				<span class="preview">
+					{conversation.lastMessagePreview || 'No messages yet. Say hello.'}
+				</span>
+			</span>
+			{#if unread}
+				<span class="badge" aria-label="{conversation.unreadCount} unread">
+					{conversation.unreadCount}
+				</span>
+			{/if}
+		</a>
+		{#if conversation.canDelete}
+			<button
+				type="button"
+				class="discard"
+				aria-label="Delete conversation with {conversation.counterpartyName}"
+				title="Delete conversation"
+				onclick={() => {
+					askToDelete(conversation);
+				}}
+			>
+				<Icon name="trash" size={18} />
+			</button>
+		{/if}
+	</li>
+{/snippet}
+
+<div class="lists">
+	{#if pinned.length > 0 || current.length > 0}
+		<ul class="list">
+			{#each pinned as conversation (conversation.id)}
+				{@render row(conversation)}
+			{/each}
+			{#each current as conversation (conversation.id)}
+				{@render row(conversation)}
+			{/each}
+		</ul>
+	{/if}
+
+	{#if hidden.length > 0}
+		<section class="hidden">
+			<button
+				type="button"
+				class="toggle"
+				aria-expanded={showHidden}
+				aria-controls="hidden-conversations"
+				onclick={() => {
+					hiddenExpanded = !showHidden;
+				}}
+			>
+				<span class="chevron" class:open={showHidden}><Icon name="chevron" size={16} /></span>
+				<span class="toggle-text">
+					<span class="toggle-title">Hidden · {hidden.length}</span>
+					<span class="toggle-hint">Past and canceled stays</span>
+				</span>
+			</button>
+			{#if showHidden}
+				<ul
+					id="hidden-conversations"
+					class="list"
+					transition:slide={{ duration: prefersReducedMotion() ? 0 : 220 }}
+				>
+					{#each hidden as conversation (conversation.id)}
+						{@render row(conversation)}
+					{/each}
+				</ul>
+			{/if}
+		</section>
+	{/if}
+</div>
+
+{#if menu}
+	{@const target = menu.conversation}
+	<ConversationMenu
+		x={menu.x}
+		y={menu.y}
+		pinned={target.pinned}
+		canDelete={target.canDelete}
+		onpin={() => void togglePin(target)}
+		ondelete={() => {
+			askToDelete(target);
+		}}
+		onclose={() => {
+			menu = null;
+		}}
+	/>
+{/if}
+
+<ConfirmDelete
+	bind:open={confirmingDelete}
+	title="Delete this conversation?"
+	message={`It will be removed from your messages. ${pendingDelete?.counterpartyName ?? 'The other person'} keeps their copy. If either of you writes again, it comes back with only the new messages.`}
+	busy={deleting}
+	error={deleteError}
+	onconfirm={() => void removeConversation()}
+/>
 
 <style>
+	.lists {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+		max-width: 720px;
+	}
 	.list {
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
-		max-width: 720px;
 		margin: 0;
 		padding: 0;
 		list-style: none;
+	}
+	.item {
+		position: relative;
 	}
 	.row {
 		display: flex;
@@ -63,6 +300,7 @@
 		box-shadow: var(--bg-shadow-rest);
 		color: inherit;
 		text-decoration: none;
+		-webkit-touch-callout: none;
 	}
 	.row:hover,
 	.row.active {
@@ -85,10 +323,18 @@
 		gap: 8px;
 	}
 	.name {
+		display: flex;
+		align-items: center;
+		gap: 4px;
 		overflow: hidden;
 		font-weight: 600;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	.pinned {
+		display: inline-flex;
+		flex: none;
+		color: var(--bg-accent);
 	}
 	.when,
 	.stay {
@@ -123,5 +369,94 @@
 		color: var(--bg-ground);
 		font-size: 12px;
 		font-weight: 600;
+	}
+	.discard {
+		position: absolute;
+		top: 50%;
+		right: 10px;
+		display: grid;
+		place-items: center;
+		width: 36px;
+		height: 36px;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-rest);
+		color: var(--bg-ink-2);
+		cursor: pointer;
+		opacity: 0;
+		transform: translateY(-50%);
+		transition:
+			opacity var(--bg-hover-time) var(--bg-hover-ease),
+			color var(--bg-hover-time) var(--bg-hover-ease),
+			background-color var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.item:hover .discard,
+	.item:focus-within .discard {
+		opacity: 1;
+	}
+	.discard:hover,
+	.discard:focus-visible {
+		background: color-mix(in srgb, var(--bg-error) 14%, var(--bg-card));
+		color: var(--bg-error);
+	}
+	.discard:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
+	}
+	@media (hover: none) {
+		.discard {
+			display: none;
+		}
+	}
+	.toggle {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		width: 100%;
+		padding: 10px 8px;
+		border: 0;
+		border-radius: 14px;
+		background: transparent;
+		color: var(--bg-ink-2);
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.toggle:hover {
+		background: var(--bg-sunken);
+	}
+	.toggle:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
+	}
+	.chevron {
+		display: inline-flex;
+		transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	.chevron.open {
+		transform: rotate(90deg);
+	}
+	.toggle-text {
+		display: flex;
+		flex-direction: column;
+	}
+	.toggle-title {
+		color: var(--bg-ink);
+		font-size: 15px;
+		font-weight: 600;
+	}
+	.toggle-hint {
+		font-size: 13px;
+	}
+	.hidden .list {
+		padding-top: 8px;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.chevron {
+			transition: none;
+		}
 	}
 </style>

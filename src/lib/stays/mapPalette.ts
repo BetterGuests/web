@@ -17,7 +17,8 @@ const APPLE_LIGHT: MapPalette = {
 	building: '#e3dccf',
 	label: '#4a4a4c',
 	labelStrong: '#1c1c1e',
-	halo: '#ffffff'
+	halo: '#ffffff',
+	globe: { land: '#b1de81', water: '#0d9ef4', park: '#9fcc81' }
 };
 
 const APPLE_DARK: MapPalette = {
@@ -37,7 +38,8 @@ const APPLE_DARK: MapPalette = {
 	building: '#313134',
 	label: '#c7c7cc',
 	labelStrong: '#f2f2f7',
-	halo: '#1c1c1e'
+	halo: '#1c1c1e',
+	globe: { land: '#2f6f62', water: '#0f2149', park: '#245f55' }
 };
 
 export function appleMapPalette(): MapPalette {
