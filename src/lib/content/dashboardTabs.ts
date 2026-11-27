@@ -17,6 +17,7 @@ export const ADMIN_TABS: readonly DashboardTab[] = [
 	{ label: 'Homeowners', href: resolve('/admin/property-proofs') },
 	{ label: 'ID checks', href: resolve('/admin/identity-reviews') },
 	{ label: 'Disputes', href: resolve('/admin/stay-reports') },
+	{ label: 'Payouts', href: resolve('/admin/payouts') },
 	{ label: 'Safety', href: resolve('/admin/user-reports') },
 	{ label: 'Bans', href: resolve('/admin/bans') },
 	{ label: 'Listings', href: resolve('/admin/listings') }
