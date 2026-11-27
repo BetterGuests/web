@@ -33,14 +33,13 @@
 	$effect(() => {
 		if (!launchEmail || launchEmail === listedEmail) return;
 		listedEmail = launchEmail;
-		joinWaitlist(launchEmail, page.data.visitor?.country ?? '').then(
-			() => {
-				trackConversionOnce('waitlist_joined');
-			},
-			() => {
-				listedEmail = '';
-			}
-		);
+		joinWaitlist(launchEmail, page.data.visitor?.country ?? '').catch(() => {
+			listedEmail = '';
+		});
+	});
+
+	$effect(() => {
+		if (signedIn) trackConversionOnce('waitlist_joined');
 	});
 
 	function showSignUp() {
