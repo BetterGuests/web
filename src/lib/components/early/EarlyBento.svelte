@@ -26,7 +26,11 @@
 		<article class="tile globe">
 			<div class="copy">
 				<h3>Starting in the United States</h3>
-				<p>Places are already going up. Drag the globe to look around.</p>
+				<p>
+					Places are already going up. <span class="with-mouse">Drag the globe to look around.</span
+					>
+					<span class="with-touch">Press and hold the globe to turn it.</span>
+				</p>
 			</div>
 			<div class="sphere"><ListingGlobe /></div>
 		</article>
@@ -120,6 +124,7 @@
 			<img class="house" src="/icons/house.webp" alt="" width="220" height="220" loading="lazy" />
 			<div class="copy">
 				<h3>Got a place? Host better guests.</h3>
+				<p class="pledge">Only vetted guests. Make your own house rules.</p>
 				<p>Guest ID verification built in, and payment is confirmed before the booking is.</p>
 				<a
 					class="leather apply"
@@ -288,6 +293,17 @@
 		gap: 12px;
 		padding: 28px 28px 0;
 	}
+	.with-touch {
+		display: none;
+	}
+	@media (pointer: coarse) {
+		.with-mouse {
+			display: none;
+		}
+		.with-touch {
+			display: inline;
+		}
+	}
 	.sphere {
 		width: 100%;
 	}
@@ -310,6 +326,10 @@
 	}
 	.host h3 {
 		font-size: clamp(24px, 3vw, 32px);
+	}
+	.host .pledge {
+		font-size: 20px;
+		font-weight: 600;
 	}
 	.host,
 	.host p {

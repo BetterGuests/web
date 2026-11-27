@@ -1,21 +1,62 @@
 <script lang="ts">
 	import type { COETMap } from '@coet/map';
 	import { page } from '$app/state';
+	import { prefersReducedMotion } from '#lib/brand/index.ts';
 	import BaseMap from '#lib/components/BaseMap.svelte';
+	import { loopExampleJoins } from '#lib/components/early/joinLoop.ts';
 	import { addListingPins, loadGlobePills } from '#lib/components/early/listingPins.ts';
 	import type { GlobePill } from '#lib/gate/globePills.ts';
 	import { zoomForVisibleGlobeRadius } from '#lib/stays/globeGlow.ts';
+	import { holdToDrag } from '#lib/ui/holdToDrag.ts';
 
 	const VIEW = { lat: 10, lon: -92 };
 	const GLOW_ROOM_PX = 80;
 	const SMALLEST_RADIUS_PX = 230;
 	const LARGEST_RADIUS_PX = 540;
 	const PRELOAD_MARGIN = '240px';
+	const WATCHED_SHARE = 0.6;
+	const HOLD_BUZZ_MS = 12;
 
 	let frame = $state<HTMLDivElement>();
 	let size = $state<{ width: number; radius: number }>();
 	let globe = $state<COETMap>();
 	let pills = $state<GlobePill[]>([]);
+	let watching = $state(false);
+	let holding = $state(false);
+
+	$effect(() => {
+		if (!globe || !matchMedia('(pointer: coarse)').matches) return;
+		const { map } = globe;
+		map.dragPan.disable();
+		return holdToDrag(map.getCanvasContainer(), {
+			onmove: (dx, dy) => {
+				map.panBy([-dx, -dy], { duration: 0 });
+			},
+			onhold: (held) => {
+				holding = held;
+				if (held && 'vibrate' in navigator) navigator.vibrate(HOLD_BUZZ_MS);
+			}
+		});
+	});
+
+	$effect(() => {
+		if (!frame) return;
+		const watcher = new IntersectionObserver(
+			(entries) => {
+				watching = entries.some((entry) => entry.isIntersecting);
+			},
+			{ threshold: WATCHED_SHARE }
+		);
+		watcher.observe(frame);
+		return () => {
+			watcher.disconnect();
+		};
+	});
+
+	$effect(() => {
+		if (!globe || !watching || prefersReducedMotion()) return;
+		return loopExampleJoins(globe);
+	});
 
 	$effect(() => {
 		if (!frame) return;
@@ -71,7 +112,7 @@
 	}
 </script>
 
-<div bind:this={frame} class="half" style:height={height ? `${height}px` : undefined}>
+<div bind:this={frame} class="half" class:holding style:height={height ? `${height}px` : undefined}>
 	{#if size}
 		<div class="whole">
 			<BaseMap
@@ -96,8 +137,22 @@
 		inset: 0 -80px auto;
 		height: 200%;
 	}
+	.half {
+		-webkit-touch-callout: none;
+		-webkit-user-select: none;
+		user-select: none;
+	}
 	.half :global(canvas) {
 		cursor: grab;
+		-webkit-tap-highlight-color: transparent;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.whole {
+			transition: scale var(--bg-card-time) var(--bg-card-ease);
+		}
+	}
+	.holding .whole {
+		scale: 1.025;
 	}
 	.half :global(canvas:active) {
 		cursor: grabbing;
@@ -134,5 +189,96 @@
 		height: 30px;
 		border-radius: 50%;
 		object-fit: cover;
+	}
+	.half :global(.event-beam) {
+		position: relative;
+		width: 2px;
+		height: 96px;
+		pointer-events: none;
+	}
+	.half :global(.event-line) {
+		position: absolute;
+		inset: 0;
+		border-radius: 2px;
+		background: linear-gradient(to top, var(--tone), transparent);
+		box-shadow: 0 0 10px var(--tone);
+		transform-origin: bottom;
+		animation: event-rise 2.2s ease-out forwards;
+	}
+	.half :global(.event-ring) {
+		position: absolute;
+		bottom: -7px;
+		left: -6px;
+		width: 14px;
+		height: 14px;
+		border: 2px solid var(--tone);
+		border-radius: 50%;
+		animation: event-ring 2.2s ease-out forwards;
+	}
+	.half :global(.event-burst) {
+		position: absolute;
+		top: 0;
+		left: 1px;
+	}
+	.half :global(.event-burst span) {
+		position: absolute;
+		width: 4px;
+		height: 4px;
+		margin: -2px;
+		border-radius: 50%;
+		background: var(--tone);
+		box-shadow: 0 0 6px var(--tone);
+		opacity: 0;
+		animation: event-spark 1.1s 0.7s ease-out forwards;
+	}
+	@keyframes event-rise {
+		0% {
+			opacity: 1;
+			scale: 1 0;
+		}
+		35% {
+			scale: 1 1;
+		}
+		70% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+			scale: 1 1;
+		}
+	}
+	@keyframes event-ring {
+		from {
+			opacity: 1;
+			scale: 0.4;
+		}
+		to {
+			opacity: 0;
+			scale: 2.6;
+		}
+	}
+	@keyframes event-spark {
+		0% {
+			opacity: 1;
+			transform: rotate(var(--turn)) translateY(0);
+		}
+		100% {
+			opacity: 0;
+			transform: rotate(var(--turn)) translateY(-34px);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.half :global(.event-line),
+		.half :global(.event-burst span) {
+			display: none;
+		}
+		.half :global(.event-ring) {
+			animation: event-fade 2.2s ease-out forwards;
+		}
+	}
+	@keyframes event-fade {
+		to {
+			opacity: 0;
+		}
 	}
 </style>

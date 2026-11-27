@@ -10,6 +10,11 @@
 	import ShineWord from '#lib/components/early/ShineWord.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
+	import {
+		EXAMPLE_BACK_DOLLARS,
+		EXAMPLE_PERCENT,
+		EXAMPLE_STAY_DOLLARS
+	} from '#lib/gate/savingExample.ts';
 
 	interface Props {
 		signedIn: boolean;
@@ -51,7 +56,7 @@
 		{
 			art: '/icons/house.webp',
 			title: 'Your home, your call.',
-			detail: 'You approve each request before anyone stays.'
+			detail: 'Only vetted guests. Make your own house rules.'
 		}
 	];
 </script>
@@ -75,6 +80,16 @@
 				<p class="lead">
 					Guest ID verification built in. Get on the list now and bring the friends you travel with.
 				</p>
+				<div class="pledge">
+					<p>
+						<strong>{EXAMPLE_PERCENT}% off when you stay.*</strong> Only vetted guests. Make your own
+						house rules.
+					</p>
+					<small>
+						*Example: ${EXAMPLE_BACK_DOLLARS} cash back on a ${EXAMPLE_STAY_DOLLARS} stay, for finishing
+						one checkout bundle your host accepts.
+					</small>
+				</div>
 				<div class="actions">
 					<Button variant="leather" size="lg" onclick={onstart}>Create your account</Button>
 				</div>
@@ -220,6 +235,29 @@
 		line-height: 1.5;
 		overflow-wrap: anywhere;
 		text-wrap: pretty;
+	}
+	.pledge {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		max-width: 52ch;
+	}
+	.pledge p {
+		margin: 0;
+		font-size: 18px;
+		font-weight: 500;
+		line-height: 1.45;
+		text-wrap: balance;
+	}
+	.pledge strong {
+		color: var(--bg-accent);
+		font-weight: 600;
+	}
+	.pledge small {
+		color: var(--bg-ink-3);
+		font-size: 13px;
+		line-height: 1.4;
+		text-wrap: balance;
 	}
 	.actions {
 		margin-top: 8px;
