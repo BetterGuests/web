@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
+	import Modal from '#lib/components/Modal.svelte';
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import {
@@ -88,6 +89,7 @@
 	let sendError = $state('');
 
 	let view = $state<'tasks' | 'done'>('tasks');
+	let hostReviewOpen = $state(false);
 
 	let sheet = $state<HTMLDialogElement>();
 	let fileInput = $state<HTMLInputElement>();
@@ -187,6 +189,7 @@
 		window.scrollTo({ top: 0 });
 		document.getElementById('done-heading')?.focus();
 		if (shown > 0) void moneyRain();
+		if (waitingCount > 0 && !paidOut) hostReviewOpen = true;
 	}
 
 	const reduced = prefersReducedMotion();
@@ -318,6 +321,21 @@
 		</div>
 	{/if}
 </div>
+
+<Modal bind:open={hostReviewOpen} narrow small title="Sent to your host">
+	<div class="host-review">
+		<img src="/icons/cash-stack.webp" alt="" width="72" height="72" />
+		<h2 class="serif host-review-title">Your host will <em>review it.</em></h2>
+		<p class="lede">
+			{waitingCount === 1 ? 'Your photos are' : `Photos for ${waitingCount} bundles are`} with your host
+			now. They have until {formatWhen(trip?.settlesAt ?? '')} to look.
+		</p>
+		<p class="lede">
+			Hosts can take a little while. We will tell you the moment your cash back is on its way.
+		</p>
+		<Button fullWidth onclick={() => (hostReviewOpen = false)}>Got it</Button>
+	</div>
+</Modal>
 
 <input
 	bind:this={fileInput}
@@ -914,5 +932,18 @@
 		clip: rect(0 0 0 0);
 		white-space: nowrap;
 		border: 0;
+	}
+	.host-review {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 12px;
+		padding: 4px 4px 8px;
+		text-align: center;
+	}
+	.host-review-title {
+		margin: 0;
+		font-size: 28px;
+		line-height: 1.05;
 	}
 </style>

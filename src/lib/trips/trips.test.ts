@@ -68,6 +68,7 @@ void test('payout news leads hosts to payouts and a photo retake to the checkout
 	assert.equal(at('payout_setup_needed'), '/hosting/payouts');
 	assert.equal(at('payout_on_hold'), '/hosting/payouts');
 	assert.equal(at('photo_retake'), '/trips/b1/tasks');
+	assert.equal(at('photos_waiting'), '/hosting/reviews-waiting');
 	assert.equal(at('cashback_paid'), '/trips/b1');
 	assert.equal(at('cashback_earned'), '/trips/b1');
 });

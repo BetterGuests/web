@@ -7,6 +7,7 @@
 	import { Skeleton } from '#lib/brand/index.ts';
 	import DashboardPage from '#lib/components/DashboardPage.svelte';
 	import GuestsToReview from '#lib/components/GuestsToReview.svelte';
+	import PhotosWaitingCard from '#lib/components/PhotosWaitingCard.svelte';
 	import HostStayRow from '#lib/components/HostStayRow.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import { localDay, todayBoard } from '#lib/stays/hostDashboard.ts';
@@ -56,6 +57,7 @@
 </script>
 
 <DashboardPage title="Today">
+	<PhotosWaitingCard />
 	<GuestsToReview />
 	{#if phase === 'loading'}
 		<div class="bg-state-fill" aria-busy="true"><Skeleton height="120px" radius="22px" /></div>

@@ -33,6 +33,7 @@ const LOOKS: Readonly<Record<string, BannerLook>> = {
 	cashback_earned: { icon: '/icons/cash-stack.webp', action: 'View' },
 	cashback_paid: { icon: '/icons/cash-stack.webp', action: 'View' },
 	photo_retake: { icon: '/icons/task-wipe-counters.webp', action: 'Retake' },
+	photos_waiting: { icon: '/icons/task-strip-bed.webp', action: 'Review' },
 	message: { icon: '/icons/chat-bubble.webp', action: 'Reply' }
 };
 

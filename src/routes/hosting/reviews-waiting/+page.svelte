@@ -1,11 +1,18 @@
 <script lang="ts">
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
+	import PhotoReviewCard from '#lib/components/PhotoReviewCard.svelte';
 	import type { PageProps } from './$types';
+	import type { PendingSubmission, ReviewDecision } from '#lib/cashback/types.ts';
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { Button, TopBar } from '#lib/brand/index.ts';
 
 	let { data }: PageProps = $props();
+
+	let reviewedIds = $state<string[]>([]);
+	let lastDecision = $state<{ label: string; decision: ReviewDecision } | null>(null);
+
+	const items = $derived(data.items.filter((item) => !reviewedIds.includes(item.id)));
 
 	function when(iso: string) {
 		const date = new Date(iso);
@@ -19,7 +26,10 @@
 				});
 	}
 
-	let brokenPhotos = $state<Record<string, boolean>>({});
+	function reviewed(item: PendingSubmission, decision: ReviewDecision) {
+		reviewedIds = [...reviewedIds, item.id];
+		lastDecision = { label: item.taskLabel, decision };
+	}
 </script>
 
 <svelte:head>
@@ -39,46 +49,37 @@
 
 		<main class="content">
 			<h1 class="serif">Photos <em>waiting.</em></h1>
-			{#if data.items.length}
+			<p class="status" role="status">
+				{#if lastDecision}
+					{lastDecision.label}: {lastDecision.decision === 'approve'
+						? 'approved. Your guest earns cash back for it.'
+						: 'rejected. Your guest will see your note.'}
+				{/if}
+			</p>
+			{#if items.length}
 				<p class="lede">
-					{data.items.length}
-					{data.items.length === 1 ? 'photo is' : 'photos are'} waiting for you. Tap one to look.
+					{items.length}
+					{items.length === 1 ? 'photo is' : 'photos are'} waiting. Approve the ones that look done so
+					your guest gets their cash back.
 				</p>
-				<ul class="list card">
-					{#each data.items as item (item.id)}
-						<li>
-							<a
-								class="item"
-								href={resolve('/hosting/reservations/[bookingId]', { bookingId: item.bookingId })}
-							>
-								<span class="thumb" aria-hidden="true">
-									{#if item.photoUrl && !brokenPhotos[item.id]}
-										<img
-											src={item.photoUrl}
-											alt=""
-											onerror={() => (brokenPhotos[item.id] = true)}
-										/>
-									{/if}
-								</span>
-								<span class="text">
-									<span class="label">{item.taskLabel}</span>
-									<span class="meta">{item.listingTitle} · {when(item.createdAt)}</span>
-								</span>
-								<svg
-									width="18"
-									height="18"
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="1.7"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg
-								>
-							</a>
-						</li>
-					{/each}
-				</ul>
+				{#each items as item (item.id)}
+					<div class="entry">
+						<PhotoReviewCard
+							submissionId={item.id}
+							label={item.taskLabel}
+							meta="{item.listingTitle} · {when(item.createdAt)}"
+							photoUrl={item.photoUrl}
+							onreviewed={(decision: ReviewDecision) => {
+								reviewed(item, decision);
+							}}
+						/>
+						<a
+							class="stay-link"
+							href={resolve('/hosting/reservations/[bookingId]', { bookingId: item.bookingId })}
+							>See the whole stay</a
+						>
+					</div>
+				{/each}
 			{:else}
 				<p class="lede">Nothing is waiting for you. Nice and tidy.</p>
 			{/if}
@@ -128,57 +129,32 @@
 		font-size: 15px;
 		line-height: 1.45;
 	}
-	.meta {
+	.status {
+		margin: 0;
+		color: var(--bg-ink);
+		font-size: 14px;
+	}
+	.status:empty {
+		display: none;
+	}
+	.entry {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+	.stay-link {
+		align-self: flex-start;
+		padding: 0 4px;
 		color: var(--bg-ink-2);
 		font-size: 13px;
-	}
-	.card {
-		border-radius: 22px;
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-rest);
-	}
-	.list {
-		margin: 0;
-		padding: 0 14px;
-		list-style: none;
-	}
-	.list li + li {
-		border-top: 1px solid var(--bg-hairline);
-	}
-	.item {
-		display: flex;
-		align-items: center;
-		gap: 14px;
-		min-height: 72px;
-		color: inherit;
 		text-decoration: none;
 	}
-	.item:focus-visible {
+	.stay-link:hover {
+		text-decoration: underline;
+	}
+	.stay-link:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
-	}
-	.thumb {
-		flex: 0 0 auto;
-		width: 52px;
-		height: 52px;
-		overflow: hidden;
-		border-radius: 14px;
-		background: var(--bg-sunken);
-	}
-	.thumb img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-	.text {
-		display: flex;
-		flex: 1;
-		flex-direction: column;
-		gap: 2px;
-		min-width: 0;
-	}
-	.label {
-		font-size: 15px;
-		font-weight: 500;
+		border-radius: 4px;
 	}
 </style>
