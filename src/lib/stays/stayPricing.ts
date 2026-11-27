@@ -36,8 +36,8 @@ export function tileFields(stay: Stay): StayTileFields {
 	const percent = savingPercent(stay);
 	const discounted = stay.total !== null && stay.totalWas !== null && stay.totalWas > stay.total;
 	return {
-		imageUrl: stay.photos[0],
-		images: stay.photos.slice(0, MAX_TILE_PHOTOS),
+		imageUrl: stay.cardPhotos[0],
+		images: stay.cardPhotos.slice(0, MAX_TILE_PHOTOS),
 		meta: stay.bedsLabel,
 		price: stay.total === null ? undefined : `${formatUsd(stay.total)} for ${SAMPLE_NIGHTS} nights`,
 		was: discounted && stay.totalWas !== null ? formatUsd(stay.totalWas) : undefined,

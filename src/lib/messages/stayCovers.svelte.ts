@@ -13,7 +13,7 @@ const requested: Record<string, true> = {};
 async function fetchCover(listingId: string): Promise<StayCover | null> {
 	try {
 		const stay = toStay(await api(`/api/v1/listings/${encodeURIComponent(listingId)}`));
-		const [url] = stay.photos;
+		const [url] = stay.cardPhotos;
 		const [alt] = stay.photoAlts ?? [];
 		return url ? { url, alt: alt?.trim() ? alt : stay.title } : null;
 	} catch {

@@ -448,8 +448,8 @@
 				{/if}
 				<section class="card">
 					<div class="stay">
-						{#if stay.photos[0]}
-							<img src={stay.photos[0]} alt="" width="96" height="96" />
+						{#if stay.cardPhotos[0]}
+							<img src={stay.cardPhotos[0]} alt="" width="96" height="96" />
 						{/if}
 						<div>
 							<h2>{stay.title}</h2>

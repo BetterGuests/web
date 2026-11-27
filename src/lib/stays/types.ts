@@ -47,6 +47,7 @@ export interface Stay {
 	about: readonly string[];
 	amenities: readonly string[];
 	photos: string[];
+	cardPhotos: string[];
 	photoAlts?: string[];
 	checkInTime: string;
 	checkOutTime: string;

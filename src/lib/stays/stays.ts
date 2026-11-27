@@ -7,6 +7,7 @@ import {
 	readOptionalString,
 	readString
 } from '#lib/api/json.ts';
+import { readListingPhotos } from '#lib/stays/listingPhotos.ts';
 import { SAMPLE_NIGHTS } from '#lib/stays/stayPricing.ts';
 import type { HostProfile, LoadContext, Stay, StayCategory, StayType } from '#lib/stays/types.ts';
 
@@ -45,16 +46,6 @@ export function hostId(name: string): string {
 		.replace(/^-|-$/g, '');
 }
 
-function sortedPhotos(listing: unknown): { url: string; alt: string }[] {
-	return readArray(listing, 'photos')
-		.map((photo) => ({
-			url: readString(photo, 'url'),
-			alt: readString(photo, 'alt_text'),
-			position: readNumber(photo, 'position')
-		}))
-		.sort((a, b) => a.position - b.position);
-}
-
 export function toStay(listing: unknown): Stay {
 	const place = readField(listing, 'location');
 	const city = readString(place, 'city');
@@ -67,7 +58,7 @@ export function toStay(listing: unknown): Stay {
 	const description = readString(listing, 'description');
 	const about = description.split(PARAGRAPH_BREAK).filter(Boolean);
 	const summary = readString(listing, 'summary');
-	const photos = sortedPhotos(listing);
+	const photos = readListingPhotos(listing);
 	const rating = readField(listing, 'rating');
 	const latitude = readNumber(place, 'latitude');
 	const longitude = readNumber(place, 'longitude');
@@ -107,6 +98,7 @@ export function toStay(listing: unknown): Stay {
 			.filter((item): item is string => typeof item === 'string')
 			.map(amenityLabel),
 		photos: photos.map((photo) => photo.url),
+		cardPhotos: photos.map((photo) => photo.cardUrl),
 		photoAlts: photos.map((photo) => photo.alt),
 		checkInTime: readString(listing, 'check_in_time') || '16:00',
 		checkOutTime: readString(listing, 'check_out_time') || '11:00'

@@ -685,8 +685,8 @@
 	<ListingCard
 		href="/stays/{stay.id}"
 		title={stay.title}
-		imageUrl={stay.photos[0]}
-		images={stay.photos.slice(0, MAX_CARD_PHOTOS)}
+		imageUrl={stay.cardPhotos[0]}
+		images={stay.cardPhotos.slice(0, MAX_CARD_PHOTOS)}
 		meta={stay.meta}
 		rating={stay.rating}
 		reviewCount={stay.reviewCount}
@@ -697,7 +697,7 @@
 		badge={stay.badge}
 		favorite={isSaved(stay.id)}
 		onfavoritetoggle={(celebrate: () => void) => {
-			void toggleSavedStay(stay.id, { onsaved: celebrate, image: stay.photos[0] });
+			void toggleSavedStay(stay.id, { onsaved: celebrate, image: stay.cardPhotos[0] });
 		}}
 	/>
 {/snippet}

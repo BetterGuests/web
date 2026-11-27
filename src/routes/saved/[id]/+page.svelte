@@ -83,7 +83,7 @@
 	function remove() {
 		if (!list) return;
 		const removed = list.name;
-		const image = list.stayIds.map((id) => staysById[id]?.photos[0]).find(Boolean);
+		const image = list.stayIds.map((id) => staysById[id]?.cardPhotos[0]).find(Boolean);
 		const undo = deleteWishlist(list.id);
 		deleteOpen = false;
 		showToast(`Deleted ${removed}`, { tone: 'info', image, undo });
@@ -111,7 +111,7 @@
 		const undo = removeFromWishlist(list.id, stayId);
 		showToast(`Removed from ${list.name}`, {
 			tone: 'info',
-			image: staysById[stayId]?.photos[0],
+			image: staysById[stayId]?.cardPhotos[0],
 			undo
 		});
 	}

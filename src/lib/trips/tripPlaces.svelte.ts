@@ -30,7 +30,7 @@ async function fetchPlace(listingId: string): Promise<TripPlace | null> {
 	try {
 		const stay = toStay(await api(`/api/v1/listings/${encodeURIComponent(listingId)}`));
 		return {
-			coverUrl: stay.photos[0] ?? '',
+			coverUrl: stay.cardPhotos[0] ?? '',
 			lat: stay.lat,
 			lon: stay.lon,
 			city: stay.location.split(',')[0]?.trim() ?? ''

@@ -31,7 +31,9 @@
 
 	let { stays, loading = false }: Props = $props();
 
-	const photosByStay = $derived(Object.fromEntries(stays.map((stay) => [stay.id, stay.photos[0]])));
+	const photosByStay = $derived(
+		Object.fromEntries(stays.map((stay) => [stay.id, stay.cardPhotos[0]]))
+	);
 	const busy = $derived(loading || !wishlists.loaded);
 
 	let createOpen = $state(false);
