@@ -1,11 +1,13 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { failureOf } from '#lib/api/api.ts';
 	import { createListing } from '#lib/api/listings.ts';
-	import { Button, TextField } from '#lib/brand/index.ts';
+	import { idCheckPath, needsIdCheck } from '#lib/auth/hostGate.ts';
+	import { getVerificationStatus } from '#lib/auth/persona.ts';
+	import { BrandLoader, Button, TextField } from '#lib/brand/index.ts';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import AddressMap from '#lib/components/AddressMap.svelte';
 	import AddressSearch from '#lib/components/AddressSearch.svelte';
@@ -14,6 +16,7 @@
 	import HostIcon from '#lib/components/HostIcon.svelte';
 	import ListingStepBar from '#lib/components/ListingStepBar.svelte';
 	import ListingTopBar from '#lib/components/ListingTopBar.svelte';
+	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import StepStage from '#lib/components/StepStage.svelte';
 	import { rememberHostListing } from '#lib/stays/hostListings.ts';
 	import { detailsFills, filledShare } from '#lib/stays/listingBar.ts';
@@ -38,7 +41,25 @@
 	const NEW_LISTING_PATH = '/hosting/new';
 	const COORDINATE_DECIMALS = 6;
 
+	type IdGate = 'checking' | 'needed' | 'passed' | 'error';
+
 	const ctx = useClerkContext();
+	let idGate = $state<IdGate>('checking');
+	let idFailure = $state<unknown>(null);
+
+	async function checkId() {
+		idGate = 'checking';
+		try {
+			idGate = needsIdCheck(await getVerificationStatus()) ? 'needed' : 'passed';
+		} catch (error) {
+			idFailure = error;
+			idGate = 'error';
+		}
+	}
+
+	onMount(() => {
+		void checkId();
+	});
 	const formStorageKey = `${FORM_STORAGE_PREFIX}:${ctx.auth.userId ?? ''}`;
 
 	let form = $state(restoreListingForm(readSavedForm()));
@@ -223,180 +244,205 @@
 
 <div class="screen">
 	<ListingTopBar onexit={saveAndExit} />
-	<main class="content">
-		<header class="intro" class:wide={current.id === 'address'}>
-			{#if stepIcon}
-				{#key current.id}
-					<HostIcon name={stepIcon} size={56} />
-				{/key}
-			{/if}
-			<h1 bind:this={heading} tabindex="-1">{current.heading}</h1>
-			<p class="lede">{current.lede}</p>
-		</header>
+	{#if idGate === 'checking'}
+		<main class="content gate"><BrandLoader /></main>
+	{:else if idGate === 'error'}
+		<main class="content gate"><ProblemScreen error={idFailure} onretry={checkId} /></main>
+	{:else if idGate === 'needed'}
+		<main class="content gate">
+			<h1>First, verify your ID</h1>
+			<p class="lede">
+				We check who is listing every home, so a current ID check comes before your listing. It
+				takes a few minutes and lasts a year.
+			</p>
+			<Button href={resolve(idCheckPath(NEW_LISTING_PATH))}>Verify my ID</Button>
+		</main>
+	{:else}
+		<main class="content">
+			<header class="intro" class:wide={current.id === 'address'}>
+				{#if stepIcon}
+					{#key current.id}
+						<HostIcon name={stepIcon} size={56} />
+					{/key}
+				{/if}
+				<h1 bind:this={heading} tabindex="-1">{current.heading}</h1>
+				<p class="lede">{current.lede}</p>
+			</header>
 
-		<form
-			class:wide={current.id === 'address'}
-			bind:this={formElement}
-			onsubmit={submit}
-			novalidate
-		>
-			<div class="fields">
-				<StepStage step={current.id} order={stepIds}>
-					{#snippet children(id)}
-						<div class="group">
-							{#if id === 'place'}
-								<ChoiceTiles
-									legend="Property type"
-									name="propertyType"
-									options={PROPERTY_TYPES}
-									bind:value={form.propertyType}
-								/>
-								<ChoiceTiles
-									legend="What guests get"
-									name="type"
-									options={LISTING_TYPES}
-									bind:value={form.type}
-								/>
-							{:else if id === 'address'}
-								<div class="locate">
-									<div class="entry">
-										<AddressSearch onselect={useSuggestion} />
-										<Button
-											variant="secondary"
-											size="md"
-											loading={locating}
-											onclick={fillAddressFromLocation}
-										>
-											Use my location
-										</Button>
-										{#if !showAddressFields}
+			<form
+				class:wide={current.id === 'address'}
+				bind:this={formElement}
+				onsubmit={submit}
+				novalidate
+			>
+				<div class="fields">
+					<StepStage step={current.id} order={stepIds}>
+						{#snippet children(id)}
+							<div class="group">
+								{#if id === 'place'}
+									<ChoiceTiles
+										legend="Property type"
+										name="propertyType"
+										options={PROPERTY_TYPES}
+										bind:value={form.propertyType}
+									/>
+									<ChoiceTiles
+										legend="What guests get"
+										name="type"
+										options={LISTING_TYPES}
+										bind:value={form.type}
+									/>
+								{:else if id === 'address'}
+									<div class="locate">
+										<div class="entry">
+											<AddressSearch onselect={useSuggestion} />
 											<Button
-												variant="ghost"
+												variant="secondary"
 												size="md"
-												disabled={locating}
-												onclick={() => {
-													typingAddress = true;
-												}}
+												loading={locating}
+												onclick={fillAddressFromLocation}
 											>
-												Enter it by hand
+												Use my location
 											</Button>
+											{#if !showAddressFields}
+												<Button
+													variant="ghost"
+													size="md"
+													disabled={locating}
+													onclick={() => {
+														typingAddress = true;
+													}}
+												>
+													Enter it by hand
+												</Button>
+											{/if}
+										</div>
+										<div class="where">
+											<AddressMap
+												latitude={form.latitude}
+												longitude={form.longitude}
+												onpick={placePin}
+											/>
+										</div>
+										{#if showAddressFields}
+											<div class="details">
+												<TextField
+													label="Street address"
+													autocomplete="address-line1"
+													required
+													error={errors.line1}
+													bind:value={form.line1}
+												/>
+												<TextField
+													label="Unit (optional)"
+													autocomplete="address-line2"
+													error={errors.line2}
+													bind:value={form.line2}
+												/>
+												<div class="pair">
+													<TextField
+														label="City"
+														autocomplete="address-level2"
+														required
+														error={errors.city}
+														bind:value={form.city}
+													/>
+													<TextField
+														label="State or region"
+														autocomplete="address-level1"
+														error={errors.region}
+														bind:value={form.region}
+													/>
+												</div>
+												<div class="pair">
+													<TextField
+														label="Postal code"
+														autocomplete="postal-code"
+														error={errors.postalCode}
+														bind:value={form.postalCode}
+													/>
+													<TextField
+														label="Country code"
+														autocomplete="country"
+														maxlength={2}
+														required
+														error={errors.countryCode}
+														bind:value={form.countryCode}
+													/>
+												</div>
+											</div>
 										{/if}
 									</div>
-									<div class="where">
-										<AddressMap
-											latitude={form.latitude}
-											longitude={form.longitude}
-											onpick={placePin}
-										/>
+								{:else if id === 'space'}
+									<div class="counts">
+										{#each COUNTS as count (count.field)}
+											<CountStepper
+												label={count.label}
+												limits={count.limits}
+												error={errors[count.field]}
+												bind:value={form[count.field]}
+											/>
+										{/each}
 									</div>
-									{#if showAddressFields}
-										<div class="details">
-											<TextField
-												label="Street address"
-												autocomplete="address-line1"
-												required
-												error={errors.line1}
-												bind:value={form.line1}
-											/>
-											<TextField
-												label="Unit (optional)"
-												autocomplete="address-line2"
-												error={errors.line2}
-												bind:value={form.line2}
-											/>
-											<div class="pair">
-												<TextField
-													label="City"
-													autocomplete="address-level2"
-													required
-													error={errors.city}
-													bind:value={form.city}
-												/>
-												<TextField
-													label="State or region"
-													autocomplete="address-level1"
-													error={errors.region}
-													bind:value={form.region}
-												/>
-											</div>
-											<div class="pair">
-												<TextField
-													label="Postal code"
-													autocomplete="postal-code"
-													error={errors.postalCode}
-													bind:value={form.postalCode}
-												/>
-												<TextField
-													label="Country code"
-													autocomplete="country"
-													maxlength={2}
-													required
-													error={errors.countryCode}
-													bind:value={form.countryCode}
-												/>
-											</div>
-										</div>
+								{:else}
+									<TextField label="Title" required error={errors.title} bind:value={form.title} />
+									<label class="field">
+										<span>Description (at least 20 characters)</span>
+										<textarea
+											rows="5"
+											required
+											aria-invalid={errors.description ? 'true' : undefined}
+											aria-describedby={errors.description ? 'description-error' : undefined}
+											bind:value={form.description}></textarea>
+									</label>
+									{#if errors.description}
+										<p id="description-error" class="error" role="alert">{errors.description}</p>
 									{/if}
-								</div>
-							{:else if id === 'space'}
-								<div class="counts">
-									{#each COUNTS as count (count.field)}
-										<CountStepper
-											label={count.label}
-											limits={count.limits}
-											error={errors[count.field]}
-											bind:value={form[count.field]}
-										/>
-									{/each}
-								</div>
-							{:else}
-								<TextField label="Title" required error={errors.title} bind:value={form.title} />
-								<label class="field">
-									<span>Description (at least 20 characters)</span>
-									<textarea
-										rows="5"
-										required
-										aria-invalid={errors.description ? 'true' : undefined}
-										aria-describedby={errors.description ? 'description-error' : undefined}
-										bind:value={form.description}></textarea>
-								</label>
-								{#if errors.description}
-									<p id="description-error" class="error" role="alert">{errors.description}</p>
 								{/if}
-							{/if}
-						</div>
-					{/snippet}
-				</StepStage>
-			</div>
+							</div>
+						{/snippet}
+					</StepStage>
+				</div>
 
-			<ListingStepBar
-				fills={detailsFills(stepIndex, LISTING_STEPS.length, share)}
-				label={`Step ${stepIndex + 1} of ${LISTING_STEPS.length}: ${current.heading}`}
-			>
-				{#snippet note()}
-					{#if message}<p class="error" role="alert">{message}</p>{/if}
-				{/snippet}
-				{#snippet back()}
-					{#if stepIndex > 0}
-						<Button
-							variant="ghost"
-							size="md"
-							disabled={saving}
-							onclick={() => showStep(stepIndex - 1)}
-						>
-							Back
-						</Button>
-					{/if}
-				{/snippet}
-				<Button type="submit" variant="primary" size="md" loading={saving}>
-					{isLastStep ? 'Save draft' : 'Continue'}
-				</Button>
-			</ListingStepBar>
-		</form>
-	</main>
+				<ListingStepBar
+					fills={detailsFills(stepIndex, LISTING_STEPS.length, share)}
+					label={`Step ${stepIndex + 1} of ${LISTING_STEPS.length}: ${current.heading}`}
+				>
+					{#snippet note()}
+						{#if message}<p class="error" role="alert">{message}</p>{/if}
+					{/snippet}
+					{#snippet back()}
+						{#if stepIndex > 0}
+							<Button
+								variant="ghost"
+								size="md"
+								disabled={saving}
+								onclick={() => showStep(stepIndex - 1)}
+							>
+								Back
+							</Button>
+						{/if}
+					{/snippet}
+					<Button type="submit" variant="primary" size="md" loading={saving}>
+						{isLastStep ? 'Save draft' : 'Continue'}
+					</Button>
+				</ListingStepBar>
+			</form>
+		</main>
+	{/if}
 </div>
 
 <style>
+	.gate {
+		align-items: center;
+		justify-content: center;
+		gap: 16px;
+		padding: 24px;
+		text-align: center;
+	}
+	.gate .lede {
+		max-width: 44ch;
+	}
 	:global(body) {
 		margin: 0;
 		background: var(--bg-ground);

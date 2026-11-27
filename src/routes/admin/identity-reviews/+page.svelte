@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import { DEMO_IDENTITY_REVIEWS, isDemo } from '#lib/admin/demo.ts';
 	import { failureOf, isSignedIn } from '#lib/api/api.ts';
 	import {
 		decideIdentityReview,
@@ -14,6 +16,7 @@
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import { ADMIN_TABS } from '#lib/content/dashboardTabs.ts';
+	import IdPreview from './IdPreview.svelte';
 
 	type Phase = 'loading' | 'auth' | 'forbidden' | 'ready' | 'error';
 
@@ -28,8 +31,15 @@
 	let errors = $state<Record<string, string>>({});
 	let notice = $state('');
 	let failure = $state<unknown>(null);
+	let opened = $state<Record<string, boolean>>({});
+	const demo = isDemo(page.url);
 
 	async function load() {
+		if (demo) {
+			reviews = [...DEMO_IDENTITY_REVIEWS];
+			phase = 'ready';
+			return;
+		}
 		if (!(await isSignedIn()) && !(await requestSignIn())) {
 			phase = 'auth';
 			return;
@@ -45,6 +55,11 @@
 
 	async function decide(review: IdentityReview, decision: Decision) {
 		if (busyId) return;
+		if (demo) {
+			reviews = reviews.filter((open) => open.verificationId !== review.verificationId);
+			notice = decision === 'approve' ? 'Demo: ID check approved.' : 'Demo: ID check rejected.';
+			return;
+		}
 		busyId = review.verificationId;
 		errors = { ...errors, [review.verificationId]: '' };
 		try {
@@ -123,6 +138,7 @@
 				onaction={load}
 			/>
 		{:else}
+			{#if demo}<p class="notice" role="status">Demo data. Nothing you click here is saved.</p>{/if}
 			<p class="lede" role="status">
 				{`${reviews.length} ${reviews.length === 1 ? 'ID check is' : 'ID checks are'} waiting. Open each one in Persona before you decide.`}
 			</p>
@@ -130,7 +146,7 @@
 
 			<ul class="row">
 				{#each reviews as review (review.verificationId)}
-					<li class="card">
+					<li class="card" class:open={opened[review.verificationId]}>
 						<h2 class="name">{review.newName || 'No name on file'}</h2>
 						{#if review.previousName}
 							<p class="owner">Last ID: <strong>{review.previousName}</strong></p>
@@ -139,16 +155,33 @@
 							<p class="owner">{reasonLabel(reason)}</p>
 						{/each}
 						<p class="meta">Checked {formatDate(review.completedAt)}</p>
-						<!-- eslint-disable svelte/no-navigation-without-resolve -->
-						<a
-							class="doc"
-							href={`${PERSONA_INQUIRY_URL}${encodeURIComponent(review.inquiryId)}`}
-							target="_blank"
-							rel="noopener noreferrer"
-						>
-							Open in Persona
-						</a>
-						<!-- eslint-enable svelte/no-navigation-without-resolve -->
+						<div class="links">
+							<Button
+								size="sm"
+								variant="ghost"
+								aria-expanded={opened[review.verificationId] ?? false}
+								onclick={() =>
+									(opened = {
+										...opened,
+										[review.verificationId]: !opened[review.verificationId]
+									})}
+							>
+								{opened[review.verificationId] ? 'Hide ID' : 'Show ID'}
+							</Button>
+							<!-- eslint-disable svelte/no-navigation-without-resolve -->
+							<a
+								class="doc"
+								href={`${PERSONA_INQUIRY_URL}${encodeURIComponent(review.inquiryId)}`}
+								target="_blank"
+								rel="noopener noreferrer"
+							>
+								Open in Persona
+							</a>
+							<!-- eslint-enable svelte/no-navigation-without-resolve -->
+						</div>
+						{#if opened[review.verificationId]}
+							<IdPreview verificationId={review.verificationId} {demo} />
+						{/if}
 						{#if changesName(review)}
 							<p class="hint">Approving sends this host’s property documents back for new proof.</p>
 						{/if}
@@ -206,9 +239,8 @@
 		margin-top: auto;
 	}
 	.row {
-		display: grid;
-		grid-auto-flow: column;
-		grid-auto-columns: min(340px, 88vw);
+		display: flex;
+		align-items: flex-start;
 		gap: 14px;
 		margin: 0;
 		padding: 4px 2px 12px;
@@ -221,6 +253,7 @@
 		display: none;
 	}
 	.card {
+		flex: 0 0 min(340px, 88vw);
 		display: flex;
 		flex-direction: column;
 		gap: 6px;
@@ -251,9 +284,17 @@
 	.hint {
 		font-size: 12px;
 	}
-	.doc {
-		align-self: flex-start;
+	.card.open {
+		flex-basis: min(560px, 88vw);
+	}
+	.links {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 14px;
 		margin-top: 6px;
+	}
+	.doc {
 		color: var(--bg-accent);
 		font-size: 15px;
 		font-weight: 600;

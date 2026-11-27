@@ -32,6 +32,7 @@ export interface ReviewItem {
 	readonly hostName?: string;
 	readonly coverPhotoUrl?: string;
 	readonly reviewedAt?: string;
+	readonly autoApproved: boolean;
 	readonly ownListing: boolean;
 	readonly scan?: DocumentScan;
 	readonly address: string;
@@ -110,6 +111,7 @@ function parseReviewItem(raw: unknown): ReviewItem {
 		hostName: readOptionalString(raw, 'host_name'),
 		coverPhotoUrl: readOptionalString(raw, 'cover_photo_url'),
 		reviewedAt: readOptionalString(raw, 'reviewed_at'),
+		autoApproved: isRecord(raw) && raw.auto_approved === true,
 		ownListing: isRecord(raw) && raw.own_listing === true,
 		scan: parseScan(raw),
 		address,

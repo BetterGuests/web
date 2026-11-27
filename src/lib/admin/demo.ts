@@ -1,0 +1,137 @@
+import type { IdentityReview, ReviewedID } from '#lib/api/identityReviews.ts';
+import type { StayReport } from '#lib/trips/types.ts';
+
+export const DEMO_PARAM = 'demo';
+
+export function isDemo(url: { readonly searchParams: { has(name: string): boolean } }): boolean {
+	return url.searchParams.has(DEMO_PARAM);
+}
+
+export const DEMO_IDENTITY_REVIEWS: IdentityReview[] = [
+	{
+		verificationId: 'demo-id-1',
+		inquiryId: 'inq_demo_name_change',
+		reasons: ['name_changed'],
+		completedAt: '2026-11-24T15:12:00Z',
+		newName: 'Maria Elena Torres',
+		previousName: 'Maria Elena Lopez'
+	},
+	{
+		verificationId: 'demo-id-2',
+		inquiryId: 'inq_demo_duplicate',
+		reasons: ['duplicate_identity', 'previously_declined'],
+		completedAt: '2026-11-25T09:40:00Z',
+		newName: 'Daniel Okafor',
+		previousName: ''
+	},
+	{
+		verificationId: 'demo-id-3',
+		inquiryId: 'inq_demo_declined',
+		reasons: ['previously_declined'],
+		completedAt: '2026-11-25T18:05:00Z',
+		newName: 'Tyler James Reed',
+		previousName: ''
+	},
+	{
+		verificationId: 'demo-id-4',
+		inquiryId: 'inq_demo_unconfirmed',
+		reasons: ['name_unconfirmed', 'duplicate_identity'],
+		completedAt: '2026-11-26T08:22:00Z',
+		newName: '',
+		previousName: 'Priya Natarajan'
+	}
+];
+
+const DEMO_FRONT = '/admin-demo/id-front.svg';
+const DEMO_BACK = '/admin-demo/id-back.svg';
+const DEMO_SELFIE = '/admin-demo/selfie.svg';
+
+function demoID(
+	role: ReviewedID['role'],
+	name: string,
+	birthDate: string,
+	idClass: string,
+	countryCode: string,
+	expiresOn: string
+): ReviewedID {
+	return {
+		role,
+		available: true,
+		name,
+		birthDate,
+		idClass,
+		countryCode,
+		expiresOn,
+		frontPhotoUrl: DEMO_FRONT,
+		backPhotoUrl: idClass === 'pp' ? '' : DEMO_BACK,
+		selfiePhotoUrl: DEMO_SELFIE
+	};
+}
+
+const DEMO_PREVIEWS: Record<string, ReviewedID[]> = {
+	'demo-id-1': [
+		demoID('this', 'MARIA ELENA TORRES', '1991-04-02', 'dl', 'US', '2031-04-02'),
+		demoID('previous', 'MARIA ELENA LOPEZ', '1991-04-02', 'dl', 'US', '2027-04-02')
+	],
+	'demo-id-2': [
+		demoID('this', 'DANIEL OKAFOR', '1988-09-17', 'pp', 'NG', '2033-01-10'),
+		demoID('other_account', 'DANIEL OKAFOR', '1988-09-17', 'dl', 'US', '2029-09-17')
+	],
+	'demo-id-3': [demoID('this', 'TYLER JAMES REED', '2001-12-03', 'dl', 'CA', '2028-12-03')],
+	'demo-id-4': [
+		demoID('this', '', '1994-06-21', 'id', 'IN', '2032-06-21'),
+		{
+			role: 'previous',
+			available: false,
+			name: '',
+			birthDate: '',
+			idClass: '',
+			countryCode: '',
+			expiresOn: '',
+			frontPhotoUrl: '',
+			backPhotoUrl: '',
+			selfiePhotoUrl: ''
+		},
+		demoID('other_account', 'PRIYA NATARAJAN', '1994-06-21', 'pp', 'IN', '2030-02-14')
+	]
+};
+
+export function demoPreview(verificationId: string): ReviewedID[] {
+	return DEMO_PREVIEWS[verificationId] ?? [];
+}
+
+export const DEMO_STAY_REPORTS: StayReport[] = [
+	{
+		bookingId: 'demo-booking-1',
+		listingTitle: 'Sunny loft near the river',
+		details:
+			'We got here at 4pm and the lockbox code did not work.\nThe host did not answer for two hours, so we paid for a hotel that night.',
+		amountCents: 48600,
+		resolved: false,
+		refundCents: 0,
+		note: '',
+		createdAt: '2026-11-24T22:10:00Z'
+	},
+	{
+		bookingId: 'demo-booking-2',
+		listingTitle: 'Quiet cabin with a hot tub',
+		details:
+			'The hot tub was drained and covered. The listing photos show it full, and it was the reason we booked.',
+		amountCents: 91250,
+		resolved: false,
+		refundCents: 0,
+		note: '',
+		createdAt: '2026-11-25T17:45:00Z'
+	},
+	{
+		bookingId: 'demo-booking-3',
+		listingTitle: 'Downtown studio, walk to everything',
+		details:
+			'Sheets had hair on them and the bathroom was not cleaned. Photos sent to the host in messages.',
+		amountCents: 21900,
+		resolved: false,
+		refundCents: 0,
+		note: '',
+		createdAt: '2026-11-26T07:30:00Z'
+	}
+];

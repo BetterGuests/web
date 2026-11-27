@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 720" role="img" aria-label="Sample selfie">
+  <rect width="540" height="720" fill="#5b6b78"/>
+  <ellipse cx="270" cy="330" rx="150" ry="200" fill="none" stroke="#f4efe6" stroke-width="6" stroke-dasharray="18 14" opacity=".7"/>
+  <circle cx="270" cy="300" r="105" fill="#c9bfae"/>
+  <path d="M90 720c10-150 85-230 180-230s170 80 180 230z" fill="#c9bfae"/>
+  <text x="270" y="680" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#f4efe6" letter-spacing="8">DEMO SELFIE</text>
+</svg>

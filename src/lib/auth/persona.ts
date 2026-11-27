@@ -17,6 +17,7 @@ const STATUS_PATH = '/api/v1/verification/status';
 const DELETE_DATA_PATH = '/api/v1/verification/data';
 const SDK_LOAD_FAILURE = 'We could not load the ID check. Check your connection and try again.';
 const FLOW_FAILURE = 'The ID check had a problem. Try again.';
+const SDK_LOAD_TIMEOUT_MS = 20000;
 
 let sdkPromise: Promise<PersonaSdk> | null = null;
 
@@ -25,17 +26,29 @@ export function loadPersonaSdk(): Promise<PersonaSdk> {
 	if (existing) return Promise.resolve(existing);
 	sdkPromise ??= new Promise<PersonaSdk>((resolve, reject) => {
 		const script = document.createElement('script');
+		let settled = false;
+		const settle = () => {
+			if (settled) return false;
+			settled = true;
+			clearTimeout(timeout);
+			return true;
+		};
 		const fail = () => {
+			if (!settle()) return;
 			sdkPromise = null;
 			script.remove();
 			reject(new Error(SDK_LOAD_FAILURE));
 		};
+		const timeout = setTimeout(fail, SDK_LOAD_TIMEOUT_MS);
 		script.src = PERSONA_SDK_URL;
 		script.crossOrigin = 'anonymous';
 		script.onload = () => {
 			const loaded = window.Persona;
-			if (loaded) resolve(loaded);
-			else fail();
+			if (!loaded) {
+				fail();
+				return;
+			}
+			if (settle()) resolve(loaded);
 		};
 		script.onerror = fail;
 		document.head.append(script);

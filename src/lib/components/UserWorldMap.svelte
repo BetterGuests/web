@@ -71,6 +71,18 @@
 	let hovering = $state(false);
 	const spinning = $derived(autoSpin && !hovering);
 
+	const GLOBE_EDGE_TOLERANCE_PX = 2;
+
+	function pointerIsOnGlobe(event: PointerEvent): boolean {
+		if (!map || !host) return false;
+		const bounds = host.getBoundingClientRect();
+		const x = event.clientX - bounds.left;
+		const y = event.clientY - bounds.top;
+		const surface = map.map.unproject([x, y]);
+		const back = map.map.project(surface);
+		return Math.hypot(back.x - x, back.y - y) <= GLOBE_EDGE_TOLERANCE_PX;
+	}
+
 	function flyTo(position: { lat: number; lon: number; zoom: number }) {
 		if (!map) return;
 		autoSpin = false;
@@ -340,8 +352,8 @@
 <div
 	class="map"
 	role="presentation"
-	onpointerenter={() => {
-		hovering = true;
+	onpointermove={(event) => {
+		hovering = pointerIsOnGlobe(event);
 	}}
 	onpointerleave={() => {
 		hovering = false;

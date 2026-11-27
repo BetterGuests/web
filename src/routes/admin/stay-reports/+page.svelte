@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import { DEMO_STAY_REPORTS, isDemo } from '#lib/admin/demo.ts';
 	import { decideReport, listOpenReports } from '#lib/api/cancellations.ts';
 	import { formatMoney } from '#lib/api/bookings.ts';
 	import { Button, Skeleton, TextField } from '#lib/brand/index.ts';
@@ -15,11 +17,12 @@
 	let refunds = $state<Record<string, string>>({});
 	let notes = $state<Record<string, string>>({});
 	let busyId = $state<string | null>(null);
+	const demo = isDemo(page.url);
 
 	async function load() {
 		phase = 'loading';
 		try {
-			reports = await listOpenReports();
+			reports = demo ? [...DEMO_STAY_REPORTS] : await listOpenReports();
 			for (const report of reports) {
 				refunds[report.bookingId] ??= '';
 				notes[report.bookingId] ??= '';
@@ -38,6 +41,11 @@
 			showToast(`Enter a refund from 0 to ${formatMoney(report.amountCents, 'usd')}.`);
 			return;
 		}
+		if (demo) {
+			reports = reports.filter((open) => open.bookingId !== report.bookingId);
+			showToast(`Demo: ${formatMoney(cents, 'usd')} refund not saved.`, { tone: 'info' });
+			return;
+		}
 		busyId = report.bookingId;
 		try {
 			await decideReport(report.bookingId, cents, notes[report.bookingId] ?? '');
@@ -48,6 +56,15 @@
 		} finally {
 			busyId = null;
 		}
+	}
+
+	function formatDate(value: string): string {
+		return new Date(value).toLocaleDateString(undefined, {
+			month: 'short',
+			day: 'numeric',
+			hour: 'numeric',
+			minute: '2-digit'
+		});
 	}
 
 	onMount(() => {
@@ -80,25 +97,37 @@
 			message="Problems guests report during check-in show up here."
 		/>
 	{:else}
-		{#each reports as report (report.bookingId)}
-			<form onsubmit={(event) => decide(event, report)}>
-				<h2>{report.listingTitle}</h2>
-				<p class="meta">Guest paid {formatMoney(report.amountCents, 'usd')}</p>
-				<p class="words">{report.details}</p>
-				<TextField
-					label="Refund in dollars"
-					inputmode="decimal"
-					bind:value={refunds[report.bookingId]}
-					required
-				/>
-				<TextField
-					label="Note to guest and host (optional)"
-					bind:value={notes[report.bookingId]}
-					maxlength={1000}
-				/>
-				<Button type="submit" loading={busyId === report.bookingId}>Save decision</Button>
-			</form>
-		{/each}
+		{#if demo}<p class="notice" role="status">Demo data. Nothing you save here is real.</p>{/if}
+		<p class="lede" role="status">
+			{`${reports.length} ${reports.length === 1 ? 'report is' : 'reports are'} open.`}
+		</p>
+		<ul class="row">
+			{#each reports as report (report.bookingId)}
+				<li class="card">
+					<form onsubmit={(event) => decide(event, report)}>
+						<h2>{report.listingTitle}</h2>
+						<p class="meta">
+							Guest paid {formatMoney(report.amountCents, 'usd')} · Reported {formatDate(
+								report.createdAt
+							)}
+						</p>
+						<p class="words">{report.details}</p>
+						<TextField
+							label="Refund in dollars"
+							inputmode="decimal"
+							bind:value={refunds[report.bookingId]}
+							required
+						/>
+						<TextField
+							label="Note to guest and host (optional)"
+							bind:value={notes[report.bookingId]}
+							maxlength={1000}
+						/>
+						<Button type="submit" loading={busyId === report.bookingId}>Save decision</Button>
+					</form>
+				</li>
+			{/each}
+		</ul>
 	{/if}
 </DashboardPage>
 
@@ -106,9 +135,45 @@
 	.report-loading {
 		gap: 14px;
 	}
+	.lede,
+	.notice {
+		margin: 0;
+		font-size: 15px;
+		color: var(--bg-ink-2);
+	}
+	.notice {
+		color: var(--bg-accent);
+		font-size: 14px;
+	}
+	.row {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: min(380px, 88vw);
+		gap: 14px;
+		margin: 0;
+		padding: 4px 2px 12px;
+		overflow-x: auto;
+		list-style: none;
+		scrollbar-width: none;
+		scroll-snap-type: x proximity;
+	}
+	.row::-webkit-scrollbar {
+		display: none;
+	}
+	.card {
+		display: flex;
+		min-width: 0;
+		scroll-snap-align: start;
+	}
+	form {
+		flex: 1;
+		min-width: 0;
+	}
+	.report-loading {
+		max-width: 600px;
+	}
 	.report-loading,
 	form {
-		max-width: 600px;
 		display: flex;
 		flex-direction: column;
 		gap: 12px;

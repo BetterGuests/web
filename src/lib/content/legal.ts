@@ -10,7 +10,7 @@ import type { FooterLink, LegalPage } from '#lib/content/types.ts';
 
 export const UPDATED = 'November 22, 2026';
 const TASK_POLICY_UPDATED = 'November 25, 2026';
-const DOCUMENT_POLICY_UPDATED = 'November 25, 2026';
+const DOCUMENT_POLICY_UPDATED = 'November 26, 2026';
 
 export const pages: Readonly<Record<string, LegalPage>> = {
 	privacy: {
@@ -35,6 +35,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				list: [
 					'To run bookings, payments and hosting.',
 					'To verify guests and hosts so every stay is trusted.',
+					'To check listings with software. An AI provider screens each listing photo and turns down photos that are explicit, violent or hateful, show personal documents or contact details, or are not of the home. Our own software reads hosting documents for the name, address and date, and can approve a utility bill that clearly matches. Software never rejects a hosting document; a person does. If you think a decision about a photo or document is wrong, email us and a person will review it.',
 					'To keep the service safe, prevent fraud and enforce our terms.',
 					'To send service messages about your trips and account.',
 					'To send marketing only if you opted in. You can opt out at any time.'
@@ -43,7 +44,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 			{
 				heading: 'Who we share it with',
 				body: [
-					'We share only what is needed with hosts, payment processors, our identity verification provider, our hosting and email providers, and authorities when the law requires it. We do not sell your personal information.'
+					'We share only what is needed with hosts, payment processors, our identity verification provider, the AI provider that screens listing photos, our hosting and email providers, and authorities when the law requires it. We do not sell your personal information.'
 				]
 			},
 			{
@@ -349,10 +350,10 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 			{
 				heading: 'Hosting documents',
 				body: [
-					'To publish a listing you show that you may list the home. Owners send a deed, property tax bill or utility bill. Company owners add company registration and, if needed, a letter of authority. Property managers add a management agreement. Renters send a lease and the landlord’s written permission. Managers and renters also give the owner’s name and an email or phone number, which our team may use to confirm permission, and the date it ends.'
+					'We may ask you to show that you may list a home. Owners send a deed, property tax bill or utility bill. Company owners add company registration and, if needed, a letter of authority. Property managers add a management agreement. Renters send a lease and the landlord’s written permission. Managers and renters also give the owner’s name and an email or phone number, which our team may use to confirm permission, and the date it ends.'
 				],
 				list: [
-					'Our team reviews every document. We store the file ourselves and only our team can see it. We delete a rejected file soon after it is rejected, an approved file 90 days after approval, and the file behind a withdrawn approval 90 days after we withdraw it. A file waiting for review is kept until we decide. Supporting files follow the same schedule, and the owner’s name and contact are erased when the main file is deleted. When a permission end date passes, we withdraw the approval. If you delete a draft listing, its photos and documents are deleted too, unless we withdrew an approval on it in the last 90 days, in which case the listing cannot be deleted yet.'
+					'Our software reads each document for the name, address and date. A utility bill can be approved automatically when it names you as on your verified ID, shows the listing’s address and is less than 90 days old. Our team reviews every other document, can check any automatic approval and can withdraw it. We store the file ourselves and only our team can see it. We delete a rejected file soon after it is rejected, an approved file 90 days after approval, and the file behind a withdrawn approval 90 days after we withdraw it. A file waiting for review is kept until we decide. Supporting files follow the same schedule, and the owner’s name and contact are erased when the main file is deleted. When a permission end date passes, we withdraw the approval. If you delete a draft listing, its photos and documents are deleted too, unless we withdrew an approval on it in the last 90 days, in which case the listing cannot be deleted yet.'
 				]
 			},
 			{ heading: 'Contact', body: [`Questions or deletion requests: ${CONTACT_PRIVACY}`] }

@@ -125,29 +125,29 @@
 		{#if visiblePlaces.length}
 			<span class="suggested">Suggested destinations</span>
 		{/if}
-		<ul class="places">
-			{#each visiblePlaces as place, index (place.label)}
-				<li style:--i={index}>
-					<button
-						type="button"
-						class="place"
-						class:on={!!criteria.where && criteria.where === place.value}
-						onclick={() => {
-							search.pickPlace(place.value);
-						}}
-					>
-						{@render tile(place)}
-						<span class="place-text">
-							<span class="place-name">{place.label}</span>
-						</span>
-					</button>
-				</li>
-			{:else}
-				{#if !offerTypedSearch}
+		{#if visiblePlaces.length || !offerTypedSearch}
+			<ul class="places">
+				{#each visiblePlaces as place, index (place.label)}
+					<li style:--i={index}>
+						<button
+							type="button"
+							class="place"
+							class:on={!!criteria.where && criteria.where === place.value}
+							onclick={() => {
+								search.pickPlace(place.value);
+							}}
+						>
+							{@render tile(place)}
+							<span class="place-text">
+								<span class="place-name">{place.label}</span>
+							</span>
+						</button>
+					</li>
+				{:else}
 					<li class="empty">No matching cities</li>
-				{/if}
-			{/each}
-		</ul>
+				{/each}
+			</ul>
+		{/if}
 	{:else if current === 'when'}
 		<div class="seg" role="group" aria-label="Date mode">
 			<button
@@ -319,7 +319,7 @@
 		gap: 20px;
 		box-sizing: border-box;
 		max-width: calc(100vw - 32px);
-		padding: 24px;
+		padding: 16px;
 		border-radius: 32px;
 		background: var(--bg-card);
 		box-shadow:
@@ -333,6 +333,9 @@
 		left: 0;
 		translate: 0 0;
 		width: 440px;
+	}
+	.panel.where .places {
+		padding: 0;
 	}
 	.panel.when {
 		left: 50%;
@@ -453,6 +456,9 @@
 		padding: 4px;
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-sunken);
+	}
+	.panel .seg {
+		margin: 0 auto;
 	}
 	.embedded .seg {
 		margin-bottom: -10px;
@@ -577,6 +583,12 @@
 	}
 	.person:last-child {
 		border-bottom: 0;
+	}
+	.panel .person:first-child {
+		padding-top: 0;
+	}
+	.panel .person:last-child {
+		padding-bottom: 0;
 	}
 	.person-text {
 		display: flex;

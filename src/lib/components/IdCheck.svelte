@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import type { PersonaClient } from '#lib/auth/types.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -14,6 +14,7 @@
 
 	const HTTP_CONFLICT = 409;
 	const CHECK_DELAYS_MS = [2000, 3000, 5000, 8000, 12000];
+	const SLOW_CHECK_MS = 20000;
 	const FAILED_STATUSES = new Set(['failed', 'declined', 'expired']);
 
 	type Phase = 'idle' | 'starting' | 'inprogress' | 'checking' | 'review' | 'slow';
@@ -38,6 +39,19 @@
 
 	const busy = $derived(phase === 'starting');
 
+	function checkNowIfSlow() {
+		if (document.visibilityState !== 'visible' || phase !== 'slow') return;
+		clearTimeout(timer);
+		void checkStatus(CHECK_DELAYS_MS.length);
+	}
+
+	onMount(() => {
+		document.addEventListener('visibilitychange', checkNowIfSlow);
+		return () => {
+			document.removeEventListener('visibilitychange', checkNowIfSlow);
+		};
+	});
+
 	onDestroy(() => {
 		stopped = true;
 		clearTimeout(timer);
@@ -50,7 +64,7 @@
 	}
 
 	async function checkStatus(attempt: number) {
-		if (stopped) return;
+		if (stopped || (phase !== 'checking' && phase !== 'slow')) return;
 		try {
 			const result = await getVerificationStatus(inquiryId);
 			if (result.status === 'completed') {
@@ -70,15 +84,15 @@
 		} catch {
 			message = '';
 		}
-		if (attempt + 1 < CHECK_DELAYS_MS.length) checkLater(attempt + 1);
-		else phase = 'slow';
+		checkLater(attempt + 1);
 	}
 
 	function checkLater(attempt: number) {
-		phase = 'checking';
+		phase = attempt < CHECK_DELAYS_MS.length ? 'checking' : 'slow';
+		clearTimeout(timer);
 		timer = setTimeout(() => {
 			void checkStatus(attempt);
-		}, CHECK_DELAYS_MS[attempt]);
+		}, CHECK_DELAYS_MS[attempt] ?? SLOW_CHECK_MS);
 	}
 
 	function reopen() {
@@ -140,7 +154,7 @@
 			you can book.
 		</p>
 	{:else if phase === 'slow'}
-		<p class="lead" role="status">This is taking longer than usual.</p>
+		<p class="lead" role="status">This is taking longer than usual. We will keep checking.</p>
 		<Button
 			fullWidth
 			onclick={() => {

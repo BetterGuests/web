@@ -1,7 +1,10 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { useClerkContext } from 'svelte-clerk';
+	import { joinWaitlist } from '#lib/api/waitlist.ts';
 	import { readAgeGate } from '#lib/auth/age.ts';
+	import { launchEmailOf, launchMessage } from '#lib/auth/launchList.ts';
 	import { needsName } from '#lib/auth/onboarding.ts';
 	import type { DateParts } from '#lib/auth/types.ts';
 	import { Button, TextField } from '#lib/brand/index.ts';
@@ -23,6 +26,16 @@
 
 	const signedIn = $derived(Boolean(ctx.auth.userId));
 	const askName = $derived(signedIn && !nameSaved && needsName(ctx.user));
+	const launchEmail = $derived(signedIn ? launchEmailOf(ctx.user) : null);
+	let listedEmail = '';
+
+	$effect(() => {
+		if (!launchEmail || launchEmail === listedEmail) return;
+		listedEmail = launchEmail;
+		joinWaitlist(launchEmail, page.data.visitor?.country ?? '').catch(() => {
+			listedEmail = '';
+		});
+	});
 
 	function start() {
 		const saved = readAgeGate();
@@ -68,7 +81,7 @@
 				<img class="art" src="/icons/key-tag.png" alt="" width="160" height="160" />
 				<div role="status">
 					<h1>You’re on the list</h1>
-					<p class="message">Your account is ready. We’ll invite you when Better Guests opens.</p>
+					<p class="message">{launchMessage(launchEmail)}</p>
 				</div>
 				<Button variant="ghost" size="md" onclick={signOut}>Log out</Button>
 			{:else if stage === 'signUp'}

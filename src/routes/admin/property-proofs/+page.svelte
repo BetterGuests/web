@@ -305,7 +305,7 @@
 										<span class="queue-meta">
 											{documentLabel(item.documentType)} ·
 											{view === 'approved' && item.reviewedAt
-												? `approved ${formatDate(item.reviewedAt)}`
+												? `${item.autoApproved ? 'approved automatically' : 'approved'} ${formatDate(item.reviewedAt)}`
 												: `waiting ${waitedFor(item.createdAt)}`}
 										</span>
 									</span>
@@ -450,95 +450,93 @@
 									</dl>
 								</details>
 
-								{#if selected.ownListing}
-									<p class="own" role="note">
-										This is your listing. Another admin has to review it.
+								{#if view === 'approved' && selected.autoApproved}
+									<p class="note" role="note">
+										Approved automatically. The name, address and date on the bill matched. Check
+										the document and withdraw the approval if it is wrong.
 									</p>
-								{:else}
-									{#if rejecting}
-										<fieldset class="reasons">
-											<legend>Reason the host will see</legend>
-											<div class="reason-picks">
-												{#each reasonOptions as option (option)}
-													<label class="reason-pick">
-														<input
-															type="radio"
-															name="reason"
-															value={option}
-															bind:group={pickedReason}
-														/>
-														<span>{option}</span>
-													</label>
-												{/each}
-											</div>
-										</fieldset>
-										{#if pickedReason === OTHER_REASON}
-											<label class="field">
-												<span>Write the reason</span>
-												<textarea
-													rows="3"
-													maxlength={REASON_LIMIT}
-													bind:value={reason}
-													placeholder="The name on the bill does not match the host."></textarea>
-											</label>
-										{/if}
-									{/if}
-									{#if error}<p class="error" role="alert">{error}</p>{/if}
-
-									<div class="actions">
-										{#if rejecting}
-											<Button
-												variant="danger"
-												size="md"
-												fullWidth
-												loading={busy}
-												onclick={() => {
-													reject(selected);
-												}}
-											>
-												{view === 'approved' ? 'Withdraw approval' : 'Send rejection'}
-											</Button>
-											<Button
-												size="md"
-												variant="ghost"
-												fullWidth
-												disabled={busy}
-												onclick={() => (rejecting = false)}
-											>
-												Cancel
-											</Button>
-										{:else if view === 'approved'}
-											<Button
-												size="md"
-												variant="danger"
-												fullWidth
-												onclick={() => (rejecting = true)}
-											>
-												Withdraw
-											</Button>
-										{:else}
-											<Button
-												size="md"
-												fullWidth
-												loading={busy}
-												onclick={() => {
-													approve(selected);
-												}}
-											>
-												Approve
-											</Button>
-											<Button
-												size="md"
-												variant="danger"
-												fullWidth
-												disabled={busy}
-												onclick={() => (rejecting = true)}
-											>
-												Reject
-											</Button>
-										{/if}
-									</div>
 								{/if}
+								{#if selected.ownListing}
+									<p class="note" role="note">This is your listing.</p>
+								{/if}
+								{#if rejecting}
+									<fieldset class="reasons">
+										<legend>Reason the host will see</legend>
+										<div class="reason-picks">
+											{#each reasonOptions as option (option)}
+												<label class="reason-pick">
+													<input
+														type="radio"
+														name="reason"
+														value={option}
+														bind:group={pickedReason}
+													/>
+													<span>{option}</span>
+												</label>
+											{/each}
+										</div>
+									</fieldset>
+									{#if pickedReason === OTHER_REASON}
+										<label class="field">
+											<span>Write the reason</span>
+											<textarea
+												rows="3"
+												maxlength={REASON_LIMIT}
+												bind:value={reason}
+												placeholder="The name on the bill does not match the host."></textarea>
+										</label>
+									{/if}
+								{/if}
+								{#if error}<p class="error" role="alert">{error}</p>{/if}
+
+								<div class="actions">
+									{#if rejecting}
+										<Button
+											variant="danger"
+											size="md"
+											fullWidth
+											loading={busy}
+											onclick={() => {
+												reject(selected);
+											}}
+										>
+											{view === 'approved' ? 'Withdraw approval' : 'Send rejection'}
+										</Button>
+										<Button
+											size="md"
+											variant="ghost"
+											fullWidth
+											disabled={busy}
+											onclick={() => (rejecting = false)}
+										>
+											Cancel
+										</Button>
+									{:else if view === 'approved'}
+										<Button size="md" variant="danger" fullWidth onclick={() => (rejecting = true)}>
+											Withdraw
+										</Button>
+									{:else}
+										<Button
+											size="md"
+											fullWidth
+											loading={busy}
+											onclick={() => {
+												approve(selected);
+											}}
+										>
+											Approve
+										</Button>
+										<Button
+											size="md"
+											variant="danger"
+											fullWidth
+											disabled={busy}
+											onclick={() => (rejecting = true)}
+										>
+											Reject
+										</Button>
+									{/if}
+								</div>
 							</div>
 						</div>
 					</section>
@@ -936,14 +934,13 @@
 		margin-top: auto;
 		padding-top: 8px;
 	}
-	.own {
-		margin: auto 0 0;
+	.note {
+		margin: 0;
 		padding: 14px 16px;
 		border-radius: 14px;
 		background: var(--bg-sunken);
 		color: var(--bg-ink-2);
 		font-size: 14px;
-		text-align: center;
 	}
 	.error {
 		margin: 0;

@@ -24,6 +24,7 @@
 
 	const CHECK_DELAYS_MS = [2000, 4000, 8000, 16000];
 	const HANDOFF_POLL_MS = 3000;
+	const SLOW_CHECK_MS = 20000;
 	const DESKTOP_QUERY = '(pointer: fine) and (min-width: 768px)';
 	const HTTP_CONFLICT = 409;
 
@@ -98,7 +99,7 @@
 	}
 
 	async function start(onThisComputer: boolean) {
-		if (!consented) return;
+		if (!consented || phase === 'starting') return;
 		client?.destroy();
 		client = undefined;
 		message = '';
@@ -182,9 +183,24 @@
 		}
 	}
 
+	function checkNowIfWaiting() {
+		if (document.visibilityState !== 'visible') return;
+		if (phase === 'slow') {
+			clearTimeout(timer);
+			void runCheck(CHECK_DELAYS_MS.length);
+		} else if (phase === 'handoff') {
+			clearTimeout(timer);
+			void pollHandoff();
+		}
+	}
+
 	onMount(() => {
 		desktop = window.matchMedia(DESKTOP_QUERY).matches;
 		if (environmentId) void loadStatus();
+		document.addEventListener('visibilitychange', checkNowIfWaiting);
+		return () => {
+			document.removeEventListener('visibilitychange', checkNowIfWaiting);
+		};
 	});
 
 	function finishFlow(flowStatus: string) {
@@ -193,22 +209,22 @@
 	}
 
 	async function runCheck(attempt: number) {
-		if (stopped) return;
+		if (stopped || (phase !== 'checking' && phase !== 'slow')) return;
 		try {
 			const { status } = await getVerificationStatus(inquiryId);
 			if (applyStatus(status, true)) return;
 		} catch (error) {
 			message = error instanceof Error ? error.message : '';
 		}
-		if (attempt + 1 < CHECK_DELAYS_MS.length) checkLater(attempt + 1);
-		else phase = 'slow';
+		checkLater(attempt + 1);
 	}
 
 	function checkLater(attempt: number) {
-		phase = 'checking';
+		phase = attempt < CHECK_DELAYS_MS.length ? 'checking' : 'slow';
+		clearTimeout(timer);
 		timer = setTimeout(() => {
 			void runCheck(attempt);
-		}, CHECK_DELAYS_MS[attempt]);
+		}, CHECK_DELAYS_MS[attempt] ?? SLOW_CHECK_MS);
 	}
 
 	function checkAgain() {
