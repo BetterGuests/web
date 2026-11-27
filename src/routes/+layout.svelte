@@ -16,7 +16,9 @@
 	import CookieNotice from '#lib/components/CookieNotice.svelte';
 	import EarlyAccess from '#lib/components/EarlyAccess.svelte';
 	import GuideOverlay from '#lib/components/GuideOverlay.svelte';
+	import NotificationBanners from '#lib/components/NotificationBanners.svelte';
 	import NotificationCenter from '#lib/components/NotificationCenter.svelte';
+	import NotificationsOverlay from '#lib/components/NotificationsOverlay.svelte';
 	import RouteGate from '#lib/components/RouteGate.svelte';
 	import SaveToWishlist from '#lib/components/SaveToWishlist.svelte';
 	import Toast from '#lib/components/Toast.svelte';
@@ -70,6 +72,8 @@
 		</RouteGate>
 		<BottomBar />
 		<NotificationCenter />
+		<NotificationBanners />
+		<NotificationsOverlay />
 		<CookieNotice />
 		<AuthOverlay />
 		<AuthCelebration />
@@ -110,6 +114,9 @@
 	:global(html),
 	:global(body) {
 		overflow-x: clip;
+	}
+	:global(html) {
+		scrollbar-gutter: stable;
 	}
 	:global(*::-webkit-scrollbar-track),
 	:global(*::-webkit-scrollbar-corner) {

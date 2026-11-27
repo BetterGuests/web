@@ -1,0 +1,742 @@
+<script lang="ts">
+	import { onMount, tick, untrack } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { Button, TopBar, moneyRain, prefersReducedMotion } from '#lib/brand/index.ts';
+	import GhostCamera from '#lib/components/GhostCamera.svelte';
+	import ReviewSteps from '#lib/components/ReviewSteps.svelte';
+	import TaskGhost from '#lib/components/TaskGhost.svelte';
+	import { formatMoney } from '#lib/cashback/bundles.ts';
+	import { describeError } from '#lib/cashback/cashbackErrors.ts';
+	import type { CashbackTrip } from '#lib/cashback/types.ts';
+	import {
+		isBundleOnTrack,
+		onTrackAmount,
+		photoQueue,
+		photosSent,
+		type QueuedPhoto
+	} from '#lib/checkout/photoQueue.ts';
+	import { checkoutWindow, timeUntil } from '#lib/trips/checkoutWindow.ts';
+	import { checkoutChecklist } from '#lib/trips/journey.ts';
+	import { formatMoment } from '#lib/trips/trips.ts';
+	import type { CheckoutActions } from '#lib/checkout/types.ts';
+	import type { BookingReviews, ReviewInput, TripStay } from '#lib/trips/types.ts';
+	import { toastMessage } from '#lib/ui/toast.svelte.ts';
+
+	interface Props {
+		stay: TripStay;
+		cashback: CashbackTrip | null;
+		actions: CheckoutActions;
+		tripHref: string;
+		verifyHref: string;
+	}
+
+	type Step = 'locked' | 'items' | 'offer' | 'coach' | 'photos' | 'leave' | 'review' | 'done';
+
+	const CLOCK_TICK_MS = 30_000;
+	const BUNDLE_CHEER_MS = 2_400;
+	const STAGES = ['Checklist', 'Photos', 'Check out', 'Review'] as const;
+	const STAGE_OF_STEP: Partial<Record<Step, number>> = {
+		items: 0,
+		offer: 1,
+		coach: 1,
+		photos: 1,
+		leave: 2,
+		review: 3
+	};
+	const COACH_TIPS = [
+		{
+			key: 'run_dishwasher',
+			title: 'Match the outline',
+			body: 'Line the dashed shape up with the real thing.'
+		},
+		{ key: 'empty_fridge', title: 'Lights on', body: 'Open doors and turn on the room light.' },
+		{
+			key: 'lights_thermostat',
+			title: 'One photo each',
+			body: 'Fill the frame. No need to be fancy.'
+		}
+	];
+
+	let {
+		stay: initialStay,
+		cashback: initialCashback,
+		actions,
+		tripHref,
+		verifyHref
+	}: Props = $props();
+
+	let stay = $state(untrack(() => initialStay));
+	let cashback = $state(untrack(() => initialCashback));
+	let now = $state(new Date());
+	let ticked = $state<Record<number, boolean>>({});
+	let queue = $state<QueuedPhoto[]>([]);
+	let photoIndex = $state(0);
+	let sending = $state(false);
+	let sendError = $state('');
+	let cheer = $state('');
+	let leaving = $state(false);
+	let leaveError = $state('');
+	let reviews = $state<BookingReviews | null>(null);
+	let reviewsFailed = $state(false);
+
+	const windowState = $derived(checkoutWindow(stay, now));
+	const firstStep = $derived<Step>(
+		windowState === 'not_yet' ? 'locked' : windowState === 'done' ? 'review' : 'items'
+	);
+	const step = $derived((page.state.checkoutStep as Step | undefined) ?? firstStep);
+	const stage = $derived(STAGE_OF_STEP[step]);
+	const checklist = $derived(checkoutChecklist(stay.arrival?.checkoutInstructions ?? ''));
+	const tickedCount = $derived(checklist.filter((_, i) => ticked[i]).length);
+	const bundles = $derived(cashback?.bundles ?? []);
+	const maxBack = $derived(
+		Math.min(
+			bundles.reduce((sum, bundle) => sum + bundle.amount, 0),
+			cashback?.cap ?? 0
+		)
+	);
+	const onTrack = $derived(onTrackAmount(bundles, cashback?.cap ?? 0));
+	const sent = $derived(photosSent(bundles));
+	const todo = $derived(photoQueue(bundles));
+	const canOffer = $derived(
+		!!cashback && todo.length > 0 && (cashback.canEarn || !cashback.verified)
+	);
+	const current = $derived(queue[photoIndex]);
+	const checkedOut = $derived(windowState === 'done');
+
+	function go(next: Step) {
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		void goto(page.url.href, { state: { checkoutStep: next }, shallow: true }).then(async () => {
+			await tick();
+			globalThis.scrollTo({ top: 0 });
+			document.getElementById('step-heading')?.focus();
+		});
+	}
+
+	function afterChecklist() {
+		go(canOffer ? 'offer' : 'leave');
+	}
+
+	function startPhotos() {
+		queue = todo;
+		photoIndex = 0;
+		sendError = '';
+		go(queue.length ? 'coach' : 'leave');
+	}
+
+	function advancePhoto() {
+		sendError = '';
+		if (photoIndex + 1 < queue.length) photoIndex += 1;
+		else go('leave');
+	}
+
+	async function usePhoto(file: File) {
+		if (!current || sending) return;
+		const item = current;
+		sending = true;
+		sendError = '';
+		try {
+			await actions.sendPhoto(item.task.key, file);
+			cashback = (await actions.reloadCashback()) ?? cashback;
+			const finished = cashback?.bundles.find((b) => b.key === item.bundleKey);
+			if (finished && isBundleOnTrack(finished)) {
+				cheer = `${item.bundleLabel} done · +${formatMoney(item.bundleAmount)} on track`;
+				setTimeout(() => {
+					cheer = '';
+				}, BUNDLE_CHEER_MS);
+			}
+			advancePhoto();
+		} catch (error) {
+			sendError = describeError(error);
+		} finally {
+			sending = false;
+		}
+	}
+
+	async function checkOut() {
+		if (leaving) return;
+		if (checkedOut) {
+			go('review');
+			return;
+		}
+		leaving = true;
+		leaveError = '';
+		try {
+			stay = await actions.checkOut();
+			go('review');
+		} catch (error) {
+			leaveError = toastMessage(error);
+		} finally {
+			leaving = false;
+		}
+	}
+
+	async function loadReviews() {
+		reviewsFailed = false;
+		try {
+			reviews = await actions.loadReviews();
+			if (reviews.mine) go('done');
+		} catch {
+			reviewsFailed = true;
+		}
+	}
+
+	function retryReviews() {
+		reviews = null;
+		reviewsFailed = false;
+	}
+
+	async function sendReview(input: ReviewInput) {
+		await actions.sendReview(input);
+		go('done');
+	}
+
+	$effect(() => {
+		if (step === 'review' && !reviews && !reviewsFailed) void loadReviews();
+	});
+
+	$effect(() => {
+		if (step === 'done' && onTrack > 0 && !prefersReducedMotion()) void moneyRain();
+	});
+
+	onMount(() => {
+		const timer = setInterval(() => {
+			now = new Date();
+		}, CLOCK_TICK_MS);
+		return () => {
+			clearInterval(timer);
+		};
+	});
+</script>
+
+<div class="screen">
+	<TopBar backHref={tripHref} close actionLabel={stage === undefined ? undefined : STAGES[stage]} />
+
+	{#if stage !== undefined}
+		<ol class="stages" aria-label="Checkout steps">
+			{#each STAGES as label, i (label)}
+				<li class:done={i < stage} class:now={i === stage}>
+					<span class="sr-only">{label}{i < stage ? ', done' : i === stage ? ', current' : ''}</span
+					>
+				</li>
+			{/each}
+		</ol>
+	{/if}
+
+	<main class="content">
+		{#if step === 'locked'}
+			<div class="hero">
+				<p class="eyebrow">Checkout</p>
+				<h1 id="step-heading" tabindex="-1">
+					Opens in <em>{timeUntil(stay.checkOutOpensAt, now)}</em>
+				</h1>
+				<p class="lede">
+					Your checkout steps unlock {formatMoment(stay.checkOutOpensAt, stay.timeZone)}, three
+					hours before checkout. Enjoy the rest of your stay.
+				</p>
+			</div>
+			<div class="card rows">
+				<div class="row">
+					<span>Checkout</span><strong>{formatMoment(stay.checkOutAt, stay.timeZone)}</strong>
+				</div>
+				{#if maxBack > 0}
+					<div class="row">
+						<span>Cash back you can earn</span><strong>{formatMoney(maxBack)}</strong>
+					</div>
+				{/if}
+			</div>
+			<div class="dock"><Button fullWidth href={tripHref}>Back to your trip</Button></div>
+		{:else if step === 'items'}
+			<h1 id="step-heading" tabindex="-1">Before you <em>go.</em></h1>
+			<p class="lede">From your host. Tap each one as you do it.</p>
+			<ul class="card checklist">
+				{#each checklist as item, i (i)}
+					<li>
+						<button
+							type="button"
+							class="check"
+							class:on={ticked[i]}
+							aria-pressed={!!ticked[i]}
+							onclick={() => {
+								ticked[i] = !ticked[i];
+							}}
+						>
+							<span class="box" aria-hidden="true">
+								{#if ticked[i]}
+									<svg
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2.6"
+										stroke-linecap="round"
+										stroke-linejoin="round"><path d="M6 12.5l4 4 8-9" /></svg
+									>
+								{/if}
+							</span>
+							<span>{item}</span>
+						</button>
+					</li>
+				{/each}
+			</ul>
+			<div class="dock">
+				<Button fullWidth onclick={afterChecklist}>
+					{tickedCount === checklist.length ? 'All done' : 'Next'}
+				</Button>
+				<p class="count">{tickedCount} of {checklist.length} done</p>
+			</div>
+		{:else if step === 'offer' && cashback}
+			<p class="eyebrow">Optional</p>
+			<h1 id="step-heading" tabindex="-1">Get up to <em>{formatMoney(maxBack)}</em> back?</h1>
+			<p class="lede">
+				Snap {todo.length} quick photos of a few chores. About five minutes. Your host checks them, then
+				the money goes back to your card.
+			</p>
+			<ul class="card bundles">
+				{#each bundles as bundle (bundle.key)}
+					<li>
+						<span>{bundle.label}</span>
+						<span class="meta">{bundle.tasks.length} photos</span>
+						<strong>{formatMoney(bundle.amount)}</strong>
+					</li>
+				{/each}
+			</ul>
+			<div class="dock">
+				{#if !cashback.verified}
+					<Button fullWidth href={verifyHref}>Verify your ID to earn</Button>
+				{:else}
+					<Button fullWidth onclick={startPhotos}>Yes, let's do it</Button>
+				{/if}
+				<Button
+					variant="ghost"
+					size="sm"
+					onclick={() => {
+						go('leave');
+					}}>No thanks, just check out</Button
+				>
+			</div>
+		{:else if step === 'coach'}
+			<h1 id="step-heading" tabindex="-1">Three <em>tips.</em></h1>
+			<ol class="tips">
+				{#each COACH_TIPS as tip (tip.key)}
+					<li class="card tip">
+						<span class="mini"><TaskGhost taskKey={tip.key} tone="ink" /></span>
+						<span class="tip-words">
+							<strong>{tip.title}</strong>
+							<span>{tip.body}</span>
+						</span>
+					</li>
+				{/each}
+			</ol>
+			<div class="dock">
+				<Button
+					fullWidth
+					onclick={() => {
+						go('photos');
+					}}>Open the camera</Button
+				>
+			</div>
+		{:else if step === 'photos' && current}
+			<div class="photo-head">
+				<span>{current.bundleLabel}</span>
+				<span class="meta">{photoIndex + 1} of {queue.length}</span>
+			</div>
+			<h1 id="step-heading" tabindex="-1" class="sr-only">
+				Photo {photoIndex + 1} of {queue.length}
+			</h1>
+			{#if cheer}<p class="cheer" role="status">{cheer}</p>{/if}
+			<GhostCamera
+				taskKey={current.task.key}
+				title={current.task.label}
+				hint={current.task.hint}
+				{sending}
+				error={sendError}
+				onuse={usePhoto}
+				onskip={advancePhoto}
+			/>
+		{:else if step === 'leave' || step === 'photos' || step === 'offer'}
+			<h1 id="step-heading" tabindex="-1">Ready to <em>check out?</em></h1>
+			<p class="lede">Your host is told you have left.</p>
+			<div class="card rows">
+				<div class="row">
+					<span>Checklist</span><strong>{tickedCount} of {checklist.length}</strong>
+				</div>
+				{#if bundles.length}
+					<div class="row">
+						<span>Photos sent</span><strong>{sent.sent} of {sent.total}</strong>
+					</div>
+					<div class="row">
+						<span>Cash back on track</span><strong class="green">{formatMoney(onTrack)}</strong>
+					</div>
+				{/if}
+			</div>
+			{#if leaveError}<p class="error" role="alert">{leaveError}</p>{/if}
+			<div class="dock">
+				<Button fullWidth loading={leaving} onclick={checkOut}>
+					{checkedOut ? 'Next' : 'Check out'}
+				</Button>
+				{#if todo.length && cashback?.canEarn && !checkedOut}
+					<Button variant="ghost" size="sm" onclick={startPhotos}
+						>{sent.sent ? 'Finish the photos first' : 'Take the photos first'}</Button
+					>
+				{/if}
+			</div>
+		{:else if step === 'review'}
+			{#if reviews?.canReview}
+				<ReviewSteps
+					role="guest"
+					showProgress={false}
+					subjectName={reviews.subjectName}
+					placeName={reviews.listingTitle.length ? reviews.listingTitle : stay.listingTitle}
+					onsend={sendReview}
+				/>
+				<div class="later">
+					<Button
+						variant="ghost"
+						size="sm"
+						onclick={() => {
+							go('done');
+						}}>Review later</Button
+					>
+				</div>
+			{:else if reviews ?? reviewsFailed}
+				<h1 id="step-heading" tabindex="-1">Your review <em>opens soon.</em></h1>
+				<p class="lede">
+					We are closing out your stay. You can leave a review from your trip for 14 days.
+				</p>
+				<div class="dock">
+					<Button fullWidth onclick={retryReviews}>Try again</Button>
+					<Button
+						variant="ghost"
+						size="sm"
+						onclick={() => {
+							go('done');
+						}}>Skip for now</Button
+					>
+				</div>
+			{:else}
+				<p class="lede" aria-busy="true">Getting your review ready…</p>
+			{/if}
+		{:else}
+			<div class="hero done">
+				<svg
+					class="seal"
+					width="56"
+					height="56"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+					><path
+						d="M12 2.5l2.4 1.7 2.9-.2.9 2.8 2.4 1.7-.9 2.8.9 2.8-2.4 1.7-.9 2.8-2.9-.2L12 21.5l-2.4-1.7-2.9.2-.9-2.8-2.4-1.7.9-2.8-.9-2.8 2.4-1.7.9-2.8 2.9.2z"
+					/><path d="M8.6 12.2l2.3 2.3 4.6-4.7" /></svg
+				>
+				{#if onTrack > 0}
+					<h1 id="step-heading" tabindex="-1"><em>{formatMoney(onTrack)}</em> on the way.</h1>
+					<p class="lede">
+						It goes back to your card once your host's 72 hours to check the photos end.
+					</p>
+				{:else}
+					<h1 id="step-heading" tabindex="-1">All <em>checked out.</em></h1>
+					<p class="lede">Thanks for staying with Better Guests. Safe travels.</p>
+				{/if}
+			</div>
+			<div class="dock"><Button fullWidth href={tripHref}>Back to your trip</Button></div>
+		{/if}
+	</main>
+</div>
+
+<style>
+	.screen {
+		display: flex;
+		flex-direction: column;
+		max-width: 480px;
+		min-height: 100dvh;
+		margin: 0 auto;
+		padding: 8px 20px 0;
+		box-sizing: border-box;
+	}
+	.stages {
+		display: flex;
+		gap: 6px;
+		margin: 4px 0 12px;
+		padding: 0;
+		list-style: none;
+	}
+	.stages li {
+		flex: 1;
+		height: 4px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-sunken);
+		transition: background var(--bg-card-time) var(--bg-card-ease);
+	}
+	.stages li.done {
+		background: var(--bg-verified);
+	}
+	.stages li.now {
+		background: var(--bg-ink);
+	}
+	.content {
+		display: flex;
+		flex: 1 0 auto;
+		flex-direction: column;
+		gap: 14px;
+		padding-bottom: 12px;
+	}
+	h1 {
+		margin: 8px 0 0;
+		font-size: clamp(32px, 9vw, 40px);
+		font-weight: 500;
+		line-height: 1.02;
+		letter-spacing: -0.05em;
+		text-wrap: balance;
+	}
+	h1:focus {
+		outline: none;
+	}
+	em {
+		font-style: italic;
+		color: var(--bg-accent);
+	}
+	.eyebrow {
+		margin: 8px 0 -8px;
+		color: var(--bg-ink-3);
+		font-size: 13px;
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+	}
+	.lede {
+		margin: 0;
+		color: var(--bg-ink-2);
+		font-size: 16px;
+		line-height: 1.45;
+	}
+	.hero {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+		padding-top: 24px;
+	}
+	.hero.done {
+		padding-top: 48px;
+	}
+	.seal {
+		color: var(--bg-verified);
+	}
+	.card {
+		margin: 0;
+		border-radius: 22px;
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-rest);
+	}
+	.rows {
+		padding: 4px 18px;
+	}
+	.row {
+		display: flex;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 14px 0;
+		font-size: 15px;
+		font-variant-numeric: tabular-nums;
+	}
+	.row + .row {
+		border-top: 1px solid var(--bg-hairline);
+	}
+	.row span {
+		color: var(--bg-ink-2);
+	}
+	.row strong {
+		font-weight: 600;
+		text-align: right;
+	}
+	.green {
+		color: var(--bg-verified-ink);
+	}
+	.checklist,
+	.bundles,
+	.tips {
+		padding: 0;
+		list-style: none;
+	}
+	.checklist {
+		padding: 4px 8px;
+	}
+	.checklist li + li {
+		border-top: 1px solid var(--bg-hairline);
+	}
+	.check {
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		width: 100%;
+		min-height: 56px;
+		padding: 12px 10px;
+		border: 0;
+		background: none;
+		color: var(--bg-ink);
+		font: inherit;
+		font-size: 16px;
+		line-height: 1.35;
+		text-align: left;
+		cursor: pointer;
+	}
+	.check:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		border-radius: 12px;
+	}
+	.check.on > span:last-child {
+		color: var(--bg-ink-3);
+		text-decoration: line-through;
+	}
+	.box {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 26px;
+		height: 26px;
+		border: 2px solid var(--bg-secondary-border);
+		border-radius: 8px;
+		color: var(--bg-on-primary);
+		transition:
+			background var(--bg-hover-time) var(--bg-hover-ease),
+			border-color var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.box svg {
+		width: 16px;
+		height: 16px;
+	}
+	.check.on .box {
+		border-color: var(--bg-verified);
+		background: var(--bg-verified);
+	}
+	.count {
+		margin: 0;
+		color: var(--bg-ink-3);
+		font-size: 13px;
+		text-align: center;
+	}
+	.bundles {
+		padding: 4px 18px;
+	}
+	.bundles li {
+		display: grid;
+		grid-template-columns: 1fr auto auto;
+		align-items: baseline;
+		gap: 12px;
+		padding: 14px 0;
+		font-size: 16px;
+	}
+	.bundles li + li {
+		border-top: 1px solid var(--bg-hairline);
+	}
+	.bundles strong {
+		color: var(--bg-verified-ink);
+		font-variant-numeric: tabular-nums;
+	}
+	.meta {
+		color: var(--bg-ink-3);
+		font-size: 13px;
+	}
+	.tips {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		margin: 0;
+	}
+	.tip {
+		display: flex;
+		align-items: center;
+		gap: 16px;
+		padding: 12px;
+	}
+	.mini {
+		flex: none;
+		width: 72px;
+		height: 96px;
+		padding: 6px;
+		box-sizing: border-box;
+		border-radius: 14px;
+		background: var(--bg-sand);
+	}
+	.tip-words {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		font-size: 15px;
+		line-height: 1.4;
+	}
+	.tip-words strong {
+		font-size: 17px;
+		font-weight: 600;
+	}
+	.tip-words span {
+		color: var(--bg-ink-2);
+	}
+	.photo-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		font-size: 15px;
+		font-weight: 600;
+	}
+	.cheer {
+		position: fixed;
+		top: 76px;
+		left: 50%;
+		z-index: 2;
+		margin: 0;
+		box-shadow: var(--bg-shadow-floating);
+		transform: translateX(-50%);
+		white-space: nowrap;
+		padding: 10px 14px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-verified-bg);
+		color: var(--bg-verified-ink);
+		font-size: 14px;
+		font-weight: 600;
+		text-align: center;
+	}
+	.error {
+		margin: 0;
+		color: var(--bg-error);
+		font-size: 14px;
+	}
+	.later {
+		display: flex;
+		justify-content: center;
+	}
+	.dock {
+		position: sticky;
+		bottom: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 10px;
+		margin: auto -20px 0;
+		padding: 16px 20px max(24px, env(safe-area-inset-bottom));
+		background: linear-gradient(to top, var(--bg-ground) 70%, transparent);
+	}
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.content > :global(*) {
+			animation: rise 320ms var(--bg-card-ease) both;
+		}
+	}
+	@keyframes rise {
+		from {
+			opacity: 0;
+			transform: translateY(8px);
+		}
+	}
+</style>

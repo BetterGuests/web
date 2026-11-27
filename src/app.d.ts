@@ -10,6 +10,9 @@ declare global {
 		interface Locals {
 			locked: boolean;
 		}
+		interface PageState {
+			checkoutStep?: string;
+		}
 		interface PageData {
 			visitor?: Visitor;
 			locked?: boolean;

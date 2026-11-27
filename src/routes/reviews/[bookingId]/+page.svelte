@@ -2,12 +2,12 @@
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import { getBookingReviews } from '#lib/api/reviews.ts';
+	import { createReview, getBookingReviews } from '#lib/api/reviews.ts';
 	import { Button, Skeleton } from '#lib/brand/index.ts';
 	import PageShell from '#lib/components/PageShell.svelte';
 	import ReviewCard from '#lib/components/ReviewCard.svelte';
-	import ReviewForm from '#lib/components/ReviewForm.svelte';
-	import type { BookingReviews } from '#lib/trips/types.ts';
+	import ReviewSteps from '#lib/components/ReviewSteps.svelte';
+	import type { BookingReviews, ReviewInput } from '#lib/trips/types.ts';
 
 	const bookingId = $derived(page.params.bookingId ?? '');
 
@@ -35,6 +35,11 @@
 		}
 	}
 
+	async function send(input: ReviewInput) {
+		await createReview({ bookingId, ...input });
+		await load();
+	}
+
 	onMount(() => {
 		void load();
 	});
@@ -42,7 +47,7 @@
 
 <PageShell
 	title="Review"
-	heading={reviews?.canReview ? `Review ${reviews.subjectName}` : 'Reviews for this stay'}
+	heading={reviews?.canReview ? 'Your review' : 'Reviews for this stay'}
 	narrow
 >
 	{#if failed}
@@ -50,10 +55,15 @@
 	{:else if !reviews}
 		<div class="bg-state-fill" aria-busy="true"><Skeleton height="180px" radius="22px" /></div>
 	{:else}
-		<p class="meta">{reviews.listingTitle}</p>
+		{#if !reviews.canReview}<p class="meta">{reviews.listingTitle}</p>{/if}
 		{#if reviews.canReview}
-			<p class="meta">Open until {closesOn}.</p>
-			<ReviewForm {bookingId} role={reviews.role} subjectName={reviews.subjectName} onsent={load} />
+			<p class="meta">{reviews.listingTitle} · open until {closesOn}</p>
+			<ReviewSteps
+				role={reviews.role}
+				subjectName={reviews.subjectName}
+				placeName={reviews.listingTitle}
+				onsend={send}
+			/>
 		{:else if reviews.mine}
 			<section class="card">
 				<h2>You wrote</h2>

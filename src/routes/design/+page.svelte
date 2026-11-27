@@ -146,11 +146,12 @@
 		['error', 'Rust', 'Errors, declines']
 	];
 
-	const variants: ('primary' | 'secondary' | 'accent' | 'ghost')[] = [
+	const variants: ('primary' | 'secondary' | 'accent' | 'ghost' | 'link')[] = [
 		'primary',
 		'secondary',
 		'accent',
-		'ghost'
+		'ghost',
+		'link'
 	];
 	const sizes: ('lg' | 'md' | 'sm')[] = ['lg', 'md', 'sm'];
 
@@ -372,7 +373,7 @@
 					{/snippet}
 					Save
 				</Button>
-				<Button href="#listing-card" variant="ghost">
+				<Button href="#listing-card" variant="link">
 					Browse stays
 					{#snippet trailing()}
 						<svg

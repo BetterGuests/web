@@ -16,6 +16,7 @@
 	let slider = $state({ left: 0, width: 0, visible: false, travel: false });
 	let lastOpen: PanelName | null = null;
 	let whereInput = $state<HTMLInputElement>();
+	const formId = $props.id();
 
 	function clearWhere() {
 		search.state.where = '';
@@ -43,6 +44,7 @@
 
 <div class="host" data-search-host bind:this={element}>
 	<form
+		id={formId}
 		class="xbar"
 		role="search"
 		method="GET"
@@ -75,7 +77,6 @@
 				oninput={() => {
 					search.openPanel('where');
 				}}
-				onkeydown={search.advanceFromWhere}
 			/>
 			{#if search.state.where}
 				<button type="button" class="xclear" aria-label="Clear destination" onclick={clearWhere}>
@@ -113,7 +114,7 @@
 		</button>
 	</form>
 	{#if showPanel}
-		<SearchPanel {search} />
+		<SearchPanel {search} {formId} />
 	{/if}
 </div>
 

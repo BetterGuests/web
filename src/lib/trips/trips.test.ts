@@ -62,6 +62,16 @@ void test('team and pause notices open the right screen', () => {
 	assert.equal(notificationPath({ ...paused, role: 'host' }), '/hosting');
 });
 
+void test('payout news leads hosts to payouts and a photo retake to the checkout tasks', () => {
+	const at = (kind: string) => notificationPath({ kind, bookingId: 'b1' });
+	assert.equal(at('payout_sent'), '/hosting/payouts');
+	assert.equal(at('payout_setup_needed'), '/hosting/payouts');
+	assert.equal(at('payout_on_hold'), '/hosting/payouts');
+	assert.equal(at('photo_retake'), '/trips/b1/tasks');
+	assert.equal(at('cashback_paid'), '/trips/b1');
+	assert.equal(at('cashback_earned'), '/trips/b1');
+});
+
 void test('ID notices lead to the ID check and the team to its queue', () => {
 	const about = { bookingId: '' };
 	assert.equal(notificationPath({ ...about, kind: 'id_expiring' }), '/verify');

@@ -113,3 +113,31 @@ export async function findCity(text: string, signal?: AbortSignal) {
 	const position = positionOf(features.find(isSettlement) ?? features[0]);
 	return position ? { lat: position[1], lon: position[0] } : null;
 }
+
+export interface FoundPlace {
+	readonly lat: number;
+	readonly lon: number;
+	readonly bounds: [west: number, south: number, east: number, north: number] | null;
+}
+
+function boundsOf(feature: unknown): FoundPlace['bounds'] {
+	if (!isRecord(feature) || !isRecord(feature.properties)) return null;
+	const extent: unknown = feature.properties.extent;
+	if (!Array.isArray(extent) || extent.length !== 4) return null;
+	const [west, north, east, south] = extent as unknown[];
+	if (
+		typeof west !== 'number' ||
+		typeof south !== 'number' ||
+		typeof east !== 'number' ||
+		typeof north !== 'number'
+	)
+		return null;
+	return [west, south, east, north];
+}
+
+export async function findPlace(text: string, signal?: AbortSignal): Promise<FoundPlace | null> {
+	const body = await askPhoton('/api/', { q: text, limit: '1' }, signal);
+	const feature = featuresOf(body)[0];
+	const position = positionOf(feature);
+	return position ? { lat: position[1], lon: position[0], bounds: boundsOf(feature) } : null;
+}

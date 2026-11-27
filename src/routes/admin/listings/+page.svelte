@@ -4,6 +4,7 @@
 	import { listAdminListings, pauseListing, unpauseListing } from '#lib/api/cancellations.ts';
 	import { Button, Skeleton, TextField } from '#lib/brand/index.ts';
 	import DashboardPage from '#lib/components/DashboardPage.svelte';
+	import Dropdown from '#lib/components/Dropdown.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import { ADMIN_TABS } from '#lib/content/dashboardTabs.ts';
@@ -19,6 +20,7 @@
 		'Host asked us to pause it',
 		OTHER_REASON
 	];
+	const PAUSE_REASON_OPTIONS = PAUSE_REASONS.map((option) => ({ value: option, label: option }));
 	const SKELETON_ROWS = 6;
 
 	let phase = $state<'loading' | 'ready' | 'error'>('loading');
@@ -30,7 +32,6 @@
 	let busy = $state(false);
 
 	const reason = $derived(pickedReason === OTHER_REASON ? otherReason.trim() : pickedReason);
-	const pausedCount = $derived(listings.filter((listing) => listing.paused).length);
 
 	async function load() {
 		phase = 'loading';
@@ -104,10 +105,6 @@
 			message="Published listings show up here."
 		/>
 	{:else}
-		<p class="summary">
-			{listings.length}
-			{listings.length === 1 ? 'listing' : 'listings'} · {pausedCount} paused
-		</p>
 		<div class="frame">
 			<table>
 				<thead>
@@ -193,15 +190,15 @@
 		<p>
 			{pausing?.title} will stop taking new bookings. Current bookings stay. The host is told your reason.
 		</p>
-		<label class="field">
+		<div class="field">
 			<span>Reason</span>
-			<select bind:value={pickedReason} required>
-				<option value="" disabled>Choose a reason</option>
-				{#each PAUSE_REASONS as option (option)}
-					<option value={option}>{option}</option>
-				{/each}
-			</select>
-		</label>
+			<Dropdown
+				options={PAUSE_REASON_OPTIONS}
+				bind:value={pickedReason}
+				label="Reason"
+				placeholder="Choose a reason"
+			/>
+		</div>
 		{#if pickedReason === OTHER_REASON}
 			<TextField label="Tell the host why" bind:value={otherReason} maxlength={200} required />
 		{/if}
@@ -212,11 +209,6 @@
 </Modal>
 
 <style>
-	.summary {
-		margin: 0;
-		color: var(--bg-ink-2);
-		font-size: 14px;
-	}
 	.frame {
 		min-width: 0;
 		overflow-x: auto;
@@ -326,21 +318,6 @@
 		gap: 6px;
 		color: var(--bg-ink-2);
 		font-size: 13px;
-	}
-	select {
-		box-sizing: border-box;
-		width: 100%;
-		padding: 12px 14px;
-		border: 1px solid var(--bg-hairline);
-		border-radius: 12px;
-		background: var(--bg-ground);
-		color: var(--bg-ink);
-		font: inherit;
-		font-size: 15px;
-	}
-	select:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
 	}
 	.meta {
 		color: var(--bg-ink-2);

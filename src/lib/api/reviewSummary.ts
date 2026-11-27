@@ -3,7 +3,11 @@ import type { ReviewSummary } from '#lib/trips/types.ts';
 
 export type SummarySource = 'listing' | 'guest';
 
-const UPDATED_DAY = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const UPDATED_DAY = new Intl.DateTimeFormat('en-US', {
+	month: 'short',
+	day: 'numeric',
+	timeZone: 'UTC'
+});
 
 export function parseReviewSummary(raw: unknown): ReviewSummary {
 	return {

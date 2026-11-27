@@ -87,6 +87,10 @@
 			{ t: 'path', d: 'M12 5v14', m: true },
 			{ t: 'path', d: 'M5 12h14', m: true }
 		],
+		upload: [
+			{ t: 'path', d: 'M12 15V4.5M7.5 9L12 4.5 16.5 9', m: true },
+			{ t: 'path', d: 'M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3' }
+		],
 		play: [{ t: 'path', d: 'M8 5.5v13l10-6.5z', m: true }],
 		close: [
 			{ t: 'path', d: 'M6 6l12 12', m: true },

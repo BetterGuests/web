@@ -48,25 +48,52 @@ export function stepOut(node: HTMLElement, { direction = 1 }: StepParams = {}): 
 	};
 }
 
-const popTransition =
+const GROW_FROM_SCALE = 0.3;
+const lastPress = { x: Number.NaN, y: Number.NaN };
+
+function rememberPointer(event: PointerEvent) {
+	lastPress.x = event.clientX;
+	lastPress.y = event.clientY;
+}
+
+function rememberFocused(event: KeyboardEvent) {
+	if (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'ArrowDown') return;
+	const focused = document.activeElement;
+	if (!(focused instanceof HTMLElement) || focused === document.body) return;
+	const rect = focused.getBoundingClientRect();
+	lastPress.x = rect.left + rect.width / 2;
+	lastPress.y = rect.top + rect.height / 2;
+}
+
+if (typeof window !== 'undefined') {
+	window.addEventListener('pointerdown', rememberPointer, { capture: true, passive: true });
+	window.addEventListener('keydown', rememberFocused, { capture: true, passive: true });
+}
+
+function originInside(node: HTMLElement): string {
+	const rect = node.getBoundingClientRect();
+	if (Number.isNaN(lastPress.x)) return `${rect.width}px 0px`;
+	return `${lastPress.x - rect.left}px ${lastPress.y - rect.top}px`;
+}
+
+const growTransition =
 	(entering: boolean) =>
 	(node: HTMLElement): TransitionConfig => {
 		const reduced = prefersReducedMotion();
-		const shrink = 1 - cssNumber('--motion-pop-scale', 0.96);
-		const rise = cssNumber('--motion-pop-rise', 4);
+		const origin = originInside(node);
 		if (!entering) node.style.pointerEvents = 'none';
 		return {
-			duration: cssMs(entering ? '--motion-fast' : '--motion-quick', entering ? 140 : 100),
+			duration: cssMs(entering ? '--motion-base' : '--motion-fast', entering ? 200 : 140),
 			easing: entering ? cubicOut : cubicIn,
-			css: (t: number, u: number) =>
+			css: (t: number) =>
 				reduced
 					? `opacity: ${t}`
-					: `opacity: ${t}; transform: translateY(${-rise * u}px) scale(${1 - shrink * u})`
+					: `opacity: ${Math.min(1, t * 1.6)}; transform-origin: ${origin}; transform: scale(${GROW_FROM_SCALE + (1 - GROW_FROM_SCALE) * t})`
 		};
 	};
 
-export const popIn = popTransition(true);
-export const popOut = popTransition(false);
+export const popIn = growTransition(true);
+export const popOut = growTransition(false);
 
 export function smoothHeight(node: HTMLElement): ActionReturn | undefined {
 	const track = node.firstElementChild;

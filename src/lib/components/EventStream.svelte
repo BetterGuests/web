@@ -56,7 +56,7 @@
 	.stream {
 		display: flex;
 		flex-direction: column;
-		gap: 14px;
+		gap: 0;
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -67,12 +67,16 @@
 	li {
 		position: relative;
 		min-width: 0;
-		padding-left: 30px;
+		padding: 8px 18px 8px 48px;
+		transition: background-color var(--bg-hover-time, 150ms) var(--bg-hover-ease, ease-out);
+	}
+	li:hover {
+		background: color-mix(in srgb, var(--badge) 12%, transparent);
 	}
 	.badge {
 		position: absolute;
-		top: 1px;
-		left: 0;
+		top: 9px;
+		left: 18px;
 		display: grid;
 		place-items: center;
 		width: 22px;

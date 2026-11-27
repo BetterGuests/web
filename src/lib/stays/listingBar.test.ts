@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { detailsFills, filledShare, mediaFills, proofFills } from '#lib/stays/listingBar.ts';
+import { detailsFills, filledShare, mediaFills, publishFills } from '#lib/stays/listingBar.ts';
 
 void test('the first section fills one step at a time', () => {
 	assert.deepEqual(detailsFills(0, 5, 1), [0.2, 0, 0]);
@@ -27,14 +27,11 @@ void test('photos and price each fill half of the second section', () => {
 	assert.deepEqual(mediaFills(9, 9900), [1, 1, 0]);
 });
 
-void test('an approved proof leaves room until the listing is published', () => {
-	assert.deepEqual(proofFills(true, null, false), [1, 1, 0]);
-	assert.deepEqual(proofFills(true, 'rejected', false), [1, 1, 0]);
-	assert.deepEqual(proofFills(true, 'submitted', false), [1, 1, 0.5]);
-	assert.deepEqual(proofFills(true, 'approved', false), [1, 1, 0.75]);
-	assert.deepEqual(proofFills(true, 'approved', true), [1, 1, 1]);
+void test('the publish section fills only once the listing is live', () => {
+	assert.deepEqual(publishFills(true, false), [1, 1, 0]);
+	assert.deepEqual(publishFills(true, true), [1, 1, 1]);
 });
 
-void test('a proof sent before photos and price leaves that section open', () => {
-	assert.deepEqual(proofFills(false, 'submitted', false), [1, 0, 0.5]);
+void test('a listing missing photos or price leaves that section open', () => {
+	assert.deepEqual(publishFills(false, false), [1, 0, 0]);
 });

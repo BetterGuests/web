@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { getArrivalGuide, saveArrivalGuide } from '#lib/api/stays.ts';
 	import { Button, Skeleton, TextField } from '#lib/brand/index.ts';
+	import Dropdown from '#lib/components/Dropdown.svelte';
 	import PageShell from '#lib/components/PageShell.svelte';
 	import { US_TIME_ZONES } from '#lib/trips/trips.ts';
 	import type { ArrivalGuide } from '#lib/trips/types.ts';
@@ -67,14 +68,10 @@
 					<input type="time" bind:value={guide.checkOutTime} required />
 				</label>
 			</div>
-			<label>
+			<div class="field">
 				<span>Time zone</span>
-				<select bind:value={guide.timeZone}>
-					{#each US_TIME_ZONES as zone (zone.value)}
-						<option value={zone.value}>{zone.label}</option>
-					{/each}
-				</select>
-			</label>
+				<Dropdown options={US_TIME_ZONES} bind:value={guide.timeZone} label="Time zone" />
+			</div>
 			<label>
 				<span>How to get in</span>
 				<textarea bind:value={guide.entryInstructions} rows="5" maxlength="4000" required
@@ -113,7 +110,8 @@
 		grid-template-columns: 1fr 1fr;
 		gap: 12px;
 	}
-	label {
+	label,
+	.field {
 		display: flex;
 		flex-direction: column;
 		gap: 6px;
@@ -121,7 +119,6 @@
 		font-size: 14px;
 	}
 	input,
-	select,
 	textarea {
 		box-sizing: border-box;
 		width: 100%;
@@ -138,7 +135,6 @@
 		resize: vertical;
 	}
 	input:focus-visible,
-	select:focus-visible,
 	textarea:focus-visible {
 		outline: 2px solid var(--bg-focus);
 	}

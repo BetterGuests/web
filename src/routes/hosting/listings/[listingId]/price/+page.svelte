@@ -100,7 +100,7 @@
 	async function toProof(event: SubmitEvent) {
 		event.preventDefault();
 		if (await storePrice()) {
-			await goto(resolve('/hosting/listings/[listingId]/proof', { listingId }));
+			await goto(resolve('/hosting/listings/[listingId]/publish', { listingId }));
 		}
 	}
 
@@ -184,7 +184,7 @@
 					<div class="suggestion" aria-live="polite">
 						<p>Suggested here: <strong>${suggestedPrice}</strong> a night</p>
 						<Button
-							variant="ghost"
+							variant="primary"
 							size="md"
 							type="button"
 							onclick={useSuggestion}
@@ -225,7 +225,6 @@
 		color: var(--bg-ink);
 		font-family: var(--bg-sans);
 		-webkit-font-smoothing: antialiased;
-		overflow-x: hidden;
 	}
 	.screen {
 		box-sizing: border-box;

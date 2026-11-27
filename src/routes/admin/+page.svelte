@@ -600,7 +600,11 @@
 		margin: 12px -6px 0;
 		padding: 0;
 		overflow-y: auto;
+		scrollbar-width: none;
 		list-style: none;
+	}
+	.ranked::-webkit-scrollbar {
+		display: none;
 	}
 	.ranked a {
 		display: flex;
@@ -718,8 +722,13 @@
 		flex: 1 1 auto;
 		flex-direction: column;
 		min-height: 0;
+		margin-inline: -18px;
 		overflow-y: auto;
+		scrollbar-width: none;
 		mask-image: linear-gradient(to bottom, black 85%, transparent);
+	}
+	.stream-scroll::-webkit-scrollbar {
+		display: none;
 	}
 
 	.monitor header {

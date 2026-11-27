@@ -18,8 +18,10 @@
 		'/map',
 		'/messages/',
 		'/hosting/new',
-		'/hosting/listings/'
+		'/hosting/listings/',
+		'/stay-preview'
 	];
+	const FULL_SCREEN_TRIP_STEP = /^\/trips\/[^/]+\/(?:checkout|tasks)(?:\/|$)/;
 
 	const tabs = [
 		{ key: 'explore', label: 'Explore', href: resolve('/'), icon: 'search' },
@@ -33,7 +35,9 @@
 	});
 	const path = $derived(page.url.pathname);
 	const activeIndex = $derived(tabs.findIndex((tab) => isActive(tab.href)));
-	const hidden = $derived(HIDDEN_PREFIXES.some((prefix) => path.startsWith(prefix)));
+	const hidden = $derived(
+		HIDDEN_PREFIXES.some((prefix) => path.startsWith(prefix)) || FULL_SCREEN_TRIP_STEP.test(path)
+	);
 
 	function isActive(href: string) {
 		if (href === resolve('/'))

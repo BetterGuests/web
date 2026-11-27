@@ -4,6 +4,7 @@
 	import { isNewListing } from '#lib/stays/newListing.ts';
 	import { onMount, untrack } from 'svelte';
 	import type { COETMap } from '@coet/map';
+	import { findPlace, type FoundPlace } from '#lib/stays/reverseAddress.ts';
 	import { fade, fly, scale } from 'svelte/transition';
 	import { cubicOut, cubicInOut } from 'svelte/easing';
 	import { goto, refreshAll } from '$app/navigation';
@@ -43,6 +44,7 @@
 	const GLOBE_CAMERA = { lat: 20, lon: -95, zoom: MAP_MIN_ZOOM + 0.15, bearing: 0, pitch: 0 };
 	const RECENTER_SECONDS = 1.2;
 	const CITY_ZOOM = 10.5;
+	const PLACE_PADDING = 48;
 	const SPLIT_SEARCH_STEP = 0.1;
 	const SPLIT_ZOOM_MARGIN = 0.3;
 	const SIGNIFICANT_SPLIT_SHARE = 0.2;
@@ -75,8 +77,9 @@
 	const rawWhere = $derived((page.url.searchParams.get('where') ?? '').trim());
 	const where = $derived(rawWhere.toLowerCase());
 	let narrow = $state(false);
+	let placeFound = $state(false);
 	const matchesWhere = (stay: { location: string }) =>
-		!where || stay.location.toLowerCase().includes(where);
+		!where || placeFound || stay.location.toLowerCase().includes(where);
 	const visible = $derived(
 		stays.filter((stay) => matchesWhere(stay) && matchesFilters(stay, filters))
 	);
@@ -565,6 +568,54 @@
 
 	const tilt = new MapTilt();
 
+	function flyToPlace(map: COETMap, place: FoundPlace) {
+		const fitted = place.bounds
+			? map.map.cameraForBounds(
+					[
+						[place.bounds[0], place.bounds[1]],
+						[place.bounds[2], place.bounds[3]]
+					],
+					{ padding: PLACE_PADDING }
+				)
+			: undefined;
+		const center = fitted?.center;
+		const [lon, lat] = !center
+			? [place.lon, place.lat]
+			: Array.isArray(center)
+				? center
+				: 'lng' in center
+					? [center.lng, center.lat]
+					: [center.lon, center.lat];
+		const camera = {
+			lat,
+			lon,
+			zoom: Math.min(fitted?.zoom ?? CITY_ZOOM, CITY_ZOOM),
+			bearing: 0,
+			pitch: 0
+		};
+		map.fly(camera, { duration: RECENTER_SECONDS, altitudeStyle: 'overviewFirst' });
+	}
+
+	$effect(() => {
+		const map = coetMap;
+		const query = rawWhere;
+		placeFound = false;
+		if (!map || !query) return;
+		const lookup = new AbortController();
+		findPlace(query, lookup.signal)
+			.then((place) => {
+				if (!place || lookup.signal.aborted) return;
+				placeFound = true;
+				flyToPlace(map, place);
+			})
+			.catch(() => {
+				placeFound = false;
+			});
+		return () => {
+			lookup.abort();
+		};
+	});
+
 	async function recenter() {
 		userCity ??= await currentPosition();
 		const camera = userCity ? { ...userCity, zoom: CITY_ZOOM, bearing: 0, pitch: 0 } : GLOBE_CAMERA;
@@ -630,7 +681,6 @@
 					{tilt.tilted ? '2D' : '3D'}
 				</Button>
 			{/if}
-			<Button variant="secondary" size="sm" onclick={recenter}>Recenter</Button>
 		</div>
 		{#if tilt.offered}
 			<button
@@ -643,7 +693,7 @@
 				<Icon name="cube" size={18} />
 			</button>
 		{/if}
-		<button type="button" class="round" aria-label="Recenter map" onclick={recenter}>
+		<button type="button" class="round recenter" aria-label="Recenter map" onclick={recenter}>
 			<Icon name="locate" size={18} />
 		</button>
 		<button
@@ -894,8 +944,33 @@
 		display: flex;
 		gap: 8px;
 	}
+	.controls {
+		gap: 8px;
+		align-items: center;
+	}
 	.round {
+		position: relative;
 		display: none;
+		flex: 0 0 auto;
+		align-items: center;
+		justify-content: center;
+		width: 36px;
+		height: 36px;
+		aspect-ratio: 1;
+		padding: 0;
+		border: 0;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-raised);
+		color: var(--bg-ink);
+		cursor: pointer;
+	}
+	.round.recenter {
+		display: flex;
+	}
+	.round:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
 	}
 
 	.tray {
@@ -1361,21 +1436,7 @@
 			display: none;
 		}
 		.round {
-			position: relative;
 			display: flex;
-			flex: 0 0 auto;
-			align-items: center;
-			justify-content: center;
-			width: 36px;
-			height: 36px;
-			aspect-ratio: 1;
-			padding: 0;
-			border: 0;
-			border-radius: var(--bg-radius-pill);
-			background: var(--bg-card);
-			box-shadow: var(--bg-shadow-raised);
-			color: var(--bg-ink);
-			cursor: pointer;
 		}
 		.filter-badge {
 			position: absolute;

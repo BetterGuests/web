@@ -12,9 +12,11 @@
 		options: readonly Option[];
 		value: T;
 		label: string;
+		placeholder?: string;
+		onchange?: (value: T) => void;
 	}
 
-	let { options, value = $bindable(), label }: Props = $props();
+	let { options, value = $bindable(), label, placeholder, onchange }: Props = $props();
 
 	const listId = $props.id();
 	let open = $state(false);
@@ -22,7 +24,9 @@
 	let trigger = $state<HTMLButtonElement>();
 	let list = $state<HTMLElement>();
 
-	const current = $derived(options.find((option) => option.value === value) ?? options[0]);
+	const current = $derived(
+		options.find((option) => option.value === value) ?? (placeholder ? undefined : options[0])
+	);
 
 	function optionButtons(): HTMLElement[] {
 		return list ? [...list.querySelectorAll<HTMLElement>('[role="option"]')] : [];
@@ -51,8 +55,10 @@
 	}
 
 	function choose(next: T) {
+		const changed = next !== value;
 		value = next;
 		closeList(true);
+		if (changed) onchange?.(next);
 	}
 
 	function toggle() {
@@ -109,11 +115,11 @@
 		aria-haspopup="listbox"
 		aria-expanded={open}
 		aria-controls={listId}
-		aria-label="{label}: {current?.label}"
+		aria-label="{label}: {current?.label ?? placeholder}"
 		onclick={toggle}
 		onkeydown={handleTriggerKey}
 	>
-		<span class="current">{current?.label}</span>
+		<span class="current" class:placeholder={!current}>{current?.label ?? placeholder}</span>
 		<span class="caret" aria-hidden="true"><Icon name="chevron" size={16} /></span>
 	</button>
 	{#if open}
@@ -177,6 +183,9 @@
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}
+	.current.placeholder {
+		color: var(--bg-ink-3);
+	}
 	.caret {
 		display: flex;
 		color: var(--bg-ink-2);
@@ -194,8 +203,10 @@
 		z-index: 60;
 		display: flex;
 		flex-direction: column;
+		max-height: min(320px, 50vh);
 		padding: 6px 0;
-		overflow: hidden;
+		overflow-x: hidden;
+		overflow-y: auto;
 		border-radius: 12px;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);

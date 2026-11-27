@@ -7,7 +7,7 @@
 		HTMLAttributes<HTMLElement>,
 		'children' | 'onclick' | 'onpointerenter'
 	> {
-		variant?: 'primary' | 'secondary' | 'accent' | 'ghost' | 'leather' | 'danger';
+		variant?: 'primary' | 'secondary' | 'accent' | 'ghost' | 'link' | 'leather' | 'danger';
 		size?: 'lg' | 'md' | 'sm';
 		loading?: boolean;
 		disabled?: boolean;
@@ -172,8 +172,11 @@
 	}
 	.ghost {
 		background: transparent;
+		color: var(--bg-ink-2);
+	}
+	.link {
+		background: transparent;
 		color: var(--bg-ink);
-		text-decoration: underline;
 		text-underline-offset: 4px;
 		text-decoration-thickness: 1px;
 	}
@@ -197,7 +200,11 @@
 			background: var(--bg-accent-hover);
 		}
 		.ghost:not(:disabled):not([aria-disabled]):hover {
-			color: var(--bg-ink-2);
+			background: color-mix(in srgb, var(--bg-ink) 7%, transparent);
+			color: var(--bg-ink);
+		}
+		.link:not(:disabled):not([aria-disabled]):hover {
+			text-decoration-line: underline;
 		}
 	}
 

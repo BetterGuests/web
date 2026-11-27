@@ -4,15 +4,7 @@ import type { CashbackArt } from '#lib/cashback/types.ts';
 export type GuideId = 'cashback' | 'verification' | 'disputes';
 
 export type GuideArtName =
-	| CashbackArt
-	| 'id'
-	| 'scan'
-	| 'selfie'
-	| 'confirm'
-	| 'flag'
-	| 'evidence'
-	| 'team'
-	| 'decision';
+	CashbackArt | 'id' | 'scan' | 'selfie' | 'confirm' | 'flag' | 'evidence' | 'team' | 'decision';
 
 export interface GuideStep {
 	readonly key: string;

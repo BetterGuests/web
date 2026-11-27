@@ -239,6 +239,5 @@ export interface Search {
 	toggleMonth: (index: number) => void;
 	stepGuests: (key: GuestKey, delta: number) => void;
 	pickPlace: (place: string) => void;
-	advanceFromWhere: (event: KeyboardEvent) => void;
 	clearAll: () => void;
 }

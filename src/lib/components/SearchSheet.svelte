@@ -132,7 +132,6 @@
 						autocomplete="off"
 						bind:value={criteria.where}
 						bind:this={whereInput}
-						onkeydown={search.advanceFromWhere}
 					/>
 				{:else}
 					<h2>{active.title}</h2>

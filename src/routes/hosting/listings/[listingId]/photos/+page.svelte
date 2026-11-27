@@ -331,7 +331,6 @@
 		color: var(--bg-ink);
 		font-family: var(--bg-sans);
 		-webkit-font-smoothing: antialiased;
-		overflow-x: hidden;
 	}
 	.screen {
 		box-sizing: border-box;

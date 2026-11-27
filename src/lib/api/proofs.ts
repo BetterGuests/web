@@ -1,4 +1,4 @@
-import { ApiError, api } from '#lib/api/api.ts';
+import { api } from '#lib/api/api.ts';
 import { fullIdName } from '#lib/api/idName.ts';
 import {
 	isRecord,
@@ -8,11 +8,10 @@ import {
 	readOptionalString,
 	readString
 } from '#lib/api/json.ts';
-import type { AttachmentKind, DocumentType, Relationship } from '#lib/api/authority.ts';
+import type { DocumentType, Relationship } from '#lib/api/authority.ts';
 import { authorityRule } from '#lib/api/authority.ts';
 
 export type { DocumentType };
-export type ProofStatus = 'submitted' | 'approved' | 'rejected';
 
 export const DOCUMENT_TYPES: readonly { value: DocumentType; label: string }[] = [
 	{ value: 'utility_bill', label: 'Utility bill' },
@@ -20,24 +19,6 @@ export const DOCUMENT_TYPES: readonly { value: DocumentType; label: string }[] =
 	{ value: 'lease', label: 'Lease' },
 	{ value: 'property_tax_bill', label: 'Property tax bill' }
 ];
-
-export const ACCEPTED_TYPES = [
-	'application/pdf',
-	'image/jpeg',
-	'image/png',
-	'image/webp',
-	'image/heic'
-] as const;
-
-export const MAX_DOCUMENT_BYTES = 15 * 1024 * 1024;
-
-export interface ProofSummary {
-	readonly id: string;
-	readonly documentType: DocumentType;
-	readonly status: ProofStatus;
-	readonly rejectionReason?: string;
-	readonly createdAt: string;
-}
 
 export interface ReviewItem {
 	readonly id: string;
@@ -48,6 +29,11 @@ export interface ReviewItem {
 	readonly sizeBytes: number;
 	readonly createdAt: string;
 	readonly listingTitle: string;
+	readonly hostName?: string;
+	readonly coverPhotoUrl?: string;
+	readonly reviewedAt?: string;
+	readonly ownListing: boolean;
+	readonly scan?: DocumentScan;
 	readonly address: string;
 	readonly idName?: string;
 	readonly documentUrl?: string;
@@ -59,15 +45,28 @@ export interface ReviewItem {
 	readonly attachments: readonly ReviewAttachment[];
 }
 
+export interface DocumentScan {
+	readonly foundName?: string;
+	readonly nameVerdict: string;
+	readonly addressMatched: boolean;
+	readonly error?: string;
+	readonly scannedAt: string;
+}
+
+function parseScan(raw: unknown): DocumentScan | undefined {
+	if (!isRecord(raw) || !isRecord(raw.scan)) return undefined;
+	return {
+		foundName: readOptionalString(raw.scan, 'found_name'),
+		nameVerdict: readString(raw.scan, 'name_verdict'),
+		addressMatched: raw.scan.address_matched === true,
+		error: readOptionalString(raw.scan, 'error'),
+		scannedAt: readString(raw.scan, 'scanned_at')
+	};
+}
+
 export interface ReviewAttachment {
 	readonly label: string;
 	readonly url?: string;
-}
-
-interface UploadTicket {
-	readonly uploadUrl: string;
-	readonly objectKey: string;
-	readonly contentType: string;
 }
 
 export type Decision = 'approve' | 'reject';
@@ -76,22 +75,8 @@ function parseDocumentType(value: string): DocumentType {
 	return DOCUMENT_TYPES.find((type) => type.value === value)?.value ?? 'utility_bill';
 }
 
-function parseStatus(value: string): ProofStatus {
-	return value === 'approved' || value === 'rejected' ? value : 'submitted';
-}
-
 export function documentLabel(type: DocumentType): string {
 	return DOCUMENT_TYPES.find((entry) => entry.value === type)?.label ?? 'Document';
-}
-
-function parseSummary(raw: unknown): ProofSummary {
-	return {
-		id: readString(raw, 'id'),
-		documentType: parseDocumentType(readString(raw, 'document_type')),
-		status: parseStatus(readString(raw, 'status')),
-		rejectionReason: readOptionalString(raw, 'rejection_reason'),
-		createdAt: readString(raw, 'created_at')
-	};
 }
 
 function parseReviewItem(raw: unknown): ReviewItem {
@@ -122,6 +107,11 @@ function parseReviewItem(raw: unknown): ReviewItem {
 		sizeBytes: readNumber(raw, 'size_bytes'),
 		createdAt: readString(raw, 'created_at'),
 		listingTitle: readString(raw, 'listing_title'),
+		hostName: readOptionalString(raw, 'host_name'),
+		coverPhotoUrl: readOptionalString(raw, 'cover_photo_url'),
+		reviewedAt: readOptionalString(raw, 'reviewed_at'),
+		ownListing: isRecord(raw) && raw.own_listing === true,
+		scan: parseScan(raw),
 		address,
 		idName: fullIdName({
 			first: readOptionalString(raw, 'id_first_name'),
@@ -165,88 +155,4 @@ export async function revokeProof(id: string, reason: string): Promise<void> {
 		method: 'POST',
 		body: { reason }
 	});
-}
-
-export async function fetchProofStatus(listingId: string): Promise<ProofSummary | null> {
-	const json = await api(`/api/v1/listings/${encodeURIComponent(listingId)}/proof`);
-	const proof = isRecord(json) ? json.proof : null;
-	return proof ? parseSummary(proof) : null;
-}
-
-async function requestUpload(listingId: string, file: File): Promise<UploadTicket> {
-	const json = await api(`/api/v1/listings/${encodeURIComponent(listingId)}/proof/uploads`, {
-		method: 'POST',
-		body: { content_type: file.type, size_bytes: file.size }
-	});
-	return {
-		uploadUrl: readString(json, 'upload_url'),
-		objectKey: readString(json, 'object_key'),
-		contentType: readString(json, 'content_type')
-	};
-}
-
-async function putToStorage(ticket: UploadTicket, file: File): Promise<void> {
-	let response: Response;
-	try {
-		response = await fetch(ticket.uploadUrl, {
-			method: 'PUT',
-			headers: { 'Content-Type': ticket.contentType },
-			body: file
-		});
-	} catch {
-		throw new ApiError(0, 'The upload did not finish. Check your connection and try again.');
-	}
-	if (!response.ok) throw new ApiError(response.status, 'The upload was refused.');
-}
-
-async function storeFile(listingId: string, file: File): Promise<string> {
-	const ticket = await requestUpload(listingId, file);
-	await putToStorage(ticket, file);
-	return ticket.objectKey;
-}
-
-export interface AuthorityUpload {
-	readonly relationship: Relationship;
-	readonly documentType: DocumentType;
-	readonly file: File;
-	readonly attachments: readonly { readonly kind: AttachmentKind; readonly file: File }[];
-	readonly ownerName: string;
-	readonly ownerContact: string;
-	readonly expiresOn: string;
-}
-
-export async function uploadProof(
-	listingId: string,
-	upload: AuthorityUpload
-): Promise<ProofSummary> {
-	const objectKey = await storeFile(listingId, upload.file);
-	const attachments: { kind: AttachmentKind; object_key: string }[] = [];
-	for (const attachment of upload.attachments) {
-		attachments.push({
-			kind: attachment.kind,
-			object_key: await storeFile(listingId, attachment.file)
-		});
-	}
-	const json = await api(`/api/v1/listings/${encodeURIComponent(listingId)}/proof`, {
-		method: 'POST',
-		body: {
-			relationship: upload.relationship,
-			document_type: upload.documentType,
-			object_key: objectKey,
-			attachments,
-			owner_name: upload.ownerName,
-			owner_contact: upload.ownerContact,
-			authority_expires_on: upload.expiresOn
-		}
-	});
-	return parseSummary(json);
-}
-
-export function acceptedFile(file: File): string | null {
-	if (!(ACCEPTED_TYPES as readonly string[]).includes(file.type)) {
-		return 'Choose a PDF or an image (JPG, PNG, WebP, HEIC).';
-	}
-	if (file.size > MAX_DOCUMENT_BYTES) return 'That file is over 15 MB.';
-	if (file.size === 0) return 'That file is empty.';
-	return null;
 }

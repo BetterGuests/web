@@ -5,9 +5,18 @@
 	import { toasts, dismissToast, undoToast } from '#lib/ui/toast.svelte.ts';
 	import { motionMs } from '#lib/ui/motion.ts';
 	import NotificationBadge from '#lib/components/NotificationBadge.svelte';
+
+	let stack = $state<HTMLDivElement>();
+
+	$effect(() => {
+		const count = toasts.items.length;
+		if (!stack) return;
+		if (stack.matches(':popover-open')) stack.hidePopover();
+		if (count > 0) stack.showPopover();
+	});
 </script>
 
-<div class="stack" role="region" aria-label="Notifications">
+<div bind:this={stack} class="stack" popover="manual" role="region" aria-label="Notifications">
 	{#each toasts.items as item (item.id)}
 		<div
 			class="toast"
@@ -67,6 +76,7 @@
 <style>
 	.stack {
 		position: fixed;
+		inset: auto;
 		bottom: calc(64px + env(safe-area-inset-bottom));
 		left: 50%;
 		z-index: 80;
@@ -76,6 +86,12 @@
 		gap: 8px;
 		width: max-content;
 		max-width: calc(100% - 32px);
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: inherit;
+		overflow: visible;
 		pointer-events: none;
 		translate: -50% 0;
 	}

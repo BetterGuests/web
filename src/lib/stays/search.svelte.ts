@@ -107,14 +107,6 @@ export function createSearch(): Search {
 		state.open = 'when';
 	}
 
-	function advanceFromWhere(event: KeyboardEvent): void {
-		if (event.key !== 'Enter') return;
-		const next: SearchPanel | null = !whenText ? 'when' : !whoText ? 'who' : null;
-		if (!next) return;
-		event.preventDefault();
-		state.open = next;
-	}
-
 	return {
 		state,
 		get whenText() {
@@ -128,7 +120,6 @@ export function createSearch(): Search {
 		toggleMonth,
 		stepGuests,
 		pickPlace,
-		advanceFromWhere,
 		clearAll
 	};
 }

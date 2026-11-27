@@ -629,7 +629,7 @@
 								<li><Icon name="check" size={20} />Optional, no penalty</li>
 								<li><Icon name="cal" size={20} />Send photos within 24 hours of checkout</li>
 							</ul>
-							<Button href={resolve('/[slug]', { slug: 'task-policy' })} variant="ghost" size="md">
+							<Button href={resolve('/[slug]', { slug: 'task-policy' })} variant="link" size="md">
 								{#snippet trailing()}<Icon name="chevron" size={16} />{/snippet}
 								Task policy
 							</Button>

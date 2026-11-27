@@ -888,7 +888,8 @@
 				<div
 					class="replying"
 					class:from-me={replyingTo.senderRole === conversation.role}
-					transition:slide={{ duration: reducedMotion() ? 0 : 180 }}>
+					transition:slide={{ duration: reducedMotion() ? 0 : 180 }}
+				>
 					<div class="replying-text">
 						<strong
 							>Replying to {authorName(replyingTo) === 'You'

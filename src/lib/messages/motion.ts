@@ -51,11 +51,7 @@ export function snapshotComposer(field: HTMLElement): ComposerSnapshot {
 	};
 }
 
-export function flyFromComposer(
-	bubble: HTMLElement,
-	from: ComposerSnapshot,
-	glide: number
-): void {
+export function flyFromComposer(bubble: HTMLElement, from: ComposerSnapshot, glide: number): void {
 	if (reducedMotion()) {
 		fadeIn(bubble);
 		return;

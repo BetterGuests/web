@@ -58,6 +58,8 @@ export function notificationPath(
 		return notification.role === 'team' ? '/admin/listings' : '/hosting';
 	}
 	if (notification.kind === 'booking_requested') return '/hosting/requests';
+	if (notification.kind.startsWith('payout_')) return '/hosting/payouts';
+	if (notification.kind === 'photo_retake') return `/trips/${notification.bookingId}/tasks`;
 	if (notification.kind === 'review_invite' || notification.kind === 'review_published') {
 		return `/reviews/${notification.bookingId}`;
 	}

@@ -31,6 +31,7 @@ export interface TripStay {
 	readonly checkInAt: string;
 	readonly checkOutAt: string;
 	readonly arrivalOpensAt: string;
+	readonly checkOutOpensAt: string;
 	readonly timeZone: string;
 	readonly checkedInAt?: string;
 	readonly checkedOutAt?: string;
@@ -64,6 +65,12 @@ export type CategoryKey =
 	'cleanliness' | 'accuracy' | 'check_in' | 'communication' | 'location' | 'value';
 
 export type CategoryScores = Partial<Record<CategoryKey, number>>;
+
+export interface ReviewInput {
+	readonly rating: number;
+	readonly comment: string;
+	readonly categories?: CategoryScores;
+}
 
 export interface ReviewList {
 	readonly count: number;

@@ -1,13 +1,17 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { fade, fly, type TransitionConfig } from 'svelte/transition';
-	import { cubicIn, cubicOut } from 'svelte/easing';
+	import { fade, fly } from 'svelte/transition';
+	import { cubicOut } from 'svelte/easing';
 	import { resolve } from '$app/paths';
 	import { tripsHref, wishlistsHref } from '#lib/stays/wishlistRoutes.ts';
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { openAuth, openAuthFromLink } from '#lib/auth/authOverlay.svelte.ts';
 	import { openHowItWorks } from '#lib/content/howItWorks.svelte.ts';
-	import { motionMs, prefersReducedMotion } from '#lib/ui/motion.ts';
+	import { motionMs, popIn, popOut } from '#lib/ui/motion.ts';
+	import {
+		notificationsOverlay,
+		openNotificationsInstead
+	} from '#lib/ui/notificationsOverlay.svelte.ts';
 	import type { Search } from '#lib/stays/types.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import ProfileMenu from '#lib/components/ProfileMenu.svelte';
@@ -39,9 +43,6 @@
 	}
 
 	const SCROLL_SOLID_PX = 24;
-	const DROP_IN_MS = 440;
-	const LIFT_OUT_MS = 220;
-	const DROP_TRAVEL = 28;
 	const LOGO_DRAW_PACE = 1.5;
 
 	let {
@@ -78,7 +79,6 @@
 		{ label: 'Profile', href: resolve('/account') }
 	];
 	const DASHBOARD_LINK = { label: 'Dashboard', href: resolve('/hosting') };
-	const ADMIN_LINK = { label: 'Verify homeowners', href: resolve('/admin/property-proofs') };
 	const REPORTS_LINK = { label: 'Guest reports', href: resolve('/admin/stay-reports') };
 
 	let mobile = $state(false);
@@ -102,7 +102,7 @@
 	const signedInLinks = $derived([
 		...(hostState.hosting ? [DASHBOARD_LINK] : []),
 		...SIGNED_IN_LINKS,
-		...(adminState.admin ? [ADMIN_LINK, REPORTS_LINK] : [])
+		...(adminState.admin ? [REPORTS_LINK] : [])
 	]);
 	const menuLinks = $derived(signedIn ? signedInLinks : MENU_LINKS);
 	const overPhoto = $derived(overlay && !scrolled && !menuOpen && !expanded);
@@ -159,20 +159,6 @@
 		else window.location.assign(resolve('/'));
 	}
 
-	const dropTransition =
-		(entering: boolean) =>
-		(_node: Element): TransitionConfig => {
-			const reduced = prefersReducedMotion();
-			return {
-				duration: reduced ? 0 : entering ? DROP_IN_MS : LIFT_OUT_MS,
-				easing: entering ? cubicOut : cubicIn,
-				css: (t: number, u: number) =>
-					`opacity: ${Math.min(1, t * 2)}; clip-path: inset(0 0 ${u * 100}% 0); transform: translateY(${-DROP_TRAVEL * u}px)`
-			};
-		};
-	const dropIn = dropTransition(true);
-	const liftOut = dropTransition(false);
-
 	function closeOnOutsideClick(event: PointerEvent) {
 		const target = event.target;
 		if (!search || !(target instanceof Element) || !target.isConnected) return;
@@ -180,7 +166,7 @@
 	}
 
 	function closeOnEscape(event: KeyboardEvent) {
-		if (event.key !== 'Escape') return;
+		if (event.key !== 'Escape' || notificationsOverlay.open) return;
 		search?.closePanel();
 		menuOpen = false;
 	}
@@ -368,14 +354,15 @@
 </header>
 
 {#if menuVisible}
-	<nav class="mobile-menu" aria-label="Menu" in:dropIn out:liftOut>
+	<nav class="mobile-menu" class:signed-in={signedIn} aria-label="Menu" in:popIn out:popOut>
 		<div class="menu-links">
 			{#each menuLinks as link, index (link.label)}
 				<a
 					href={link.href}
 					style:--i={index}
-					onclick={() => {
-						menuOpen = false;
+					onclick={(event) => {
+						if (link.href === resolve('/notifications')) openNotificationsInstead(event);
+						if (!event.defaultPrevented) menuOpen = false;
 					}}
 				>
 					{link.label}
@@ -394,7 +381,7 @@
 		{#if signedIn}
 			<button
 				type="button"
-				class="menu-cta"
+				class="menu-cta log-out"
 				onclick={() => {
 					void logOut();
 				}}>Log out</button
@@ -579,6 +566,11 @@
 		padding: calc(81px + 24px) 24px calc(108px + env(safe-area-inset-bottom));
 		background: var(--bg-ground);
 		overflow-y: auto;
+		overscroll-behavior: contain;
+		scrollbar-width: none;
+	}
+	.mobile-menu::-webkit-scrollbar {
+		display: none;
 	}
 	.menu-links {
 		display: flex;
@@ -620,6 +612,20 @@
 		font-size: 17px;
 		font-weight: 600;
 		cursor: pointer;
+	}
+	.mobile-menu.signed-in .menu-links {
+		flex-shrink: 0;
+		min-height: calc(100dvh - 81px - 24px - 108px - env(safe-area-inset-bottom));
+	}
+	.menu-cta.log-out {
+		flex-shrink: 0;
+		background: transparent;
+		color: var(--bg-error);
+		box-shadow: inset 0 0 0 1.5px var(--bg-error);
+		transition: background-color var(--motion-fast) var(--ease-out);
+	}
+	.menu-cta.log-out:active {
+		background: color-mix(in srgb, var(--bg-error) 12%, transparent);
 	}
 	.burger {
 		--size: 1lh;

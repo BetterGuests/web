@@ -3,16 +3,13 @@
 	import { useClerkContext } from 'svelte-clerk';
 	import {
 		Avatar,
-		Banner,
 		Button,
 		Divider,
 		OtpInput,
-		Row,
 		Segmented,
 		SocialButton,
 		TextField
 	} from '#lib/brand/index.ts';
-	import Modal from '#lib/components/Modal.svelte';
 	import PhoneField from '#lib/components/PhoneField.svelte';
 	import StepStage from '#lib/components/StepStage.svelte';
 	import {
@@ -26,6 +23,7 @@
 		submitCode
 	} from '#lib/auth/auth.ts';
 	import { authOverlay } from '#lib/auth/authOverlay.svelte.ts';
+	import { showToast } from '#lib/ui/toast.svelte.ts';
 	import { normalizeIdentifier } from '#lib/auth/contact.ts';
 	import { describeError, isAlreadySignedIn } from '#lib/auth/errors.ts';
 	import { returnPath } from '#lib/auth/paths.ts';
@@ -35,19 +33,6 @@
 
 	type Step = 'choose' | 'welcome' | 'code';
 	type Busy = '' | Provider | 'identify' | 'verify' | 'resend';
-	type WayKey = ContactKind | Provider;
-
-	const PROVIDER_KEYS: readonly string[] = ['google', 'apple', 'facebook'];
-
-	function isProvider(key: WayKey): key is Provider {
-		return PROVIDER_KEYS.includes(key);
-	}
-
-	interface Way {
-		key: WayKey;
-		label: string;
-		sub: string;
-	}
 
 	interface Props {
 		active?: boolean;
@@ -56,6 +41,8 @@
 
 	const STEP_ORDER: Step[] = ['welcome', 'choose', 'code'];
 	const LOAD_TIMEOUT_MS = 10000;
+	const SLOW_LOAD_MESSAGE =
+		'This is taking longer than usual. Refresh the page if it does not finish.';
 	const TICK_MS = 250;
 
 	const contactOptions: { value: ContactKind; label: string }[] = [
@@ -77,8 +64,6 @@
 	let country = $state<string>(DEFAULT_COUNTRY);
 	let email = $state('');
 	let fieldError = $state('');
-	let problem = $state('');
-	let notice = $state('');
 	let verification = $state<Verification | null>(null);
 	let code = $state('');
 	let codeAttempt = $state(0);
@@ -86,15 +71,12 @@
 	let busy = $state<Busy>('');
 	let readyAt = $state(0);
 	let now = $state(Date.now());
-	let loadTimedOut = $state(false);
-	let moreOpen = $state(false);
 	let fieldRef = $state<HTMLInputElement | null>(null);
 
 	const value = $derived(kind === 'phone' ? phone : email);
 	const identifier = $derived(normalizeIdentifier(kind, value, country));
 	const secondsLeft = $derived(cooldownSecondsLeft(readyAt, now));
 	const sentTo = $derived(maskSent(verification));
-	const sentKind = $derived(kindOf(verification));
 	const working = $derived(busy !== '');
 	const welcomeName = $derived(
 		remembered && remembered.firstName !== '' ? remembered.firstName : 'back'
@@ -105,33 +87,13 @@
 		else step = showWelcome && remembered ? 'welcome' : 'choose';
 	});
 
-	const ways = $derived<Way[]>([
-		{
-			key: 'email',
-			label: 'Get a code by email',
-			sub: sentKind === 'email' ? `Send a new code to ${sentTo}` : 'Enter your email'
-		},
-		{
-			key: 'phone',
-			label: 'Get a code by text message',
-			sub: sentKind === 'phone' ? `Send a new code to ${sentTo}` : 'Enter your number'
-		},
-		{ key: 'google', label: 'Continue with Google', sub: '' },
-		{ key: 'apple', label: 'Continue with Apple', sub: '' },
-		{ key: 'facebook', label: 'Continue with Facebook', sub: '' }
-	]);
-
 	function maskSent(current: Verification | null) {
 		return current ? maskIdentifier(current.kind, current.identifier) : '';
 	}
 
-	function kindOf(current: Verification | null) {
-		return current?.kind ?? null;
-	}
-
 	onMount(() => {
 		const timer = setTimeout(() => {
-			loadTimedOut = true;
+			if (!ready) showToast(SLOW_LOAD_MESSAGE, { tone: 'info' });
 		}, LOAD_TIMEOUT_MS);
 		return () => {
 			clearTimeout(timer);
@@ -156,7 +118,6 @@
 	function chooseKind(next: string) {
 		kind = next === 'email' ? 'email' : 'phone';
 		fieldError = '';
-		problem = '';
 	}
 
 	function invalidMessage() {
@@ -178,12 +139,11 @@
 	async function signInWith(provider: Provider) {
 		const clerk = ctx.clerk;
 		if (!clerk || !ready || working) return;
-		problem = '';
 		busy = provider;
 		try {
 			await startOAuth(clerk, provider, returnPath(authOverlay.next));
 		} catch (error) {
-			if (!isAlreadySignedIn(error)) problem = describeError(error);
+			if (!isAlreadySignedIn(error)) showToast(describeError(error));
 			busy = '';
 		}
 	}
@@ -192,8 +152,6 @@
 		event.preventDefault();
 		const clerk = ctx.clerk;
 		if (!clerk || !ready || working) return;
-		problem = '';
-		notice = '';
 		if (!identifier) {
 			fieldError = invalidMessage();
 			fieldRef?.focus();
@@ -206,7 +164,7 @@
 			codeAttempt += 1;
 			startCooldown();
 		} catch (error) {
-			if (!isAlreadySignedIn(error)) problem = describeError(error);
+			if (!isAlreadySignedIn(error)) showToast(describeError(error));
 		} finally {
 			busy = '';
 		}
@@ -215,13 +173,12 @@
 	async function verify(entered: string) {
 		const clerk = ctx.clerk;
 		if (!clerk || !ready || working || !verification) return;
-		problem = '';
 		busy = 'verify';
 		try {
 			await submitCode(clerk, verification, entered);
 		} catch (error) {
 			if (isAlreadySignedIn(error)) return;
-			problem = describeError(error);
+			showToast(describeError(error));
 			code = '';
 			wrongCode = true;
 			codeAttempt += 1;
@@ -233,7 +190,6 @@
 	async function resend() {
 		const clerk = ctx.clerk;
 		if (!clerk || !ready || working || secondsLeft > 0 || !verification) return;
-		problem = '';
 		wrongCode = false;
 		busy = 'resend';
 		try {
@@ -242,7 +198,7 @@
 			codeAttempt += 1;
 			startCooldown();
 		} catch (error) {
-			problem = describeError(error);
+			showToast(describeError(error));
 		} finally {
 			busy = '';
 		}
@@ -256,38 +212,19 @@
 	async function goBack() {
 		verification = null;
 		code = '';
-		problem = '';
 		wrongCode = false;
 		showWelcome = false;
 		await focusField();
-	}
-
-	async function useAnotherKind(next: ContactKind) {
-		verification = null;
-		code = '';
-		problem = '';
-		wrongCode = false;
-		showWelcome = false;
-		chooseKind(next);
-		await focusField();
-	}
-
-	async function pickWay(way: WayKey) {
-		moreOpen = false;
-		if (isProvider(way)) {
-			await signInWith(way);
-			return;
-		}
-		const picked = way === 'email' ? 'email' : 'phone';
-		if (sentKind === picked) await resend();
-		else await useAnotherKind(picked);
 	}
 
 	async function askForRememberedIdentifier() {
 		if (!remembered) return;
 		showWelcome = false;
 		chooseKind(remembered.kind);
-		notice = `Enter the ${remembered.kind === 'email' ? 'email' : 'number'} ${remembered.masked} to get your code.`;
+		showToast(
+			`Enter the ${remembered.kind === 'email' ? 'email' : 'number'} ${remembered.masked} to get your code.`,
+			{ tone: 'info' }
+		);
 		await focusField();
 	}
 
@@ -299,8 +236,6 @@
 			await askForRememberedIdentifier();
 			return;
 		}
-		problem = '';
-		notice = '';
 		busy = 'identify';
 		try {
 			verification = await startVerification(clerk, rememberedKind, identifier);
@@ -311,7 +246,7 @@
 			if (!isAlreadySignedIn(error)) {
 				showWelcome = false;
 				chooseKind(rememberedKind);
-				problem = describeError(error);
+				showToast(describeError(error));
 			}
 		} finally {
 			busy = '';
@@ -352,14 +287,6 @@
 				</div>
 			{:else if current === 'choose'}
 				<div class="stack">
-					{#if problem}<Banner tone="error">{problem}</Banner>{/if}
-					{#if notice}<Banner tone="info">{notice}</Banner>{/if}
-					{#if loadTimedOut && !ready}
-						<Banner tone="info" title="Still loading"
-							>This is taking longer than usual. Refresh the page if it does not finish.</Banner
-						>
-					{/if}
-
 					<form
 						class="stack"
 						onsubmit={(event) => {
@@ -450,8 +377,6 @@
 				</p>
 
 				<div class="stack">
-					{#if problem}<Banner tone="error">{problem}</Banner>{/if}
-
 					{#key codeAttempt}
 						<OtpInput
 							autofocus
@@ -471,6 +396,16 @@
 						<Button
 							variant="ghost"
 							size="md"
+							disabled={working}
+							onclick={() => {
+								void goBack();
+							}}
+						>
+							Back
+						</Button>
+						<Button
+							variant="ghost"
+							size="md"
 							loading={busy === 'resend'}
 							disabled={secondsLeft > 0 || (working && busy !== 'resend')}
 							onclick={() => {
@@ -478,9 +413,6 @@
 							}}
 						>
 							{secondsLeft > 0 ? `Resend code in ${secondsLeft}s` : 'Resend code'}
-						</Button>
-						<Button variant="ghost" size="md" disabled={working} onclick={() => (moreOpen = true)}>
-							Try another way
 						</Button>
 					</div>
 					{#if busy === 'verify'}
@@ -491,29 +423,6 @@
 		</div>
 	{/snippet}
 </StepStage>
-
-<Modal
-	narrow
-	title="Try another way"
-	bind:open={moreOpen}
-	onback={() => {
-		moreOpen = false;
-	}}
->
-	<div class="ways">
-		{#each ways as way, index (way.key)}
-			<Row
-				label={way.label}
-				sub={way.sub || undefined}
-				divider={index > 0}
-				disabled={!ready && isProvider(way.key)}
-				onclick={() => {
-					void pickWay(way.key);
-				}}
-			/>
-		{/each}
-	</div>
-</Modal>
 
 <style>
 	.content {
@@ -561,9 +470,5 @@
 		gap: 4px 16px;
 		align-items: center;
 		justify-content: space-between;
-	}
-	.ways {
-		display: flex;
-		flex-direction: column;
 	}
 </style>

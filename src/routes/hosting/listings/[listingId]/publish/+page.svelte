@@ -11,16 +11,14 @@
 		removeListingPhoto,
 		type ListingSetup
 	} from '#lib/api/listingMedia.ts';
-	import { isListingPublished, publishListing } from '#lib/api/listings.ts';
-	import { documentLabel, fetchProofStatus, type ProofSummary } from '#lib/api/proofs.ts';
+	import { publishListing } from '#lib/api/listings.ts';
 	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
 	import { idCheckPath, needsIdCheck } from '#lib/auth/hostGate.ts';
 	import { getVerificationStatus } from '#lib/auth/persona.ts';
 	import { BrandLoader, Button } from '#lib/brand/index.ts';
-	import AuthorityForm from '#lib/components/AuthorityForm.svelte';
 	import ListingStepBar from '#lib/components/ListingStepBar.svelte';
 	import ListingTopBar from '#lib/components/ListingTopBar.svelte';
-	import { proofFills } from '#lib/stays/listingBar.ts';
+	import { publishFills } from '#lib/stays/listingBar.ts';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import { markHostListingPublished } from '#lib/stays/hostListings.ts';
 	import { publishBlocker, refusedPhotos } from '#lib/stays/listingMedia.ts';
@@ -31,7 +29,6 @@
 	const listingId = $derived(page.params.listingId ?? '');
 
 	let phase = $state<Phase>('loading');
-	let proof = $state<ProofSummary | null>(null);
 	let message = $state('');
 	let published = $state(false);
 	let publishing = $state(false);
@@ -41,9 +38,6 @@
 	const refused = $derived(setup ? refusedPhotos(setup.photos) : []);
 	let removing = $state('');
 	let photoProblem = $state('');
-
-	const waiting = $derived(proof?.status === 'submitted');
-	const approved = $derived(proof?.status === 'approved');
 
 	let failure = $state<unknown>(null);
 
@@ -57,10 +51,9 @@
 				phase = 'id';
 				return;
 			}
-			proof = await fetchProofStatus(listingId);
-			published = proof?.status === 'approved' && (await isListingPublished(listingId));
-			if (published) rememberPublished();
 			setup = await fetchListingSetup(listingId);
+			published = setup.status === 'published';
+			if (published) rememberPublished();
 			phase = 'ready';
 		} catch (error) {
 			failure = error;
@@ -70,10 +63,6 @@
 
 	function exit() {
 		void goto(resolve('/account#listings'));
-	}
-
-	function showProof(result: ProofSummary) {
-		proof = result;
 	}
 
 	function rememberPublished() {
@@ -121,23 +110,21 @@
 </script>
 
 <svelte:head>
-	<title>Prove you own it · BetterGuests</title>
+	<title>Publish your listing · BetterGuests</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
 <div class="screen">
 	<ListingTopBar onexit={exit} />
 	<main class="content">
-		{#if phase !== 'error' && phase !== 'loading'}
-			<h1>{phase === 'id' ? 'First, verify your ID' : 'Show you can list it'}</h1>
-		{/if}
-
 		{#if phase === 'loading'}
 			<BrandLoader />
 		{:else if phase === 'auth'}
-			<p class="lede">Log in to send a document.</p>
+			<h1>Publish your listing</h1>
+			<p class="lede">Log in to publish.</p>
 			<Button onclick={load}>Log in or sign up</Button>
 		{:else if phase === 'id'}
+			<h1>First, verify your ID</h1>
 			<p class="lede">
 				We check who is listing the home, so a current ID check comes first. It lasts a year. Your
 				listing draft is saved.
@@ -151,27 +138,11 @@
 			</Button>
 		{:else if phase === 'error'}
 			<ProblemScreen error={failure} onretry={load} />
+		{:else if published}
+			<h1>Your listing is live</h1>
+			<p class="lede">Guests can find it and book it now.</p>
 		{:else}
-			<p class="lede">
-				Owners, company owners, property managers and renters with permission can list a home.
-			</p>
-
-			{#if proof}
-				<div class="status" role="status">
-					{#if published}
-						<strong>Published.</strong> Guests can see this listing.
-					{:else if approved}
-						<strong>Approved.</strong> You can publish this listing.
-					{:else if waiting}
-						<strong>Waiting for review.</strong>
-						{documentLabel(proof.documentType)} sent. We will check it soon.
-					{:else}
-						<strong>Not approved.</strong>
-						{proof.rejectionReason ?? 'Send a clearer document.'}
-					{/if}
-				</div>
-			{/if}
-
+			<h1>Publish your listing</h1>
 			{#if refused.length}
 				<section class="refused" aria-label="Photos we cannot use">
 					<h2>{refused.length === 1 ? 'A photo we can’t use' : 'Photos we can’t use'}</h2>
@@ -199,38 +170,28 @@
 					</ul>
 					{#if photoProblem}<p class="error" role="alert">{photoProblem}</p>{/if}
 				</section>
-			{:else if setup && blocker && approved && !published}
+			{:else if blocker}
+				<p class="lede">{blocker}</p>
 				<Button
 					variant="secondary"
 					href={resolve('/hosting/listings/[listingId]/photos', { listingId })}
 					>Go to photos and price</Button
 				>
-			{/if}
-
-			{#if published}
-				<Button href={resolve('/stays/[id]', { id: listingId })}>View listing</Button>
-			{:else if approved}
-				{#if blocker}<p class="lede">{blocker}</p>{/if}
-			{/if}
-
-			{#if !approved && !waiting}
-				<AuthorityForm {listingId} onresult={showProof} />
+			{:else}
+				<p class="lede">Guests can find and book it as soon as you publish.</p>
 			{/if}
 		{/if}
 	</main>
 
 	{#if phase === 'ready'}
 		<div class="dock">
-			<ListingStepBar
-				fills={proofFills(!blocker, proof?.status ?? null, published)}
-				label="Prove and publish"
-			>
+			<ListingStepBar fills={publishFills(!blocker, published)} label="Publish">
 				{#snippet note()}
-					{#if approved && message}<p class="error" role="alert">{message}</p>{/if}
+					{#if message}<p class="error" role="alert">{message}</p>{/if}
 				{/snippet}
 				{#snippet back()}
 					<Button
-						variant="ghost"
+						variant={published ? 'link' : 'ghost'}
 						size="md"
 						href={published
 							? resolve('/hosting/listings/[listingId]/photos', { listingId })
@@ -243,7 +204,7 @@
 					<Button variant="primary" size="md" href={resolve('/stays/[id]', { id: listingId })}
 						>View listing</Button
 					>
-				{:else if approved}
+				{:else}
 					<Button
 						variant="primary"
 						size="md"
@@ -266,7 +227,6 @@
 		color: var(--bg-ink);
 		font-family: var(--bg-sans);
 		-webkit-font-smoothing: antialiased;
-		overflow-x: hidden;
 	}
 	.screen {
 		box-sizing: border-box;
@@ -317,14 +277,6 @@
 		color: var(--bg-ink-2);
 		font-size: 15px;
 		line-height: 1.45;
-	}
-	.status {
-		padding: 14px 16px;
-		border-radius: 18px;
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-rest);
-		font-size: 15px;
-		line-height: 1.4;
 	}
 	.refused {
 		display: flex;

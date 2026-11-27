@@ -9,15 +9,18 @@
 	import { getBookingReviews } from '#lib/api/reviews.ts';
 	import { getStay, moveStay } from '#lib/api/stays.ts';
 	import { Button, Skeleton } from '#lib/brand/index.ts';
+	import { getCashbackTrip } from '#lib/cashback/cashback.ts';
 	import GuestRating from '#lib/components/GuestRating.svelte';
-	import Modal from '#lib/components/Modal.svelte';
 	import PageShell from '#lib/components/PageShell.svelte';
 	import StayCancellation from '#lib/components/StayCancellation.svelte';
-	import { formatMoment, phaseHeadline } from '#lib/trips/trips.ts';
+	import StayOverview from '#lib/components/StayOverview.svelte';
+	import { formatMoment } from '#lib/trips/trips.ts';
 	import type { BookingReviews, TripStay } from '#lib/trips/types.ts';
 	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
 
 	const REFRESH_MS = 60_000;
+	const CLOCK_TICK_MS = 30_000;
+	const CASHBACK_PHASES = ['check_in_open', 'checked_in'];
 
 	const bookingId = $derived(page.params.id ?? '');
 
@@ -25,19 +28,27 @@
 	let reviews = $state<BookingReviews | null>(null);
 	let failed = $state(false);
 	let busy = $state(false);
-	let leaving = $state(false);
+	let maxBack = $state(0);
+	let now = $state(new Date());
 
 	const isGuest = $derived(stay?.role === 'guest');
 	const finished = $derived(stay?.phase === 'completed');
-	const hasReviewSection = $derived(
-		[reviews?.canReview, reviews?.mine, reviews?.theirs].some(Boolean)
-	);
 	const active = $derived(stay !== null && !['cancelled', 'completed'].includes(stay.phase));
 
 	async function fetchStay() {
 		stay = await getStay(bookingId);
 		reviews = stay.phase === 'completed' ? await getBookingReviews(bookingId) : null;
+		if (stay.role === 'guest' && CASHBACK_PHASES.includes(stay.phase) && !maxBack) {
+			void loadMaxBack();
+		}
 		failed = false;
+	}
+
+	async function loadMaxBack() {
+		const trip = await getCashbackTrip(bookingId).catch(() => null);
+		if (!trip?.canEarn && trip?.verified) return;
+		const total = trip?.bundles.reduce((sum, bundle) => sum + bundle.amount, 0) ?? 0;
+		maxBack = Math.min(total, trip?.cap ?? 0);
 	}
 
 	let failure = $state<unknown>(null);
@@ -56,12 +67,11 @@
 		void fetchStay().catch(() => undefined);
 	}
 
-	async function move(step: 'check-in' | 'check-out') {
+	async function checkIn() {
 		if (busy) return;
 		busy = true;
 		try {
-			stay = await moveStay(bookingId, step);
-			leaving = false;
+			stay = await moveStay(bookingId, 'check-in');
 			refreshQuietly();
 		} catch (error) {
 			showToast(toastMessage(error));
@@ -83,11 +93,13 @@
 	onMount(() => {
 		void load();
 		const timer = setInterval(refreshQuietly, REFRESH_MS);
+		const clock = setInterval(() => (now = new Date()), CLOCK_TICK_MS);
 		const unsubscribe = subscribeRealtime((frame) => {
 			if (frame.type === 'booking' || frame.type === 'notification') refreshQuietly();
 		});
 		return () => {
 			clearInterval(timer);
+			clearInterval(clock);
 			unsubscribe();
 		};
 	});
@@ -99,30 +111,7 @@
 	{:else if !stay}
 		<div class="bg-state-fill" aria-busy="true"><Skeleton height="180px" radius="22px" /></div>
 	{:else}
-		<section class="card" aria-live="polite">
-			<h2>{phaseHeadline(stay.phase, stay.role)}</h2>
-			<dl>
-				<div>
-					<dt>Check-in</dt>
-					<dd>{formatMoment(stay.checkInAt, stay.timeZone)}</dd>
-					{#if stay.checkedInAt}
-						<dd class="done">Checked in {formatMoment(stay.checkedInAt, stay.timeZone)}</dd>
-					{/if}
-				</div>
-				<div>
-					<dt>Checkout</dt>
-					<dd>{formatMoment(stay.checkOutAt, stay.timeZone)}</dd>
-					{#if stay.checkedOutAt}
-						<dd class="done">Checked out {formatMoment(stay.checkedOutAt, stay.timeZone)}</dd>
-					{/if}
-				</div>
-			</dl>
-			{#if stay.canCheckIn}
-				<Button fullWidth loading={busy} onclick={() => move('check-in')}>Check in</Button>
-			{:else if stay.canCheckOut}
-				<Button fullWidth onclick={() => (leaving = true)}>Check out</Button>
-			{/if}
-		</section>
+		<StayOverview {stay} {reviews} {maxBack} {now} {busy} oncheckin={checkIn} />
 
 		{#if stay.arrival && active}
 			<section class="card">
@@ -153,19 +142,6 @@
 			</section>
 		{/if}
 
-		{#if reviews && hasReviewSection}
-			<section class="card">
-				<h2>Reviews</h2>
-				<Button
-					fullWidth
-					variant={reviews.canReview ? 'primary' : 'secondary'}
-					href="/reviews/{bookingId}"
-				>
-					{reviews.canReview ? `Review ${reviews.subjectName}` : 'See reviews'}
-				</Button>
-			</section>
-		{/if}
-
 		<StayCancellation
 			{bookingId}
 			phase={stay.phase}
@@ -179,24 +155,16 @@
 			</Button>
 			{#if isGuest}
 				{#if finished || stay.phase === 'checked_in' || stay.phase === 'checked_out'}
-					<Button variant="ghost" href="/trips/{bookingId}/tasks">Cash back tasks</Button>
+					<Button variant="link" href="/trips/{bookingId}/tasks">Cash back photos</Button>
 				{/if}
 			{:else}
 				<GuestRating {bookingId} guestName="your guest" />
-				<Button variant="ghost" href="/hosting/listings/{stay.listingId}/arrival">
+				<Button variant="link" href="/hosting/listings/{stay.listingId}/arrival">
 					Edit check-in details
 				</Button>
-				<Button variant="ghost" href="/hosting/reservations/{bookingId}">Task photos</Button>
+				<Button variant="link" href="/hosting/reservations/{bookingId}">Task photos</Button>
 			{/if}
 		</div>
-
-		<Modal bind:open={leaving} title="Check out?" narrow>
-			<div class="actions">
-				<p class="line">Your host will be told you have left. The entry code stays with them.</p>
-				<Button fullWidth loading={busy} onclick={() => move('check-out')}>Yes, check out</Button>
-				<Button variant="ghost" onclick={() => (leaving = false)}>Not yet</Button>
-			</div>
-		</Modal>
 	{/if}
 </PageShell>
 
@@ -219,24 +187,6 @@
 	h3 {
 		margin-top: 8px;
 		font-size: 16px;
-	}
-	dl {
-		display: flex;
-		flex-direction: column;
-		gap: 12px;
-		margin: 0;
-	}
-	dt {
-		color: var(--bg-ink-2);
-		font-size: 13px;
-	}
-	dd {
-		margin: 2px 0 0;
-		font-size: 16px;
-	}
-	dd.done {
-		color: var(--bg-verified-ink);
-		font-size: 14px;
 	}
 	.code {
 		display: flex;

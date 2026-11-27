@@ -195,8 +195,9 @@
 		outline: 0;
 		background: var(--bg-sunken);
 		color: var(--bg-ink);
-		font-family: var(--bg-serif);
-		font-size: 28px;
+		font-family: var(--bg-sans);
+		font-size: 26px;
+		font-weight: 500;
 		line-height: 1;
 		text-align: center;
 		caret-color: var(--bg-ink);

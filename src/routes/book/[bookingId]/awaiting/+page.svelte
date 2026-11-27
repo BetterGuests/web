@@ -189,7 +189,7 @@
 			<Button fullWidth href="/trips">Go to my trips</Button>
 		{:else}
 			<Button fullWidth href={`/stays/${booking.listingId}`}>Back to the stay</Button>
-			<Button variant="ghost" fullWidth href="/trips">Go to my trips</Button>
+			<Button variant="link" fullWidth href="/trips">Go to my trips</Button>
 		{/if}
 	{/if}
 </Shell>

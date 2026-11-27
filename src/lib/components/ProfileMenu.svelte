@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
+	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { Avatar } from '#lib/brand/index.ts';
@@ -11,6 +12,10 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import SettingsOverlay from '#lib/components/SettingsOverlay.svelte';
 	import { popIn, popOut } from '#lib/ui/motion.ts';
+	import {
+		isInsideNotifications,
+		openNotificationsInstead
+	} from '#lib/ui/notificationsOverlay.svelte.ts';
 	import { openSettings } from '#lib/ui/settingsOverlay.svelte.ts';
 	import { initTheme, setTheme, theme, type ThemePreference } from '#lib/ui/theme.svelte.ts';
 	import { loadViewedStays, viewedStays } from '#lib/stays/viewedStays.svelte.ts';
@@ -100,6 +105,8 @@
 		open = false;
 	}
 
+	afterNavigate(closeMenu);
+
 	function handleTriggerClick(event: MouseEvent) {
 		if (open) closeMenu();
 		else void openMenu(event.detail === 0);
@@ -138,7 +145,7 @@
 	}
 
 	function handleWindowPointer(event: PointerEvent) {
-		if (!open) return;
+		if (!open || isInsideNotifications(event.target)) return;
 		const target = event.target;
 		if (root && target instanceof Node && !root.contains(target)) closeMenu();
 	}
@@ -177,7 +184,7 @@
 		<span class="caret" class:open></span>
 	</button>
 	{#if open}
-		<div class="popover" in:popIn out:popOut>
+		<div class="popover" data-notifications-anchor in:popIn out:popOut>
 			<div
 				class="menu"
 				role="menu"
@@ -225,7 +232,10 @@
 					role="menuitem"
 					tabindex="-1"
 					href={resolve('/notifications')}
-					onclick={closeMenu}
+					onclick={(event) => {
+						openNotificationsInstead(event);
+						if (!event.defaultPrevented) closeMenu();
+					}}
 				>
 					<span class="label">Notifications</span>
 					<NotificationBadge count={notificationState.unread} />
@@ -538,9 +548,6 @@
 		}
 		.theme-btn.on :global(.icon) {
 			animation: theme-pop 0.5s var(--spring-bouncy, ease-out);
-		}
-		.popover {
-			transform-origin: top right;
 		}
 	}
 	@keyframes theme-pop {

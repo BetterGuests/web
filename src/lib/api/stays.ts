@@ -1,6 +1,7 @@
 import { api } from '#lib/api/api.ts';
 import { isRecord, readBoolean, readField, readOptionalString, readString } from '#lib/api/json.ts';
 import type { FetchOptions } from '#lib/api/types.ts';
+import { checkoutOpensAt } from '#lib/trips/checkoutWindow.ts';
 import type { ArrivalGuide, ArrivalGuideInput, StayPhase, TripStay } from '#lib/trips/types.ts';
 
 const PHASES: readonly StayPhase[] = [
@@ -28,6 +29,9 @@ function parseStay(raw: unknown): TripStay {
 		checkInAt: readString(raw, 'check_in_at'),
 		checkOutAt: readString(raw, 'check_out_at'),
 		arrivalOpensAt: readString(raw, 'arrival_opens_at'),
+		checkOutOpensAt:
+			readOptionalString(raw, 'check_out_opens_at') ??
+			checkoutOpensAt(readString(raw, 'check_out_at')),
 		timeZone: readString(raw, 'time_zone'),
 		checkedInAt: readOptionalString(raw, 'checked_in_at'),
 		checkedOutAt: readOptionalString(raw, 'checked_out_at'),

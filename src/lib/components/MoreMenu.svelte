@@ -555,9 +555,6 @@
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
-		.popover {
-			transform-origin: top right;
-		}
 		.sheet {
 			box-shadow:
 				var(--bg-shadow-floating),

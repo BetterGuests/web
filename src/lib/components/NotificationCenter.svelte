@@ -3,7 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { useClerkContext } from 'svelte-clerk/client';
-	import { isRecord, readString } from '#lib/api/json.ts';
+	import { isRecord, readOptionalString, readString } from '#lib/api/json.ts';
 	import { parseMessage } from '#lib/api/messages.ts';
 	import { markNotificationRead } from '#lib/api/notifications.ts';
 	import { subscribeRealtime } from '#lib/api/realtime.svelte.ts';
@@ -14,8 +14,9 @@
 		refreshMessages,
 		refreshUnread
 	} from '#lib/notifications/notificationState.svelte.ts';
+	import { bannerLook } from '#lib/notifications/bannerLook.ts';
+	import { showBanner } from '#lib/notifications/banners.svelte.ts';
 	import { notificationPath } from '#lib/trips/trips.ts';
-	import { showToast } from '#lib/ui/toast.svelte.ts';
 
 	const ctx = useClerkContext();
 	const userId = $derived(ctx.auth.userId);
@@ -24,16 +25,20 @@
 	async function announceActivity(data: unknown) {
 		await refreshUnread();
 		if (!isRecord(data)) return;
+		const kind = readString(data, 'kind');
 		const path = notificationPath({
-			kind: readString(data, 'kind'),
+			kind,
 			bookingId: readString(data, 'booking_id'),
 			role: readString(data, 'role') === 'team' ? 'team' : undefined
 		});
 		if (page.url.pathname === resolve(path)) return;
-		showToast(readString(data, 'title'), {
-			tone: 'info',
-			badge: notificationState.unread,
-			action: { label: 'View', href: resolve(path) }
+		const look = bannerLook(kind);
+		showBanner({
+			title: readString(data, 'title'),
+			body: readOptionalString(data, 'body') ?? '',
+			icon: look.icon,
+			action: look.action,
+			href: resolve(path)
 		});
 	}
 
@@ -45,10 +50,14 @@
 		if (!conversation || !isFromCounterparty(message.senderRole, conversation.role)) return;
 		const href = resolve('/messages/[conversationId]', { conversationId: conversation.id });
 		if (page.url.pathname === href) return;
-		showToast(`New message from ${conversation.counterpartyName}`, {
-			tone: 'info',
-			badge: notificationState.messages,
-			action: { label: 'View', href }
+		const look = bannerLook('message');
+		showBanner({
+			title: conversation.counterpartyName,
+			body: message.body,
+			icon: conversation.counterpartyAvatarUrl ?? look.icon,
+			round: Boolean(conversation.counterpartyAvatarUrl),
+			action: look.action,
+			href
 		});
 	}
 

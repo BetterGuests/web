@@ -13,14 +13,19 @@
 	const WHO_DELAY_MS = 500;
 	const MAX_DROPDOWN_ITEMS = 6;
 	const MAX_RECENTS = 4;
+	const SEARCH_TYPED_ART: CityArt = {
+		tint: 'coral',
+		icon: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4.2-4.2'
+	};
 
 	interface Props {
 		search: Search;
 		embedded?: boolean;
 		section?: SearchPanel | null;
+		formId?: string;
 	}
 
-	let { search, embedded = false, section = null }: Props = $props();
+	let { search, embedded = false, section = null, formId }: Props = $props();
 
 	let whoTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -55,6 +60,11 @@
 			: PLACES
 		).slice(0, MAX_DROPDOWN_ITEMS - shownRecents.length)
 	);
+	const typedWhere = $derived(criteria.where.trim());
+	const typedIsSuggestion = $derived(
+		PLACES.some((place) => place.value.toLowerCase() === typedWhere.toLowerCase())
+	);
+	const offerTypedSearch = $derived(typedWhere !== '' && !typedIsSuggestion);
 </script>
 
 {#snippet tile(art: CityArt)}
@@ -77,6 +87,19 @@
 
 {#snippet body()}
 	{#if current === 'where'}
+		{#if offerTypedSearch}
+			<ul class="places">
+				<li style:--i={0}>
+					<button type="submit" form={formId} class="place">
+						{@render tile(SEARCH_TYPED_ART)}
+						<span class="place-text">
+							<span class="place-name">Search “{typedWhere}”</span>
+							<span class="place-hint">See every stay that matches</span>
+						</span>
+					</button>
+				</li>
+			</ul>
+		{/if}
 		{#if shownRecents.length}
 			<span class="suggested">Recent searches</span>
 			<ul class="places">
@@ -99,7 +122,9 @@
 				{/each}
 			</ul>
 		{/if}
-		<span class="suggested">Suggested destinations</span>
+		{#if visiblePlaces.length}
+			<span class="suggested">Suggested destinations</span>
+		{/if}
 		<ul class="places">
 			{#each visiblePlaces as place, index (place.label)}
 				<li style:--i={index}>
@@ -118,7 +143,9 @@
 					</button>
 				</li>
 			{:else}
-				<li class="empty">No matching cities</li>
+				{#if !offerTypedSearch}
+					<li class="empty">No matching cities</li>
+				{/if}
 			{/each}
 		</ul>
 	{:else if current === 'when'}

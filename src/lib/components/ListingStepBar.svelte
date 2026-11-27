@@ -12,7 +12,7 @@
 
 	let { fills, label, back, children, note }: Props = $props();
 
-	const SECTION_NAMES = ['place', 'media', 'proof'] as const;
+	const SECTION_NAMES = ['place', 'media', 'publish'] as const;
 	const PERCENT = 100;
 
 	const percent = $derived(

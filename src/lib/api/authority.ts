@@ -74,28 +74,3 @@ export const AUTHORITY_RULES: readonly AuthorityRule[] = [
 export function authorityRule(value: string): AuthorityRule {
 	return AUTHORITY_RULES.find((rule) => rule.value === value) ?? OWNER_RULE;
 }
-
-export interface OwnerDetails {
-	readonly name: string;
-	readonly contact: string;
-	readonly expiresOn: string;
-}
-
-export function missingFromSubmission(
-	rule: AuthorityRule,
-	hasDocument: boolean,
-	chosen: readonly AttachmentKind[],
-	owner: OwnerDetails,
-	today: string
-): string {
-	if (!hasDocument) return 'Choose the main document.';
-	const absent = rule.attachments.find((entry) => entry.required && !chosen.includes(entry.kind));
-	if (absent) return `Add: ${absent.label}.`;
-	if (!rule.needsOwner) return '';
-	if (!owner.name.trim()) return 'Add the owner’s name.';
-	if (owner.contact.trim().length < 3) return 'Add the owner’s email or phone number.';
-	if (!owner.expiresOn || owner.expiresOn < today) {
-		return 'Add the date your permission ends, today or later.';
-	}
-	return '';
-}

@@ -113,7 +113,7 @@
 		<aside class="card nudge">
 			<p class="nudge-title">Want money back?</p>
 			<p class="meta">Verify your ID. Then you can earn cash back on your stay.</p>
-			<Button variant="ghost" size="sm" href="/verify">Verify to earn it</Button>
+			<Button variant="link" size="sm" href="/verify">Verify to earn it</Button>
 		</aside>
 		<div class="actions">
 			<Button fullWidth href="/trips">See my trips</Button>
@@ -134,7 +134,7 @@
 		</p>
 		<div class="actions">
 			<Button fullWidth href="/book/{bookingId}">Try again</Button>
-			<Button variant="ghost" size="sm" href="/trips">Go to my trips</Button>
+			<Button variant="link" size="sm" href="/trips">Go to my trips</Button>
 		</div>
 	{:else}
 		<h1 class="serif">We cannot tell <em>yet.</em></h1>
@@ -144,7 +144,7 @@
 		</p>
 		<div class="actions">
 			<Button fullWidth href="/trips">See my trips</Button>
-			<Button variant="ghost" size="sm" href="/book/{bookingId}">Pay again</Button>
+			<Button variant="link" size="sm" href="/book/{bookingId}">Pay again</Button>
 		</div>
 	{/if}
 </Shell>

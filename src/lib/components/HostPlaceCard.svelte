@@ -2,7 +2,6 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { fetchListingSetup } from '#lib/api/listingMedia.ts';
-	import { fetchProofStatus } from '#lib/api/proofs.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import type { HostListing } from '#lib/stays/hostListings.ts';
 	import { listingProgress, type ListingProgress } from '#lib/stays/listingProgress.ts';
@@ -19,13 +18,13 @@
 	let progress = $state<ListingProgress | null>(null);
 	let photo = $state('');
 
-	const next = $derived(progress?.next ?? (listing.published ? 'view' : 'proof'));
+	const next = $derived(progress?.next ?? (listing.published ? 'view' : 'publish'));
 	const href = $derived.by(() => {
 		if (next === 'view') return resolve('/stays/[id]', { id: listing.id });
 		const params = { listingId: listing.id };
 		if (next === 'photos') return resolve('/hosting/listings/[listingId]/photos', params);
 		if (next === 'price') return resolve('/hosting/listings/[listingId]/price', params);
-		return resolve('/hosting/listings/[listingId]/proof', params);
+		return resolve('/hosting/listings/[listingId]/publish', params);
 	});
 	const label = $derived(progress?.label ?? (listing.published ? 'View listing' : 'Continue'));
 	const unfinished = $derived(next !== 'view');
@@ -33,11 +32,8 @@
 
 	async function loadProgress() {
 		try {
-			const [setup, proof] = await Promise.all([
-				fetchListingSetup(listing.id),
-				fetchProofStatus(listing.id)
-			]);
-			progress = listingProgress(setup, proof?.status ?? null);
+			const setup = await fetchListingSetup(listing.id);
+			progress = listingProgress(setup);
 			photo = setup.photos[0]?.url ?? '';
 		} catch {
 			progress = null;

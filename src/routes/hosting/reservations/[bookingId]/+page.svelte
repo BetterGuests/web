@@ -102,6 +102,17 @@
 				Check-in status and guest
 			</Button>
 
+			{#if data.reviews?.canReview}
+				<section class="card notice review-prompt" aria-label="Review your guest">
+					<p class="lede">
+						<b>How was {data.reviews.subjectName}?</b> Three quick taps. It helps other hosts say yes.
+					</p>
+					<Button size="md" href="/reviews/{data.bookingId}"
+						>Review {data.reviews.subjectName}</Button
+					>
+				</section>
+			{/if}
+
 			{#if result}
 				<section class="card notice" role="status">
 					<p class="lede"><b>{result.label}.</b> {result.text}</p>

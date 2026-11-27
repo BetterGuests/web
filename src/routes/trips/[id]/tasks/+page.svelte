@@ -311,7 +311,7 @@
 		</main>
 
 		<div class="dock">
-			<Button fullWidth href="/trips/{data.id}/review">Leave a review</Button>
+			<Button fullWidth href="/reviews/{data.id}">Leave a review</Button>
 			<div class="dock-back">
 				<Button variant="ghost" size="sm" onclick={() => (view = 'tasks')}>Back to tasks</Button>
 			</div>

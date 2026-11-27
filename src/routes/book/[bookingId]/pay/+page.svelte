@@ -204,7 +204,7 @@
 			<p class="meta">
 				Do a few small tasks before you leave. Snap a photo of each. Get money back. It is optional.
 			</p>
-			<Button variant="ghost" size="sm" href="/verify">Verify to earn it</Button>
+			<Button variant="link" size="sm" href="/verify">Verify to earn it</Button>
 		</aside>
 
 		<form class="card pay" onsubmit={pay} aria-label="Payment">
