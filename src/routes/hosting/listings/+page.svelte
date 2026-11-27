@@ -3,13 +3,20 @@
 	import '#lib/brand/components/stay-row.css';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
+	import { useClerkContext } from 'svelte-clerk/client';
+	import { failureOf } from '#lib/api/api.ts';
 	import { listHostListings } from '#lib/api/hosting.ts';
+	import { deleteListing } from '#lib/api/listings.ts';
 	import { Skeleton } from '#lib/brand/index.ts';
+	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import CreateCard from '#lib/components/CreateCard.svelte';
 	import DashboardPage from '#lib/components/DashboardPage.svelte';
-	import HostPlaceCard from '#lib/components/HostPlaceCard.svelte';
+	import ManagedPlaceCard from '#lib/components/ManagedPlaceCard.svelte';
+	import PmsPrompt from '#lib/components/PmsPrompt.svelte';
 	import { dragScroll } from '#lib/dragScroll.ts';
-	import type { HostListing } from '#lib/stays/hostListings.ts';
+	import { forgetHostListing, type HostListing } from '#lib/stays/hostListings.ts';
+	import { DELETE_WARNING, removeEach } from '#lib/stays/listingRemoval.ts';
+	import { showToast } from '#lib/ui/toast.svelte.ts';
 
 	type Phase = 'loading' | 'ready' | 'error';
 
@@ -17,6 +24,44 @@
 	let listings = $state<HostListing[]>([]);
 
 	let failure = $state<unknown>(null);
+
+	const ctx = useClerkContext();
+
+	let doomed = $state('');
+	let confirming = $state(false);
+	let deleting = $state(false);
+	let refusal = $state('');
+
+	function ask(listingId: string) {
+		doomed = listingId;
+		refusal = '';
+		confirming = true;
+	}
+
+	async function destroy() {
+		if (deleting) return;
+		deleting = true;
+		refusal = '';
+		const { gone, reason } = await removeEach([doomed], deleteListing, failureOf);
+		deleting = false;
+		if (!gone.length) {
+			refusal = `The listing was not deleted. ${reason}`;
+			return;
+		}
+		const userId = ctx.auth.userId;
+		if (userId) for (const listingId of gone) forgetHostListing(userId, listingId);
+		listings = listings.filter((listing) => !gone.includes(listing.id));
+		confirming = false;
+		showToast('Listing deleted', { tone: 'info' });
+	}
+
+	async function refreshQuietly() {
+		try {
+			listings = await listHostListings();
+		} catch {
+			return;
+		}
+	}
 
 	async function load() {
 		phase = 'loading';
@@ -40,10 +85,16 @@
 	{:else if phase === 'error'}
 		<ProblemScreen error={failure} onretry={load} />
 	{:else}
+		<PmsPrompt onimported={refreshQuietly} />
 		<ul class="bg-stay-list places" use:dragScroll>
 			{#each listings as listing (listing.id)}
 				<li class="bg-stay-item">
-					<HostPlaceCard {listing} />
+					<ManagedPlaceCard
+						{listing}
+						ondelete={() => {
+							ask(listing.id);
+						}}
+					/>
 				</li>
 			{/each}
 			<li class="bg-stay-item">
@@ -52,6 +103,15 @@
 		</ul>
 	{/if}
 </DashboardPage>
+
+<ConfirmDelete
+	bind:open={confirming}
+	title="Delete listing"
+	message={DELETE_WARNING}
+	busy={deleting}
+	error={refusal}
+	onconfirm={destroy}
+/>
 
 <style>
 	.places {

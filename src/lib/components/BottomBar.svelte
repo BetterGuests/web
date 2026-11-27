@@ -98,7 +98,6 @@
 		border-radius: var(--dock-radius);
 		background: var(--bg-glass);
 		backdrop-filter: blur(22px) saturate(1.5);
-		-webkit-backdrop-filter: blur(22px) saturate(1.5);
 		box-shadow:
 			inset 0 1px 0 rgba(255, 255, 255, 0.4),
 			var(--shadow-4, var(--bg-shadow-floating));

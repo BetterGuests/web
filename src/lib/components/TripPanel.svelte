@@ -1,52 +1,105 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { formatMoney, formatRange, type BookingDetail } from '#lib/api/bookings.ts';
-	import { Button } from '#lib/brand/index.ts';
-	import RangeCalendar from '#lib/components/RangeCalendar.svelte';
-	import { tripAction } from '#lib/trips/trips.ts';
+	import { actOnBooking, formatDay, formatMoney, type BookingDetail } from '#lib/api/bookings.ts';
+	import { Button, Row } from '#lib/brand/index.ts';
+	import { tripReceipt } from '#lib/trips/receipt.ts';
+	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
 
 	let {
 		trip,
 		messaging,
-		onmessage
+		onmessage,
+		onchange
 	}: {
 		trip: BookingDetail;
 		messaging: boolean;
 		onmessage: () => void;
+		onchange: (updated: BookingDetail) => void;
 	} = $props();
 
-	const STATUS_LABELS: Partial<Record<BookingDetail['status'], string>> = {
-		requested: 'Waiting for the host',
-		pending: 'Ready to pay',
-		confirmed: 'Confirmed'
-	};
+	const receipt = $derived(tripReceipt(trip));
+	const nightsLabel = $derived(`${trip.nights} night${trip.nights === 1 ? '' : 's'}`);
 
-	const parseDay = (iso: string) => new Date(`${iso}T00:00:00`);
-	const start = $derived(parseDay(trip.startsOn));
-	const end = $derived(parseDay(trip.endsOn));
-	const action = $derived(tripAction(trip));
+	let confirmingCancel = $state(false);
+	let cancelling = $state(false);
+
+	async function cancel() {
+		if (cancelling) return;
+		cancelling = true;
+		try {
+			onchange(await actOnBooking(trip.id, 'cancel'));
+			confirmingCancel = false;
+		} catch (error) {
+			showToast(toastMessage(error));
+		} finally {
+			cancelling = false;
+		}
+	}
+
+	function rebook() {
+		return goto(resolve('/stays/[id]', { id: trip.listingId }), { replace: true });
+	}
 </script>
 
-<aside class="trip" aria-label="Your trip">
-	<div class="head">
-		<span class="status">{STATUS_LABELS[trip.status]}</span>
-		<h2 class="serif">Your trip</h2>
-		<p>
-			{formatRange(trip.startsOn, trip.endsOn)} · {trip.nights} night{trip.nights === 1 ? '' : 's'}
-		</p>
+<aside class="trip" aria-label="Your receipt">
+	<div class="head" role="status">
+		<span class="status">{receipt.status}</span>
+		<h2 class="serif">{receipt.heading}</h2>
+		{#if receipt.note}<p class="note">{receipt.note}</p>{/if}
 	</div>
-	{#key trip.id}
-		<RangeCalendar {start} {end} locked monthCount={1} />
-	{/key}
-	<p class="total">
-		<span>Total</span>
-		<strong>{formatMoney(trip.totalCents, trip.currency)}</strong>
-	</p>
+	<div class="receipt">
+		<Row label="Check-in" value={formatDay(trip.startsOn)} divider={false} />
+		<Row label="Checkout" value={formatDay(trip.endsOn)} />
+		<Row
+			label="{formatMoney(trip.nightlyPriceCents, trip.currency)} × {nightsLabel}"
+			value={formatMoney(trip.nightlyPriceCents * trip.nights, trip.currency)}
+		/>
+		<Row
+			label={receipt.totalLabel}
+			value={formatMoney(trip.totalCents, trip.currency)}
+			tone="serif"
+		/>
+	</div>
 	<div class="actions">
-		<Button href={resolve(action.path as '/')} variant="accent" fullWidth>{action.label}</Button>
+		{#if receipt.next === 'pay'}
+			<Button
+				href={resolve('/book/[bookingId]/pay', { bookingId: trip.id })}
+				variant="accent"
+				fullWidth
+			>
+				Finish payment
+			</Button>
+		{:else if receipt.next === 'manage'}
+			<Button href={resolve('/trips/[id]', { id: trip.id })} variant="accent" fullWidth>
+				Manage trip
+			</Button>
+		{:else if receipt.next === 'trips'}
+			<Button href={resolve('/trips')} variant="accent" fullWidth>Go to my trips</Button>
+		{:else if receipt.next === 'rebook'}
+			<Button variant="accent" fullWidth onclick={rebook}>Try other dates</Button>
+		{/if}
 		<Button variant="secondary" fullWidth disabled={messaging} onclick={onmessage}>
-			Message your host
+			Message {trip.hostName}
 		</Button>
+		{#if receipt.next === 'rebook'}
+			<Button variant="link" fullWidth href={resolve('/trips')}>Go to my trips</Button>
+		{/if}
+		{#if receipt.canCancelRequest}
+			{#if confirmingCancel}
+				<p class="note">Cancel this request? Your dates will be released.</p>
+				<Button variant="danger" fullWidth loading={cancelling} onclick={cancel}>
+					Yes, cancel request
+				</Button>
+				<Button variant="ghost" fullWidth onclick={() => (confirmingCancel = false)}>
+					Keep waiting
+				</Button>
+			{:else}
+				<Button variant="danger" fullWidth onclick={() => (confirmingCancel = true)}>
+					Cancel request
+				</Button>
+			{/if}
+		{/if}
 	</div>
 </aside>
 
@@ -76,6 +129,11 @@
 		font-size: 28px;
 		line-height: 1.1;
 	}
+	.note {
+		color: var(--bg-ink-2);
+		font-size: 14px;
+		line-height: 1.5;
+	}
 	.status {
 		padding: 3px 10px;
 		border-radius: var(--bg-radius-pill);
@@ -84,13 +142,8 @@
 		font-size: 12px;
 		font-weight: 500;
 	}
-	.total {
-		display: flex;
-		justify-content: space-between;
-		gap: 16px;
-		padding-top: 14px;
+	.receipt {
 		border-top: 1px solid var(--bg-hairline);
-		font-size: 15px;
 	}
 	.actions {
 		display: flex;

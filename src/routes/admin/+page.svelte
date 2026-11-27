@@ -510,7 +510,6 @@
 		border-radius: 10px;
 		background: color-mix(in srgb, var(--bg-card) 58%, transparent);
 		box-shadow: 0 8px 32px rgb(0 0 0 / 0.18);
-		-webkit-backdrop-filter: blur(20px) saturate(1.4);
 		backdrop-filter: blur(20px) saturate(1.4);
 		pointer-events: auto;
 	}
@@ -549,7 +548,6 @@
 		border-radius: var(--bg-radius-pill);
 		background: color-mix(in srgb, var(--bg-card) 58%, transparent);
 		box-shadow: 0 8px 32px rgb(0 0 0 / 0.18);
-		-webkit-backdrop-filter: blur(20px) saturate(1.4);
 		backdrop-filter: blur(20px) saturate(1.4);
 		pointer-events: auto;
 	}

@@ -7,6 +7,31 @@ export function refusalReason({ status, message }: { status: number; message: st
 	return message ? asSentence(message) : 'That did not go through. Try again.';
 }
 
+export async function removeEach(
+	ids: readonly string[],
+	remove: (id: string) => Promise<unknown>,
+	explain: (error: unknown) => { status: number; message: string }
+): Promise<{ gone: string[]; kept: string[]; reason: string }> {
+	const gone: string[] = [];
+	const kept: string[] = [];
+	let reason = '';
+	for (const id of ids) {
+		try {
+			await remove(id);
+			gone.push(id);
+		} catch (error) {
+			const refused = explain(error);
+			if (alreadyGone(refused)) {
+				gone.push(id);
+				continue;
+			}
+			kept.push(id);
+			reason = refusalReason(refused);
+		}
+	}
+	return { gone, kept, reason };
+}
+
 function asSentence(message: string): string {
 	const capitalized = message.charAt(0).toUpperCase() + message.slice(1);
 	return /[.!?]$/.test(capitalized) ? capitalized : `${capitalized}.`;

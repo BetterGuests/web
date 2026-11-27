@@ -8,8 +8,10 @@
 	import { loadVerificationFor, verification } from '#lib/auth/verificationState.svelte.ts';
 	import { Avatar, Segmented } from '#lib/brand/index.ts';
 	import BannerCropper from '#lib/components/BannerCropper.svelte';
-	import HostListingsRow from '#lib/components/HostListingsRow.svelte';
+	import HostDashboardWidget from '#lib/components/HostDashboardWidget.svelte';
+	import HostListingsGrid from '#lib/components/HostListingsGrid.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import PmsPrompt from '#lib/components/PmsPrompt.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import ProfileReviews from '#lib/components/ProfileReviews.svelte';
 	import ProfileStaysRow from '#lib/components/ProfileStaysRow.svelte';
@@ -17,11 +19,11 @@
 	import WishlistGrid from '#lib/components/WishlistGrid.svelte';
 	import Stamp from '#lib/components/Stamp.svelte';
 	import { readHostListings } from '#lib/stays/hostListings.ts';
-	import { hostState } from '#lib/stays/hostState.svelte.ts';
 	import type { Stay } from '#lib/stays/types.ts';
 	import { loadViewedStays, viewedStays } from '#lib/stays/viewedStays.svelte.ts';
 	import { loadWishlists } from '#lib/stays/wishlists.svelte.ts';
 	import { banner, clearBanner, loadBanner, saveBanner } from '#lib/ui/banner.svelte.ts';
+	import { dependOn } from '#lib/ui/dependOn.ts';
 	import { openSettings } from '#lib/ui/settingsOverlay.svelte.ts';
 
 	const PUBLIC_TABS = [
@@ -60,7 +62,11 @@
 	);
 	const details = $derived(readProfileDetails(user?.unsafeMetadata));
 	const verified = $derived(verification.phase === 'verified');
-	const hostListings = $derived(ctx.auth.userId ? readHostListings(ctx.auth.userId) : []);
+	let importedCount = $state(0);
+	const hostListings = $derived.by(() => {
+		dependOn(importedCount);
+		return ctx.auth.userId ? readHostListings(ctx.auth.userId) : [];
+	});
 	const staysById = $derived(new Map(stays.map((stay) => [stay.id, stay])));
 	const viewedList = $derived(viewedStays.ids.flatMap((id) => staysById.get(id) ?? []));
 	const hasAbout = $derived(details.bio !== '' || details.work !== '' || details.lives !== '');
@@ -213,9 +219,6 @@
 								openSettings('profile');
 							}}>Edit profile</button
 						>
-						{#if hostState.hosting}
-							<a class="pill" href={resolve('/hosting')}>Dashboard</a>
-						{/if}
 						{#if showHint}
 							<div class="hint" role="status">
 								<span class="hint-caret" aria-hidden="true"></span>
@@ -276,18 +279,25 @@
 				role="tabpanel"
 				aria-label={PUBLIC_TABS.find((tab) => tab.value === publicTab)?.label}
 			>
-				{#if publicTab === 'listings' && hostListings.length > 0}
-					<div class="private">
-						<HostListingsRow listings={hostListings} />
+				{#if publicTab === 'listings'}
+					<div class={hostListings.length > 0 ? 'hosting' : 'first-listing'}>
+						<PmsPrompt
+							showPrompt={hostListings.length === 0}
+							onimported={() => (importedCount += 1)}
+						/>
+						{#if hostListings.length > 0}
+							<HostListingsGrid listings={hostListings} />
+							<HostDashboardWidget listings={hostListings} />
+						{:else}
+							<ProfileEmpty
+								image="/icons/house.webp"
+								title="No listings yet"
+								message="Places you list will show up here."
+								actionLabel="List your place"
+								href="/hosting/new"
+							/>
+						{/if}
 					</div>
-				{:else if publicTab === 'listings'}
-					<ProfileEmpty
-						image="/icons/house.webp"
-						title="No listings yet"
-						message="Places you list will show up here."
-						actionLabel="List your place"
-						href="/hosting/new"
-					/>
 				{:else if publicTab === 'reviews'}
 					<ProfileReviews />
 				{:else if publicTab === 'wishlists'}
@@ -383,7 +393,6 @@
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-glass);
 		backdrop-filter: blur(12px);
-		-webkit-backdrop-filter: blur(12px);
 		color: var(--bg-ink);
 		opacity: 0;
 		transition: opacity var(--bg-hover-time) var(--bg-hover-ease);
@@ -396,7 +405,6 @@
 		place-items: center;
 		background: color-mix(in srgb, var(--bg-ground) 28%, transparent);
 		backdrop-filter: blur(14px);
-		-webkit-backdrop-filter: blur(14px);
 		color: #ffffff;
 		font-size: 17px;
 		font-weight: 500;
@@ -432,7 +440,6 @@
 	.avatar-edit:focus-visible {
 		background: color-mix(in srgb, var(--bg-ground) 30%, transparent);
 		backdrop-filter: blur(6px);
-		-webkit-backdrop-filter: blur(6px);
 	}
 	.avatar-edit .edit-chip {
 		background: transparent;
@@ -770,6 +777,22 @@
 	}
 	.public {
 		scroll-margin-top: 96px;
+	}
+	.hosting {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-items: start;
+		gap: 32px;
+	}
+	@media (min-width: 900px) {
+		.hosting {
+			grid-template-columns: minmax(0, 1fr) minmax(360px, 38%);
+		}
+	}
+	.first-listing {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
 	}
 	.skeleton {
 		display: flex;

@@ -126,17 +126,6 @@ const TRIP_PAGE_STATUSES: readonly BookingDetail['status'][] = [
 	'cancelled'
 ];
 
-export function tripAction(trip: Pick<BookingDetail, 'id' | 'status'>): {
-	readonly label: string;
-	readonly path: string;
-} {
-	const labels: Partial<Record<BookingDetail['status'], string>> = {
-		requested: 'View request',
-		pending: 'Finish payment'
-	};
-	return { label: labels[trip.status] ?? 'Manage trip', path: tripDestination(trip) };
-}
-
 export function tripDestination(trip: Pick<BookingDetail, 'id' | 'status'>): string {
 	return TRIP_PAGE_STATUSES.includes(trip.status) ? `/trips/${trip.id}` : `/book/${trip.id}`;
 }

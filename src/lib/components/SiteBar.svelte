@@ -1009,7 +1009,6 @@
 			0 8px 24px -8px rgba(0, 0, 0, 0.35);
 		color: #ffffff;
 		backdrop-filter: blur(18px) saturate(1.4);
-		-webkit-backdrop-filter: blur(18px) saturate(1.4);
 	}
 	.over-photo .mini-search .muted {
 		color: rgba(255, 255, 255, 0.78);

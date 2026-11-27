@@ -5,7 +5,6 @@ import {
 	formatMoment,
 	groupTrips,
 	notificationPath,
-	tripAction,
 	tripCardPath,
 	tripDestination
 } from './trips.ts';
@@ -102,13 +101,4 @@ void test('a current or upcoming trip card opens the listing with that trip', ()
 	assert.equal(card('confirmed', '2026-12-02'), '/trips/b1');
 	assert.equal(card('completed', '2026-11-03'), '/trips/b1');
 	assert.equal(card('cancelled', '2027-01-03'), '/trips/b1');
-});
-
-void test('the listing trip panel leads to payment, the request or the trip', () => {
-	assert.deepEqual(tripAction({ id: 'b1', status: 'pending' }), {
-		label: 'Finish payment',
-		path: '/book/b1'
-	});
-	assert.equal(tripAction({ id: 'b1', status: 'requested' }).label, 'View request');
-	assert.equal(tripAction({ id: 'b1', status: 'confirmed' }).path, '/trips/b1');
 });

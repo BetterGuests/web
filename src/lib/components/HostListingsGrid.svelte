@@ -1,24 +1,19 @@
 <script lang="ts">
-	import '#lib/brand/components/stay-row.css';
 	import { resolve } from '$app/paths';
-	import { goto } from '$app/navigation';
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { failureOf } from '#lib/api/api.ts';
 	import { deleteListing } from '#lib/api/listings.ts';
-	import CardMenu from '#lib/components/CardMenu.svelte';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import CreateCard from '#lib/components/CreateCard.svelte';
 	import SelectionControls from '#lib/components/SelectionControls.svelte';
 	import SelectMark from '#lib/components/SelectMark.svelte';
-	import HostPlaceCard from '#lib/components/HostPlaceCard.svelte';
-	import { dragScroll } from '#lib/dragScroll.ts';
-	import RowArrows from '#lib/brand/components/RowArrows.svelte';
+	import ManagedPlaceCard from '#lib/components/ManagedPlaceCard.svelte';
 	import {
 		forgetHostListing,
 		rememberHostListing,
 		type HostListing
 	} from '#lib/stays/hostListings.ts';
-	import { alreadyGone, DELETE_WARNING, refusalReason } from '#lib/stays/listingRemoval.ts';
+	import { DELETE_WARNING, removeEach } from '#lib/stays/listingRemoval.ts';
 	import { toggleAll, toggleOne } from '#lib/ui/selection.ts';
 	import { showToast } from '#lib/ui/toast.svelte.ts';
 
@@ -30,7 +25,6 @@
 
 	const ctx = useClerkContext();
 
-	let section = $state<HTMLElement>();
 	let removed = $state<string[]>([]);
 	let selecting = $state(false);
 	let selected = $state<string[]>([]);
@@ -47,10 +41,6 @@
 		doomed = targets;
 		failure = '';
 		confirming = true;
-	}
-
-	function edit(listingId: string) {
-		void goto(resolve('/hosting/listings/[listingId]/photos', { listingId }));
 	}
 
 	function toggleSelecting() {
@@ -92,25 +82,9 @@
 		if (deleting) return;
 		deleting = true;
 		failure = '';
-		const kept: string[] = [];
-		let reason = '';
-		let count = 0;
-		for (const listingId of doomed) {
-			try {
-				await deleteListing(listingId);
-				drop(listingId);
-				count += 1;
-			} catch (error) {
-				const refused = failureOf(error);
-				if (alreadyGone(refused)) {
-					drop(listingId);
-					count += 1;
-					continue;
-				}
-				kept.push(listingId);
-				reason = refusalReason(refused);
-			}
-		}
+		const { gone, kept, reason } = await removeEach(doomed, deleteListing, failureOf);
+		for (const listingId of gone) drop(listingId);
+		const count = gone.length;
 		deleting = false;
 		doomed = kept;
 		if (count)
@@ -124,7 +98,7 @@
 	}
 </script>
 
-<section class="section" aria-labelledby="host-listings-title" bind:this={section}>
+<section class="section" aria-labelledby="host-listings-title">
 	<header class="head">
 		<h2 id="host-listings-title" class="title">Your places</h2>
 		<div class="tools">
@@ -140,36 +114,28 @@
 					}}
 				/>
 			{/if}
-			<RowArrows scope={section} />
 		</div>
 	</header>
-	<ul class="bg-stay-list bleed places" use:dragScroll>
+	<ul class="places">
 		{#each shown as listing (listing.id)}
-			<li class="bg-stay-item card">
-				<HostPlaceCard {listing} />
+			<li class="card">
+				<ManagedPlaceCard
+					{listing}
+					menu={!selecting}
+					ondelete={() => {
+						ask([listing.id]);
+					}}
+				/>
 				{#if selecting}
 					<SelectMark
 						label={listing.title}
 						selected={selected.includes(listing.id)}
 						onclick={() => (selected = toggleOne(selected, listing.id))}
 					/>
-				{:else}
-					<div class="menu-spot">
-						<CardMenu
-							label={listing.title}
-							editLabel="Edit"
-							onedit={() => {
-								edit(listing.id);
-							}}
-							ondelete={() => {
-								ask([listing.id]);
-							}}
-						/>
-					</div>
 				{/if}
 			</li>
 		{/each}
-		<li class="bg-stay-item">
+		<li>
 			<CreateCard label="Create listing" href={resolve('/hosting/new')} />
 		</li>
 	</ul>
@@ -188,21 +154,16 @@
 
 <style>
 	.section {
+		container-type: inline-size;
 		display: flex;
 		flex-direction: column;
 		gap: 16px;
 		min-width: 0;
 	}
-	.bleed {
-		margin-inline: calc(-1 * var(--bg-page-x));
-		padding-inline: var(--bg-page-x);
-		scroll-padding-inline: var(--bg-page-x);
-	}
 	.head {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
-		gap: 16px;
+		gap: 12px;
 	}
 	.title {
 		margin: 0;
@@ -225,24 +186,19 @@
 	}
 	.card {
 		position: relative;
-	}
-	.menu-spot {
-		position: absolute;
-		top: 10px;
-		right: 10px;
+		min-width: 0;
 	}
 	.places {
-		--stay-column: clamp(180px, 44vw, 220px);
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 20px 14px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
 	}
-	@media (hover: hover) {
-		.menu-spot {
-			opacity: 0;
-			transition: opacity var(--bg-hover-time) var(--bg-hover-ease);
-		}
-		.card:hover .menu-spot,
-		.menu-spot:focus-within,
-		.menu-spot:has(:global([aria-expanded='true'])) {
-			opacity: 1;
+	@container (min-width: 560px) {
+		.places {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
 	}
 </style>

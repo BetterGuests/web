@@ -33,7 +33,6 @@
 	.glass {
 		background: var(--bg-glass);
 		backdrop-filter: blur(18px) saturate(1.4);
-		-webkit-backdrop-filter: blur(18px) saturate(1.4);
 	}
 	.check-mark::before {
 		content: '';

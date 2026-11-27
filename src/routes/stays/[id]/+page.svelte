@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
-	import { browser } from '$app/env';
+	import { onMount, untrack } from 'svelte';
 	import type { PageProps } from './$types';
 	import { goto } from '$app/navigation';
 	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
@@ -9,7 +8,8 @@
 	import { page } from '$app/state';
 	import TripPanel from '#lib/components/TripPanel.svelte';
 	import { localDay } from '#lib/stays/hostDashboard.ts';
-	import { isOpenTrip, tripAction } from '#lib/trips/trips.ts';
+	import { isShownOnStayPage, tripReceipt } from '#lib/trips/receipt.ts';
+	import { subscribeRealtime } from '#lib/api/realtime.svelte.ts';
 	import { openAuthFromLink, requireAccount } from '#lib/auth/authOverlay.svelte.ts';
 	import { toggleSavedStay } from '#lib/stays/saveToWishlist.svelte.ts';
 	import { isSaved } from '#lib/stays/wishlists.svelte.ts';
@@ -140,13 +140,15 @@
 	let booked = $state<BookedRange[]>([]);
 	let datesOpen = $state(false);
 
+	const tripId = $derived(page.url.searchParams.get('trip'));
+
 	function showBooked(ranges: BookedRange[]) {
 		booked = ranges;
 		({ start, end } = defaultSelection({ start, end }, new Date(), ranges, stay.minimumNights));
 	}
 
 	$effect(() => {
-		const listingId = stay.id;
+		const [listingId] = [stay.id, tripId];
 		let stale = false;
 		booked = [];
 		untrack(() => loadBooked(listingId))
@@ -162,9 +164,14 @@
 		};
 	});
 
-	const tripId = $derived(browser ? page.url.searchParams.get('trip') : null);
 	let trip = $state.raw<BookingDetail | null>(null);
-	let tripLoading = $state(false);
+	let tripLoading = $state(untrack(() => tripId !== null));
+
+	async function fetchTrip(id: string, listingId: string) {
+		const found = await getBooking(id);
+		const mine = found.listingId === listingId && found.role === 'guest';
+		return mine && isShownOnStayPage(found, localDay(new Date())) ? found : null;
+	}
 
 	$effect(() => {
 		const id = tripId;
@@ -173,10 +180,9 @@
 		trip = null;
 		tripLoading = id !== null;
 		if (id === null) return;
-		untrack(() => getBooking(id))
+		untrack(() => fetchTrip(id, listingId))
 			.then((found) => {
-				const mine = found.listingId === listingId && found.role === 'guest';
-				if (!stale && mine && isOpenTrip(found, localDay(new Date()))) trip = found;
+				if (!stale) trip = found;
 			})
 			.catch((failure: unknown) => {
 				console.warn('Could not load the trip', failure);
@@ -188,6 +194,33 @@
 			stale = true;
 		};
 	});
+
+	async function refreshTrip() {
+		const id = tripId;
+		if (id === null) return;
+		try {
+			const found = await fetchTrip(id, stay.id);
+			if (id === tripId) trip = found;
+		} catch (failure) {
+			console.warn('Could not refresh the trip', failure);
+		}
+	}
+
+	onMount(() =>
+		subscribeRealtime((frame) => {
+			if (frame.type === 'ready' || frame.type === 'booking') void refreshTrip();
+		})
+	);
+
+	function showTrip(updated: BookingDetail) {
+		trip = updated;
+	}
+
+	function showReceipt() {
+		document
+			.querySelector('.phone-trip')
+			?.firstElementChild?.scrollIntoView({ behavior: 'smooth' });
+	}
 
 	let tourOpen = $state(false);
 	let viewerIndex = $state(-1);
@@ -473,7 +506,7 @@
 
 				{#if trip}
 					<div class="phone-trip">
-						<TripPanel {trip} messaging={openingChat} onmessage={messageHost} />
+						<TripPanel {trip} messaging={openingChat} onmessage={messageHost} onchange={showTrip} />
 						<hr />
 					</div>
 				{/if}
@@ -719,7 +752,7 @@
 				style:--sidebar-height="{sidebarHeight}px"
 			>
 				{#if trip}
-					<TripPanel {trip} messaging={openingChat} onmessage={messageHost} />
+					<TripPanel {trip} messaging={openingChat} onmessage={messageHost} onchange={showTrip} />
 				{:else if tripLoading}
 					<Skeleton height="520px" radius="var(--bg-radius-card)" />
 				{:else}
@@ -791,13 +824,27 @@
 	</main>
 
 	{#if trip}
-		{@const action = tripAction(trip)}
+		{@const next = tripReceipt(trip).next}
 		<div class="reserve-bar">
 			<span class="trip-dates">
 				<strong>{formatRange(trip.startsOn, trip.endsOn)}</strong>
 				<span class="muted-line">{trip.nights} night{trip.nights === 1 ? '' : 's'}</span>
 			</span>
-			<Button href={resolve(action.path as '/')} variant="accent" size="md">{action.label}</Button>
+			{#if next === 'pay'}
+				<Button
+					href={resolve('/book/[bookingId]/pay', { bookingId: trip.id })}
+					variant="accent"
+					size="md"
+				>
+					Finish payment
+				</Button>
+			{:else if next === 'manage'}
+				<Button href={resolve('/trips/[id]', { id: trip.id })} variant="accent" size="md">
+					Manage trip
+				</Button>
+			{:else}
+				<Button onclick={showReceipt} variant="accent" size="md">View receipt</Button>
+			{/if}
 		</div>
 	{:else if !tripLoading}
 		<div class="reserve-bar">
@@ -986,7 +1033,6 @@
 		border: 1px solid rgba(255, 255, 255, 0.14);
 		background: rgba(31, 27, 22, 0.42);
 		backdrop-filter: blur(22px) saturate(1.4);
-		-webkit-backdrop-filter: blur(22px) saturate(1.4);
 		color: #faf8f3;
 	}
 
@@ -1032,7 +1078,6 @@
 		border-radius: var(--bg-radius-pill);
 		background: rgba(31, 27, 22, 0.42);
 		backdrop-filter: blur(22px) saturate(1.4);
-		-webkit-backdrop-filter: blur(22px) saturate(1.4);
 		box-shadow: var(--shadow-2, var(--bg-shadow-raised));
 		color: #faf8f3;
 		cursor: pointer;

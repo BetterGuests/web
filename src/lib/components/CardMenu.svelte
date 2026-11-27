@@ -6,14 +6,14 @@
 		editLabel: string;
 		onedit: () => void;
 		ondelete: () => void;
+		open?: boolean;
 	}
 
-	let { label, editLabel, onedit, ondelete }: Props = $props();
+	let { label, editLabel, onedit, ondelete, open = $bindable(false) }: Props = $props();
 
 	const id = $props.id();
 	let root = $state<HTMLDivElement>();
 	let trigger = $state<HTMLButtonElement>();
-	let open = $state(false);
 
 	function run(action: () => void) {
 		open = false;
@@ -86,7 +86,6 @@
 		border-radius: 50%;
 		background: var(--bg-glass);
 		backdrop-filter: blur(18px) saturate(1.4);
-		-webkit-backdrop-filter: blur(18px) saturate(1.4);
 		color: #1f1b16;
 		cursor: pointer;
 	}

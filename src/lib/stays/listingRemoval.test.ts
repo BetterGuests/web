@@ -5,7 +5,7 @@ import {
 	readHostListings,
 	rememberHostListing
 } from '#lib/stays/hostListings.ts';
-import { alreadyGone, refusalReason } from '#lib/stays/listingRemoval.ts';
+import { alreadyGone, refusalReason, removeEach } from '#lib/stays/listingRemoval.ts';
 
 function memory() {
 	const saved = new Map<string, string>();
@@ -51,4 +51,21 @@ void test('a real refusal reads the reason the server gave as a sentence', () =>
 		'Already a sentence.'
 	);
 	assert.equal(refusalReason({ status: 0, message: '' }), 'That did not go through. Try again.');
+});
+
+void test('removing several keeps the refused one and counts an already deleted one as gone', async () => {
+	const refusals: Record<string, { status: number; message: string }> = {
+		missing: { status: 404, message: 'listing not found' },
+		booked: { status: 409, message: 'listing has bookings' }
+	};
+	const outcome = await removeEach(
+		['fine', 'missing', 'booked'],
+		(id) => (id in refusals ? Promise.reject(new Error(id)) : Promise.resolve()),
+		(error) => refusals[(error as Error).message] ?? { status: 0, message: '' }
+	);
+	assert.deepEqual(outcome, {
+		gone: ['fine', 'missing'],
+		kept: ['booked'],
+		reason: 'Listing has bookings.'
+	});
 });

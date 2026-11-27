@@ -826,7 +826,6 @@
 		overflow-x: auto;
 		background: color-mix(in srgb, var(--bg-ground) 88%, transparent);
 		backdrop-filter: blur(12px);
-		-webkit-backdrop-filter: blur(12px);
 		box-shadow: 0 1px 0 var(--bg-hairline);
 	}
 	.toc a {

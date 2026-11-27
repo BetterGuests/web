@@ -158,7 +158,6 @@
 			var(--bg-shadow-floating);
 		color: var(--bg-ink);
 		backdrop-filter: blur(24px) saturate(180%);
-		-webkit-backdrop-filter: blur(24px) saturate(180%);
 		pointer-events: auto;
 		touch-action: none;
 		user-select: none;

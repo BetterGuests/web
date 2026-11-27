@@ -16,6 +16,7 @@
 	import HostIcon from '#lib/components/HostIcon.svelte';
 	import ListingStepBar from '#lib/components/ListingStepBar.svelte';
 	import ListingTopBar from '#lib/components/ListingTopBar.svelte';
+	import PmsPrompt from '#lib/components/PmsPrompt.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import StepStage from '#lib/components/StepStage.svelte';
 	import { rememberHostListing } from '#lib/stays/hostListings.ts';
@@ -34,10 +35,11 @@
 		restoreListingForm,
 		stepErrors,
 		validateListingForm,
+		type ListingForm,
 		type ListingFormErrors
 	} from '#lib/stays/listingForm.ts';
+	import { newListingFormKey } from '#lib/stays/newListingForm.ts';
 
-	const FORM_STORAGE_PREFIX = 'bg:new-listing-form';
 	const NEW_LISTING_PATH = '/hosting/new';
 	const COORDINATE_DECIMALS = 6;
 
@@ -60,7 +62,7 @@
 	onMount(() => {
 		void checkId();
 	});
-	const formStorageKey = `${FORM_STORAGE_PREFIX}:${ctx.auth.userId ?? ''}`;
+	const formStorageKey = newListingFormKey(ctx.auth.userId ?? '');
 
 	let form = $state(restoreListingForm(readSavedForm()));
 	let errors = $state<ListingFormErrors>({});
@@ -166,6 +168,13 @@
 		message = 'Check the pin on the map, then continue.';
 	}
 
+	function fillFromImport(imported: ListingForm) {
+		form = imported;
+		errors = {};
+		typingAddress = true;
+		void showStep(0);
+	}
+
 	function saveAndExit() {
 		void goto(resolve('/account#listings'));
 	}
@@ -267,6 +276,7 @@
 				{/if}
 				<h1 bind:this={heading} tabindex="-1">{current.heading}</h1>
 				<p class="lede">{current.lede}</p>
+				<PmsPrompt showPrompt={current.id === 'place'} onfinish={fillFromImport} />
 			</header>
 
 			<form
@@ -542,6 +552,9 @@
 			top: 4px;
 			height: min(52dvh, 520px);
 		}
+	}
+	.intro :global(.prompt) {
+		margin-top: 16px;
 	}
 	.group :global(fieldset + fieldset) {
 		margin-top: 28px;

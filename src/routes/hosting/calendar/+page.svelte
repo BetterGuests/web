@@ -5,6 +5,7 @@
 	import { listHostBookings, listHostListings } from '#lib/api/hosting.ts';
 	import { Skeleton } from '#lib/brand/index.ts';
 	import DashboardPage from '#lib/components/DashboardPage.svelte';
+	import HostPlaceCard from '#lib/components/HostPlaceCard.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import {
 		leadingBlanks,
@@ -36,6 +37,8 @@
 			bookings.filter((booking) => booking.listingId === chosen)
 		)
 	);
+
+	const chosenListing = $derived(listings.find((listing) => listing.id === chosen));
 
 	let failure = $state<unknown>(null);
 
@@ -83,44 +86,53 @@
 			{/each}
 		</div>
 
-		<div class="calendar">
-			<div class="head">
-				<button
-					type="button"
-					class="chip"
-					onclick={() => {
-						month = shiftMonth(month, -1);
-					}}>Previous</button
-				>
-				<h2 class="month" aria-live="polite">{monthTitle(month)}</h2>
-				<button
-					type="button"
-					class="chip"
-					onclick={() => {
-						month = shiftMonth(month, 1);
-					}}>Next</button
-				>
-			</div>
-			<div class="grid" aria-hidden="true">
-				{#each WEEKDAYS as weekday (weekday)}
-					<span class="weekday">{weekday}</span>
-				{/each}
-			</div>
-			<ol class="grid">
-				{#each days as day, index (day.date)}
-					<li
-						class="day {day.state}"
-						class:today={day.date === today}
-						style:grid-column-start={index === 0 ? leadingBlanks(month) + 1 : undefined}
-						aria-label="{day.date}, {STATE_LABELS[day.state]}"
+		<div class="layout">
+			<div class="calendar">
+				<div class="head">
+					<button
+						type="button"
+						class="chip"
+						onclick={() => {
+							month = shiftMonth(month, -1);
+						}}>Previous</button
 					>
-						<span aria-hidden="true">{day.day}</span>
-						{#if day.state !== 'free'}
-							<span class="tag" aria-hidden="true">{STATE_LABELS[day.state]}</span>
-						{/if}
-					</li>
-				{/each}
-			</ol>
+					<h2 class="month" aria-live="polite">{monthTitle(month)}</h2>
+					<button
+						type="button"
+						class="chip"
+						onclick={() => {
+							month = shiftMonth(month, 1);
+						}}>Next</button
+					>
+				</div>
+				<div class="grid" aria-hidden="true">
+					{#each WEEKDAYS as weekday (weekday)}
+						<span class="weekday">{weekday}</span>
+					{/each}
+				</div>
+				<ol class="grid">
+					{#each days as day, index (day.date)}
+						<li
+							class="day {day.state}"
+							class:today={day.date === today}
+							style:grid-column-start={index === 0 ? leadingBlanks(month) + 1 : undefined}
+							aria-label="{day.date}, {STATE_LABELS[day.state]}"
+						>
+							<span aria-hidden="true">{day.day}</span>
+							{#if day.state !== 'free'}
+								<span class="tag" aria-hidden="true">{STATE_LABELS[day.state]}</span>
+							{/if}
+						</li>
+					{/each}
+				</ol>
+			</div>
+			{#if chosenListing}
+				<aside class="summary" aria-label="Chosen place">
+					{#key chosenListing.id}
+						<HostPlaceCard listing={chosenListing} />
+					{/key}
+				</aside>
+			{/if}
 		</div>
 	{/if}
 </DashboardPage>
@@ -152,11 +164,22 @@
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}
+	.layout {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		gap: 32px;
+	}
+	.summary {
+		flex: 0 0 280px;
+		min-width: 0;
+	}
 	.calendar {
 		display: flex;
 		flex-direction: column;
 		gap: 10px;
-		width: 100%;
+		flex: 1 1 420px;
+		min-width: 0;
 		max-width: 720px;
 	}
 	.head {

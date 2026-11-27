@@ -1,0 +1,650 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { useClerkContext } from 'svelte-clerk/client';
+	import { failureOf } from '#lib/api/api.ts';
+	import { importPmsPlaces, previewPmsPlaces } from '#lib/api/pms.ts';
+	import { idCheckPath, needsIdCheck } from '#lib/auth/hostGate.ts';
+	import { getVerificationStatus } from '#lib/auth/persona.ts';
+	import { BrandLoader, Button, Checkbox, TextField } from '#lib/brand/index.ts';
+	import Modal from '#lib/components/Modal.svelte';
+	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
+	import { CONTACT_SUPPORT } from '#lib/content/contacts.ts';
+	import { PMS_PROVIDERS, type PmsProvider } from '#lib/content/pmsProviders.ts';
+	import { rememberHostListing } from '#lib/stays/hostListings.ts';
+	import { PROPERTY_TYPES, type ListingForm } from '#lib/stays/listingForm.ts';
+	import { saveNewListingForm } from '#lib/stays/newListingForm.ts';
+	import {
+		answerBodies,
+		asSentence,
+		askedFields,
+		candidateNote,
+		formFromDraft,
+		importLabel,
+		inBatches,
+		isAnswered,
+		readyIds,
+		type PmsAnswerField,
+		type PmsAnswers,
+		type PmsCandidate,
+		type PmsOutcome
+	} from '#lib/stays/pmsImport.ts';
+
+	interface Props {
+		open: boolean;
+		onimported?: (() => void) | undefined;
+		onfinish?: ((form: ListingForm) => void) | undefined;
+	}
+
+	let { open = $bindable(false), onimported, onfinish }: Props = $props();
+
+	type Step = 'pick' | 'connect' | 'choose' | 'done';
+	type IdGate = 'checking' | 'needed' | 'passed';
+
+	const upTo = (count: number, step: number) =>
+		Array.from({ length: count }, (_, index) => {
+			const value = String((index + 1) * step);
+			return { value, label: value };
+		});
+	const ANSWER_CHOICES: Record<
+		PmsAnswerField,
+		{ label: string; options: readonly { value: string; label: string }[] }
+	> = {
+		propertyType: { label: 'Property type', options: PROPERTY_TYPES },
+		beds: { label: 'Beds', options: upTo(30, 1) },
+		bathrooms: { label: 'Bathrooms', options: upTo(30, 0.5) }
+	};
+
+	const ctx = useClerkContext();
+
+	let step = $state<Step>('pick');
+	let idGate = $state<IdGate>('checking');
+	let provider = $state<PmsProvider | null>(null);
+	let account = $state('');
+	let secret = $state('');
+	let candidates = $state<PmsCandidate[]>([]);
+	let chosen = $state<string[]>([]);
+	let answers = $state<Record<string, PmsAnswers>>({});
+	let outcomes = $state<PmsOutcome[]>([]);
+	let busy = $state(false);
+	let progress = $state('');
+	let message = $state('');
+
+	const title = $derived.by(() => {
+		if (idGate !== 'passed') return 'Have a property system?';
+		if (step === 'connect') return `Connect ${provider?.name ?? ''}`;
+		if (step === 'choose') return 'Choose your places';
+		if (step === 'done') return 'Your places';
+		return 'Where are your places?';
+	});
+	const listed = $derived(
+		candidates.filter((entry) => entry.state !== 'needs_details' || entry.askable)
+	);
+	const importable = $derived(
+		candidates.filter((entry) => entry.state === 'ready' || entry.askable)
+	);
+	const unfinished = $derived(
+		candidates.filter((entry) => entry.state === 'needs_details' && !entry.askable)
+	);
+	const imported = $derived(outcomes.filter((outcome) => outcome.state === 'imported'));
+
+	async function checkId() {
+		idGate = 'checking';
+		message = '';
+		try {
+			idGate = needsIdCheck(await getVerificationStatus()) ? 'needed' : 'passed';
+		} catch (error) {
+			message = failureOf(error).message || 'We could not check your account. Try again.';
+		}
+	}
+
+	$effect(() => {
+		if (open) void checkId();
+	});
+
+	function reset() {
+		if (busy) return;
+		step = 'pick';
+		provider = null;
+		account = '';
+		secret = '';
+		candidates = [];
+		chosen = [];
+		answers = {};
+		outcomes = [];
+		message = '';
+		progress = '';
+	}
+
+	function close() {
+		open = false;
+		reset();
+	}
+
+	function pick(choice: PmsProvider) {
+		if (choice.id !== provider?.id) {
+			account = '';
+			secret = '';
+		}
+		provider = choice;
+		message = '';
+		step = 'connect';
+	}
+
+	function goBack() {
+		message = '';
+		step = step === 'choose' ? 'connect' : 'pick';
+	}
+
+	function explain(error: unknown) {
+		const agePath = ageConfirmationPath(error, page.url.pathname);
+		if (agePath) {
+			open = false;
+			void goto(resolve(agePath));
+			return;
+		}
+		const { status, message: reason } = failureOf(error);
+		if (status === 404) message = 'Importing is not switched on yet. Try again soon.';
+		else if (status === 429) message = 'You have tried a few times. Wait a while, then try again.';
+		else message = reason ? asSentence(reason) : 'That did not go through. Try again.';
+	}
+
+	async function connect(event: SubmitEvent) {
+		event.preventDefault();
+		if (busy || !provider) return;
+		const needsAccount = Boolean(provider.connection?.accountLabel);
+		if (!secret.trim() || (needsAccount && !account.trim())) {
+			message = 'Fill in every field to connect.';
+			return;
+		}
+		busy = true;
+		message = '';
+		try {
+			candidates = await previewPmsPlaces({ provider: provider.id, account, secret });
+			chosen = readyIds(candidates);
+			answers = {};
+			step = 'choose';
+		} catch (error) {
+			explain(error);
+		} finally {
+			busy = false;
+		}
+	}
+
+	function toggle(id: string, on: boolean) {
+		const others = chosen.filter((entry) => entry !== id);
+		chosen = on ? [...others, id] : others;
+	}
+
+	function answer(candidate: PmsCandidate, field: PmsAnswerField, value: string) {
+		const given = { ...answers[candidate.id], [field]: value };
+		answers = { ...answers, [candidate.id]: given };
+		toggle(candidate.id, isAnswered(candidate, given));
+	}
+
+	function remember(results: readonly PmsOutcome[]) {
+		const userId = ctx.auth.userId;
+		if (!userId) return;
+		for (const result of results) {
+			if (result.state !== 'imported' || !result.listingId) continue;
+			rememberHostListing(userId, {
+				id: result.listingId,
+				title: result.title,
+				city: result.city,
+				published: false
+			});
+		}
+	}
+
+	async function bringIn() {
+		if (busy || !provider || chosen.length === 0) return;
+		busy = true;
+		message = '';
+		const connection = { provider: provider.id, account, secret };
+		const total = chosen.length;
+		let done = 0;
+		try {
+			for (const batch of inBatches(chosen)) {
+				progress = `Imported ${done} of ${total}`;
+				const results = await importPmsPlaces(connection, batch, answerBodies(batch, answers));
+				remember(results);
+				outcomes = [...outcomes, ...results];
+				chosen = chosen.filter((id) => !batch.includes(id));
+				done += batch.length;
+			}
+			account = '';
+			secret = '';
+			step = 'done';
+		} catch (error) {
+			explain(error);
+			if (outcomes.length > 0) step = 'done';
+		} finally {
+			busy = false;
+			progress = '';
+			if (imported.length > 0) onimported?.();
+		}
+	}
+
+	function finishByHand(candidate: PmsCandidate) {
+		const userId = ctx.auth.userId;
+		if (!userId) return;
+		const form = formFromDraft(candidate.draft);
+		close();
+		if (onfinish) {
+			onfinish(form);
+			return;
+		}
+		saveNewListingForm(userId, form);
+		void goto(resolve('/hosting/new'));
+	}
+</script>
+
+{#snippet fixList()}
+	{#if unfinished.length > 0}
+		<section class="group" aria-label="Places that need details">
+			<h3>Finish these by hand</h3>
+			<p class="hint">We fill in what {provider?.name} had. Add the rest.</p>
+			<ul class="rows">
+				{#each unfinished as candidate (candidate.id)}
+					<li class="row">
+						<span class="what">
+							<strong>{candidate.draft.title || 'Untitled place'}</strong>
+							<span class="note">{candidateNote(candidate)}</span>
+						</span>
+						<Button
+							variant="secondary"
+							size="sm"
+							disabled={busy}
+							onclick={() => {
+								finishByHand(candidate);
+							}}
+						>
+							Finish
+						</Button>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+{/snippet}
+
+<Modal
+	bind:open
+	{title}
+	onclose={reset}
+	{...!busy && (step === 'connect' || step === 'choose') ? { onback: goBack } : {}}
+>
+	<div class="flow">
+		{#if idGate === 'checking'}
+			{#if message}
+				<p class="error" role="alert">{message}</p>
+				<Button variant="secondary" fullWidth onclick={checkId}>Try again</Button>
+			{:else}
+				<div class="loading"><BrandLoader /></div>
+			{/if}
+		{:else if idGate === 'needed'}
+			<p class="lede">
+				We check who is listing every home, so a current ID check comes first. It takes a few
+				minutes and lasts a year.
+			</p>
+			<Button fullWidth href={resolve(idCheckPath(page.url.pathname))} onclick={close}>
+				Verify my ID
+			</Button>
+		{:else if step === 'pick'}
+			<p class="lede">Pick your property system and bring your places across as private drafts.</p>
+			<ul class="systems">
+				{#each PMS_PROVIDERS as choice (choice.id)}
+					<li>
+						<button
+							type="button"
+							class="system"
+							onclick={() => {
+								pick(choice);
+							}}
+						>
+							<img src={choice.art} alt="" width="40" height="40" style:background={choice.fill} />
+							<span class="what">
+								<span>{choice.name}</span>
+								{#if !choice.connection}<span class="note">Not yet</span>{/if}
+							</span>
+						</button>
+					</li>
+				{/each}
+			</ul>
+			<p class="hint">
+				Use something else?
+				<a href="mailto:{CONTACT_SUPPORT}?subject=My%20property%20system">Tell us yours</a>
+			</p>
+		{:else if step === 'connect' && provider?.connection}
+			<ol class="how">
+				{#each provider.connection.steps as instruction (instruction)}
+					<li>{instruction}</li>
+				{/each}
+			</ol>
+			<form onsubmit={connect} novalidate>
+				{#if provider.connection.accountLabel}
+					<TextField
+						label={provider.connection.accountLabel}
+						autocomplete="off"
+						spellcheck="false"
+						disabled={busy}
+						bind:value={account}
+					/>
+				{/if}
+				<TextField
+					label={provider.connection.secretLabel}
+					type="password"
+					autocomplete="off"
+					spellcheck="false"
+					disabled={busy}
+					bind:value={secret}
+				/>
+				<p class="hint">
+					We use these only to read your places and photos for this import. We do not save them.
+				</p>
+				{#if message}<p class="error" role="alert">{message}</p>{/if}
+				<Button type="submit" fullWidth loading={busy}>Find my places</Button>
+			</form>
+		{:else if step === 'connect' && provider}
+			<p class="lede">
+				{provider.name} only lets approved apps connect, and we are not approved yet. Tell us you use
+				it so we know to set it up.
+			</p>
+			<Button fullWidth href="mailto:{CONTACT_SUPPORT}?subject=I%20use%20{provider.name}">
+				Tell us you use it
+			</Button>
+			<Button variant="secondary" fullWidth href={resolve('/hosting/new')} onclick={close}>
+				Add a place by hand
+			</Button>
+		{:else if step === 'choose'}
+			{#if candidates.length === 0}
+				<p class="lede">We found no places on that {provider?.name} account.</p>
+			{:else if listed.length > 0}
+				<ul class="rows">
+					{#each listed as candidate (candidate.id)}
+						<li class="row asking">
+							<Checkbox
+								checked={chosen.includes(candidate.id)}
+								disabled={busy ||
+									(candidate.state !== 'ready' && !isAnswered(candidate, answers[candidate.id]))}
+								onchange={(on: boolean) => {
+									toggle(candidate.id, on);
+								}}
+							>
+								<span class="place">
+									{#if candidate.coverUrl}
+										<img
+											src={candidate.coverUrl}
+											alt=""
+											width="56"
+											height="56"
+											loading="lazy"
+											referrerpolicy="no-referrer"
+										/>
+									{/if}
+									<span class="what">
+										<strong>{candidate.draft.title}</strong>
+										<span class="note">{candidateNote(candidate)}</span>
+									</span>
+								</span>
+							</Checkbox>
+							{#if candidate.state === 'needs_details'}
+								<div class="answers">
+									{#each askedFields(candidate) as field (field)}
+										<label>
+											<span>{ANSWER_CHOICES[field].label}</span>
+											<select
+												disabled={busy}
+												value={answers[candidate.id]?.[field] ?? ''}
+												onchange={(event) => {
+													answer(candidate, field, event.currentTarget.value);
+												}}
+											>
+												<option value="" disabled>Choose</option>
+												{#each ANSWER_CHOICES[field].options as option (option.value)}
+													<option value={option.value}>{option.label}</option>
+												{/each}
+											</select>
+										</label>
+									{/each}
+								</div>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			{/if}
+			{@render fixList()}
+			{#if message}<p class="error" role="alert">{message}</p>{/if}
+			{#if importable.length > 0}
+				<div class="go">
+					<Button fullWidth loading={busy} disabled={chosen.length === 0} onclick={bringIn}>
+						{importLabel(chosen.length)}
+					</Button>
+					{#if progress}<p class="hint" role="status">{progress}</p>{/if}
+				</div>
+			{/if}
+		{:else if step === 'done'}
+			<p class="lede" role="status">
+				{#if imported.length > 0}
+					{imported.length === 1 ? 'One draft is' : `${imported.length} drafts are`} saved. Photos keep
+					arriving for a few minutes. Check each one before you publish.
+				{:else}
+					Nothing new was imported.
+				{/if}
+			</p>
+			{#if message}<p class="error" role="alert">{message}</p>{/if}
+			<ul class="rows">
+				{#each outcomes as outcome (outcome.id)}
+					<li class="row">
+						<span class="what">
+							<strong>{outcome.title}</strong>
+							<span class="note">
+								{#if outcome.state === 'imported'}
+									{outcome.priceSet ? 'Price copied' : 'Set a price'}
+								{:else if outcome.state === 'already_added'}
+									Already on Better Guests
+								{:else}
+									{outcome.message || 'Not imported'}
+								{/if}
+							</span>
+						</span>
+						{#if outcome.state === 'imported' && outcome.listingId}
+							<Button
+								variant="secondary"
+								size="sm"
+								href={resolve('/hosting/listings/[listingId]/photos', {
+									listingId: outcome.listingId
+								})}
+								onclick={close}
+							>
+								Review
+							</Button>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+			{@render fixList()}
+			<Button fullWidth onclick={close}>Done</Button>
+		{/if}
+	</div>
+</Modal>
+
+<style>
+	.flow,
+	form,
+	.group,
+	.go {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+		min-width: 0;
+		text-align: left;
+	}
+	.loading {
+		display: flex;
+		justify-content: center;
+		padding: 32px 0;
+	}
+	p,
+	h3 {
+		margin: 0;
+	}
+	h3 {
+		font-size: 17px;
+		font-weight: 500;
+		letter-spacing: -0.01em;
+	}
+	.group {
+		gap: 8px;
+	}
+	.lede {
+		color: var(--bg-ink-2);
+		font-size: 15px;
+		line-height: 1.45;
+		text-wrap: pretty;
+	}
+	.hint,
+	.note {
+		color: var(--bg-ink-3);
+		font-size: 13px;
+		font-weight: 400;
+		line-height: 1.45;
+	}
+	.hint a {
+		color: var(--bg-ink);
+	}
+	.error {
+		color: var(--bg-error);
+		font-size: 14px;
+	}
+	.systems,
+	.rows {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.systems {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+		gap: 10px;
+	}
+	.system {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		box-sizing: border-box;
+		width: 100%;
+		height: 100%;
+		padding: 12px;
+		border: 0;
+		border-radius: var(--bg-radius-input);
+		background: var(--bg-sunken);
+		color: var(--bg-ink);
+		font: inherit;
+		font-size: 16px;
+		font-weight: 600;
+		text-align: left;
+		cursor: pointer;
+	}
+	.system:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
+	}
+	@media (hover: hover) {
+		.system:hover {
+			box-shadow: inset 0 0 0 1.5px var(--bg-secondary-border-hover);
+		}
+	}
+	.system img {
+		flex: 0 0 auto;
+		border-radius: 10px;
+		object-fit: contain;
+		box-shadow: var(--bg-shadow-rest);
+	}
+	.how {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		margin: 0;
+		padding-left: 20px;
+		color: var(--bg-ink-2);
+		font-size: 15px;
+		line-height: 1.45;
+	}
+	.row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 10px 0;
+		border-bottom: 1px solid var(--bg-hairline);
+	}
+	.asking {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 8px;
+	}
+	.place {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		min-width: 0;
+	}
+	.place img {
+		flex: 0 0 auto;
+		border-radius: 10px;
+		background: var(--bg-sunken);
+		object-fit: cover;
+	}
+	.what {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+	.what strong {
+		color: var(--bg-ink);
+		font-size: 15px;
+		font-weight: 600;
+	}
+	.answers {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+		padding-left: 38px;
+	}
+	.answers label {
+		display: flex;
+		flex: 1 1 120px;
+		flex-direction: column;
+		gap: 4px;
+		color: var(--bg-ink-2);
+		font-size: 13px;
+	}
+	select {
+		box-sizing: border-box;
+		width: 100%;
+		min-height: 44px;
+		padding: 0 12px;
+		border: 0;
+		border-radius: var(--bg-radius-input);
+		background: var(--bg-sunken);
+		color: var(--bg-ink);
+		font: inherit;
+		font-size: 16px;
+	}
+	select:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
+	}
+	.go {
+		position: sticky;
+		bottom: -32px;
+		gap: 8px;
+		margin-bottom: -32px;
+		padding: 12px 0 32px;
+		background: var(--bg-card);
+		text-align: center;
+	}
+</style>
