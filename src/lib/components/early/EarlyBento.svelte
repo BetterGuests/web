@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Button, CheckMark } from '#lib/brand/index.ts';
-	import SpinningGlobe from '#lib/components/early/SpinningGlobe.svelte';
+	import ListingGlobe from '#lib/components/early/ListingGlobe.svelte';
 	import { BUNDLE_AMOUNT, MAX_BACK } from '#lib/cashback/constants.ts';
 	import { CONTACT_SUPPORT } from '#lib/content/contacts.ts';
 	import { openHowItWorks } from '#lib/content/howItWorks.svelte.ts';
@@ -22,6 +22,14 @@
 	</header>
 
 	<div class="bento">
+		<article class="tile globe">
+			<div class="copy">
+				<h3>Starting in the United States</h3>
+				<p>Places are already going up. Drag the globe, or move a price pill around.</p>
+			</div>
+			<div class="sphere"><ListingGlobe /></div>
+		</article>
+
 		<article class="tile cashback">
 			<h3>Cash back for checking out well</h3>
 			<p>
@@ -46,14 +54,6 @@
 			>
 				How cashback works
 			</Button>
-		</article>
-
-		<article class="tile globe">
-			<div class="copy">
-				<h3>Starting in the United States</h3>
-				<p>We open here first. Tell a friend in your city so there are great places near you.</p>
-			</div>
-			<div class="sphere"><SpinningGlobe /></div>
 		</article>
 
 		<article class="tile verify">
@@ -105,7 +105,10 @@
 			<div class="copy">
 				<h3>Got a place? Host better guests.</h3>
 				<p>Guest ID verification built in, and payment is confirmed before the booking is.</p>
-				<a class="apply" href="mailto:{CONTACT_SUPPORT}?subject=Hosting%20on%20Better%20Guests">
+				<a
+					class="leather apply"
+					href="mailto:{CONTACT_SUPPORT}?subject=Hosting%20on%20Better%20Guests"
+				>
 					Apply to host
 				</a>
 			</div>
@@ -169,13 +172,15 @@
 		box-shadow: var(--bg-shadow-rest);
 	}
 	.cashback,
-	.globe,
 	.verify,
 	.fair {
-		grid-column: span 3;
+		grid-column: span 2;
 	}
+	.globe,
 	.host {
 		grid-column: 1 / -1;
+	}
+	.host {
 		flex-direction: row;
 		align-items: center;
 		justify-content: center;
@@ -229,20 +234,24 @@
 		display: flex;
 		color: var(--bg-verified-ink);
 	}
-	.globe {
+	.tile.globe {
 		padding: 0;
+		overflow: visible;
+		border: 0;
+		background: transparent;
+		box-shadow: none;
 	}
 	.globe .copy {
 		display: flex;
 		flex-direction: column;
+		align-items: center;
+		align-self: center;
+		text-align: center;
 		gap: 12px;
 		padding: 28px 28px 0;
 	}
 	.sphere {
-		flex: 1;
 		width: 100%;
-		min-height: 320px;
-		pointer-events: none;
 	}
 	.art {
 		width: 96px;
@@ -269,30 +278,13 @@
 		color: var(--bg-sand-ink);
 	}
 	.apply {
-		display: inline-flex;
-		align-items: center;
-		height: 44px;
+		justify-content: center;
+		height: 48px;
 		margin-top: 8px;
-		padding: 0 22px;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-primary);
-		color: var(--bg-on-primary);
-		font-size: 15px;
-		font-weight: 600;
 		text-decoration: none;
-	}
-	.apply:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 3px;
-	}
-	@media (hover: hover) {
-		.apply:hover {
-			background: var(--bg-primary-hover);
-		}
 	}
 	@media (max-width: 900px) {
 		.cashback,
-		.globe,
 		.verify,
 		.fair {
 			grid-column: 1 / -1;

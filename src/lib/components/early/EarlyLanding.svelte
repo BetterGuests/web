@@ -3,6 +3,7 @@
 	import { Button, TextField } from '#lib/brand/index.ts';
 	import EarlyBento from '#lib/components/early/EarlyBento.svelte';
 	import EarlyDetails from '#lib/components/early/EarlyDetails.svelte';
+	import FloatingHouse from '#lib/components/early/FloatingHouse.svelte';
 	import HeroReel from '#lib/components/early/HeroReel.svelte';
 	import ShareActions from '#lib/components/early/ShareActions.svelte';
 	import Footer from '#lib/components/Footer.svelte';
@@ -57,7 +58,7 @@
 <div class="landing">
 	<main>
 		<header class="hero">
-			<img class="house" src="/icons/house.webp" alt="" width="144" height="144" />
+			<FloatingHouse />
 			{#if signedIn}
 				<h1>You’re on the <em>list</em></h1>
 				<div role="status">
@@ -72,9 +73,9 @@
 					Guest ID verification built in. Get on the list now and bring the friends you travel with.
 				</p>
 				<div class="actions">
-					<Button variant="accent" size="lg" onclick={onstart}>Create your account</Button>
+					<Button variant="leather" size="lg" onclick={onstart}>Create your account</Button>
 				</div>
-				<ShareActions primary={false} />
+				<ShareActions />
 			{/if}
 		</header>
 
@@ -98,12 +99,12 @@
 		<EarlyDetails />
 
 		<section class="invite" aria-labelledby="invite-title">
-			<img src="/icons/house.webp" alt="" width="180" height="180" loading="lazy" />
+			<FloatingHouse size={180} lazy />
 			<h2 id="invite-title">Know a good guest?</h2>
 			<p class="lead">Or a friend with a great place. Send them this page.</p>
 			<ShareActions />
 			{#if !signedIn}
-				<Button variant="secondary" size="md" onclick={onstart}>Create your account</Button>
+				<Button variant="leather" size="lg" onclick={onstart}>Create your account</Button>
 			{/if}
 		</section>
 
@@ -145,7 +146,7 @@
 		--footer-bleed-bottom: -16px;
 		display: flex;
 		flex-direction: column;
-		gap: 96px;
+		gap: 160px;
 		box-sizing: border-box;
 		width: 100%;
 		padding: 16px var(--bg-page-x);
@@ -153,7 +154,7 @@
 	main {
 		display: flex;
 		flex-direction: column;
-		gap: 96px;
+		gap: 160px;
 		box-sizing: border-box;
 		width: 100%;
 		max-width: 1120px;
@@ -170,13 +171,7 @@
 	}
 	.hero {
 		padding-top: 24px;
-		margin-bottom: -32px;
-	}
-	.house {
-		width: 144px;
-		height: 144px;
-		object-fit: contain;
-		user-select: none;
+		margin-bottom: -88px;
 	}
 	.badge {
 		display: inline-flex;
@@ -224,7 +219,7 @@
 		margin-top: 8px;
 	}
 	.heard {
-		margin-bottom: -48px;
+		margin-bottom: -104px;
 	}
 	.promises {
 		display: grid;
@@ -258,11 +253,6 @@
 		color: var(--bg-ink);
 		font-weight: 600;
 	}
-	.invite img {
-		width: 180px;
-		height: 180px;
-		object-fit: contain;
-	}
 	h2 {
 		margin: 0;
 		font-size: clamp(32px, 5vw, 56px);
@@ -274,7 +264,7 @@
 	.password {
 		display: flex;
 		justify-content: center;
-		margin-top: -48px;
+		margin-top: -112px;
 	}
 	.unlock {
 		display: flex;
@@ -283,20 +273,61 @@
 		width: 100%;
 		max-width: 420px;
 	}
+	@media (prefers-reduced-motion: no-preference) {
+		.hero > :global(*) {
+			animation: hero-in 800ms cubic-bezier(0.16, 1, 0.3, 1) both;
+		}
+		.hero > :global(:nth-child(1)) {
+			animation-name: house-in;
+			animation-duration: 1100ms;
+		}
+		.hero > :global(:nth-child(2)) {
+			animation-delay: 120ms;
+		}
+		.hero > :global(:nth-child(3)) {
+			animation-delay: 200ms;
+		}
+		.hero > :global(:nth-child(4)) {
+			animation-delay: 290ms;
+		}
+		.hero > :global(:nth-child(5)) {
+			animation-delay: 380ms;
+		}
+		.hero > :global(:nth-child(n + 6)) {
+			animation-delay: 470ms;
+		}
+	}
+	@keyframes -global-hero-in {
+		from {
+			opacity: 0;
+			transform: translateY(28px) scale(0.96);
+			filter: blur(8px);
+		}
+	}
+	@keyframes -global-house-in {
+		from {
+			opacity: 0;
+			transform: translateY(-40px) scale(0.55) rotate(-10deg);
+		}
+		60% {
+			transform: translateY(4px) scale(1.05) rotate(2deg);
+		}
+	}
+
 	@media (max-width: 720px) {
+		.password {
+			margin-top: -72px;
+		}
 		.landing,
 		main {
-			gap: 72px;
+			gap: 112px;
 		}
 		.hero {
+			margin-bottom: -56px;
 			padding-top: 0;
 		}
-		.house {
-			width: 112px;
-			height: 112px;
-		}
 		.heard {
-			margin-bottom: -32px;
+			margin-bottom: -72px;
 		}
 		.promises {
 			grid-template-columns: minmax(0, 1fr);

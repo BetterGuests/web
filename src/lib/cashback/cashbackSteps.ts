@@ -1,4 +1,4 @@
-import { BUNDLE_AMOUNT, BUNDLE_COUNT, MAX_BACK } from '#lib/cashback/constants.ts';
+import { BUNDLE_AMOUNT, BUNDLE_COUNT } from '#lib/cashback/constants.ts';
 import type { CashbackStep } from '#lib/cashback/types.ts';
 
 export const CASHBACK_STEPS: readonly CashbackStep[] = [
@@ -7,12 +7,6 @@ export const CASHBACK_STEPS: readonly CashbackStep[] = [
 		art: 'tasks',
 		title: 'Do small jobs before you leave.',
 		body: 'Run the dishwasher. Strip the beds. Take out the trash. Snap a photo of each one.'
-	},
-	{
-		key: 'verify',
-		art: 'verify',
-		title: 'Get verified once.',
-		body: `Show your ID one time. Verified guests can earn up to $${MAX_BACK} back on every stay.`
 	},
 	{
 		key: 'review',

@@ -1,4 +1,4 @@
-export const SHARE_TITLE = 'Better Guests';
+const SHARE_TITLE = 'Better Guests';
 export const SHARE_TEXT =
 	'Join me on Better Guests. Guest ID verification built in, and guests earn cash back. Get early access:';
 

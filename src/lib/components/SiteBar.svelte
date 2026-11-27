@@ -245,6 +245,7 @@
 	class:flat={!scrolled}
 	class:hide-mobile={hideOnMobile}
 	class:no-search={!search}
+	class:gated={Boolean(gate)}
 	class:has-center={center}
 	class:contained
 	inert={barHidden}
@@ -344,13 +345,10 @@
 			<div class="center">{@render center()}</div>
 		{/if}
 		<div class="row-actions">
-			{#if gate?.signedIn}
-				<button type="button" class="sign-in" onclick={gate.onsignout}>Log out</button>
-			{:else if gate}
-				<button type="button" class="sign-in" onclick={gate.onstart}>
-					<span class="sign-in-label">Log in</span>
-					<span class="sign-in-icon" aria-hidden="true"><Icon name="profile" size={20} /></span>
-				</button>
+			{#if gate}
+				{#if gate.signedIn}
+					<button type="button" class="sign-in" onclick={gate.onsignout}>Log out</button>
+				{/if}
 			{:else if signedIn}
 				<ProfileMenu />
 			{:else}
@@ -423,7 +421,9 @@
 				}}>Log out</button
 			>
 		{:else}
-			<button type="button" class="menu-cta" onclick={signIn}>Sign in or sign up</button>
+			<button type="button" class="menu-cta" class:leather={Boolean(gate)} onclick={signIn}>
+				{gate ? 'Create account' : 'Sign in or sign up'}
+			</button>
 		{/if}
 	</nav>
 {/if}
@@ -641,6 +641,17 @@
 		font-size: 17px;
 		font-weight: 600;
 		cursor: pointer;
+	}
+	.menu-cta.leather {
+		justify-content: center;
+		flex-shrink: 0;
+		background: radial-gradient(
+			120% 160% at 30% 0%,
+			#f0701f 0%,
+			var(--bg-accent) 55%,
+			#c74a08 100%
+		);
+		color: #ffffff;
 	}
 	.mobile-menu.signed-in .menu-links {
 		flex-shrink: 0;
@@ -1024,6 +1035,25 @@
 			background-color 360ms var(--ease-out),
 			border-color 360ms var(--ease-out),
 			box-shadow 360ms var(--ease-out);
+	}
+
+	@media (min-width: 721px) {
+		.site-bar.gated .site-row {
+			grid-template-columns: 1fr auto 1fr;
+		}
+		.site-bar.gated .brand {
+			grid-column: 2;
+			justify-self: center;
+			width: auto;
+			border-color: transparent;
+			background: transparent;
+		}
+		.site-bar.gated .wordmark {
+			display: flex;
+		}
+		.site-bar.gated .row-actions {
+			grid-column: 3;
+		}
 	}
 
 	@media (max-width: 720px) {

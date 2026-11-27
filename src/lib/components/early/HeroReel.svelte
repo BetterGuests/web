@@ -112,6 +112,36 @@
 		color: var(--bg-ink-2);
 		font-size: 13px;
 	}
+	@media (prefers-reduced-motion: no-preference) {
+		.stage {
+			animation: reel-in 1100ms cubic-bezier(0.16, 1, 0.3, 1) 420ms both;
+		}
+		li {
+			animation: card-in 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+		}
+		li:nth-child(1) {
+			animation-delay: 900ms;
+		}
+		li:nth-child(2) {
+			animation-delay: 1020ms;
+		}
+		li:nth-child(3) {
+			animation-delay: 1140ms;
+		}
+	}
+	@keyframes reel-in {
+		from {
+			opacity: 0;
+			transform: translateY(80px) scale(0.9);
+		}
+	}
+	@keyframes card-in {
+		from {
+			opacity: 0;
+			transform: translateY(24px);
+		}
+	}
+
 	@media (max-width: 900px) {
 		.stage {
 			display: flex;

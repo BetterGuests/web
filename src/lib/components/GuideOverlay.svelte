@@ -1,12 +1,16 @@
 <script lang="ts">
-	import { Button } from '#lib/brand/index.ts';
+	import { Button, moneyRain, moneyRainInside, prefersReducedMotion } from '#lib/brand/index.ts';
+	import ChoreTicks from '#lib/components/ChoreTicks.svelte';
 	import GuideArt from '#lib/components/GuideArt.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import { GUIDES } from '#lib/content/guides.ts';
 	import { closeHowItWorks, howItWorks } from '#lib/content/howItWorks.svelte.ts';
+	import { playCashSound } from '#lib/ui/cashSound.ts';
 
 	const SWIPE_PX = 40;
+	const RAIN_DELAY_MS = 250;
+	const PAGE_RAIN = { bills: 90, coins: 44 };
 
 	const guide = $derived(GUIDES[howItWorks.guide]);
 	const steps = $derived(guide.steps);
@@ -14,6 +18,22 @@
 
 	let current = $state(0);
 	let swipeStart: number | null = null;
+	let artFrame = $state<HTMLDivElement>();
+	const paying = $derived(howItWorks.isOpen && steps[current]?.art === 'refund');
+
+	$effect(() => {
+		const host = artFrame;
+		if (!paying || !host || prefersReducedMotion()) return;
+		let stopRain: (() => void) | undefined;
+		const timer = setTimeout(() => {
+			playCashSound();
+			stopRain = moneyRainInside(host, () => undefined);
+		}, RAIN_DELAY_MS);
+		return () => {
+			clearTimeout(timer);
+			stopRain?.();
+		};
+	});
 
 	$effect(() => {
 		if (howItWorks.isOpen) current = 0;
@@ -42,8 +62,16 @@
 		goTo(current + (delta < 0 ? 1 : -1));
 	}
 
+	function finish() {
+		const earns = howItWorks.guide === 'cashback';
+		closeHowItWorks();
+		if (!earns || prefersReducedMotion()) return;
+		playCashSound();
+		void moneyRain(PAGE_RAIN);
+	}
+
 	function advance() {
-		if (current === last) closeHowItWorks();
+		if (current === last) finish();
 		else goTo(current + 1);
 	}
 
@@ -58,10 +86,14 @@
 
 <Modal bare title={guide.title} bind:open={howItWorks.isOpen} onclose={closeHowItWorks}>
 	<div class="deck" role="presentation" onpointerdown={startSwipe} onpointerup={endSwipe}>
-		<div class="art-frame" aria-hidden="true">
+		<div class="art-frame" aria-hidden="true" bind:this={artFrame}>
 			{#each steps as step, index (step.key)}
 				<div class="art" data-state={stateOf(index)}>
-					<GuideArt name={step.art} />
+					{#if step.art === 'tasks'}
+						<ChoreTicks active={howItWorks.isOpen && index === current} />
+					{:else}
+						<GuideArt name={step.art} />
+					{/if}
 				</div>
 			{/each}
 		</div>
@@ -115,7 +147,9 @@
 				{:else}
 					<span></span>
 				{/if}
-				<Button size="md" onclick={advance}>{current === last ? 'Got it' : 'Next'}</Button>
+				<Button variant="leather" size="md" onclick={advance}
+					>{current === last ? 'Got it' : 'Next'}</Button
+				>
 			</div>
 		</footer>
 	</div>
