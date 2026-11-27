@@ -172,6 +172,7 @@ export interface AdminListing {
 	readonly hostName: string;
 	readonly city: string;
 	readonly paused: boolean;
+	readonly takenDown: boolean;
 	readonly reason: string;
 	readonly hostCancellations: number;
 	readonly coverPhotoUrl: string;

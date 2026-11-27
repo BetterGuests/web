@@ -18,7 +18,7 @@
 		'Listing does not match the property',
 		'Guest safety concern',
 		'Ownership or ID check problem',
-		'Host asked us to pause it',
+		'Host asked us to take it down',
 		OTHER_REASON
 	];
 	const PAUSE_REASON_OPTIONS = PAUSE_REASONS.map((option) => ({ value: option, label: option }));
@@ -129,9 +129,13 @@
 										<span class="photo-missing"></span>
 									{/if}
 									<span class="names">
-										<a class="open" href={resolve('/stays/[id]', { id: listing.listingId })}
-											>{listing.title}</a
-										>
+										{#if listing.takenDown}
+											<span class="open">{listing.title}</span>
+										{:else}
+											<a class="open" href={resolve('/stays/[id]', { id: listing.listingId })}
+												>{listing.title}</a
+											>
+										{/if}
 										<span class="meta">{listing.city}</span>
 									</span>
 								</div>
@@ -142,7 +146,7 @@
 							</td>
 							<td>
 								{#if listing.paused}
-									<span class="status off">Paused</span>
+									<span class="status off">{listing.takenDown ? 'Taken down' : 'Paused'}</span>
 									<span class="reason">{listing.reason}</span>
 								{:else}
 									<span class="status on">Taking bookings</span>
@@ -167,9 +171,10 @@
 											unpause(listing.listingId);
 										}}
 									>
-										Unpause
+										{listing.takenDown ? 'Restore' : 'Unpause'}
 									</Button>
-								{:else}
+								{/if}
+								{#if !listing.takenDown}
 									<Button
 										size="sm"
 										variant="danger"
@@ -177,7 +182,7 @@
 											askToPause(listing);
 										}}
 									>
-										Pause
+										Take down
 									</Button>
 								{/if}
 							</td>
@@ -197,17 +202,18 @@
 	}}
 />
 
-<Modal bind:open={confirmOpen} title="Pause this listing?" narrow>
+<Modal bind:open={confirmOpen} title="Take down this listing?" narrow>
 	<form
 		onsubmit={(event) => {
 			event.preventDefault();
 			const target = pausing;
 			if (target && reason)
-				void change(() => pauseListing(target.listingId, reason), 'Listing paused.');
+				void change(() => pauseListing(target.listingId, reason), 'Listing taken down.');
 		}}
 	>
 		<p>
-			{pausing?.title} will stop taking new bookings. Current bookings stay. The host is told your reason.
+			{pausing?.title} will leave search and its page, and stop taking new bookings and approvals. Current
+			bookings stay. The host is told your reason.
 		</p>
 		<div class="field">
 			<span>Reason</span>
@@ -222,7 +228,7 @@
 			<TextField label="Tell the host why" bind:value={otherReason} maxlength={200} required />
 		{/if}
 		<Button type="submit" variant="danger" fullWidth loading={busy} disabled={!reason}>
-			Pause listing
+			Take down listing
 		</Button>
 	</form>
 </Modal>

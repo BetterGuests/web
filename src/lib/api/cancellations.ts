@@ -114,6 +114,7 @@ export async function listAdminListings(): Promise<AdminListing[]> {
 		hostName: readString(raw, 'host_name', 'Host'),
 		city: readString(raw, 'city'),
 		paused: readBoolean(raw, 'paused'),
+		takenDown: readBoolean(raw, 'taken_down'),
 		reason: readString(raw, 'reason'),
 		hostCancellations: readNumber(raw, 'host_cancellations'),
 		coverPhotoUrl: readString(raw, 'cover_photo_url')
