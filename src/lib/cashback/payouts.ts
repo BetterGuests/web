@@ -6,6 +6,7 @@ export interface PayoutStatus {
 	readonly hasAccount: boolean;
 	readonly ready: boolean;
 	readonly feePercent: number;
+	readonly feeFixedCents: number;
 }
 
 export async function getPayoutStatus(options: FetchOptions = {}): Promise<PayoutStatus> {
@@ -13,7 +14,8 @@ export async function getPayoutStatus(options: FetchOptions = {}): Promise<Payou
 	return {
 		hasAccount: readBoolean(raw, 'has_account'),
 		ready: readBoolean(raw, 'ready'),
-		feePercent: readNumber(raw, 'fee_percent')
+		feePercent: readNumber(raw, 'fee_percent'),
+		feeFixedCents: readNumber(raw, 'fee_fixed_cents')
 	};
 }
 

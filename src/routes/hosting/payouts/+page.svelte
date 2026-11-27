@@ -46,7 +46,8 @@
 			<section class="card">
 				<p class="lede">
 					You are paid after review closes, 72 hours after checkout. Your payout is what the guest
-					paid, minus our {payouts.feePercent}% fee and any cash back they earned.
+					paid, minus our {payouts.feePercent}% + {payouts.feeFixedCents}¢ fee and any cash back
+					they earned. Guests pay no service fee.
 				</p>
 				<p class="lede">
 					Cash back is up to $150 per stay, and never more than 25% of what the guest paid.
