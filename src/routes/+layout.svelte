@@ -65,6 +65,7 @@
 		{:else}
 			<EarlyAccess />
 		{/if}
+		<GuideOverlay />
 		<CookieNotice />
 		<Toast />
 	{:else if !data.visitor.waitlisted}
@@ -89,6 +90,7 @@
 		{:else}
 			<Waitlist />
 		{/if}
+		<GuideOverlay />
 		<CookieNotice />
 		<Toast />
 	{/if}

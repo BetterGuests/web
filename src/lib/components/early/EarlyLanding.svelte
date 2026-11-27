@@ -1,0 +1,305 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import { Button, TextField } from '#lib/brand/index.ts';
+	import EarlyBento from '#lib/components/early/EarlyBento.svelte';
+	import EarlyDetails from '#lib/components/early/EarlyDetails.svelte';
+	import HeroReel from '#lib/components/early/HeroReel.svelte';
+	import ShareActions from '#lib/components/early/ShareActions.svelte';
+	import Footer from '#lib/components/Footer.svelte';
+	import SiteBar from '#lib/components/SiteBar.svelte';
+
+	interface Props {
+		signedIn: boolean;
+		listMessage: string;
+		wrongPassword: boolean;
+		onstart: () => void;
+		onsignout: () => void;
+	}
+
+	let { signedIn, listMessage, wrongPassword, onstart, onsignout }: Props = $props();
+
+	// svelte-ignore state_referenced_locally
+	let unlocking = $state(wrongPassword);
+	let password = $state('');
+	let unlockForm = $state<HTMLFormElement>();
+
+	$effect(() => {
+		if (wrongPassword) unlockForm?.scrollIntoView({ block: 'center' });
+	});
+
+	const sectionLinks = [
+		{ label: 'Features', href: '#features' },
+		{ label: 'How to get in', href: '#how' },
+		{ label: 'Questions', href: '#faq' }
+	];
+
+	const promises = [
+		{
+			art: '/icons/verified-shield.png',
+			title: 'Know who’s coming.',
+			detail: 'Guest ID verification built in.'
+		},
+		{
+			art: '/icons/cash-stack.webp',
+			title: 'An easier checkout.',
+			detail: 'Guests can earn cash back for the kitchen, the beds and the trash.'
+		},
+		{
+			art: '/icons/house.webp',
+			title: 'Your home, your call.',
+			detail: 'You approve each request before anyone stays.'
+		}
+	];
+</script>
+
+<SiteBar gate={{ links: sectionLinks, signedIn, onstart, onsignout }} />
+
+<div class="landing">
+	<main>
+		<header class="hero">
+			<img class="house" src="/icons/house.webp" alt="" width="144" height="144" />
+			{#if signedIn}
+				<h1>You’re on the <em>list</em></h1>
+				<div role="status">
+					<p class="lead">{listMessage}</p>
+				</div>
+				<p class="lead">Now bring someone. Send them the link.</p>
+				<ShareActions />
+			{:else}
+				<p class="badge"><span>New</span>Early access is open</p>
+				<h1>Better guests get <em>rewarded</em></h1>
+				<p class="lead">
+					Guest ID verification built in. Get on the list now and bring the friends you travel with.
+				</p>
+				<div class="actions">
+					<Button variant="accent" size="lg" onclick={onstart}>Create your account</Button>
+				</div>
+				<ShareActions primary={false} />
+			{/if}
+		</header>
+
+		<HeroReel />
+
+		<section class="heard" aria-labelledby="heard-title">
+			<h2 id="heard-title">We hear you</h2>
+			<p class="lead">Opening your door takes trust. We listened, and built for it.</p>
+		</section>
+
+		<ul class="promises">
+			{#each promises as promise (promise.title)}
+				<li>
+					<img src={promise.art} alt="" width="64" height="64" loading="lazy" />
+					<p><strong>{promise.title}</strong> {promise.detail}</p>
+				</li>
+			{/each}
+		</ul>
+
+		<EarlyBento />
+		<EarlyDetails />
+
+		<section class="invite" aria-labelledby="invite-title">
+			<img src="/icons/house.webp" alt="" width="180" height="180" loading="lazy" />
+			<h2 id="invite-title">Know a good guest?</h2>
+			<p class="lead">Or a friend with a great place. Send them this page.</p>
+			<ShareActions />
+			{#if !signedIn}
+				<Button variant="secondary" size="md" onclick={onstart}>Create your account</Button>
+			{/if}
+		</section>
+
+		<div class="password">
+			{#if unlocking}
+				<form bind:this={unlockForm} class="unlock" method="POST" action={resolve('/early-access')}>
+					<TextField
+						label="Password"
+						type="password"
+						name="password"
+						autocomplete="current-password"
+						bind:value={password}
+						error={wrongPassword ? 'That password is not right.' : ''}
+						required
+					/>
+					<Button type="submit" variant="secondary" fullWidth>Enter the site</Button>
+				</form>
+			{:else}
+				<Button variant="ghost" size="md" onclick={() => (unlocking = true)}>
+					Have a password?
+				</Button>
+			{/if}
+		</div>
+	</main>
+
+	<Footer />
+</div>
+
+<style>
+	:global(body:has(.landing)) {
+		margin: 0;
+		background: var(--bg-ground);
+		color: var(--bg-ink);
+		font-family: var(--bg-sans);
+		-webkit-font-smoothing: antialiased;
+	}
+	.landing {
+		--footer-bleed: var(--bg-page-x);
+		--footer-bleed-bottom: -16px;
+		display: flex;
+		flex-direction: column;
+		gap: 96px;
+		box-sizing: border-box;
+		width: 100%;
+		padding: 16px var(--bg-page-x);
+	}
+	main {
+		display: flex;
+		flex-direction: column;
+		gap: 96px;
+		box-sizing: border-box;
+		width: 100%;
+		max-width: 1120px;
+		margin-inline: auto;
+	}
+	.hero,
+	.heard,
+	.invite {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 16px;
+		text-align: center;
+	}
+	.hero {
+		padding-top: 24px;
+		margin-bottom: -32px;
+	}
+	.house {
+		width: 144px;
+		height: 144px;
+		object-fit: contain;
+		user-select: none;
+	}
+	.badge {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		margin: 0;
+		padding: 4px 14px 4px 4px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-sunken);
+		font-size: 14px;
+		font-weight: 500;
+	}
+	.badge span {
+		padding: 3px 10px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-accent);
+		color: var(--bg-on-accent);
+		font-size: 12px;
+		font-weight: 600;
+	}
+	h1 {
+		max-width: 12ch;
+		margin: 0;
+		font-size: clamp(44px, 8vw, 80px);
+		font-weight: 500;
+		letter-spacing: -0.065em;
+		line-height: 1;
+		text-wrap: balance;
+	}
+	h1 em {
+		color: var(--bg-accent);
+		font-style: italic;
+		padding-right: 0.06em;
+	}
+	.lead {
+		max-width: 46ch;
+		margin: 0;
+		color: var(--bg-ink-2);
+		font-size: 18px;
+		line-height: 1.5;
+		overflow-wrap: anywhere;
+		text-wrap: pretty;
+	}
+	.actions {
+		margin-top: 8px;
+	}
+	.heard {
+		margin-bottom: -48px;
+	}
+	.promises {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 32px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.promises li {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 12px;
+		text-align: center;
+	}
+	.promises img {
+		width: 64px;
+		height: 64px;
+		object-fit: contain;
+	}
+	.promises p {
+		max-width: 30ch;
+		margin: 0;
+		color: var(--bg-ink-2);
+		font-size: 18px;
+		line-height: 1.45;
+		text-wrap: balance;
+	}
+	.promises strong {
+		color: var(--bg-ink);
+		font-weight: 600;
+	}
+	.invite img {
+		width: 180px;
+		height: 180px;
+		object-fit: contain;
+	}
+	h2 {
+		margin: 0;
+		font-size: clamp(32px, 5vw, 56px);
+		font-weight: 500;
+		letter-spacing: -0.055em;
+		line-height: 1.05;
+		text-wrap: balance;
+	}
+	.password {
+		display: flex;
+		justify-content: center;
+		margin-top: -48px;
+	}
+	.unlock {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		width: 100%;
+		max-width: 420px;
+	}
+	@media (max-width: 720px) {
+		.landing,
+		main {
+			gap: 72px;
+		}
+		.hero {
+			padding-top: 0;
+		}
+		.house {
+			width: 112px;
+			height: 112px;
+		}
+		.heard {
+			margin-bottom: -32px;
+		}
+		.promises {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>

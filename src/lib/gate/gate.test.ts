@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isGateOn, isOpenWhileLocked } from './gate.ts';
+import { isGateOn, isLinkOffered, isOpenWhileLocked } from './gate.ts';
 import { hasPass, isRightPassword, passFor } from '../server/pass.ts';
 
 void test('production stays locked when no password is configured', () => {
@@ -32,4 +32,12 @@ void test('changing the password revokes earlier passes', () => {
 	assert.equal(hasPass(passFor('old'), 'old'), true);
 	assert.equal(hasPass(passFor('old'), 'new'), false);
 	assert.equal(hasPass(undefined, 'new'), false);
+});
+
+void test('a gated site offers only links that lead somewhere past no gate', () => {
+	for (const path of ['/map', '/trips', '/account', '/help', '/host']) {
+		assert.equal(isLinkOffered(path, true), false, path);
+		assert.equal(isLinkOffered(path, false), true, path);
+	}
+	assert.equal(isLinkOffered('/privacy', true), true);
 });

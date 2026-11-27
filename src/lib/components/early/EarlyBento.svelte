@@ -1,0 +1,313 @@
+<script lang="ts">
+	import { Button, CheckMark } from '#lib/brand/index.ts';
+	import SpinningGlobe from '#lib/components/early/SpinningGlobe.svelte';
+	import { BUNDLE_AMOUNT, MAX_BACK } from '#lib/cashback/constants.ts';
+	import { CONTACT_SUPPORT } from '#lib/content/contacts.ts';
+	import { openHowItWorks } from '#lib/content/howItWorks.svelte.ts';
+
+	const bundles = [
+		{ art: '/icons/task-washing-machine.webp', name: 'Kitchen' },
+		{ art: '/icons/task-strip-bed.webp', name: 'Beds & towels' },
+		{ art: '/icons/task-light-switch.webp', name: 'Lock-up' }
+	];
+
+	const verificationSteps = ['Scan your ID once', 'Take a quick selfie', 'Done. About two minutes'];
+</script>
+
+<section id="features" class="features" aria-labelledby="features-title">
+	<header class="intro">
+		<p class="eyebrow">Features</p>
+		<h2 id="features-title">Good guests finally get something for it</h2>
+		<p>Trust goes both ways. Here is what you get from day one.</p>
+	</header>
+
+	<div class="bento">
+		<article class="tile cashback">
+			<h3>Cash back for checking out well</h3>
+			<p>
+				Do a few small jobs, snap a photo, and earn up to ${MAX_BACK} per stay. Never more than 25% of
+				what you paid.
+			</p>
+			<ul>
+				{#each bundles as bundle (bundle.name)}
+					<li>
+						<img src={bundle.art} alt="" width="40" height="40" loading="lazy" />
+						<span>{bundle.name}</span>
+						<strong>+${BUNDLE_AMOUNT}</strong>
+					</li>
+				{/each}
+			</ul>
+			<Button
+				variant="secondary"
+				size="sm"
+				onclick={() => {
+					openHowItWorks('cashback');
+				}}
+			>
+				How cashback works
+			</Button>
+		</article>
+
+		<article class="tile globe">
+			<div class="copy">
+				<h3>Starting in the United States</h3>
+				<p>We open here first. Tell a friend in your city so there are great places near you.</p>
+			</div>
+			<div class="sphere"><SpinningGlobe /></div>
+		</article>
+
+		<article class="tile verify">
+			<img
+				class="art"
+				src="/icons/verified-shield.png"
+				alt=""
+				width="96"
+				height="96"
+				loading="lazy"
+			/>
+			<h3>Verified once. Welcome everywhere.</h3>
+			<ol>
+				{#each verificationSteps as step (step)}
+					<li><span class="tick"><CheckMark checked /></span>{step}</li>
+				{/each}
+			</ol>
+			<Button
+				variant="secondary"
+				size="sm"
+				onclick={() => {
+					openHowItWorks('verification');
+				}}
+			>
+				How verification works
+			</Button>
+		</article>
+
+		<article class="tile fair">
+			<img class="art" src="/icons/scales.webp" alt="" width="96" height="96" loading="lazy" />
+			<h3>Clear rules on every photo</h3>
+			<p>
+				A host who turns down a photo has to say why, within 72 hours of checkout. No answer means
+				it counts.
+			</p>
+			<Button
+				variant="secondary"
+				size="sm"
+				onclick={() => {
+					openHowItWorks('disputes');
+				}}
+			>
+				How photo decisions work
+			</Button>
+		</article>
+
+		<article class="tile host">
+			<img class="house" src="/icons/house.webp" alt="" width="220" height="220" loading="lazy" />
+			<div class="copy">
+				<h3>Got a place? Host better guests.</h3>
+				<p>Guest ID verification built in, and payment is confirmed before the booking is.</p>
+				<a class="apply" href="mailto:{CONTACT_SUPPORT}?subject=Hosting%20on%20Better%20Guests">
+					Apply to host
+				</a>
+			</div>
+		</article>
+	</div>
+</section>
+
+<style>
+	.features {
+		display: flex;
+		flex-direction: column;
+		gap: 40px;
+		scroll-margin-top: 96px;
+	}
+	.intro {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 12px;
+		text-align: center;
+	}
+	.eyebrow {
+		padding: 6px 14px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-sunken);
+		font-size: 14px;
+	}
+	h2 {
+		max-width: 16ch;
+		margin: 0;
+		font-size: clamp(30px, 4.4vw, 48px);
+		font-weight: 500;
+		letter-spacing: -0.05em;
+		line-height: 1.08;
+		text-wrap: balance;
+	}
+	p {
+		margin: 0;
+		color: var(--bg-ink-2);
+		font-size: 16px;
+		line-height: 1.5;
+		text-wrap: pretty;
+	}
+	.bento {
+		display: grid;
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+		gap: 20px;
+	}
+	.tile {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 12px;
+		box-sizing: border-box;
+		min-width: 0;
+		padding: 28px;
+		overflow: hidden;
+		border: 1px solid var(--bg-hairline);
+		border-radius: var(--bg-radius-card);
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-rest);
+	}
+	.cashback,
+	.globe,
+	.verify,
+	.fair {
+		grid-column: span 3;
+	}
+	.host {
+		grid-column: 1 / -1;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		gap: 40px;
+		background: var(--bg-sand);
+	}
+	h3 {
+		margin: 0;
+		font-size: 22px;
+		font-weight: 600;
+		letter-spacing: -0.03em;
+		line-height: 1.2;
+		text-wrap: balance;
+	}
+	.tile > :global(.bg-button) {
+		margin-top: auto;
+	}
+	ul,
+	ol {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		width: 100%;
+		margin: 8px 0;
+		padding: 0;
+		list-style: none;
+	}
+	.cashback li {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		padding: 10px 16px;
+		border-radius: 18px;
+		background: var(--bg-sunken);
+		font-weight: 500;
+	}
+	.cashback li img {
+		object-fit: contain;
+	}
+	.cashback li strong {
+		margin-left: auto;
+		color: var(--bg-verified-ink);
+		font-variant-numeric: tabular-nums;
+	}
+	.verify li {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+	.tick {
+		display: flex;
+		color: var(--bg-verified-ink);
+	}
+	.globe {
+		padding: 0;
+	}
+	.globe .copy {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		padding: 28px 28px 0;
+	}
+	.sphere {
+		flex: 1;
+		width: 100%;
+		min-height: 320px;
+		pointer-events: none;
+	}
+	.art {
+		width: 96px;
+		height: 96px;
+		object-fit: contain;
+	}
+	.house {
+		width: 220px;
+		height: 220px;
+		object-fit: contain;
+	}
+	.host .copy {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 12px;
+		max-width: 440px;
+	}
+	.host h3 {
+		font-size: clamp(24px, 3vw, 32px);
+	}
+	.host,
+	.host p {
+		color: var(--bg-sand-ink);
+	}
+	.apply {
+		display: inline-flex;
+		align-items: center;
+		height: 44px;
+		margin-top: 8px;
+		padding: 0 22px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-primary);
+		color: var(--bg-on-primary);
+		font-size: 15px;
+		font-weight: 600;
+		text-decoration: none;
+	}
+	.apply:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 3px;
+	}
+	@media (hover: hover) {
+		.apply:hover {
+			background: var(--bg-primary-hover);
+		}
+	}
+	@media (max-width: 900px) {
+		.cashback,
+		.globe,
+		.verify,
+		.fair {
+			grid-column: 1 / -1;
+		}
+		.host {
+			flex-direction: column;
+			gap: 16px;
+			text-align: center;
+		}
+		.host .copy {
+			align-items: center;
+		}
+		.house {
+			width: 160px;
+			height: 160px;
+		}
+	}
+</style>

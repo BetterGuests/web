@@ -2,7 +2,9 @@
 	import type { Snippet } from 'svelte';
 	import { fade, fly } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { tripsHref, wishlistsHref } from '#lib/stays/wishlistRoutes.ts';
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { openAuth, openAuthFromLink } from '#lib/auth/authOverlay.svelte.ts';
@@ -40,6 +42,14 @@
 		onfilters?: () => void;
 		filterCount?: number;
 		center?: Snippet;
+		gate?: Gate | null;
+	}
+
+	interface Gate {
+		links: { label: string; href: string }[];
+		signedIn: boolean;
+		onstart: () => void;
+		onsignout: () => void;
 	}
 
 	const SCROLL_SOLID_PX = 24;
@@ -59,11 +69,20 @@
 		onclear,
 		onfilters,
 		filterCount = 0,
-		center
+		center,
+		gate: givenGate = null
 	}: Props = $props();
 
 	const ctx = useClerkContext();
 	const signedIn = $derived(Boolean(ctx.auth.userId));
+	const closed = $derived(page.data.locked === true || page.data.visitor?.waitlisted === true);
+	const closedGate = $derived<Gate>({
+		links: [],
+		signedIn,
+		onstart: () => void goto(resolve('/early-access')),
+		onsignout: () => void ctx.clerk?.signOut({ redirectUrl: resolve('/early-access') })
+	});
+	const gate = $derived(givenGate ?? (closed ? closedGate : null));
 
 	const MENU_LINKS = [
 		{ label: 'List on Better Guests', href: resolve('/[slug]', { slug: 'host' }) },
@@ -104,7 +123,8 @@
 		...SIGNED_IN_LINKS,
 		...(adminState.admin ? [REPORTS_LINK] : [])
 	]);
-	const menuLinks = $derived(signedIn ? signedInLinks : MENU_LINKS);
+	const menuLinks = $derived(gate ? gate.links : signedIn ? signedInLinks : MENU_LINKS);
+	const menuSignedIn = $derived(gate ? gate.signedIn : signedIn);
 	const overPhoto = $derived(overlay && !scrolled && !menuOpen && !expanded);
 	const hasSearch = $derived(
 		Boolean(search && (search.state.where || search.whenText || search.whoText))
@@ -178,7 +198,14 @@
 
 	async function logOut() {
 		menuOpen = false;
-		await ctx.clerk?.signOut({ redirectUrl: '/' });
+		if (gate) gate.onsignout();
+		else await ctx.clerk?.signOut({ redirectUrl: '/' });
+	}
+
+	function signIn() {
+		menuOpen = false;
+		if (gate) gate.onstart();
+		else openAuth();
 	}
 </script>
 
@@ -317,7 +344,14 @@
 			<div class="center">{@render center()}</div>
 		{/if}
 		<div class="row-actions">
-			{#if signedIn}
+			{#if gate?.signedIn}
+				<button type="button" class="sign-in" onclick={gate.onsignout}>Log out</button>
+			{:else if gate}
+				<button type="button" class="sign-in" onclick={gate.onstart}>
+					<span class="sign-in-label">Log in</span>
+					<span class="sign-in-icon" aria-hidden="true"><Icon name="profile" size={20} /></span>
+				</button>
+			{:else if signedIn}
 				<ProfileMenu />
 			{:else}
 				<a
@@ -354,9 +388,10 @@
 </header>
 
 {#if menuVisible}
-	<nav class="mobile-menu" class:signed-in={signedIn} aria-label="Menu" in:popIn out:popOut>
+	<nav class="mobile-menu" class:signed-in={menuSignedIn} aria-label="Menu" in:popIn out:popOut>
 		<div class="menu-links">
 			{#each menuLinks as link, index (link.label)}
+				<!-- eslint-disable svelte/no-navigation-without-resolve -->
 				<a
 					href={link.href}
 					style:--i={index}
@@ -368,6 +403,7 @@
 					{link.label}
 					<NotificationBadge count={alertsByHref[link.href] ?? 0} />
 				</a>
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			{/each}
 			<button
 				type="button"
@@ -378,7 +414,7 @@
 				}}>How cashback works</button
 			>
 		</div>
-		{#if signedIn}
+		{#if menuSignedIn}
 			<button
 				type="button"
 				class="menu-cta log-out"
@@ -387,14 +423,7 @@
 				}}>Log out</button
 			>
 		{:else}
-			<button
-				type="button"
-				class="menu-cta"
-				onclick={() => {
-					menuOpen = false;
-					openAuth();
-				}}>Sign in or sign up</button
-			>
+			<button type="button" class="menu-cta" onclick={signIn}>Sign in or sign up</button>
 		{/if}
 	</nav>
 {/if}
@@ -732,8 +761,10 @@
 		color: var(--bg-ink);
 		font-size: 14px;
 		font-weight: 500;
+		font-family: inherit;
 		text-decoration: none;
 		white-space: nowrap;
+		cursor: pointer;
 	}
 	.brand:focus-visible,
 	.sign-in:focus-visible {

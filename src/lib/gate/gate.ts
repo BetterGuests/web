@@ -17,3 +17,7 @@ export function isOpenWhileLocked(pathname: string): boolean {
 		pages[pathname.slice(1)]?.legal === true
 	);
 }
+
+export function isLinkOffered(path: string, closed: boolean): boolean {
+	return !closed || isOpenWhileLocked(path);
+}

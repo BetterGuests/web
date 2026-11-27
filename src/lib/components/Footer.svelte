@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import type { ResolvedPathname } from '$app/types';
 	import Stamp from '#lib/components/Stamp.svelte';
 	import Wordmark from '#lib/components/Wordmark.svelte';
@@ -7,13 +8,16 @@
 	import { tripsHref } from '#lib/stays/wishlistRoutes.ts';
 	import { openCookieSettings } from '#lib/content/consent.svelte.ts';
 	import { openHowItWorks } from '#lib/content/howItWorks.svelte.ts';
+	import { isLinkOffered } from '#lib/gate/gate.ts';
 
 	interface FooterLink {
+		path: string;
 		href: ResolvedPathname;
 		label: string;
 	}
 
 	const legalSlugLink = (link: { href: string; label: string }): FooterLink => ({
+		path: link.href,
 		href: resolve('/[slug]', { slug: link.href.slice(1) }),
 		label: link.label
 	});
@@ -29,9 +33,9 @@
 		{
 			title: 'Guests',
 			links: [
-				{ href: resolve('/map'), label: 'Stays' },
-				{ href: tripsHref(), label: 'Trips' },
-				{ href: resolve('/account'), label: 'Account' }
+				{ path: '/map', href: resolve('/map'), label: 'Stays' },
+				{ path: '/trips', href: tripsHref(), label: 'Trips' },
+				{ path: '/account', href: resolve('/account'), label: 'Account' }
 			]
 		},
 		{
@@ -43,6 +47,16 @@
 			links: legalFooterLinks.map(legalSlugLink)
 		}
 	];
+
+	const closed = $derived(page.data.locked === true || page.data.visitor?.waitlisted === true);
+	const offeredColumns = $derived(
+		footerColumns
+			.map((column) => ({
+				...column,
+				links: column.links.filter((link) => isLinkOffered(link.path, closed))
+			}))
+			.filter((column) => column.links.length > 0 || column.title === 'Company')
+	);
 
 	const copyrightYear = new Date().getFullYear();
 	let flipping = $state(false);
@@ -73,7 +87,7 @@
 			</span>
 		</a>
 		<div class="footer-columns">
-			{#each footerColumns as column (column.title)}
+			{#each offeredColumns as column (column.title)}
 				<nav class="footer-column" aria-label={column.title}>
 					<h2>{column.title}</h2>
 					{#each column.links as link (link.href)}
