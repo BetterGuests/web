@@ -39,7 +39,6 @@
 	let moreSentinel = $state<HTMLElement>();
 
 	const host = $derived(data.host);
-	const coverSrc = $derived(host.stays[0]?.photos[0]);
 	const filtered = $derived(host.stays.filter((stay) => matchesFilters(stay, filters)));
 	const shown = $derived(filtered.slice(0, listingsLimit));
 	const hasMore = $derived(listingsLimit < filtered.length);
@@ -99,7 +98,7 @@
 
 	<main class="content">
 		<section class="hero" aria-label={host.name}>
-			<div class="cover" style:background-image={coverSrc ? `url("${coverSrc}")` : undefined}></div>
+			<div class="cover"></div>
 			<div class="id">
 				<span class="ring"
 					><Avatar name={host.name} src={host.avatarUrl || undefined} size="lg" /></span
@@ -343,14 +342,7 @@
 		height: 300px;
 		overflow: hidden;
 		border-radius: 0 0 24px 24px;
-		background-color: var(--bg-sand);
-		background-image: linear-gradient(
-			135deg,
-			var(--bg-sand),
-			color-mix(in srgb, var(--bg-accent) 38%, var(--bg-sand))
-		);
-		background-position: center;
-		background-size: cover;
+		background-color: var(--bg-accent);
 	}
 	.id {
 		position: relative;
