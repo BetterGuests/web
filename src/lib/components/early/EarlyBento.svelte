@@ -6,6 +6,13 @@
 	import { CONTACT_SUPPORT } from '#lib/content/contacts.ts';
 	import { openHowItWorks } from '#lib/content/howItWorks.svelte.ts';
 
+	interface Props {
+		signedIn: boolean;
+		onstart: () => void;
+	}
+
+	let { signedIn, onstart }: Props = $props();
+
 	const bundles = [
 		{ art: '/icons/task-washing-machine.webp', name: 'Kitchen' },
 		{ art: '/icons/task-strip-bed.webp', name: 'Beds & towels' },
@@ -126,12 +133,11 @@
 				<h3>Got a place? Host better guests.</h3>
 				<p class="pledge">Only vetted guests. Make your own house rules.</p>
 				<p>Guest ID verification built in, and payment is confirmed before the booking is.</p>
-				<a
-					class="leather apply"
-					href="mailto:{CONTACT_SUPPORT}?subject=Hosting%20on%20Better%20Guests"
-				>
-					Apply to host
-				</a>
+				{#if !signedIn}
+					<div class="join">
+						<Button variant="leather" size="lg" onclick={onstart}>Create account</Button>
+					</div>
+				{/if}
 			</div>
 		</article>
 	</div>
@@ -334,6 +340,9 @@
 	.host,
 	.host p {
 		color: var(--bg-sand-ink);
+	}
+	.join {
+		margin-top: 8px;
 	}
 	.apply {
 		justify-content: center;

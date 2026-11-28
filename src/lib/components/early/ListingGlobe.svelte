@@ -7,6 +7,7 @@
 	import { addListingPins, loadGlobePills } from '#lib/components/early/listingPins.ts';
 	import type { GlobePill } from '#lib/gate/globePills.ts';
 	import { zoomForVisibleGlobeRadius } from '#lib/stays/globeGlow.ts';
+	import { spinGlobe, type GlobeSpin } from '#lib/stays/globeSpin.ts';
 	import { holdToDrag } from '#lib/ui/holdToDrag.ts';
 
 	const VIEW = { lat: 10, lon: -92 };
@@ -16,6 +17,7 @@
 	const PRELOAD_MARGIN = '240px';
 	const WATCHED_SHARE = 0.6;
 	const HOLD_BUZZ_MS = 12;
+	const SPIN_RESUME_MS = 1200;
 
 	let frame = $state<HTMLDivElement>();
 	let size = $state<{ width: number; radius: number }>();
@@ -23,17 +25,34 @@
 	let pills = $state<GlobePill[]>([]);
 	let watching = $state(false);
 	let holding = $state(false);
+	let spin: GlobeSpin | undefined;
+
+	$effect(() => {
+		if (!globe) return;
+		const started = spinGlobe(globe.map, SPIN_RESUME_MS);
+		spin = started;
+		return () => {
+			started.stop();
+		};
+	});
+
+	function turnSideways(dx: number) {
+		if (!globe || !size) return;
+		const degreesPerPixel = 180 / (Math.PI * size.radius);
+		const { lng } = globe.map.getCenter();
+		globe.map.setCenter([lng - dx * degreesPerPixel, VIEW.lat]);
+	}
 
 	$effect(() => {
 		if (!globe || !matchMedia('(pointer: coarse)').matches) return;
 		const { map } = globe;
 		map.dragPan.disable();
 		return holdToDrag(map.getCanvasContainer(), {
-			onmove: (dx, dy) => {
-				map.panBy([-dx, -dy], { duration: 0 });
-			},
+			onmove: turnSideways,
 			onhold: (held) => {
 				holding = held;
+				if (held) spin?.hold();
+				else spin?.release();
 				if (held && 'vibrate' in navigator) navigator.vibrate(HOLD_BUZZ_MS);
 			}
 		});

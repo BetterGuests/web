@@ -15,7 +15,7 @@ export interface GlobeSpin {
 	stop: () => void;
 }
 
-export function spinGlobe(map: MapLibreMap): GlobeSpin {
+export function spinGlobe(map: MapLibreMap, resumeAfterMs = RESUME_AFTER_MS): GlobeSpin {
 	let legEndsAt = 0;
 	let held = false;
 	let stopped = false;
@@ -41,7 +41,7 @@ export function spinGlobe(map: MapLibreMap): GlobeSpin {
 
 	function resumeLater() {
 		clearTimeout(resumeTimer);
-		resumeTimer = setTimeout(leg, RESUME_AFTER_MS);
+		resumeTimer = setTimeout(leg, resumeAfterMs);
 	}
 
 	function halt() {

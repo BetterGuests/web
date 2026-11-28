@@ -458,7 +458,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 			},
 			{
 				heading: 'Get started',
-				body: [`Email ${CONTACT_SUPPORT} to apply as a host and we will walk you through it.`]
+				body: ['Create an account to start hosting.']
 			}
 		]
 	}

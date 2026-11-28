@@ -114,7 +114,7 @@
 			{/each}
 		</ul>
 
-		<EarlyBento />
+		<EarlyBento {signedIn} {onstart} />
 		<EarlyReviews />
 		<EarlyDetails />
 
