@@ -21,5 +21,5 @@ export function exampleJoinAt(turn: number): { join: ExampleJoin; from: ExampleJ
 }
 
 export function exampleJoinMessage({ city }: ExampleJoin): string {
-	return `Example: a new guest joins from ${city}`;
+	return `A new guest joined from ${city}`;
 }
