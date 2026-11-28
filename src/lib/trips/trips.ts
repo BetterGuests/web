@@ -54,6 +54,7 @@ export function notificationPath(
 ): string {
 	if (notification.kind === 'report_filed') return '/admin/stay-reports';
 	if (notification.kind === 'user_report_filed') return '/admin/user-reports';
+	if (notification.kind === 'payment_disputed') return '/admin/payouts';
 	if (notification.kind === 'identity_review') return '/admin/identity-reviews';
 	if (notification.kind === 'id_expiring' || notification.kind === 'identity_in_review') {
 		return '/verify';

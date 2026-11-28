@@ -1,3 +1,4 @@
+import type { PaymentDispute } from '#lib/admin/disputes.ts';
 import { api } from '#lib/api/api.ts';
 import { readArray, readBoolean, readNumber, readString } from '#lib/api/json.ts';
 
@@ -25,6 +26,28 @@ export async function listBlockedPayouts(): Promise<BlockedPayout[]> {
 		reason: readString(raw, 'reason'),
 		canRetry: readBoolean(raw, 'can_retry')
 	}));
+}
+
+export async function listPaymentDisputes(): Promise<PaymentDispute[]> {
+	return readArray(await api('/api/v1/admin/payment-disputes'), 'disputes').map((raw) => ({
+		id: readString(raw, 'id'),
+		listingTitle: readString(raw, 'listing_title'),
+		hostName: readString(raw, 'host_name', 'Host'),
+		status: readString(raw, 'status'),
+		reason: readString(raw, 'reason'),
+		amountCents: readNumber(raw, 'amount_cents'),
+		currency: readString(raw, 'currency', 'usd'),
+		paidOutCents: readNumber(raw, 'paid_out_cents'),
+		reversibleCents: readNumber(raw, 'reversible_cents'),
+		reversedCents: readNumber(raw, 'reversed_cents'),
+		canReverse: readBoolean(raw, 'can_reverse')
+	}));
+}
+
+export async function reversePayout(disputeId: string): Promise<void> {
+	await api(`/api/v1/admin/payment-disputes/${encodeURIComponent(disputeId)}/reversal`, {
+		method: 'POST'
+	});
 }
 
 export async function retryBlockedPayout(bookingId: string): Promise<void> {

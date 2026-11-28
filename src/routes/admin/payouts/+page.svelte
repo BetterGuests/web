@@ -1,12 +1,16 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { disputeStatusLabel, reversalNote, type PaymentDispute } from '#lib/admin/disputes.ts';
 	import {
 		listBlockedPayouts,
+		listPaymentDisputes,
 		retryBlockedPayout,
+		reversePayout,
 		type BlockedPayout
 	} from '#lib/api/blockedPayouts.ts';
 	import { formatDay, formatMoney } from '#lib/api/bookings.ts';
 	import { Button, Skeleton } from '#lib/brand/index.ts';
+	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import DashboardPage from '#lib/components/DashboardPage.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import { ADMIN_TABS } from '#lib/content/dashboardTabs.ts';
@@ -15,11 +19,42 @@
 	let phase = $state<'loading' | 'ready' | 'error'>('loading');
 	let payouts = $state<BlockedPayout[]>([]);
 	let retrying = $state('');
+	let disputes = $state<PaymentDispute[]>([]);
+	let reversing = $state<PaymentDispute | null>(null);
+	let confirmOpen = $state(false);
+	let busy = $state(false);
+
+	const confirmMessage = $derived(
+		reversing
+			? `${formatMoney(reversing.reversibleCents, reversing.currency)} moves from ${reversing.hostName}'s Stripe account back to Better Guests. This cannot be undone here.`
+			: ''
+	);
+
+	function askToReverse(dispute: PaymentDispute) {
+		reversing = dispute;
+		confirmOpen = true;
+	}
+
+	async function reverse() {
+		const target = reversing;
+		if (!target || busy) return;
+		busy = true;
+		try {
+			await reversePayout(target.id);
+			confirmOpen = false;
+			showToast('Payout taken back.', { tone: 'info' });
+			disputes = await listPaymentDisputes();
+		} catch (error) {
+			showToast(toastMessage(error));
+		} finally {
+			busy = false;
+		}
+	}
 
 	async function load() {
 		phase = 'loading';
 		try {
-			payouts = await listBlockedPayouts();
+			[payouts, disputes] = await Promise.all([listBlockedPayouts(), listPaymentDisputes()]);
 			phase = 'ready';
 		} catch {
 			phase = 'error';
@@ -45,7 +80,7 @@
 	});
 </script>
 
-<DashboardPage title="Blocked payouts" area="Admin" tabs={ADMIN_TABS}>
+<DashboardPage title="Payouts" area="Admin" tabs={ADMIN_TABS}>
 	{#if phase === 'loading'}
 		<div class="bg-state-fill payout-loading" aria-busy="true" aria-label="Loading payouts">
 			<Skeleton width="60%" height="22px" radius="6px" />
@@ -60,17 +95,52 @@
 			actionLabel="Try again"
 			onaction={load}
 		/>
-	{:else if payouts.length === 0}
+	{:else if payouts.length === 0 && disputes.length === 0}
 		<ProfileEmpty
 			image="/icons/oak-leaf.png"
-			title="No blocked payouts"
-			message="Payouts that need a person show up here."
+			title="No payouts need you"
+			message="Disputed payments and blocked payouts show up here."
 		/>
 	{:else}
+		{#if disputes.length > 0}
+			<h2>Disputed payments</h2>
+			<ul class="row">
+				{#each disputes as dispute (dispute.id)}
+					<li class="card">
+						<h3>{dispute.listingTitle}</h3>
+						<p class="meta">{dispute.hostName} · {disputeStatusLabel(dispute.status)}</p>
+						<p class="reason">
+							{formatMoney(dispute.amountCents, dispute.currency)} disputed{dispute.reason
+								? ` as ${dispute.reason.replaceAll('_', ' ')}`
+								: ''}.
+						</p>
+						<p class="meta">
+							{reversalNote(dispute, (cents) => formatMoney(cents, dispute.currency))}
+						</p>
+						{#if dispute.canReverse}
+							<div class="foot">
+								<Button
+									size="md"
+									variant="danger"
+									onclick={() => {
+										askToReverse(dispute);
+									}}
+								>
+									Take back payout
+								</Button>
+							</div>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		{/if}
+		{#if payouts.length > 0}
+			<h2>Blocked payouts</h2>
+		{/if}
 		<ul class="row">
 			{#each payouts as payout (payout.bookingId)}
 				<li class="card">
-					<h2>{payout.listingTitle}</h2>
+					<h3>{payout.listingTitle}</h3>
 					<p class="meta">{payout.hostName} · checked out {formatDay(payout.endsOn)}</p>
 					<p class="reason">Blocked because {payout.reason}.</p>
 					<p class="meta">
@@ -99,6 +169,16 @@
 		</ul>
 	{/if}
 </DashboardPage>
+
+<ConfirmDelete
+	bind:open={confirmOpen}
+	title="Take back this payout?"
+	message={confirmMessage}
+	confirmLabel="Take back payout"
+	busyLabel="Working…"
+	{busy}
+	onconfirm={reverse}
+/>
 
 <style>
 	.row {
@@ -134,6 +214,11 @@
 		max-width: 600px;
 	}
 	h2 {
+		margin: 8px 2px;
+		font-size: 21px;
+		font-weight: 600;
+	}
+	h3 {
 		margin: 0;
 		font-size: 19px;
 		font-weight: 600;
