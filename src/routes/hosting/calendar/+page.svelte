@@ -4,6 +4,7 @@
 	import type { BookingDetail } from '#lib/api/bookings.ts';
 	import { listHostBookings, listHostListings } from '#lib/api/hosting.ts';
 	import { Skeleton } from '#lib/brand/index.ts';
+	import CalendarSync from '#lib/components/CalendarSync.svelte';
 	import DashboardPage from '#lib/components/DashboardPage.svelte';
 	import HostPlaceCard from '#lib/components/HostPlaceCard.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
@@ -15,12 +16,13 @@
 		shiftMonth,
 		type Month
 	} from '#lib/stays/hostDashboard.ts';
+	import type { BlockedDates } from '#lib/stays/calendarSync.ts';
 	import type { HostListing } from '#lib/stays/hostListings.ts';
 
 	type Phase = 'loading' | 'ready' | 'error';
 
 	const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-	const STATE_LABELS = { free: 'open', held: 'on hold', booked: 'booked' };
+	const STATE_LABELS = { free: 'open', held: 'on hold', booked: 'booked', blocked: 'blocked' };
 
 	const now = new Date();
 	const today = localDay(now);
@@ -31,10 +33,13 @@
 	let chosen = $state('');
 	let month = $state<Month>({ year: now.getFullYear(), index: now.getMonth() });
 
+	let blocked = $state<{ listingId: string; dates: BlockedDates[] }>({ listingId: '', dates: [] });
+
 	const days = $derived(
 		monthDays(
 			month,
-			bookings.filter((booking) => booking.listingId === chosen)
+			bookings.filter((booking) => booking.listingId === chosen),
+			blocked.listingId === chosen ? blocked.dates : []
 		)
 	);
 
@@ -134,6 +139,15 @@
 				</aside>
 			{/if}
 		</div>
+
+		{#key chosen}
+			<CalendarSync
+				listingId={chosen}
+				onblocks={(dates: BlockedDates[]) => {
+					blocked = { listingId: chosen, dates };
+				}}
+			/>
+		{/key}
 	{/if}
 </DashboardPage>
 
@@ -225,6 +239,11 @@
 	.day.booked {
 		background: var(--bg-ink);
 		color: var(--bg-ground);
+	}
+	.day.blocked {
+		background: var(--bg-sunken);
+		color: var(--bg-ink-2);
+		text-decoration: line-through;
 	}
 	.day.today {
 		border-color: var(--bg-accent);

@@ -1,15 +1,14 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import type { PageProps } from './$types';
+	import { useClerkContext } from 'svelte-clerk';
 	import { goto } from '$app/navigation';
 	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
 	import { openConversation } from '#lib/api/messages.ts';
-	import { formatRange, getBooking, type BookingDetail } from '#lib/api/bookings.ts';
+	import { getBooking, type BookingDetail } from '#lib/api/bookings.ts';
 	import { page } from '$app/state';
-	import TripPanel from '#lib/components/TripPanel.svelte';
-	import { localDay } from '#lib/stays/hostDashboard.ts';
-	import { isShownOnStayPage, tripReceipt } from '#lib/trips/receipt.ts';
-	import { subscribeRealtime } from '#lib/api/realtime.svelte.ts';
+	import GuestTripCard from '#lib/components/GuestTripCard.svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { openAuthFromLink, requireAccount } from '#lib/auth/authOverlay.svelte.ts';
 	import { toggleSavedStay } from '#lib/stays/saveToWishlist.svelte.ts';
 	import { isSaved } from '#lib/stays/wishlists.svelte.ts';
@@ -62,6 +61,8 @@
 	const oneDecimal = (value: number | null) => Math.min(5, value ?? 0).toFixed(1);
 
 	let { data }: PageProps = $props();
+
+	const clerk = useClerkContext();
 
 	const stay = $derived(data.stay);
 
@@ -166,16 +167,18 @@
 
 	let trip = $state.raw<BookingDetail | null>(null);
 	let tripLoading = $state(untrack(() => tripId !== null));
+	let tripAttempt = $state(0);
+	const showsTrip = $derived(tripId !== null && (trip !== null || tripLoading));
+	const PHONE_QUERY = '(max-width: 720px)';
+	const onPhone = new MediaQuery(PHONE_QUERY);
 
 	async function fetchTrip(id: string, listingId: string) {
 		const found = await getBooking(id);
-		const mine = found.listingId === listingId && found.role === 'guest';
-		return mine && isShownOnStayPage(found, localDay(new Date())) ? found : null;
+		return found.listingId === listingId && found.role === 'guest' ? found : null;
 	}
 
 	$effect(() => {
-		const id = tripId;
-		const listingId = stay.id;
+		const [id, listingId] = [tripId, stay.id, tripAttempt];
 		let stale = false;
 		trip = null;
 		tripLoading = id !== null;
@@ -206,20 +209,20 @@
 		}
 	}
 
-	onMount(() =>
-		subscribeRealtime((frame) => {
-			if (frame.type === 'ready' || frame.type === 'booking') void refreshTrip();
-		})
-	);
+	async function retryTrip() {
+		try {
+			if (await requireAccount()) tripAttempt += 1;
+		} catch (failure) {
+			showToast(toastMessage(failure));
+		}
+	}
 
 	function showTrip(updated: BookingDetail) {
 		trip = updated;
 	}
 
-	function showReceipt() {
-		document
-			.querySelector('.phone-trip')
-			?.firstElementChild?.scrollIntoView({ behavior: 'smooth' });
+	async function bookAgain() {
+		await goto(resolve('/stays/[id]', { id: stay.id }), { replace: true });
 	}
 
 	let tourOpen = $state(false);
@@ -250,7 +253,6 @@
 	let aboutOpen = $state(false);
 	let reviewsOpen = $state(false);
 	let rulesOpen = $state(false);
-	let sidebarHeight = $state(0);
 
 	let slide = $state(1);
 
@@ -266,6 +268,11 @@
 	const isoDay = (day: Date) =>
 		`${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
 	let reserveHint = $state('');
+	let interactive = $state(false);
+
+	onMount(() => {
+		interactive = true;
+	});
 
 	async function reserve(event?: Event) {
 		event?.preventDefault();
@@ -303,8 +310,6 @@
 		const strip = event.currentTarget;
 		slide = Math.round(strip.scrollLeft / strip.clientWidth) + 1;
 	}
-
-	const PHONE_QUERY = '(max-width: 720px)';
 
 	function openPhoto(index: number) {
 		if (window.matchMedia(PHONE_QUERY).matches) tourOpen = true;
@@ -351,7 +356,7 @@
 <svelte:window onscroll={trackScroll} />
 
 <div class="page">
-	<SiteBar hideOnMobile back hidden={barScroll.tucked} />
+	<SiteBar hideOnMobile={tripId === null} back hidden={barScroll.tucked} />
 
 	{#snippet heartGlyph()}
 		<span class="heart">
@@ -397,6 +402,12 @@
 	{/snippet}
 
 	<main class="main">
+		{#if tripId !== null && onPhone.current}
+			<div class="phone-trip">
+				{#if showsTrip}{@render tripArea()}{:else}{@render tripMissing()}{/if}
+			</div>
+		{/if}
+
 		<div class="title-row">
 			<div class="title-text">
 				<span class="label">{stay.location}</span>
@@ -503,13 +514,6 @@
 					{/if}
 				</section>
 				<hr />
-
-				{#if trip}
-					<div class="phone-trip">
-						<TripPanel {trip} messaging={openingChat} onmessage={messageHost} onchange={showTrip} />
-						<hr />
-					</div>
-				{/if}
 
 				<ul class="highlights">
 					<li>
@@ -746,16 +750,11 @@
 				{/key}
 			</div>
 
-			<div
-				class="sidebar"
-				bind:offsetHeight={sidebarHeight}
-				style:--sidebar-height="{sidebarHeight}px"
-			>
-				{#if trip}
-					<TripPanel {trip} messaging={openingChat} onmessage={messageHost} onchange={showTrip} />
-				{:else if tripLoading}
-					<Skeleton height="520px" radius="var(--bg-radius-card)" />
+			<div class="sidebar" class:holds-trip={showsTrip} class:bar-tucked={barScroll.tucked}>
+				{#if showsTrip}
+					{#if !onPhone.current}{@render tripArea()}{/if}
 				{:else}
+					{#if tripId !== null}{@render tripMissing()}{/if}
 					<aside id="booking" class="booking" aria-label="Book this stay">
 						{#if hasPrice}
 							<div class="price-row">
@@ -779,7 +778,12 @@
 								{petsAllowed}
 								{booked}
 							/>
-							<Button type="submit" variant="accent" fullWidth>Request to book</Button>
+							<Button
+								type={interactive ? 'submit' : 'button'}
+								variant="accent"
+								fullWidth
+								loading={!interactive}>Request to book</Button
+							>
 							{#if reserveHint}<p class="reserve-hint" role="alert">{reserveHint}</p>{/if}
 						</form>
 
@@ -796,57 +800,36 @@
 									</div>
 								{/if}
 								<div class="total">
-									<dt>Total before taxes</dt>
+									<dt>Total</dt>
 									<dd>{formatUsd(subtotal)}</dd>
 								</div>
 							</dl>
 						{/if}
 
-						<span class="center muted-line">
-							Already a member? <a
-								href={resolve('/sign-in/[...rest]', { rest: '' })}
-								onclick={openAuthFromLink}>Log in</a
-							>
-						</span>
+						{#if !clerk.auth.userId}
+							<span class="center muted-line">
+								Already a member? <a
+									href={resolve('/sign-in/[...rest]', { rest: '' })}
+									onclick={openAuthFromLink}>Log in</a
+								>
+							</span>
+						{/if}
 						<hr />
 						<div class="assurance">
 							<Stamp size={22} color="var(--bg-verified-ink)" />
 							<span>
-								Verified guests book this home instantly. Verification takes about two minutes and
-								is shared only with hosts you book.
+								Your host approves each request, and you are charged only if they say yes.
+								Verification takes about two minutes and is shared only with hosts you book.
 							</span>
 						</div>
 					</aside>
 				{/if}
-				{@render houseRulesCard()}
+				{#if !trip}{@render houseRulesCard()}{/if}
 			</div>
 		</div>
 	</main>
 
-	{#if trip}
-		{@const next = tripReceipt(trip).next}
-		<div class="reserve-bar">
-			<span class="trip-dates">
-				<strong>{formatRange(trip.startsOn, trip.endsOn)}</strong>
-				<span class="muted-line">{trip.nights} night{trip.nights === 1 ? '' : 's'}</span>
-			</span>
-			{#if next === 'pay'}
-				<Button
-					href={resolve('/book/[bookingId]/pay', { bookingId: trip.id })}
-					variant="accent"
-					size="md"
-				>
-					Finish payment
-				</Button>
-			{:else if next === 'manage'}
-				<Button href={resolve('/trips/[id]', { id: trip.id })} variant="accent" size="md">
-					Manage trip
-				</Button>
-			{:else}
-				<Button onclick={showReceipt} variant="accent" size="md">View receipt</Button>
-			{/if}
-		</div>
-	{:else if !tripLoading}
+	{#if !trip && !tripLoading}
 		<div class="reserve-bar">
 			<button type="button" class="reserve-text" onclick={() => (datesOpen = true)}>
 				{#if nights}
@@ -861,10 +844,30 @@
 					<span class="muted-line">{dateSummary}</span>
 				{/if}
 			</button>
-			<Button onclick={reserve} variant="accent" size="md">Reserve</Button>
+			<Button onclick={reserve} variant="accent" size="md">Request to book</Button>
 		</div>
 	{/if}
 </div>
+
+{#snippet tripArea()}
+	{#if trip}
+		<GuestTripCard
+			booking={trip}
+			onrefresh={refreshTrip}
+			onchange={showTrip}
+			onrebook={bookAgain}
+		/>
+	{:else}
+		<Skeleton height="520px" radius="var(--bg-radius-card)" />
+	{/if}
+{/snippet}
+
+{#snippet tripMissing()}
+	<div class="trip-missing" role="alert">
+		<p>We could not load your trip.</p>
+		<Button variant="secondary" size="md" onclick={retryTrip}>Try again</Button>
+	</div>
+{/snippet}
 
 {#snippet houseRulesCard()}
 	<article class="pcard">
@@ -1616,14 +1619,44 @@
 	}
 
 	.sidebar {
+		--sidebar-top: 96px;
+		--shadow-room-side: min(24px, var(--bg-page-x));
+		--shadow-room-below: 48px;
 		position: sticky;
-		top: min(96px, calc(100dvh - var(--sidebar-height) - 16px));
+		top: var(--sidebar-top);
 		z-index: 2;
 		display: flex;
 		flex: 0 0 clamp(300px, 33%, 372px);
 		flex-direction: column;
 		gap: 24px;
+		box-sizing: content-box;
 		min-width: 0;
+		max-height: calc(100dvh - var(--sidebar-top) - var(--shadow-room-below));
+		margin: 0 calc(-1 * var(--shadow-room-side)) calc(-1 * var(--shadow-room-below));
+		padding: 0 var(--shadow-room-side) var(--shadow-room-below);
+		overflow-y: auto;
+		scrollbar-width: none;
+	}
+	.sidebar > :global(*) {
+		flex-shrink: 0;
+	}
+	.sidebar.bar-tucked {
+		--sidebar-top: 24px;
+	}
+	.sidebar.holds-trip {
+		position: static;
+		max-height: none;
+		overflow: visible;
+	}
+	.sidebar:has(:global([role='dialog'])) {
+		z-index: 25;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.sidebar {
+			transition:
+				top 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
+				max-height 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+		}
 	}
 	.booking {
 		display: flex;
@@ -1798,14 +1831,19 @@
 	.reserve-bar {
 		display: none;
 	}
-	.trip-dates {
+	.phone-trip {
+		order: -1;
+	}
+	.trip-missing {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
-		font-size: 16px;
+		align-items: flex-start;
+		gap: 12px;
 	}
-	.phone-trip {
-		display: none;
+	.trip-missing p {
+		margin: 0;
+		color: var(--bg-error);
+		font-size: 14px;
 	}
 	.dates-sheet {
 		display: flex;
@@ -1833,6 +1871,9 @@
 	@media (max-width: 900px) {
 		.main {
 			padding-bottom: 120px;
+		}
+		.sidebar {
+			--shadow-room-below: 100px;
 		}
 		.reserve-bar {
 			position: fixed;
@@ -1905,9 +1946,6 @@
 		}
 		.sidebar {
 			display: none;
-		}
-		.phone-trip {
-			display: contents;
 		}
 		.phone-rules {
 			display: block;

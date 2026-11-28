@@ -17,16 +17,25 @@
 					return /client_secret$/.test(name);
 				});
 				if (!names.length) return;
-				var secret = url.searchParams.get('payment_intent_client_secret');
 				names.forEach(function (name) {
 					url.searchParams.delete(name);
 				});
 				history.replaceState(history.state, '', url.href);
+			})();
+		</script>
+		<script>
+			(function () {
+				var url = new URL(location.href);
+				var found = /^\/hosting\/connect\/[a-z]+$/.test(url.pathname);
+				if (!found || !url.search) return;
+				var code = url.searchParams.get('code');
+				var state = url.searchParams.get('state');
+				history.replaceState(history.state, '', url.pathname);
 				try {
-					if (secret)
+					if (code && state)
 						sessionStorage.setItem(
-							'bg.payment-return',
-							JSON.stringify({ path: url.pathname, secret: secret })
+							'bg.pms-return',
+							JSON.stringify({ path: url.pathname, code: code, state: state })
 						);
 				} catch (e) {}
 			})();

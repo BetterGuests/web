@@ -6,11 +6,12 @@
 		title: string;
 		heading?: string;
 		narrow?: boolean;
+		column?: 'card' | 'split';
 		actions?: Snippet;
 		children: Snippet;
 	}
 
-	let { title, heading = title, narrow = false, actions, children }: Props = $props();
+	let { title, heading = title, narrow = false, column, actions, children }: Props = $props();
 </script>
 
 <svelte:head>
@@ -20,7 +21,7 @@
 
 <div class="shell">
 	<SiteBar back />
-	<main class:narrow>
+	<main class:narrow class={column}>
 		<div class="heading-row">
 			<h1>{heading}</h1>
 			{@render actions?.()}
@@ -57,6 +58,21 @@
 		max-width: 640px;
 		margin: 0 auto;
 		padding-inline: 20px;
+	}
+	main.card {
+		max-width: calc(var(--bg-trip-card-width) + 40px);
+		margin: 0 auto;
+		padding-inline: 20px;
+	}
+	main.split {
+		max-width: calc(1120px + 2 * var(--bg-page-x));
+		margin: 0 auto;
+	}
+	@media (max-width: 900px) {
+		main.split {
+			max-width: calc(640px + 40px);
+			padding-inline: 20px;
+		}
 	}
 	.heading-row {
 		display: flex;

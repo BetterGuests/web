@@ -5,13 +5,13 @@
 	import GuideArt from '#lib/components/GuideArt.svelte';
 	import { BIOMETRIC_CONSENT_TEXT } from '#lib/content/biometricConsent.ts';
 	import { readOnboardingSeen, saveOnboardingSeen } from '#lib/auth/idOnboarding.ts';
-	import { idCheckPages } from '#lib/content/idCheck.ts';
+	import { idCheckPages, type IdCheckPurpose } from '#lib/content/idCheck.ts';
 
 	const SLIDE_PX = 32;
 	const SLIDE_MS = 240;
 
 	interface Props {
-		replace?: boolean;
+		purpose?: IdCheckPurpose;
 		consented?: boolean;
 		busy?: boolean;
 		startLabel: string;
@@ -19,14 +19,14 @@
 	}
 
 	let {
-		replace = false,
+		purpose = 'earn',
 		consented = $bindable(false),
 		busy = false,
 		startLabel,
 		onstart
 	}: Props = $props();
 
-	const pages = $derived(idCheckPages(replace));
+	const pages = $derived(idCheckPages(purpose));
 	const last = $derived(pages.length - 1);
 	const slideMs = prefersReducedMotion() ? 0 : SLIDE_MS;
 

@@ -66,3 +66,15 @@ void test('moves across a year boundary', () => {
 	assert.deepEqual(shiftMonth({ year: 2026, index: 11 }, 1), { year: 2027, index: 0 });
 	assert.equal(leadingBlanks({ year: 2026, index: 10 }), 0);
 });
+
+void test('a synced date shows as blocked unless we have a booking on it', () => {
+	const days = monthDays(
+		{ year: 2027, index: 0 },
+		[{ status: 'confirmed', startsOn: '2027-01-02', endsOn: '2027-01-03' }],
+		[{ startsOn: '2027-01-02', endsOn: '2027-01-05' }]
+	);
+	assert.deepEqual(
+		days.slice(0, 5).map((day) => day.state),
+		['free', 'booked', 'blocked', 'blocked', 'free']
+	);
+});

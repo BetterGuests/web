@@ -19,6 +19,7 @@
 	import WishlistGrid from '#lib/components/WishlistGrid.svelte';
 	import Stamp from '#lib/components/Stamp.svelte';
 	import { readHostListings } from '#lib/stays/hostListings.ts';
+	import { notePmsImport, pmsImports } from '#lib/stays/pmsImports.svelte.ts';
 	import type { Stay } from '#lib/stays/types.ts';
 	import { loadViewedStays, viewedStays } from '#lib/stays/viewedStays.svelte.ts';
 	import { loadWishlists } from '#lib/stays/wishlists.svelte.ts';
@@ -62,9 +63,8 @@
 	);
 	const details = $derived(readProfileDetails(user?.unsafeMetadata));
 	const verified = $derived(verification.phase === 'verified');
-	let importedCount = $state(0);
 	const hostListings = $derived.by(() => {
-		dependOn(importedCount);
+		dependOn(pmsImports.count);
 		return ctx.auth.userId ? readHostListings(ctx.auth.userId) : [];
 	});
 	const staysById = $derived(new Map(stays.map((stay) => [stay.id, stay])));
@@ -281,10 +281,9 @@
 			>
 				{#if publicTab === 'listings'}
 					<div class={hostListings.length > 0 ? 'hosting' : 'first-listing'}>
-						<PmsPrompt
-							showPrompt={hostListings.length === 0}
-							onimported={() => (importedCount += 1)}
-						/>
+						<div class="pms">
+							<PmsPrompt onimported={notePmsImport} />
+						</div>
 						{#if hostListings.length > 0}
 							<HostListingsGrid listings={hostListings} />
 							<HostDashboardWidget listings={hostListings} />
@@ -788,6 +787,9 @@
 		.hosting {
 			grid-template-columns: minmax(0, 1fr) minmax(360px, 38%);
 		}
+	}
+	.pms {
+		grid-column: 1 / -1;
 	}
 	.first-listing {
 		display: flex;

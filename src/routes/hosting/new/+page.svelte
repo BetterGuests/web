@@ -549,7 +549,7 @@
 		.where {
 			grid-area: map;
 			position: sticky;
-			top: 4px;
+			top: 16px;
 			height: min(52dvh, 520px);
 		}
 	}

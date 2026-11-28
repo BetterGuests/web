@@ -23,6 +23,7 @@
 		submitCode
 	} from '#lib/auth/auth.ts';
 	import { authOverlay } from '#lib/auth/authOverlay.svelte.ts';
+	import { rememberIdResume } from '#lib/auth/resumeIdCheck.ts';
 	import { showToast } from '#lib/ui/toast.svelte.ts';
 	import { normalizeIdentifier } from '#lib/auth/contact.ts';
 	import { describeError, isAlreadySignedIn } from '#lib/auth/errors.ts';
@@ -140,6 +141,7 @@
 		const clerk = ctx.clerk;
 		if (!clerk || !ready || working) return;
 		busy = provider;
+		rememberIdResume(authOverlay.requireId);
 		try {
 			await startOAuth(clerk, provider, returnPath(authOverlay.next));
 		} catch (error) {

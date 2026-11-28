@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DRAFT_INTERVAL_MS, DraftStreamer, TYPING_VISIBLE_MS, TypingWatch } from './typing.ts';
+import {
+	DRAFT_INTERVAL_MS,
+	DRAFT_REFRESH_MS,
+	DraftStreamer,
+	LIVE_DRAFT_VISIBLE_MS,
+	TYPING_VISIBLE_MS,
+	TypingWatch
+} from './typing.ts';
 
 void test('the indicator shows after a ping and hides when pings stop', () => {
 	const watch = new TypingWatch();
@@ -27,20 +34,43 @@ void test('their message arriving hides the indicator immediately', () => {
 
 void test('the first letter of a live draft goes out at once', () => {
 	const streamer = new DraftStreamer();
-	assert.deepEqual(streamer.next('H', 0), { send: true, retryIn: 0 });
+	assert.deepEqual(streamer.next('H', 0), { send: true, retryIn: DRAFT_REFRESH_MS });
 });
 
 void test('fast typing is batched and the latest text follows when the gap is up', () => {
 	const streamer = new DraftStreamer();
 	streamer.next('H', 0);
 	assert.deepEqual(streamer.next('He', 40), { send: false, retryIn: DRAFT_INTERVAL_MS - 40 });
-	assert.deepEqual(streamer.next('Hey', DRAFT_INTERVAL_MS), { send: true, retryIn: 0 });
+	assert.deepEqual(streamer.next('Hey', DRAFT_INTERVAL_MS), {
+		send: true,
+		retryIn: DRAFT_REFRESH_MS
+	});
 });
 
-void test('an unchanged draft is not sent again', () => {
+void test('an unchanged draft is not repeated before the refresh is due', () => {
 	const streamer = new DraftStreamer();
 	streamer.next('Hey', 0);
-	assert.equal(streamer.next('Hey', 10_000).send, false);
+	assert.deepEqual(streamer.next('Hey', 1000), { send: false, retryIn: DRAFT_REFRESH_MS - 1000 });
+});
+
+void test('text left in the box is repeated so their bubble stays up', () => {
+	const streamer = new DraftStreamer();
+	streamer.next('Hey', 0);
+	assert.deepEqual(streamer.next('Hey', DRAFT_REFRESH_MS), {
+		send: true,
+		retryIn: DRAFT_REFRESH_MS
+	});
+});
+
+void test('an empty box is never repeated', () => {
+	const streamer = new DraftStreamer();
+	assert.deepEqual(streamer.next('', DRAFT_REFRESH_MS), { send: false, retryIn: 0 });
+});
+
+void test('a bubble outlasts a background tab that only wakes once a minute', () => {
+	const watch = new TypingWatch();
+	watch.heard(0, LIVE_DRAFT_VISIBLE_MS);
+	assert.equal(watch.isTyping(60_000), true);
 });
 
 void test('clearing the box is sent straight away so their bubble disappears', () => {

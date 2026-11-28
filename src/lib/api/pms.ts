@@ -1,4 +1,5 @@
 import { api } from '#lib/api/api.ts';
+import { readArray, readString } from '#lib/api/json.ts';
 import {
 	parseCandidates,
 	parseOutcomes,
@@ -30,4 +31,23 @@ export async function importPmsPlaces(
 			body: { ...connection, property_ids: propertyIds, answers }
 		})
 	);
+}
+
+export async function listPmsSignIns(): Promise<string[]> {
+	const raw = await api('/api/v1/hosting/pms/providers');
+	return readArray(raw, 'sign_in').filter((entry) => typeof entry === 'string');
+}
+
+export async function startPmsSignIn(provider: string): Promise<string> {
+	const raw = await api('/api/v1/hosting/pms/authorize', { method: 'POST', body: { provider } });
+	return readString(raw, 'url');
+}
+
+export async function finishPmsSignIn(
+	provider: string,
+	code: string,
+	state: string
+): Promise<string> {
+	const body = { provider, code, state };
+	return readString(await api('/api/v1/hosting/pms/connect', { method: 'POST', body }), 'pass');
 }

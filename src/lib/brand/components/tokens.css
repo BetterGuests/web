@@ -3,6 +3,9 @@
 :root {
 	--bg-ground: #faf8f3;
 	--bg-card: #ffffff;
+	--bg-bubble-received: #e9e9eb;
+	--bg-bubble-sent: #0071e3;
+	--bg-bubble-sent-ink: #ffffff;
 	--bg-sunken: #f2ede4;
 	--bg-ink: #1f1b16;
 	--bg-ink-2: #5e574d;
@@ -37,6 +40,7 @@
 	--bg-serif: 'Newsreader', Georgia, serif;
 	--bg-sans: 'Geist', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
+	--bg-trip-card-width: 372px;
 	--bg-radius-chip: 12px;
 	--bg-radius-input: 16px;
 	--bg-radius-photo: 24px;
@@ -63,6 +67,7 @@
 	:root:not([data-theme='light']) {
 		--bg-ground: #15120f;
 		--bg-card: #1f1b17;
+		--bg-bubble-received: #26252a;
 		--bg-sunken: #29241f;
 		--bg-ink: #f2ede4;
 		--bg-ink-2: #b9b0a3;
@@ -93,6 +98,7 @@
 :root[data-theme='dark'] {
 	--bg-ground: #15120f;
 	--bg-card: #1f1b17;
+	--bg-bubble-received: #26252a;
 	--bg-sunken: #29241f;
 	--bg-ink: #f2ede4;
 	--bg-ink-2: #b9b0a3;

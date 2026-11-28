@@ -62,7 +62,11 @@ export function notificationPath(
 	if (notification.kind === 'listing_paused' || notification.kind === 'listing_unpaused') {
 		return notification.role === 'team' ? '/admin/listings' : '/hosting';
 	}
-	if (notification.kind === 'booking_requested') return '/hosting/requests';
+	if (notification.kind === 'booking_requested') {
+		return notification.bookingId
+			? `/hosting/reservations/${notification.bookingId}`
+			: '/hosting/requests';
+	}
 	if (notification.kind.startsWith('payout_')) return '/hosting/payouts';
 	if (notification.kind === 'photo_retake') return `/trips/${notification.bookingId}/tasks`;
 	if (notification.kind === 'photos_waiting') return '/hosting/reviews-waiting';
@@ -121,21 +125,6 @@ export function reviewMonth(iso: string): string {
 	return moment.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
-const TRIP_PAGE_STATUSES: readonly BookingDetail['status'][] = [
-	'confirmed',
-	'completed',
-	'cancelled'
-];
-
-export function tripDestination(trip: Pick<BookingDetail, 'id' | 'status'>): string {
-	return TRIP_PAGE_STATUSES.includes(trip.status) ? `/trips/${trip.id}` : `/book/${trip.id}`;
-}
-
-export function tripCardPath(
-	trip: Pick<BookingDetail, 'id' | 'listingId' | 'status' | 'endsOn'>,
-	today: string
-): string {
-	return isOpenTrip(trip, today)
-		? `/stays/${trip.listingId}?trip=${trip.id}`
-		: tripDestination(trip);
+export function tripCardPath(trip: Pick<BookingDetail, 'id' | 'listingId'>): string {
+	return `/stays/${trip.listingId}?trip=${trip.id}`;
 }

@@ -18,10 +18,11 @@
 	} from '#lib/checkout/photoQueue.ts';
 	import { checkoutWindow, timeUntil } from '#lib/trips/checkoutWindow.ts';
 	import { checkoutChecklist } from '#lib/trips/journey.ts';
+	import { CHECKED_OUT } from '#lib/trips/notices.ts';
 	import { formatMoment } from '#lib/trips/trips.ts';
 	import type { CheckoutActions } from '#lib/checkout/types.ts';
 	import type { BookingReviews, ReviewInput, TripStay } from '#lib/trips/types.ts';
-	import { toastMessage } from '#lib/ui/toast.svelte.ts';
+	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
 
 	interface Props {
 		stay: TripStay;
@@ -163,6 +164,7 @@
 		leaveError = '';
 		try {
 			stay = await actions.checkOut();
+			showToast(CHECKED_OUT, { tone: 'info' });
 			go('review');
 		} catch (error) {
 			leaveError = toastMessage(error);

@@ -5,22 +5,65 @@
 	import CheckoutJourney from '#lib/components/CheckoutJourney.svelte';
 	import PageShell from '#lib/components/PageShell.svelte';
 	import ReviewSteps from '#lib/components/ReviewSteps.svelte';
-	import StayOverview from '#lib/components/StayOverview.svelte';
+	import TripCard from '#lib/components/TripCard.svelte';
+	import type { BookingDetail, BookingStatus } from '#lib/api/bookings.ts';
+	import { tripCard } from '#lib/trips/tripCard.ts';
 	import type { BookingReviews, StayPhase, TripStay } from '#lib/trips/types.ts';
+
+	interface PreviewTrip {
+		readonly status: BookingStatus;
+		readonly payment: string;
+		readonly role: 'guest' | 'host';
+		readonly phase?: StayPhase;
+		readonly opensInHours?: number;
+	}
 
 	const HOUR_MS = 60 * 60 * 1000;
 	const FAKE_UPLOAD_MS = 700;
-	const SCENES = [
-		'trip-locked',
-		'trip-open',
-		'trip-review',
-		'host-trip',
-		'journey',
-		'journey-locked',
-		'host-review'
-	] as const;
+	const TRIPS = {
+		requested: { status: 'requested', payment: 'authorized', role: 'guest' },
+		'approved-unpaid': { status: 'pending', payment: 'pending', role: 'guest' },
+		declined: { status: 'declined', payment: 'canceled', role: 'guest' },
+		booked: { status: 'confirmed', payment: 'succeeded', role: 'guest', phase: 'upcoming' },
+		'check-in': {
+			status: 'confirmed',
+			payment: 'succeeded',
+			role: 'guest',
+			phase: 'check_in_open'
+		},
+		'trip-locked': {
+			status: 'confirmed',
+			payment: 'succeeded',
+			role: 'guest',
+			phase: 'checked_in',
+			opensInHours: 2.25
+		},
+		'trip-open': {
+			status: 'confirmed',
+			payment: 'succeeded',
+			role: 'guest',
+			phase: 'checked_in',
+			opensInHours: -1
+		},
+		'trip-review': {
+			status: 'completed',
+			payment: 'succeeded',
+			role: 'guest',
+			phase: 'completed'
+		},
+		'host-request': { status: 'requested', payment: 'authorized', role: 'host' },
+		'host-staying': {
+			status: 'confirmed',
+			payment: 'succeeded',
+			role: 'host',
+			phase: 'checked_in'
+		},
+		'host-trip': { status: 'completed', payment: 'succeeded', role: 'host', phase: 'completed' }
+	} as const satisfies Record<string, PreviewTrip>;
 
-	const scene = $derived(page.url.searchParams.get('scene') ?? 'journey');
+	const SCENES = [...Object.keys(TRIPS), 'journey', 'journey-locked', 'host-review'];
+
+	const scene = $derived(page.url.searchParams.get('scene') ?? 'requested');
 	const now = new Date();
 
 	function fakeStay(
@@ -89,6 +132,53 @@
 	];
 
 	const statuses: Record<string, TaskStatus> = {};
+
+	function fakeBooking(trip: PreviewTrip): BookingDetail {
+		return {
+			id: 'preview',
+			listingId: 'preview-listing',
+			status: trip.status,
+			paymentStatus: trip.payment,
+			role: trip.role,
+			startsOn: '2026-11-23',
+			endsOn: '2026-11-26',
+			nights: 3,
+			nightlyPriceCents: 21_400,
+			totalCents: 64_200,
+			currency: 'USD',
+			listingTitle: 'Juniper Cabin',
+			listingPlace: 'Estes Park, Colorado',
+			hostName: 'Dana',
+			guestName: 'Sam',
+			guestVerified: trip.status !== 'requested',
+			createdAt: now.toISOString()
+		};
+	}
+
+	function isTripScene(name: string): name is keyof typeof TRIPS {
+		return Object.hasOwn(TRIPS, name);
+	}
+
+	function previewCard(name: string) {
+		if (!isTripScene(name)) return null;
+		const trip: PreviewTrip = TRIPS[name];
+		const booking = fakeBooking(trip);
+		const base = trip.phase ? fakeStay(trip.phase, trip.opensInHours ?? -5, trip.role) : null;
+		const stay = base && {
+			...base,
+			canCheckIn: trip.role === 'guest' && trip.phase === 'check_in_open',
+			arrival: trip.phase === 'upcoming' ? undefined : base.arrival
+		};
+		const reviews: BookingReviews | null =
+			trip.phase === 'completed'
+				? {
+						...guestReviews,
+						role: trip.role,
+						subjectName: trip.role === 'guest' ? 'Dana' : 'Sam'
+					}
+				: null;
+		return { booking, stay, model: tripCard({ booking, stay, reviews, now }) };
+	}
 
 	function fakeCashback(): CashbackTrip {
 		const bundles: CashbackBundle[] = CATALOG.map((bundle) => ({
@@ -167,43 +257,20 @@
 		/>
 	</PageShell>
 {:else}
-	<PageShell title="Your stay" heading="Juniper Cabin" narrow>
-		{#if scene === 'trip-locked'}
-			<StayOverview
-				stay={fakeStay('checked_in', 2.25)}
-				reviews={null}
-				maxBack={60}
-				{now}
-				busy={false}
-				oncheckin={() => undefined}
-			/>
-		{:else if scene === 'trip-open'}
-			<StayOverview
-				stay={fakeStay('checked_in', -1)}
-				reviews={null}
-				maxBack={60}
-				{now}
-				busy={false}
-				oncheckin={() => undefined}
-			/>
-		{:else if scene === 'trip-review'}
-			<StayOverview
-				stay={fakeStay('completed', -5)}
-				reviews={guestReviews}
-				maxBack={0}
-				{now}
-				busy={false}
-				oncheckin={() => undefined}
-			/>
-		{:else}
-			<StayOverview
-				stay={fakeStay('completed', -5, 'host')}
-				reviews={{ ...guestReviews, role: 'host', subjectName: 'Sam' }}
-				maxBack={0}
-				{now}
-				busy={false}
-				oncheckin={() => undefined}
-			/>
+	{@const card = previewCard(scene)}
+	<PageShell title="Your trip" heading="Juniper Cabin" column="card">
+		{#if card}
+			<TripCard
+				booking={card.booking}
+				model={card.model}
+				stay={card.stay}
+				onmessage={() => undefined}
+				onwithdraw={() => undefined}
+			>
+				{#snippet pay()}
+					<p>The card form appears here.</p>
+				{/snippet}
+			</TripCard>
 		{/if}
 	</PageShell>
 {/if}

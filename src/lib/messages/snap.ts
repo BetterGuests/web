@@ -207,6 +207,7 @@ async function pop(bubble: HTMLElement): Promise<void> {
 
 export interface SnapOptions {
 	readonly ondissolve?: (seconds: number) => void;
+	readonly onsweep?: (milliseconds: number) => void;
 }
 
 export async function snapAway(bubble: HTMLElement, options: SnapOptions = {}): Promise<void> {
@@ -229,6 +230,7 @@ export async function snapAway(bubble: HTMLElement, options: SnapOptions = {}): 
 	options.ondissolve?.(end / 1000);
 	shrink(bubble);
 	sweepMask(bubble);
+	options.onsweep?.(SWEEP_MS + RELEASE_JITTER_MS);
 
 	await new Promise<void>((resolve) => {
 		let elapsed = 0;

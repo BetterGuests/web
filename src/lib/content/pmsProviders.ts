@@ -3,6 +3,7 @@ export interface PmsProvider {
 	name: string;
 	art: string;
 	fill: string;
+	signIn?: boolean;
 	connection?: {
 		accountLabel?: string;
 		secretLabel: string;
@@ -51,6 +52,22 @@ export const PMS_PROVIDERS: readonly PmsProvider[] = [
 			steps: ['In Lodgify, open Settings, then Public API.', 'Copy your API key.']
 		}
 	},
-	{ id: 'hospitable', name: 'Hospitable', art: '/icons/app-hospitable.png', fill: '#ffffff' },
-	{ id: 'ownerrez', name: 'OwnerRez', art: '/icons/app-ownerrez.png', fill: '#58ad58' }
+	{
+		id: 'hospitable',
+		name: 'Hospitable',
+		art: '/icons/app-hospitable.png',
+		fill: '#ffffff',
+		signIn: true
+	},
+	{
+		id: 'ownerrez',
+		name: 'OwnerRez',
+		art: '/icons/app-ownerrez.png',
+		fill: '#58ad58',
+		signIn: true
+	}
 ];
+
+export function canConnect(system: PmsProvider, signInReady: readonly string[]): boolean {
+	return Boolean(system.connection) || (Boolean(system.signIn) && signInReady.includes(system.id));
+}

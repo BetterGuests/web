@@ -7,6 +7,7 @@
 	import { Banner, Button } from '#lib/brand/index.ts';
 	import { celebrateVerified } from '#lib/content/verifiedBadge.svelte.ts';
 	import IdOnboarding from '#lib/components/IdOnboarding.svelte';
+	import type { IdCheckPurpose } from '#lib/content/idCheck.ts';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import { grantBiometricConsent } from '#lib/content/biometricConsent.ts';
 	import { ApiError } from '#lib/api/api.ts';
@@ -22,11 +23,18 @@
 	interface Props {
 		environmentId: string;
 		replace?: boolean;
+		purpose?: IdCheckPurpose;
 		onverified: () => void;
 		onageneeded?: () => void;
 	}
 
-	let { environmentId, replace = false, onverified, onageneeded }: Props = $props();
+	let {
+		environmentId,
+		replace = false,
+		purpose = 'earn',
+		onverified,
+		onageneeded
+	}: Props = $props();
 
 	let phase = $state<Phase>('idle');
 	let consented = $state(false);
@@ -166,7 +174,7 @@
 		<Button fullWidth variant="secondary" onclick={reopen}>Open the window again</Button>
 	{:else}
 		<IdOnboarding
-			{replace}
+			{purpose}
 			bind:consented
 			{busy}
 			startLabel="Start verifying"

@@ -1,13 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import {
-	formatClock,
-	formatMoment,
-	groupTrips,
-	notificationPath,
-	tripCardPath,
-	tripDestination
-} from './trips.ts';
+import { formatClock, formatMoment, groupTrips, notificationPath, tripCardPath } from './trips.ts';
 
 const booking = (
 	status: 'requested' | 'confirmed' | 'completed' | 'cancelled',
@@ -38,7 +31,7 @@ void test('a stay is still current on its checkout day', () => {
 
 void test('each notification opens the screen that handles it', () => {
 	const at = (kind: string) => notificationPath({ kind, bookingId: 'b1' });
-	assert.equal(at('booking_requested'), '/hosting/requests');
+	assert.equal(at('booking_requested'), '/hosting/reservations/b1');
 	assert.equal(at('review_invite'), '/reviews/b1');
 	assert.equal(at('review_published'), '/reviews/b1');
 	assert.equal(at('check_in_open'), '/trips/b1');
@@ -86,20 +79,6 @@ void test('ID notices lead to the ID check and the team to its queue', () => {
 	assert.equal(notificationPath({ ...about, kind: 'identity_review' }), '/admin/identity-reviews');
 });
 
-void test('a booked or finished trip opens its trip page and an unpaid one opens checkout', () => {
-	assert.equal(tripDestination({ id: 'a', status: 'confirmed' }), '/trips/a');
-	assert.equal(tripDestination({ id: 'b', status: 'cancelled' }), '/trips/b');
-	assert.equal(tripDestination({ id: 'c', status: 'pending' }), '/book/c');
-	assert.equal(tripDestination({ id: 'd', status: 'requested' }), '/book/d');
-});
-
-void test('a current or upcoming trip card opens the listing with that trip', () => {
-	const card = (status: 'requested' | 'confirmed' | 'completed' | 'cancelled', endsOn: string) =>
-		tripCardPath({ id: 'b1', listingId: 'l1', status, endsOn }, '2026-12-03');
-
-	assert.equal(card('confirmed', '2026-12-03'), '/stays/l1?trip=b1');
-	assert.equal(card('requested', '2026-12-20'), '/stays/l1?trip=b1');
-	assert.equal(card('confirmed', '2026-12-02'), '/trips/b1');
-	assert.equal(card('completed', '2026-11-03'), '/trips/b1');
-	assert.equal(card('cancelled', '2027-01-03'), '/trips/b1');
+void test('every trip card opens the listing with that trip', () => {
+	assert.equal(tripCardPath({ id: 'b1', listingId: 'l1' }), '/stays/l1?trip=b1');
 });

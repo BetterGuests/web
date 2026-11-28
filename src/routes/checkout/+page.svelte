@@ -27,6 +27,9 @@
 	import { brandAppearance } from '#lib/checkout/stripeAppearance.ts';
 	import { PAYMENT_ELEMENT_OPTIONS } from '#lib/checkout/paymentElement.ts';
 	import { PENDING_BOOKING_KEY } from '#lib/checkout/redirectReturn.ts';
+	import { bookingCancelledNotice, REQUEST_CANCELLED } from '#lib/trips/notices.ts';
+	import { tripCardPath } from '#lib/trips/trips.ts';
+	import { showToast } from '#lib/ui/toast.svelte.ts';
 	import { trackConversion } from '#lib/analytics/conversions.ts';
 	import type { ErrorMessage } from '#lib/checkout/types.ts';
 	import {
@@ -163,9 +166,16 @@
 		if (!trip || cancelling) return;
 		cancelling = true;
 		cancelError = '';
+		let notice = REQUEST_CANCELLED;
 		try {
-			if (otherPaid) await cancelStay(trip.id, otherPaid.refundCents);
-			else await actOnBooking(trip.id, 'cancel');
+			if (otherPaid) {
+				const { cancellation, currency } = await cancelStay(trip.id, otherPaid.refundCents);
+				const refundCents = cancellation?.refundCents ?? 0;
+				notice = bookingCancelledNotice(
+					'guest',
+					refundCents > 0 ? formatCents(refundCents, currency) : undefined
+				);
+			} else await actOnBooking(trip.id, 'cancel');
 		} catch (error) {
 			cancelError = describeApiError(error).body;
 			if (otherPaid) {
@@ -175,6 +185,7 @@
 		} finally {
 			cancelling = false;
 		}
+		showToast(notice, { tone: 'info' });
 		otherTrip = null;
 		otherOpen = false;
 		await begin();
@@ -285,7 +296,7 @@
 		try {
 			const outcome = await stripe.confirmPayment({
 				elements,
-				confirmParams: { return_url: `${window.location.origin}/book/${bookingId}/awaiting` },
+				confirmParams: { return_url: `${window.location.origin}/book/${bookingId}` },
 				redirect: 'if_required'
 			});
 			if (outcome.error) {
@@ -308,7 +319,7 @@
 
 	async function onResultPrimary() {
 		if (result === 'success' || result === 'delayed') {
-			await goto(resolve('/book/[bookingId]/awaiting', { bookingId }));
+			await goto(resolve(tripCardPath({ id: bookingId, listingId: stay.id }) as '/'));
 			return;
 		}
 		result = null;

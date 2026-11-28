@@ -1,12 +1,15 @@
 <script lang="ts">
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
-	import ReportButton from '#lib/components/ReportButton.svelte';
 	import ReviewSummary from '#lib/components/ReviewSummary.svelte';
 	import type { PageProps } from './$types';
 	import type { ReviewDecision } from '#lib/cashback/types.ts';
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Button, TopBar, TextField } from '#lib/brand/index.ts';
+	import type { BookingDetail } from '#lib/api/bookings.ts';
+	import { Button, TextField } from '#lib/brand/index.ts';
+	import GuestRating from '#lib/components/GuestRating.svelte';
+	import HostTripCard from '#lib/components/HostTripCard.svelte';
+	import PageShell from '#lib/components/PageShell.svelte';
 	import { formatMoney, formatWhen, isReviewOpen } from '#lib/cashback/bundles.ts';
 	import { reviewSubmission } from '#lib/cashback/cashback.ts';
 	import { describeError } from '#lib/cashback/cashbackErrors.ts';
@@ -14,6 +17,18 @@
 	let { data }: PageProps = $props();
 
 	const trip = $derived(data.trip);
+	let changed = $state.raw<BookingDetail | null>(null);
+	const booking = $derived(changed?.id === data.bookingId ? changed : data.booking);
+
+	function showBooking(updated: BookingDetail) {
+		changed = updated;
+		void refreshAll();
+	}
+
+	function refreshBooking() {
+		changed = null;
+		void refreshAll();
+	}
 	const waiting = $derived(
 		(trip?.bundles ?? []).flatMap((b) =>
 			b.tasks.filter((t) => t.status === 'checking').map((t) => ({ ...t, bundleLabel: b.label }))
@@ -69,209 +84,210 @@
 	let brokenPhotos = $state<Record<string, boolean>>({});
 </script>
 
-<svelte:head>
-	<title>{trip ? `${trip.listingTitle} · ` : ''}Task photos · BetterGuests</title>
-</svelte:head>
-
-{#if !trip}
-	<ProblemScreen
-		error={data.error}
-		onretry={refreshAll}
-		backHref="/hosting"
-		barTitle="Task photos"
-	/>
+{#if !booking}
+	<PageShell title="Reservation" narrow>
+		<ProblemScreen error={data.error} onretry={refreshAll} backHref="/hosting" />
+	</PageShell>
 {:else}
-	<div class="screen">
-		<TopBar backHref="/hosting" title="Task photos" />
+	<PageShell title="Reservation" heading={booking.guestName} column="split">
+		<div class="reservation">
+			<div class="card-column">
+				<HostTripCard {booking} onrefresh={refreshBooking} onchange={showBooking} />
+			</div>
 
-		<main class="content">
-			<h1 class="serif">Photos <em>waiting.</em></h1>
-			<p class="lede">
-				{#if !reviewOpen}
-					Review closed on {formatWhen(trip.settlesAt)}.
-				{:else if waiting.length}
-					Reject anything not done by {formatWhen(trip.settlesAt)}. After that, every photo you have
-					not rejected counts and its cash back comes out of your payout.
-				{:else}
-					Nothing is waiting for you.
-				{/if}
-			</p>
-
-			<p class="meta">{trip.listingTitle}</p>
-			<ReviewSummary source="guest" id={data.bookingId} />
-			<Button variant="secondary" size="md" href="/trips/{data.bookingId}">
-				Check-in status and guest
-			</Button>
-			{#key data.bookingId}
-				<ReportButton
-					target="guest"
-					label="Report your guest"
-					name="your guest"
-					context={{ bookingId: data.bookingId }}
-				/>
-			{/key}
-
-			{#if data.reviews?.canReview}
-				<section class="card notice review-prompt" aria-label="Review your guest">
-					<p class="lede">
-						<b>How was {data.reviews.subjectName}?</b> Three quick taps. It helps other hosts say yes.
+			<div class="content">
+				<div class="guest">
+					<p class="meta">
+						{booking.listingTitle}{booking.listingPlace ? ` · ${booking.listingPlace}` : ''}
 					</p>
-					<Button size="md" href="/reviews/{data.bookingId}"
-						>Review {data.reviews.subjectName}</Button
-					>
-				</section>
-			{/if}
+					{#if booking.guestVerified}<p class="verified">Verified guest</p>{/if}
+					{#key booking.id}
+						<GuestRating bookingId={booking.id} guestName={booking.guestName} />
+						<ReviewSummary source="guest" id={booking.id} />
+					{/key}
+				</div>
 
-			{#if result}
-				<section class="card notice" role="status">
-					<p class="lede"><b>{result.label}.</b> {result.text}</p>
-					<Button variant="ghost" size="sm" onclick={() => (result = null)}>Dismiss</Button>
-				</section>
-			{/if}
-
-			{#each reviewOpen ? waiting : [] as t (t.key)}
-				<section class="card item" aria-label={t.label}>
-					<div class="frame">
-						{#if t.photoUrl && !brokenPhotos[t.photoUrl]}
-							<img
-								src={t.photoUrl}
-								alt="Guest photo of {t.label.toLowerCase()}"
-								onerror={() => t.photoUrl && (brokenPhotos[t.photoUrl] = true)}
-							/>
-						{:else}
-							<span class="meta nophoto">Photo preview is not available.</span>
+				{#if trip && (waiting.length || trip.bundles.length)}
+					<section class="photos" aria-labelledby="photos-title">
+						<h2 id="photos-title">Task photos</h2>
+						<p class="lede">
+							{#if !reviewOpen}
+								Review closed on {formatWhen(trip.settlesAt)}.
+							{:else if waiting.length}
+								Reject anything not done by {formatWhen(trip.settlesAt)}. After that, every photo
+								you have not rejected counts and its cash back comes out of your payout.
+							{:else}
+								Nothing is waiting for you.
+							{/if}
+						</p>
+						{#if result}
+							<section class="card notice" role="status">
+								<p class="lede"><b>{result.label}.</b> {result.text}</p>
+								<Button variant="ghost" size="sm" onclick={() => (result = null)}>Dismiss</Button>
+							</section>
 						{/if}
-					</div>
-					<div class="body">
-						<h2 class="serif">{t.label}</h2>
-						<p class="meta">{t.bundleLabel} · {t.hint}</p>
 
-						{#if !t.submissionId}
-							<p class="error" role="alert">
-								We cannot review this photo here yet. The server did not send its id.
-							</p>
-						{:else if noteKey === t.key}
-							<form
-								class="note"
-								onsubmit={(e) => {
-									e.preventDefault();
-									void review(t, 'reject');
-								}}
-							>
-								<TextField
-									label="Why are you rejecting it?"
-									bind:value={note}
-									error={noteError}
-									maxlength={500}
-									required
-								/>
-								<div class="actions">
-									<Button variant="danger" type="submit" size="md" loading={busyKey === t.key}
-										>Reject photo</Button
-									>
-									<Button
-										variant="ghost"
-										size="sm"
-										disabled={busyKey === t.key}
-										onclick={() => (noteKey = null)}>Cancel</Button
-									>
+						{#each reviewOpen ? waiting : [] as t (t.key)}
+							<section class="card item" aria-label={t.label}>
+								<div class="frame">
+									{#if t.photoUrl && !brokenPhotos[t.photoUrl]}
+										<img
+											src={t.photoUrl}
+											alt="Guest photo of {t.label.toLowerCase()}"
+											onerror={() => t.photoUrl && (brokenPhotos[t.photoUrl] = true)}
+										/>
+									{:else}
+										<span class="meta nophoto">Photo preview is not available.</span>
+									{/if}
 								</div>
-							</form>
-						{:else}
-							<div class="actions">
-								<Button
-									size="md"
-									loading={busyKey === t.key}
-									disabled={!!busyKey}
-									onclick={() => review(t, 'approve')}>Accept</Button
-								>
-								<Button
-									size="md"
-									variant="danger"
-									disabled={!!busyKey}
-									onclick={() => {
-										openNote(t.key);
-									}}>Reject</Button
-								>
-							</div>
-						{/if}
-						{#if errors[t.key]}<p class="error" role="alert">{errors[t.key]}</p>{/if}
-					</div>
-				</section>
-			{/each}
+								<div class="body">
+									<h3>{t.label}</h3>
+									<p class="meta">{t.bundleLabel} · {t.hint}</p>
 
-			<section class="card refunds" aria-label="Cash back">
-				<h2 class="serif">Cash back</h2>
-				<p class="row">
-					<span>{trip.settlement === 'settled' ? 'Returned to your guest' : 'On track'}</span>
-					<span>{formatMoney(trip.settlement === 'settled' ? trip.earned : trip.expected)}</span>
-				</p>
-				<p class="meta">Capped at {formatMoney(trip.cap)} for this stay.</p>
-				<Button variant="secondary" size="md" href={resolve('/hosting/payouts')}>Payouts</Button>
-			</section>
-		</main>
-	</div>
+									{#if !t.submissionId}
+										<p class="error" role="alert">
+											We cannot review this photo here yet. The server did not send its id.
+										</p>
+									{:else if noteKey === t.key}
+										<form
+											class="note"
+											onsubmit={(e) => {
+												e.preventDefault();
+												void review(t, 'reject');
+											}}
+										>
+											<TextField
+												label="Why are you rejecting it?"
+												bind:value={note}
+												error={noteError}
+												maxlength={500}
+												required
+											/>
+											<div class="actions">
+												<Button variant="danger" type="submit" size="md" loading={busyKey === t.key}
+													>Reject photo</Button
+												>
+												<Button
+													variant="ghost"
+													size="sm"
+													disabled={busyKey === t.key}
+													onclick={() => (noteKey = null)}>Cancel</Button
+												>
+											</div>
+										</form>
+									{:else}
+										<div class="actions">
+											<Button
+												size="md"
+												loading={busyKey === t.key}
+												disabled={!!busyKey}
+												onclick={() => review(t, 'approve')}>Accept</Button
+											>
+											<Button
+												size="md"
+												variant="danger"
+												disabled={!!busyKey}
+												onclick={() => {
+													openNote(t.key);
+												}}>Reject</Button
+											>
+										</div>
+									{/if}
+									{#if errors[t.key]}<p class="error" role="alert">{errors[t.key]}</p>{/if}
+								</div>
+							</section>
+						{/each}
+
+						<p class="row">
+							<span>
+								{trip.settlement === 'settled' ? 'Cash back returned' : 'Cash back on track'}
+							</span>
+							<span>
+								{formatMoney(trip.settlement === 'settled' ? trip.earned : trip.expected)} of {formatMoney(
+									trip.cap
+								)}
+							</span>
+						</p>
+						<Button variant="secondary" size="md" href={resolve('/hosting/payouts')}>
+							Payouts
+						</Button>
+					</section>
+				{/if}
+			</div>
+		</div>
+	</PageShell>
 {/if}
 
 <style>
-	:global(body) {
-		margin: 0;
-		background: var(--bg-ground);
-		color: var(--bg-ink);
-		font-family: var(--bg-sans);
-		-webkit-font-smoothing: antialiased;
-	}
-	.serif {
-		font-family: var(--bg-sans);
-		font-weight: 500;
-		font-optical-sizing: auto;
-		letter-spacing: -0.06em;
-	}
-	em {
-		font-style: italic;
-		color: var(--bg-accent);
-	}
-	.screen {
-		max-width: 560px;
-		min-height: 100dvh;
-		margin: 0 auto;
-		padding: 8px 20px max(24px, env(safe-area-inset-bottom));
-		box-sizing: border-box;
+	.reservation {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(300px, var(--bg-trip-card-width));
+		align-items: start;
+		gap: clamp(24px, 5vw, 64px);
+		width: 100%;
 	}
 	.content {
 		display: flex;
+		grid-column: 1;
+		grid-row: 1;
 		flex-direction: column;
-		gap: 14px;
+		gap: 40px;
+		min-width: 0;
 	}
-	h1 {
-		margin: 4px 0 0;
-		font-size: 36px;
-		line-height: 1;
+	.card-column {
+		grid-column: 2;
+		grid-row: 1;
+		min-width: 0;
+	}
+	.guest,
+	.photos {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 12px;
+	}
+	.photos {
+		padding-top: 32px;
+		border-top: 1px solid var(--bg-hairline);
+	}
+	h2,
+	h3,
+	p {
+		margin: 0;
 	}
 	h2 {
-		margin: 0;
-		font-size: 24px;
-		line-height: 1.1;
+		font-size: 22px;
+		font-weight: 500;
+		letter-spacing: -0.03em;
+	}
+	h3 {
+		font-size: 18px;
+		font-weight: 600;
 	}
 	.lede {
-		margin: 0;
+		max-width: 65ch;
 		color: var(--bg-ink-2);
 		font-size: 15px;
-		line-height: 1.45;
+		line-height: 1.5;
 	}
 	.meta {
-		margin: 0;
 		color: var(--bg-ink-2);
-		font-size: 13px;
+		font-size: 14px;
 		line-height: 1.45;
 	}
+	.verified {
+		color: var(--bg-verified-ink);
+		font-size: 14px;
+		font-weight: 500;
+	}
 	.error {
-		margin: 0;
 		color: var(--bg-error);
 		font-size: 14px;
 		line-height: 1.45;
 	}
 	.card {
+		width: 100%;
+		max-width: 480px;
 		overflow: hidden;
 		border-radius: 22px;
 		background: var(--bg-card);
@@ -282,6 +298,7 @@
 		flex-direction: column;
 		align-items: flex-start;
 		gap: 8px;
+		box-sizing: border-box;
 		padding: 16px;
 	}
 	.item .frame {
@@ -313,17 +330,24 @@
 		flex-direction: column;
 		gap: 12px;
 	}
-	.refunds {
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-		padding: 16px;
-	}
 	.row {
 		display: flex;
 		justify-content: space-between;
 		gap: 12px;
-		margin: 0;
-		font-size: 14px;
+		width: 100%;
+		max-width: 480px;
+		font-size: 15px;
+		font-variant-numeric: tabular-nums;
+	}
+	@media (max-width: 900px) {
+		.reservation {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.card-column {
+			grid-column: 1;
+		}
+		.content {
+			grid-row: 2;
+		}
 	}
 </style>

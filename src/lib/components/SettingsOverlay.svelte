@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { readField } from '#lib/api/json.ts';
@@ -32,7 +32,9 @@
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import { passesGuard } from '#lib/ui/typedGuard.ts';
 	import Modal from '#lib/components/Modal.svelte';
+	import PmsPlatforms from '#lib/components/PmsPlatforms.svelte';
 	import Stamp from '#lib/components/Stamp.svelte';
+	import { notePmsImport } from '#lib/stays/pmsImports.svelte.ts';
 	import {
 		closeSettings,
 		settingsOverlay,
@@ -66,6 +68,7 @@
 		{ tab: 'verification', label: 'ID verification', icon: 'idscan' },
 		{ tab: 'account', label: 'Account details', icon: 'gear' },
 		{ tab: 'billing', label: 'Billing', icon: 'card' },
+		{ tab: 'integrations', label: 'PMS integrations', icon: 'grid' },
 		{ tab: 'notifications', label: 'Notifications', icon: 'bell' }
 	];
 
@@ -176,6 +179,8 @@
 		}
 		if (!settingsOverlay.open && dialog.open) dialog.close();
 	});
+
+	beforeNavigate(closeSettings);
 
 	function handleBackdrop(event: MouseEvent) {
 		if (event.target === dialog) closeSettings();
@@ -561,6 +566,10 @@
 					<div class="stack">
 						<BillingSettings />
 					</div>
+				{:else if settingsOverlay.tab === 'integrations'}
+					<div class="stack">
+						<PmsPlatforms onimported={notePmsImport} />
+					</div>
 				{:else}
 					<div class="stack">
 						<div class="card list">
@@ -589,6 +598,7 @@
 		<IdCheck
 			environmentId={getPersonaEnvironmentId()}
 			replace
+			purpose="change"
 			onverified={idChangeVerified}
 			onageneeded={() => (changeIdOpen = false)}
 		/>

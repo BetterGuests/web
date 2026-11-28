@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { Button } from '#lib/brand/index.ts';
-	import { fireworks } from '#lib/brand/components/celebrate.ts';
 	import { RESULT_COPY, type PaymentResult } from '#lib/checkout/paymentResult.ts';
 	import type { TerminalOutcome } from '#lib/checkout/terminalTimeline.ts';
 	import type { SavedCard } from '#lib/billing/cards.ts';
@@ -22,8 +21,6 @@
 	}
 
 	let { result, detail = '', card = null, onprimary, onsecondary }: Props = $props();
-
-	const CELEBRATION_COLORS = ['#22C55E', '#15803D', '#C9A24B', '#EADFCB'];
 
 	let panel = $state<HTMLDivElement>();
 	let insertion = $state<'none' | 'flying' | 'inserted'>('none');
@@ -67,7 +64,6 @@
 
 	$effect(() => {
 		if (!result) return;
-		if (result === 'success') void fireworks({ shells: 8, palette: CELEBRATION_COLORS });
 		void tick().then(() => {
 			(panel?.querySelector<HTMLElement>('button') ?? panel)?.focus();
 		});

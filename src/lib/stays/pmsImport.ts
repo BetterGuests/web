@@ -159,6 +159,19 @@ export function readyIds(candidates: readonly PmsCandidate[]): string[] {
 	return candidates.filter((candidate) => candidate.state === 'ready').map(({ id }) => id);
 }
 
+export function needsNoChoice(candidates: readonly PmsCandidate[]): boolean {
+	return candidates.length === 1 && candidates[0]?.state === 'ready';
+}
+
+export function selectableIds(
+	candidates: readonly PmsCandidate[],
+	answers: Readonly<Record<string, PmsAnswers>>
+): string[] {
+	return candidates
+		.filter((entry) => entry.state === 'ready' || isAnswered(entry, answers[entry.id]))
+		.map(({ id }) => id);
+}
+
 export function inBatches<Item>(items: readonly Item[], size = PMS_BATCH_SIZE): Item[][] {
 	const batches: Item[][] = [];
 	for (let start = 0; start < items.length; start += size) {

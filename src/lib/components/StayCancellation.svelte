@@ -4,6 +4,7 @@
 	import { Button } from '#lib/brand/index.ts';
 	import Modal from '#lib/components/Modal.svelte';
 	import { cancelledHeadline } from '#lib/trips/cancellation.ts';
+	import { bookingCancelledNotice, REPORT_SENT } from '#lib/trips/notices.ts';
 	import { formatMoment } from '#lib/trips/trips.ts';
 	import type { CancellationOptions, StayPhase } from '#lib/trips/types.ts';
 	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
@@ -38,11 +39,22 @@
 		void load(bookingId, phase);
 	});
 
-	async function run(action: () => Promise<CancellationOptions>) {
+	function cancelledNotice(updated: CancellationOptions): string {
+		const refundCents = updated.cancellation?.refundCents ?? 0;
+		const refund = refundCents > 0 ? formatMoney(refundCents, updated.currency) : undefined;
+		return bookingCancelledNotice(updated.role, refund);
+	}
+
+	async function run(
+		action: () => Promise<CancellationOptions>,
+		notice: (updated: CancellationOptions) => string
+	) {
 		if (busy) return;
 		busy = true;
 		try {
-			options = await action();
+			const updated = await action();
+			options = updated;
+			showToast(notice(updated), { tone: 'info' });
 			confirming = false;
 			reporting = false;
 			onchanged();
@@ -119,7 +131,7 @@
 				variant="danger"
 				fullWidth
 				loading={busy}
-				onclick={() => run(() => cancelStay(bookingId, options?.refundCents ?? 0))}
+				onclick={() => run(() => cancelStay(bookingId, options?.refundCents ?? 0), cancelledNotice)}
 			>
 				Yes, cancel booking
 			</Button>
@@ -133,7 +145,10 @@
 		class="sheet"
 		onsubmit={(event) => {
 			event.preventDefault();
-			void run(() => reportProblem(bookingId, details));
+			void run(
+				() => reportProblem(bookingId, details),
+				() => REPORT_SENT
+			);
 		}}
 	>
 		<label>
@@ -149,14 +164,12 @@
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
-		padding: 20px;
-		border-radius: 22px;
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-rest);
+		padding-top: 14px;
+		border-top: 1px solid var(--bg-hairline);
 	}
 	h2 {
 		margin: 0;
-		font-size: 19px;
+		font-size: 16px;
 		font-weight: 600;
 	}
 	p {

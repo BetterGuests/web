@@ -10,12 +10,7 @@
 	<ul class="row">
 		{#each stays as stay (stay.id)}
 			<li>
-				<a
-					class="card"
-					href={stay.status === 'requested'
-						? resolve('/hosting/requests')
-						: resolve('/hosting/reservations/[bookingId]', { bookingId: stay.id })}
-				>
+				<a class="card" href={resolve('/hosting/reservations/[bookingId]', { bookingId: stay.id })}>
 					<span class="name">{stay.guestName}</span>
 					<span>{formatRange(stay.startsOn, stay.endsOn)}</span>
 					<span class="meta">{stay.listingTitle}</span>

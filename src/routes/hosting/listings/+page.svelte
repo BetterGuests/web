@@ -1,7 +1,7 @@
 <script lang="ts">
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import '#lib/brand/components/stay-row.css';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { failureOf } from '#lib/api/api.ts';
@@ -16,6 +16,7 @@
 	import { dragScroll } from '#lib/dragScroll.ts';
 	import { forgetHostListing, type HostListing } from '#lib/stays/hostListings.ts';
 	import { DELETE_WARNING, removeEach } from '#lib/stays/listingRemoval.ts';
+	import { notePmsImport, pmsImports } from '#lib/stays/pmsImports.svelte.ts';
 	import { showToast } from '#lib/ui/toast.svelte.ts';
 
 	type Phase = 'loading' | 'ready' | 'error';
@@ -77,6 +78,12 @@
 	onMount(() => {
 		void load();
 	});
+
+	const importsAtMount = untrack(() => pmsImports.count);
+
+	$effect(() => {
+		if (pmsImports.count > importsAtMount) untrack(() => void refreshQuietly());
+	});
 </script>
 
 <DashboardPage title="Listings">
@@ -85,7 +92,7 @@
 	{:else if phase === 'error'}
 		<ProblemScreen error={failure} onretry={load} />
 	{:else}
-		<PmsPrompt onimported={refreshQuietly} />
+		<PmsPrompt onimported={notePmsImport} />
 		<ul class="bg-stay-list places" use:dragScroll>
 			{#each listings as listing (listing.id)}
 				<li class="bg-stay-item">

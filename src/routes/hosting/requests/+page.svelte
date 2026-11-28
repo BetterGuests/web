@@ -21,6 +21,8 @@
 	import GuestRating from '#lib/components/GuestRating.svelte';
 	import ReportButton from '#lib/components/ReportButton.svelte';
 	import ReviewSummary from '#lib/components/ReviewSummary.svelte';
+	import { requestDecidedNotice } from '#lib/trips/notices.ts';
+	import { showToast } from '#lib/ui/toast.svelte.ts';
 
 	type Phase = 'loading' | 'auth' | 'ready' | 'error';
 
@@ -30,7 +32,6 @@
 	let errors = $state<Record<string, string>>({});
 	const ID_REQUIRED = 403;
 	let idLapsed = $state(false);
-	let notice = $state('');
 
 	let failure = $state<unknown>(null);
 
@@ -56,16 +57,13 @@
 		}
 	}
 
-	async function decide(request: BookingDetail, action: BookingAction) {
+	async function decide(request: BookingDetail, action: Exclude<BookingAction, 'cancel'>) {
 		if (busyId) return;
 		busyId = request.id;
 		errors = { ...errors, [request.id]: '' };
 		try {
 			await actOnBooking(request.id, action);
-			notice =
-				action === 'approve'
-					? `Approved. ${request.guestName} can pay now.`
-					: `Declined. ${request.guestName} was told.`;
+			showToast(requestDecidedNotice(action, request.guestName), { tone: 'info' });
 			await refreshQuietly();
 		} catch (error) {
 			const needsId = failureOf(error).status === ID_REQUIRED;
@@ -125,7 +123,6 @@
 					? `${requests.length} ${requests.length === 1 ? 'request is' : 'requests are'} waiting. Guests are not charged until you approve.`
 					: 'No requests are waiting.'}
 			</p>
-			{#if notice}<p class="notice" role="status">{notice}</p>{/if}
 
 			{#if idLapsed}
 				<p class="error" role="alert">Verify your ID again to approve bookings.</p>
@@ -150,6 +147,12 @@
 							)}
 						</p>
 						{#if errors[request.id]}<p class="error" role="alert">{errors[request.id]}</p>{/if}
+						<a
+							class="open"
+							href={resolve('/hosting/reservations/[bookingId]', { bookingId: request.id })}
+						>
+							View request
+						</a>
 						<div class="actions">
 							<Button
 								size="md"
@@ -221,11 +224,6 @@
 		font-size: 15px;
 		line-height: 1.45;
 	}
-	.notice {
-		margin: 0;
-		color: var(--bg-ink-2);
-		font-size: 14px;
-	}
 	.row {
 		display: grid;
 		grid-auto-flow: column;
@@ -276,6 +274,13 @@
 	.dates {
 		color: var(--bg-ink);
 		font-size: 16px;
+	}
+	.open {
+		align-self: flex-start;
+		margin-top: 8px;
+		color: var(--bg-ink);
+		font-size: 14px;
+		text-underline-offset: 3px;
 	}
 	.actions {
 		display: flex;

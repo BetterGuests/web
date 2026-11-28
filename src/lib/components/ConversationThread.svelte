@@ -335,15 +335,21 @@
 		vanishing.add(id);
 		const bubble = bubbles.get(id);
 		const row = rows.get(id);
-		const extras = [...(row?.querySelectorAll<HTMLElement>('.chips, .echo') ?? [])];
+		const extras = [...(row?.querySelectorAll<HTMLElement>('.chips, .echo, .face') ?? [])];
 		await Promise.all(extras.map(clearAway));
-		if (bubble) await snapAway(bubble, audible ? { ondissolve: playSandSound } : {});
-		if (leaveNote) {
-			messages = withRemovalNote(messages, id);
-		} else {
-			if (row) await collapse(row);
-			messages = withoutMessage(messages, id);
+		let closing: Promise<void> | undefined;
+		const closeGap = (duration?: number) => {
+			if (row) closing ??= collapse(row, { duration, leavesNote: leaveNote });
+		};
+		if (bubble) {
+			await snapAway(bubble, {
+				ondissolve: audible ? playSandSound : undefined,
+				onsweep: closeGap
+			});
 		}
+		closeGap();
+		await closing;
+		messages = leaveNote ? withRemovalNote(messages, id) : withoutMessage(messages, id);
 		messages = messages.map((message) =>
 			message.replyTo?.id === id
 				? { ...message, replyTo: { ...message.replyTo, body: '' } }
@@ -492,6 +498,10 @@
 		sendRealtime('focus', { topic: here ? `conversation:${conversationId}` : '' });
 	}
 
+	function stillInChat(): boolean {
+		return document.visibilityState === 'visible' || draft.trim() !== '';
+	}
+
 	function onPresence(data: unknown) {
 		if (readString(data, 'role') === conversation?.role) return;
 		theyAreHere = readBoolean(data, 'here');
@@ -565,10 +575,11 @@
 		const stick = nearBottom();
 		const wasTyping = theyAreTyping;
 		const text = readString(data, 'draft');
+		const grew = text !== theirDraft;
 		theirDraft = text;
 		watch.heard(Date.now(), text ? LIVE_DRAFT_VISIBLE_MS : TYPING_VISIBLE_MS);
 		refreshTyping();
-		if (stick && (!wasTyping || text)) await scrollToBottom();
+		if (stick && (!wasTyping || grew)) await scrollToBottom();
 	}
 
 	function onDeleted(messageId: string) {
@@ -582,7 +593,7 @@
 		if (type === 'ready') {
 			theyAreHere = false;
 			resetSharing();
-			if (document.visibilityState === 'visible') announcePresence(true);
+			if (stillInChat()) announcePresence(true);
 			await catchUp();
 			return;
 		}
@@ -628,12 +639,13 @@
 	}
 
 	function onVisible() {
-		if (document.visibilityState !== 'visible') {
+		if (!stillInChat()) {
 			stopSharing();
 			announcePresence(false);
 			return;
 		}
 		announcePresence(true);
+		if (document.visibilityState !== 'visible') return;
 		void catchUp();
 	}
 
@@ -809,6 +821,7 @@
 										<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 										<div
 											class="bubble"
+											class:tail={endsRun(messages, index)}
 											class:held={menu?.id === message.id}
 											class:failed={message.status === 'failed'}
 											tabindex="0"
@@ -883,7 +896,7 @@
 								</span>
 								{#if theirDraft}
 									<div
-										class="bubble live"
+										class="bubble live tail"
 										bind:this={liveBubble}
 										in:scale={{
 											start: 0.85,
@@ -895,7 +908,7 @@
 									</div>
 								{:else}
 									<div
-										class="bubble dots"
+										class="bubble dots tail"
 										in:scale={{ start: 0.7, duration: reducedMotion() ? 0 : 220, easing: cubicOut }}
 									>
 										<span></span><span></span><span></span>
@@ -1200,10 +1213,33 @@
 			transform var(--bg-card-time) var(--bg-card-ease),
 			box-shadow var(--bg-card-time) var(--bg-card-ease);
 	}
-	.mine .bubble {
-		border-radius: 18px 18px 6px 18px;
-		background: var(--bg-ink);
-		color: var(--bg-ground);
+	.line .bubble {
+		position: relative;
+		border-radius: 18px;
+		background: var(--bg-bubble-received);
+	}
+	.line.mine .bubble {
+		background: var(--bg-bubble-sent);
+		color: var(--bg-bubble-sent-ink);
+	}
+	.line .bubble:not(.held) {
+		box-shadow: none;
+	}
+	.line .bubble.tail::after {
+		content: '';
+		position: absolute;
+		bottom: 0;
+		left: -5px;
+		width: 20px;
+		height: 18px;
+		background: inherit;
+		clip-path: path('M5 0C5 8 4.5 14 0 18C5 18.5 9.5 17 12.5 14.5L20 8L14 0Z');
+		pointer-events: none;
+	}
+	.line.mine .bubble.tail::after {
+		right: -5px;
+		left: auto;
+		transform: scaleX(-1);
 	}
 	.bubble.held {
 		transform: scale(1.02);
@@ -1230,6 +1266,11 @@
 		margin-top: 4px;
 		font-size: 11px;
 		opacity: 0.65;
+	}
+	.mine .bubble time,
+	.mine .auto,
+	.mine .sending {
+		opacity: 0.85;
 	}
 	.sending {
 		animation: appear-late 200ms 700ms backwards;
@@ -1260,8 +1301,8 @@
 		transition: opacity var(--bg-hover-time) var(--bg-hover-ease);
 	}
 	.echo.from-me {
-		background: var(--bg-ink);
-		color: var(--bg-ground);
+		background: var(--bg-bubble-sent);
+		color: var(--bg-bubble-sent-ink);
 	}
 	.echo:disabled {
 		font-style: italic;
@@ -1330,8 +1371,6 @@
 		outline-offset: 2px;
 	}
 	.live {
-		background: color-mix(in srgb, var(--bg-card) 70%, transparent);
-		box-shadow: inset 0 0 0 1px var(--bg-hairline);
 		color: var(--bg-ink-2);
 	}
 	.caret {
@@ -1375,6 +1414,7 @@
 		color: var(--bg-ink-3);
 		font-size: 13px;
 		font-style: italic;
+		line-height: 19px;
 		animation: settle-down 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
 	}
 	.update {
@@ -1419,8 +1459,8 @@
 		color: color-mix(in srgb, var(--bg-ink) 55%, var(--bg-ground));
 	}
 	.replying.from-me {
-		background: color-mix(in srgb, var(--bg-ink) 45%, var(--bg-ground));
-		color: color-mix(in srgb, var(--bg-ground) 80%, var(--bg-ink));
+		background: var(--bg-bubble-sent);
+		color: var(--bg-bubble-sent-ink);
 	}
 	.replying-text {
 		display: flex;

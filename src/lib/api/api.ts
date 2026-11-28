@@ -52,6 +52,10 @@ export function authToken(): Promise<string | null> {
 	return sessionToken();
 }
 
+export function apiAbsoluteUrl(path: string): string {
+	return `${apiBaseUrl}${path}`;
+}
+
 export function apiWebSocketUrl(path: string): string {
 	return `${apiBaseUrl.replace(/^http/, 'ws')}${path}`;
 }

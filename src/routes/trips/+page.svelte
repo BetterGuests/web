@@ -43,7 +43,7 @@
 					id: trip.id,
 					...place,
 					year: trip.startsOn.slice(0, 4),
-					href: resolve(tripCardPath(trip, localDay(new Date())) as '/')
+					href: resolve(tripCardPath(trip) as '/')
 				}
 			];
 		})

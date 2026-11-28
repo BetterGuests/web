@@ -1,6 +1,7 @@
 export const TYPING_VISIBLE_MS = 6000;
-export const LIVE_DRAFT_VISIBLE_MS = 20_000;
+export const LIVE_DRAFT_VISIBLE_MS = 75_000;
 export const DRAFT_INTERVAL_MS = 150;
+export const DRAFT_REFRESH_MS = 8000;
 
 export interface DraftStep {
 	readonly send: boolean;
@@ -12,12 +13,14 @@ export class DraftStreamer {
 	#lastSentAt = Number.NEGATIVE_INFINITY;
 
 	next(draft: string, now: number): DraftStep {
-		if (draft === this.#lastSent) return { send: false, retryIn: 0 };
-		const wait = DRAFT_INTERVAL_MS - (now - this.#lastSentAt);
+		const unchanged = draft === this.#lastSent;
+		if (unchanged && draft === '') return { send: false, retryIn: 0 };
+		const gap = unchanged ? DRAFT_REFRESH_MS : DRAFT_INTERVAL_MS;
+		const wait = gap - (now - this.#lastSentAt);
 		if (wait > 0 && draft !== '') return { send: false, retryIn: wait };
 		this.#lastSent = draft;
 		this.#lastSentAt = now;
-		return { send: true, retryIn: 0 };
+		return { send: true, retryIn: draft === '' ? 0 : DRAFT_REFRESH_MS };
 	}
 
 	get showing(): boolean {

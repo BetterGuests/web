@@ -1,10 +1,13 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { useClerkContext } from 'svelte-clerk';
 	import AuthFlow from '#lib/components/AuthFlow.svelte';
 	import IdCheck from '#lib/components/IdCheck.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import NameStep from '#lib/components/NameStep.svelte';
-	import { authOverlay, closeAuth, finishAuth } from '#lib/auth/authOverlay.svelte.ts';
+	import { authOverlay, closeAuth, finishAuth, openAuth } from '#lib/auth/authOverlay.svelte.ts';
+	import { isAuthPath } from '#lib/auth/paths.ts';
+	import { claimIdResume } from '#lib/auth/resumeIdCheck.ts';
 	import { getPersonaEnvironmentId } from '#lib/auth/personaConfig.ts';
 	import { nextOnboardingStep } from '#lib/auth/onboarding.ts';
 	import type { OnboardingStep } from '#lib/auth/types.ts';
@@ -49,6 +52,11 @@
 		}
 	});
 
+	$effect(() => {
+		if (!ctx.user || authOverlay.isOpen || isAuthPath(page.url.pathname)) return;
+		if (claimIdResume()) openAuth({ requireId: true });
+	});
+
 	async function advance() {
 		const session = authOverlay.session;
 		const next = await nextOnboardingStep(ctx.user, { requireId: authOverlay.requireId });
@@ -83,6 +91,7 @@
 			<IdCheck
 				environmentId={getPersonaEnvironmentId()}
 				replace
+				purpose="book"
 				onverified={() => {
 					void finishAuth();
 				}}

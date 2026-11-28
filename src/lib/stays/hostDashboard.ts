@@ -10,7 +10,9 @@ export interface TodayBoard<T> {
 	readonly upcoming: T[];
 }
 
-export type DayState = 'free' | 'held' | 'booked';
+export type DayState = 'free' | 'held' | 'booked' | 'blocked';
+
+type Blocked = Pick<BookingDetail, 'startsOn' | 'endsOn'>;
 
 export interface CalendarDay {
 	readonly date: string;
@@ -46,11 +48,13 @@ export function todayBoard<T extends Stay>(bookings: readonly T[], today: string
 	};
 }
 
-function dayState(bookings: readonly Stay[], date: string): DayState {
-	const covering = bookings.filter((booking) => booking.startsOn <= date && date < booking.endsOn);
+const covers = (range: Blocked, date: string) => range.startsOn <= date && date < range.endsOn;
+
+function dayState(bookings: readonly Stay[], blocks: readonly Blocked[], date: string): DayState {
+	const covering = bookings.filter((booking) => covers(booking, date));
 	if (covering.some((booking) => PAID.includes(booking.status))) return 'booked';
 	if (covering.some((booking) => HOLDING.includes(booking.status))) return 'held';
-	return 'free';
+	return blocks.some((block) => covers(block, date)) ? 'blocked' : 'free';
 }
 
 export function shiftMonth({ year, index }: Month, by: number): Month {
@@ -70,11 +74,15 @@ export function leadingBlanks({ year, index }: Month): number {
 	return new Date(Date.UTC(year, index, 1)).getUTCDay();
 }
 
-export function monthDays({ year, index }: Month, bookings: readonly Stay[]): CalendarDay[] {
+export function monthDays(
+	{ year, index }: Month,
+	bookings: readonly Stay[],
+	blocks: readonly Blocked[] = []
+): CalendarDay[] {
 	const length = new Date(Date.UTC(year, index + 1, 0)).getUTCDate();
 	return Array.from({ length }, (_, offset) => {
 		const day = offset + 1;
 		const date = `${year}-${pad(index + 1)}-${pad(day)}`;
-		return { date, day, state: dayState(bookings, date) };
+		return { date, day, state: dayState(bookings, blocks, date) };
 	});
 }

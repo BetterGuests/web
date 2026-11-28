@@ -2,6 +2,7 @@
 	import RangeCalendar from '#lib/components/RangeCalendar.svelte';
 	import { isBookedNight, staysClear, type BookedRange } from '#lib/stays/availability.ts';
 	import type { GuestKey, Guests } from '#lib/stays/types.ts';
+	import { popoverSpot, type Spot } from '#lib/ui/popoverPlacement.ts';
 
 	interface Props {
 		start?: Date | null;
@@ -37,12 +38,13 @@
 		{ key: 'pets', label: 'Pets', hint: 'Bringing a service animal?', min: 0 }
 	];
 
-	const CALENDAR_WIDTH = 660;
-	const EDGE_GAP = 16;
+	const CALENDAR_LIFT = 8;
+	const GUESTS_OVERLAP = 4;
 
 	let open = $state<'dates' | 'guests' | null>(null);
 	let host = $state<HTMLDivElement>();
-	let alignStart = $state(false);
+	let popover = $state<HTMLDivElement>();
+	let spot = $state.raw<(Spot & { anchorWidth: number }) | null>(null);
 	let startText = $state('');
 	let endText = $state('');
 
@@ -144,11 +146,36 @@
 		return true;
 	}
 
-	function openDates() {
-		if (!host) return;
-		alignStart = host.getBoundingClientRect().right < CALENDAR_WIDTH + EDGE_GAP;
-		open = 'dates';
+	function placePopover() {
+		if (!host || !popover) return;
+		const field = host.getBoundingClientRect();
+		const top = open === 'dates' ? field.top - CALENDAR_LIFT : field.bottom - GUESTS_OVERLAP;
+		const size = { width: popover.offsetWidth, height: popover.offsetHeight };
+		const viewport = {
+			width: document.documentElement.clientWidth,
+			height: window.innerHeight
+		};
+		spot = {
+			...popoverSpot({ top, right: field.right }, size, viewport),
+			anchorWidth: field.width
+		};
 	}
+
+	$effect(() => {
+		if (!popover) return;
+		const observer = new ResizeObserver(placePopover);
+		observer.observe(popover);
+		if (host) observer.observe(host);
+		const options = { capture: true, passive: true };
+		window.addEventListener('scroll', placePopover, options);
+		window.addEventListener('resize', placePopover);
+		placePopover();
+		return () => {
+			observer.disconnect();
+			window.removeEventListener('scroll', placePopover, options);
+			window.removeEventListener('resize', placePopover);
+		};
+	});
 
 	function closeOnOutsideClick(event: PointerEvent) {
 		const target = event.target;
@@ -172,11 +199,11 @@
 
 	<div class="box">
 		<div class="dates">
-			<button type="button" class="date" onclick={openDates}>
+			<button type="button" class="date" onclick={() => (open = 'dates')}>
 				<span class="label">Check-in</span>
 				<span class="value">{start ? formatShort(start) : 'Add date'}</span>
 			</button>
-			<button type="button" class="date divided" onclick={openDates}>
+			<button type="button" class="date divided" onclick={() => (open = 'dates')}>
 				<span class="label">Checkout</span>
 				<span class="value">{end ? formatShort(end) : 'Add date'}</span>
 			</button>
@@ -210,9 +237,11 @@
 	{#if open === 'dates'}
 		<div
 			class="popover calendar"
-			class:align-start={alignStart}
 			role="dialog"
 			aria-label="Choose dates"
+			bind:this={popover}
+			style:top="{spot?.top}px"
+			style:left="{spot?.left}px"
 		>
 			<div class="cal-head">
 				<div class="cal-title">
@@ -276,7 +305,15 @@
 			</div>
 		</div>
 	{:else if open === 'guests'}
-		<div class="popover guests" role="dialog" aria-label="Choose guests">
+		<div
+			class="popover guests"
+			role="dialog"
+			aria-label="Choose guests"
+			bind:this={popover}
+			style:top="{spot?.top}px"
+			style:left="{spot?.left}px"
+			style:width="{spot?.anchorWidth}px"
+		>
 			<ul class="people">
 				{#each KINDS as kind (kind.key)}
 					<li class="person">
@@ -341,9 +378,6 @@
 </div>
 
 <style>
-	.fields {
-		position: relative;
-	}
 	.box {
 		overflow: hidden;
 		border: 1px solid var(--bg-ink);
@@ -400,9 +434,12 @@
 	}
 
 	.popover {
-		position: absolute;
+		position: fixed;
 		z-index: 30;
 		box-sizing: border-box;
+		max-height: calc(100dvh - 32px);
+		overflow-y: auto;
+		overscroll-behavior: contain;
 		padding: 24px;
 		border-radius: 24px;
 		background: var(--bg-card);
@@ -412,22 +449,13 @@
 		color: var(--bg-ink);
 	}
 	.popover.calendar {
-		top: -8px;
-		right: 0;
 		display: flex;
 		flex-direction: column;
 		gap: 24px;
 		width: 660px;
 		max-width: calc(100vw - 32px);
 	}
-	.popover.calendar.align-start {
-		right: auto;
-		left: 0;
-	}
 	.popover.guests {
-		top: calc(100% - 4px);
-		right: 0;
-		left: 0;
 		padding: 8px 20px 12px;
 	}
 

@@ -1,20 +1,22 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { failureOf } from '#lib/api/api.ts';
-	import { importPmsPlaces, previewPmsPlaces } from '#lib/api/pms.ts';
+	import { importPmsPlaces, previewPmsPlaces, startPmsSignIn } from '#lib/api/pms.ts';
 	import { idCheckPath, needsIdCheck } from '#lib/auth/hostGate.ts';
 	import { getVerificationStatus } from '#lib/auth/persona.ts';
 	import { BrandLoader, Button, Checkbox, TextField } from '#lib/brand/index.ts';
 	import Modal from '#lib/components/Modal.svelte';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import { CONTACT_SUPPORT } from '#lib/content/contacts.ts';
-	import { PMS_PROVIDERS, type PmsProvider } from '#lib/content/pmsProviders.ts';
+	import { canConnect, PMS_PROVIDERS, type PmsProvider } from '#lib/content/pmsProviders.ts';
 	import { rememberHostListing } from '#lib/stays/hostListings.ts';
 	import { PROPERTY_TYPES, type ListingForm } from '#lib/stays/listingForm.ts';
 	import { saveNewListingForm } from '#lib/stays/newListingForm.ts';
+	import { toggleAll } from '#lib/ui/selection.ts';
 	import {
 		answerBodies,
 		asSentence,
@@ -24,20 +26,25 @@
 		importLabel,
 		inBatches,
 		isAnswered,
+		needsNoChoice,
 		readyIds,
+		selectableIds,
 		type PmsAnswerField,
 		type PmsAnswers,
 		type PmsCandidate,
 		type PmsOutcome
 	} from '#lib/stays/pmsImport.ts';
+	import { loadPmsSignIns, pmsSignIns } from '#lib/stays/pmsSignIns.svelte.ts';
 
 	interface Props {
 		open: boolean;
+		start?: PmsProvider | null;
+		pass?: string;
 		onimported?: (() => void) | undefined;
 		onfinish?: ((form: ListingForm) => void) | undefined;
 	}
 
-	let { open = $bindable(false), onimported, onfinish }: Props = $props();
+	let { open = $bindable(false), start = null, pass = '', onimported, onfinish }: Props = $props();
 
 	type Step = 'pick' | 'connect' | 'choose' | 'done';
 	type IdGate = 'checking' | 'needed' | 'passed';
@@ -87,6 +94,8 @@
 	const unfinished = $derived(
 		candidates.filter((entry) => entry.state === 'needs_details' && !entry.askable)
 	);
+	const selectable = $derived(selectableIds(candidates, answers));
+	const allSelected = $derived(selectable.every((id) => chosen.includes(id)));
 	const imported = $derived(outcomes.filter((outcome) => outcome.state === 'imported'));
 
 	async function checkId() {
@@ -99,9 +108,36 @@
 		}
 	}
 
+	async function begin() {
+		await checkId();
+		if (idGate !== 'passed' || !start || busy) return;
+		pick(start);
+		if (!pass) return;
+		secret = pass;
+		await search();
+	}
+
 	$effect(() => {
-		if (open) void checkId();
+		if (!open) return;
+		untrack(() => {
+			void loadPmsSignIns();
+			void begin();
+		});
 	});
+
+	async function signIn() {
+		if (busy || !provider) return;
+		busy = true;
+		message = '';
+		try {
+			const address = await startPmsSignIn(provider.id);
+			if (!address.startsWith('https://')) throw new Error('unexpected address');
+			window.location.assign(address);
+		} catch (error) {
+			explain(error);
+			busy = false;
+		}
+	}
 
 	function reset() {
 		if (busy) return;
@@ -158,18 +194,26 @@
 			message = 'Fill in every field to connect.';
 			return;
 		}
+		await search();
+	}
+
+	async function search() {
+		if (!provider) return;
 		busy = true;
 		message = '';
+		let importStraightAway = false;
 		try {
 			candidates = await previewPmsPlaces({ provider: provider.id, account, secret });
 			chosen = readyIds(candidates);
 			answers = {};
-			step = 'choose';
+			importStraightAway = open && needsNoChoice(candidates);
+			if (!importStraightAway) step = 'choose';
 		} catch (error) {
 			explain(error);
 		} finally {
 			busy = false;
 		}
+		if (importStraightAway) await bringIn();
 	}
 
 	function toggle(id: string, on: boolean) {
@@ -306,7 +350,7 @@
 							<img src={choice.art} alt="" width="40" height="40" style:background={choice.fill} />
 							<span class="what">
 								<span>{choice.name}</span>
-								{#if !choice.connection}<span class="note">Not yet</span>{/if}
+								{#if !canConnect(choice, pmsSignIns.ready)}<span class="note">Not yet</span>{/if}
 							</span>
 						</button>
 					</li>
@@ -346,6 +390,14 @@
 				{#if message}<p class="error" role="alert">{message}</p>{/if}
 				<Button type="submit" fullWidth loading={busy}>Find my places</Button>
 			</form>
+		{:else if step === 'connect' && provider && canConnect(provider, pmsSignIns.ready)}
+			<p class="lede">
+				You sign in on {provider.name} and allow Better Guests to read your places. Then you choose which
+				ones to bring across.
+			</p>
+			{#if busy}<p class="hint" role="status">Working…</p>{/if}
+			{#if message}<p class="error" role="alert">{message}</p>{/if}
+			<Button fullWidth loading={busy} onclick={signIn}>Continue to {provider.name}</Button>
 		{:else if step === 'connect' && provider}
 			<p class="lede">
 				{provider.name} only lets approved apps connect, and we are not approved yet. Tell us you use
@@ -361,6 +413,21 @@
 			{#if candidates.length === 0}
 				<p class="lede">We found no places on that {provider?.name} account.</p>
 			{:else if listed.length > 0}
+				{#if selectable.length > 1}
+					<div class="tally">
+						<span class="note" role="status">{chosen.length} of {selectable.length} selected</span>
+						<Button
+							variant="ghost"
+							size="sm"
+							disabled={busy}
+							onclick={() => {
+								chosen = toggleAll(chosen, selectable);
+							}}
+						>
+							{allSelected ? 'Clear all' : 'Select all'}
+						</Button>
+					</div>
+				{/if}
 				<ul class="rows">
 					{#each listed as candidate (candidate.id)}
 						<li class="row asking">
@@ -579,6 +646,12 @@
 		gap: 12px;
 		padding: 10px 0;
 		border-bottom: 1px solid var(--bg-hairline);
+	}
+	.tally {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
 	}
 	.asking {
 		flex-direction: column;

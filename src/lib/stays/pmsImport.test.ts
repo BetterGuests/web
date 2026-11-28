@@ -10,9 +10,11 @@ import {
 	importLabel,
 	inBatches,
 	isAnswered,
+	needsNoChoice,
 	parseCandidates,
 	parseOutcomes,
-	readyIds
+	readyIds,
+	selectableIds
 } from './pmsImport.ts';
 
 const draft = {
@@ -97,4 +99,22 @@ void test('large imports go in batches of twenty five', () => {
 void test('a server reason reads as a sentence', () => {
 	assert.equal(asSentence('check them and try again'), 'Check them and try again.');
 	assert.equal(asSentence('Wait a minute.'), 'Wait a minute.');
+});
+
+test('only a single ready place is imported without asking which', () => {
+	assert.ok(asking);
+	const ready = { ...asking, id: '2', state: 'ready' as const, askable: false };
+	assert.equal(needsNoChoice([ready]), true);
+	assert.equal(needsNoChoice([ready, { ...ready, id: '3' }]), false);
+	assert.equal(needsNoChoice([asking]), false);
+	assert.equal(needsNoChoice([{ ...ready, state: 'already_added' }]), false);
+	assert.equal(needsNoChoice([]), false);
+});
+
+test('select all takes ready places and only the answered ones', () => {
+	assert.ok(asking);
+	const ready = { ...asking, id: '2', state: 'ready' as const, askable: false };
+	assert.deepEqual(selectableIds([asking, ready], {}), ['2']);
+	const answers = { '1': { beds: '2', propertyType: 'cabin' } };
+	assert.deepEqual(selectableIds([asking, ready], answers), ['1', '2']);
 });

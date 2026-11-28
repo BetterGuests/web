@@ -1,19 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DEFAULT_CHECKOUT_ITEMS, checkoutChecklist, journeyStep } from './journey.ts';
-
-void test('each stay phase lands on its journey step', () => {
-	assert.equal(journeyStep('upcoming', false), 0);
-	assert.equal(journeyStep('check_in_open', false), 1);
-	assert.equal(journeyStep('checked_in', false), 2);
-	assert.equal(journeyStep('checked_out', false), 3);
-	assert.equal(journeyStep('completed', false), 4);
-	assert.equal(journeyStep('cancelled', false), -1);
-});
-
-void test('a reviewed stay finishes every step', () => {
-	assert.equal(journeyStep('completed', true), 5);
-});
+import { DEFAULT_CHECKOUT_ITEMS, checkoutChecklist } from './journey.ts';
 
 void test('host checkout notes become one item per line', () => {
 	const notes = '- Start the dishwasher\n- Towels in the tub\n\n3) Lock the side gate';

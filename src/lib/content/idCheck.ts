@@ -13,13 +13,20 @@ const INTRO_BODY =
 const REPLACE_BODY =
 	'Use a different ID. Your current check stays active until the new one passes.';
 
-export function idCheckPages(replace: boolean): readonly [IdCheckPage, ...IdCheckPage[]] {
+export type IdCheckPurpose = 'book' | 'earn' | 'change';
+
+const INTROS: Record<IdCheckPurpose, Pick<IdCheckPage, 'title' | 'body'>> = {
+	book: { title: 'Verify your ID to book', body: INTRO_BODY },
+	earn: { title: 'Verify to earn it back', body: INTRO_BODY },
+	change: { title: 'Change your ID', body: REPLACE_BODY }
+};
+
+export function idCheckPages(purpose: IdCheckPurpose): readonly [IdCheckPage, ...IdCheckPage[]] {
 	return [
 		{
 			key: 'intro',
 			art: 'id',
-			title: replace ? 'Change your ID' : 'Verify to earn it back',
-			body: replace ? REPLACE_BODY : INTRO_BODY
+			...INTROS[purpose]
 		},
 		{
 			key: 'confirm',

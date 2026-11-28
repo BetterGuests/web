@@ -7,6 +7,10 @@ const FLIGHT_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const POP_MS = 300;
 const FADE_MS = 160;
 const COLLAPSE_MS = 220;
+const CLOSE_GAP_EASE = 'cubic-bezier(0.55, 0, 0.25, 1)';
+const GAP_CANCEL_PX = -3;
+const REMOVAL_NOTE_PX = 19;
+const REMOVAL_NOTE_MARGIN_PX = 2;
 const FLASH_MS = 900;
 const ANIMATION_FALLBACK_MS = 300;
 
@@ -107,17 +111,23 @@ export function fadeIn(node: HTMLElement): void {
 	node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, easing: 'ease-out' });
 }
 
-export async function collapse(row: HTMLElement): Promise<void> {
+export interface CollapseOptions {
+	readonly duration?: number;
+	readonly leavesNote?: boolean;
+}
+
+export async function collapse(row: HTMLElement, options: CollapseOptions = {}): Promise<void> {
 	const height = row.getBoundingClientRect().height;
-	const duration = reducedMotion() ? FADE_MS : COLLAPSE_MS;
-	const animation = row.animate(
-		[
-			{ height: `${height}px`, marginBlock: '0px', opacity: 1 },
-			{ height: '0px', marginBlock: '-3px', opacity: 0 }
-		],
-		{ duration, easing: SETTLE, fill: 'forwards' }
-	);
-	row.style.overflow = 'hidden';
+	const duration = reducedMotion() ? FADE_MS : (options.duration ?? COLLAPSE_MS);
+	const end = options.leavesNote
+		? { height: `${REMOVAL_NOTE_PX}px`, marginBlock: `${REMOVAL_NOTE_MARGIN_PX}px` }
+		: { height: '0px', marginBlock: `${GAP_CANCEL_PX}px` };
+	row.style.alignItems = 'flex-start';
+	const animation = row.animate([{ height: `${height}px`, marginBlock: '0px' }, end], {
+		duration,
+		easing: CLOSE_GAP_EASE,
+		fill: 'forwards'
+	});
 	await Promise.race([
 		animation.finished.catch(() => undefined),
 		new Promise((done) => setTimeout(done, duration + ANIMATION_FALLBACK_MS))
