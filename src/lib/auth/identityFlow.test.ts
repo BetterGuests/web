@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { identityFlow } from '#lib/auth/flowLayer.ts';
+import { mock, test } from 'node:test';
+import { identityFlow, readyDeadline } from '#lib/auth/flowLayer.ts';
 
 function fakes() {
 	const calls: string[] = [];
@@ -69,4 +69,28 @@ void test('an open check shows its layer before the window', () => {
 	identityFlow(widget, layer).open();
 
 	assert.deepEqual(calls, ['layer show', 'widget open']);
+});
+
+void test('a window that never becomes ready is reported', () => {
+	mock.timers.enable({ apis: ['setTimeout'] });
+	let missed = 0;
+	const deadline = readyDeadline(100, () => (missed += 1));
+
+	mock.timers.tick(100);
+
+	assert.equal(missed, 1);
+	assert.equal(deadline.arrived(), false);
+	mock.timers.reset();
+});
+
+void test('a window that is ready or closed in time is not reported', () => {
+	mock.timers.enable({ apis: ['setTimeout'] });
+	let missed = 0;
+	const deadline = readyDeadline(100, () => (missed += 1));
+
+	assert.equal(deadline.arrived(), true);
+	mock.timers.tick(100);
+
+	assert.equal(missed, 0);
+	mock.timers.reset();
 });

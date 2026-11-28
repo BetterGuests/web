@@ -14,6 +14,7 @@ export interface IdentityReview {
 const SHORT_REASON_LABELS: Record<string, string> = {
 	name_changed: 'Name changed',
 	name_unconfirmed: 'Name not read',
+	id_unreadable: 'ID not read',
 	under_age: 'Under 18',
 	duplicate_identity: 'On another account',
 	previously_declined: 'Declined before'
@@ -52,6 +53,25 @@ export async function listRejectedIdentityReviews(): Promise<RejectedIdentityRev
 		automatic: readBoolean(item, 'automatic'),
 		erased: readBoolean(item, 'erased')
 	}));
+}
+
+export interface PersonaHeldCheck {
+	readonly verificationId: string;
+	readonly accountId: string;
+	readonly inquiryId: string;
+	readonly markedAt: string;
+}
+
+export async function listPersonaHeldChecks(): Promise<PersonaHeldCheck[]> {
+	const raw = await api('/api/v1/admin/identity-reviews?status=persona');
+	return readArray(raw, 'reviews')
+		.map((item) => ({
+			verificationId: readString(item, 'verification_id'),
+			accountId: readString(item, 'account_id'),
+			inquiryId: readString(item, 'persona_inquiry_id'),
+			markedAt: readString(item, 'marked_at')
+		}))
+		.filter((check) => check.markedAt !== '');
 }
 
 export async function overturnIdentityReview(verificationId: string, note: string): Promise<void> {

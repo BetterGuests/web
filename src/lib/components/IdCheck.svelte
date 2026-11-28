@@ -7,16 +7,28 @@
 	import { Banner, Button } from '#lib/brand/index.ts';
 	import { celebrateVerified } from '#lib/content/verifiedBadge.svelte.ts';
 	import IdOnboarding from '#lib/components/IdOnboarding.svelte';
+	import {
+		CLOSED_WINDOW_CHECKS,
+		OPEN_WINDOW_CHECKS,
+		watchIdCheck,
+		type CheckSchedule,
+		type IdCheckWatch
+	} from '#lib/auth/idCheckWatch.ts';
 	import type { IdCheckPurpose } from '#lib/content/idCheck.ts';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import { grantBiometricConsent } from '#lib/content/biometricConsent.ts';
 	import { ApiError } from '#lib/api/api.ts';
 	import { getVerificationStatus, openIdentityFlow, startInquiry } from '#lib/auth/persona.ts';
+	import type { VerificationStatus } from '#lib/auth/types.ts';
 
 	const HTTP_CONFLICT = 409;
 	const CHECK_DELAYS_MS = [2000, 3000, 5000, 8000, 12000];
 	const SLOW_CHECK_MS = 20000;
-	const FAILED_STATUSES = new Set(['failed', 'declined', 'expired']);
+	const FAILED_STATUSES: ReadonlySet<VerificationStatus> = new Set([
+		'failed',
+		'declined',
+		'expired'
+	]);
 
 	type Phase = 'idle' | 'starting' | 'inprogress' | 'checking' | 'review' | 'slow';
 
@@ -44,29 +56,61 @@
 	let inquiryId = '';
 	let stopped = false;
 	let timer: ReturnType<typeof setTimeout> | undefined;
+	let watch: IdCheckWatch | undefined;
 
 	const busy = $derived(phase === 'starting');
 
-	function checkNowIfSlow() {
-		if (document.visibilityState !== 'visible' || phase !== 'slow') return;
+	function checkNowIfWaiting() {
+		if (document.visibilityState !== 'visible') return;
+		if (phase === 'inprogress' || (phase === 'idle' && cancelled)) watch?.checkNow();
+		if (phase !== 'slow') return;
 		clearTimeout(timer);
 		void checkStatus(CHECK_DELAYS_MS.length);
 	}
 
 	onMount(() => {
-		document.addEventListener('visibilitychange', checkNowIfSlow);
+		document.addEventListener('visibilitychange', checkNowIfWaiting);
 		return () => {
-			document.removeEventListener('visibilitychange', checkNowIfSlow);
+			document.removeEventListener('visibilitychange', checkNowIfWaiting);
 		};
 	});
 
 	onDestroy(() => {
 		stopped = true;
 		clearTimeout(timer);
+		watch?.stop();
 		client?.destroy();
 	});
 
+	function applySettled(status: VerificationStatus): boolean {
+		if (status === 'completed') {
+			celebrateVerified();
+			onverified();
+		} else if (status === 'needs_review') {
+			phase = 'review';
+		} else if (FAILED_STATUSES.has(status)) {
+			message = 'We could not check your ID this time. Use a clear photo in good light.';
+			phase = 'idle';
+		} else return false;
+		return true;
+	}
+
+	function watchWindow(schedule: CheckSchedule) {
+		watch?.stop();
+		watch = watchIdCheck({
+			...schedule,
+			read: async () => (await getVerificationStatus(inquiryId)).status,
+			onSettled: (status) => {
+				client?.destroy();
+				client = undefined;
+				cancelled = false;
+				applySettled(status);
+			}
+		});
+	}
+
 	function finishFlow(status: string) {
+		watch?.stop();
 		if (status === 'needs_review') phase = 'review';
 		else checkLater(0);
 	}
@@ -75,20 +119,7 @@
 		if (stopped || (phase !== 'checking' && phase !== 'slow')) return;
 		try {
 			const result = await getVerificationStatus(inquiryId);
-			if (result.status === 'completed') {
-				celebrateVerified();
-				onverified();
-				return;
-			}
-			if (result.status === 'needs_review') {
-				phase = 'review';
-				return;
-			}
-			if (FAILED_STATUSES.has(result.status)) {
-				message = 'We could not check your ID this time. Use a clear photo in good light.';
-				phase = 'idle';
-				return;
-			}
+			if (applySettled(result.status)) return;
 		} catch {
 			message = '';
 		}
@@ -114,11 +145,17 @@
 		client = undefined;
 		message = '';
 		cancelled = false;
+		watch?.stop();
+		clearTimeout(timer);
 		phase = 'starting';
 		try {
 			await grantBiometricConsent();
 			const inquiry = await startInquiry({ replace });
 			inquiryId = inquiry.inquiryId;
+			if (!inquiry.sessionToken) {
+				checkLater(0);
+				return;
+			}
 			client = await openIdentityFlow({
 				environmentId,
 				inquiry,
@@ -126,13 +163,16 @@
 				onCancel: () => {
 					cancelled = true;
 					phase = 'idle';
+					watchWindow(CLOSED_WINDOW_CHECKS);
 				},
 				onError: (text) => {
+					watch?.stop();
 					message = text;
 					phase = 'idle';
 				}
 			});
 			phase = 'inprogress';
+			watchWindow(OPEN_WINDOW_CHECKS);
 		} catch (error) {
 			phase = 'idle';
 			const returnTo = `${page.url.pathname}${page.url.search}`;

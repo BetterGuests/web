@@ -1,6 +1,6 @@
 import { api } from '#lib/api/api.ts';
 import { readBoolean, readNumber, readString } from '#lib/api/json.ts';
-import { createFlowLayer, identityFlow } from '#lib/auth/flowLayer.ts';
+import { createFlowLayer, identityFlow, readyDeadline } from '#lib/auth/flowLayer.ts';
 import type {
 	IdentityFlowOptions,
 	Inquiry,
@@ -18,6 +18,7 @@ const DELETE_DATA_PATH = '/api/v1/verification/data';
 const SDK_LOAD_FAILURE = 'We could not load the ID check. Check your connection and try again.';
 const FLOW_FAILURE = 'The ID check had a problem. Try again.';
 const SDK_LOAD_TIMEOUT_MS = 20000;
+const FLOW_READY_TIMEOUT_MS = 20000;
 
 let sdkPromise: Promise<PersonaSdk> | null = null;
 
@@ -146,21 +147,33 @@ export async function openIdentityFlow({
 		sessionToken: inquiry.sessionToken,
 		parent: layer.element,
 		onReady: () => {
-			flow.open();
+			if (deadline.arrived()) flow.open();
 		},
 		onComplete: (result) => {
 			flow.destroy();
 			onComplete(result.status);
 		},
 		onCancel: () => {
+			deadline.arrived();
 			layer.hide();
 			onCancel();
 		},
 		onError: () => {
+			deadline.arrived();
 			layer.hide();
 			onError(FLOW_FAILURE);
 		}
 	});
 	const flow = identityFlow(widget, layer);
-	return flow;
+	const deadline = readyDeadline(FLOW_READY_TIMEOUT_MS, () => {
+		flow.destroy();
+		onError(SDK_LOAD_FAILURE);
+	});
+	return {
+		open: flow.open,
+		destroy() {
+			deadline.arrived();
+			flow.destroy();
+		}
+	};
 }

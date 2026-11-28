@@ -42,6 +42,20 @@ export function createFlowLayer(page: Document): FlowLayer {
 	};
 }
 
+export function readyDeadline(waitMs: number, onMissed: () => void) {
+	let missed = false;
+	const timer = setTimeout(() => {
+		missed = true;
+		onMissed();
+	}, waitMs);
+	return {
+		arrived(): boolean {
+			clearTimeout(timer);
+			return !missed;
+		}
+	};
+}
+
 export function identityFlow(
 	widget: PersonaClient,
 	layer: Pick<FlowLayer, 'show' | 'remove'>

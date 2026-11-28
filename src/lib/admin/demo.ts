@@ -1,5 +1,6 @@
 import type {
 	IdentityReview,
+	PersonaHeldCheck,
 	RejectedIdentityReview,
 	ReviewedID
 } from '#lib/api/identityReviews.ts';
@@ -44,6 +45,15 @@ export const DEMO_IDENTITY_REVIEWS: IdentityReview[] = [
 		completedAt: '2026-11-26T08:22:00Z',
 		newName: '',
 		previousName: 'Priya Natarajan'
+	}
+];
+
+export const DEMO_PERSONA_HELD: PersonaHeldCheck[] = [
+	{
+		verificationId: 'demo-persona-1',
+		accountId: '7f3c9a10-2b41-4c8e-9d55-1a0e6b2f4c90',
+		inquiryId: 'inq_demo_persona_held',
+		markedAt: '2026-11-26T14:05:00Z'
 	}
 ];
 

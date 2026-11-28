@@ -18,6 +18,14 @@
 		startHandoff,
 		startInquiry
 	} from '#lib/auth/persona.ts';
+	import {
+		CLOSED_WINDOW_CHECKS,
+		HANDOFF_LINK_LIFETIME_MS,
+		OPEN_WINDOW_CHECKS,
+		watchIdCheck,
+		type CheckSchedule,
+		type IdCheckWatch
+	} from '#lib/auth/idCheckWatch.ts';
 	import SandQr from '#lib/components/SandQr.svelte';
 	import IdOnboarding from '#lib/components/IdOnboarding.svelte';
 	import type { PersonaClient, VerificationStatus } from '#lib/auth/types.ts';
@@ -54,6 +62,9 @@
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let client: PersonaClient | undefined;
 	let inquiryId = '';
+	let watch: IdCheckWatch | undefined;
+	let linkExpiresAt = 0;
+	let linkExpired = $state(false);
 
 	const next = $derived(safeNextPath(page.url.searchParams.get('next')));
 	const environmentId = $derived(data.personaEnvironmentId);
@@ -69,13 +80,33 @@
 	onDestroy(() => {
 		stopped = true;
 		clearTimeout(timer);
+		watch?.stop();
 		client?.destroy();
 	});
 
+	function watchWindow(schedule: CheckSchedule) {
+		watch?.stop();
+		watch = watchIdCheck({
+			...schedule,
+			read: async () => (await getVerificationStatus(inquiryId)).status,
+			onSettled: (status) => {
+				client?.destroy();
+				client = undefined;
+				cancelled = false;
+				applyStatus(status, true);
+			}
+		});
+	}
+
 	function watchHandoff() {
-		timer = setTimeout(() => {
-			void pollHandoff();
-		}, HANDOFF_POLL_MS);
+		linkExpired = Date.now() >= linkExpiresAt;
+		clearTimeout(timer);
+		timer = setTimeout(
+			() => {
+				void pollHandoff();
+			},
+			linkExpired ? SLOW_CHECK_MS : HANDOFF_POLL_MS
+		);
 	}
 
 	async function pollHandoff() {
@@ -83,7 +114,8 @@
 		try {
 			const { status } = await getVerificationStatus(inquiryId);
 			if (status === 'completed') {
-				vanishing = true;
+				if (linkExpired) celebrate();
+				else vanishing = true;
 				return;
 			}
 			if (applyStatus(status)) return;
@@ -105,6 +137,7 @@
 		message = '';
 		cancelled = false;
 		clearTimeout(timer);
+		watch?.stop();
 		vanishing = false;
 		phase = 'starting';
 		try {
@@ -112,13 +145,22 @@
 			if (desktop && !onThisComputer) {
 				const handoff = await startHandoff({ replace: true });
 				inquiryId = handoff.inquiryId;
+				if (!handoff.oneTimeLink) {
+					checkLater(0);
+					return;
+				}
 				handoffLink = handoff.oneTimeLink;
+				linkExpiresAt = Date.now() + HANDOFF_LINK_LIFETIME_MS;
 				phase = 'handoff';
 				watchHandoff();
 				return;
 			}
 			const inquiry = await startInquiry({ replace: true });
 			inquiryId = inquiry.inquiryId;
+			if (!inquiry.sessionToken) {
+				checkLater(0);
+				return;
+			}
 			if (!environmentId) throw new Error('Verification is not set up yet.');
 			client = await openIdentityFlow({
 				environmentId,
@@ -127,13 +169,16 @@
 				onCancel: () => {
 					cancelled = true;
 					phase = 'idle';
+					watchWindow(CLOSED_WINDOW_CHECKS);
 				},
 				onError: (text) => {
+					watch?.stop();
 					message = text;
 					phase = 'failed';
 				}
 			});
 			phase = 'inprogress';
+			watchWindow(OPEN_WINDOW_CHECKS);
 		} catch (error) {
 			const confirmPath = ageConfirmationPath(error, `${page.url.pathname}${page.url.search}`);
 			if (confirmPath) {
@@ -185,6 +230,7 @@
 
 	function checkNowIfWaiting() {
 		if (document.visibilityState !== 'visible') return;
+		if (phase === 'inprogress' || (phase === 'idle' && cancelled)) watch?.checkNow();
 		if (phase === 'slow') {
 			clearTimeout(timer);
 			void runCheck(CHECK_DELAYS_MS.length);
@@ -204,6 +250,7 @@
 	});
 
 	function finishFlow(flowStatus: string) {
+		watch?.stop();
 		if (flowStatus === 'needs_review') phase = 'review';
 		else checkLater(0);
 	}
@@ -270,6 +317,11 @@
 					? 'Next, show us the home is yours.'
 					: 'You can now earn cash back on your stays.'}
 			</p>
+		{:else if phase === 'handoff' && linkExpired}
+			<h1 class="serif">That code <em>ran out.</em></h1>
+			<p class="lede" role="status">
+				Get a new code to start again. If you already finished on your phone, this page will update.
+			</p>
 		{:else if phase === 'handoff'}
 			<h1 class="serif">Scan with <em>your phone.</em></h1>
 			<p class="lede" role="status">
@@ -322,6 +374,14 @@
 	{#if environmentId && phase !== 'loaderror'}
 		<div class="dock">
 			{#if phase === 'handoff'}
+				{#if linkExpired}
+					<Button
+						fullWidth
+						onclick={() => {
+							void start(false);
+						}}>Get a new code</Button
+					>
+				{/if}
 				<Button
 					fullWidth
 					variant="secondary"

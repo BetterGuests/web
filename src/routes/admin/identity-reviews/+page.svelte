@@ -1,16 +1,23 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import { DEMO_IDENTITY_REVIEWS, DEMO_REJECTED_REVIEWS, isDemo } from '#lib/admin/demo.ts';
+	import {
+		DEMO_IDENTITY_REVIEWS,
+		DEMO_PERSONA_HELD,
+		DEMO_REJECTED_REVIEWS,
+		isDemo
+	} from '#lib/admin/demo.ts';
 	import { failureOf, isSignedIn } from '#lib/api/api.ts';
 	import {
 		decideIdentityReview,
 		eraseIdentityReview,
 		listIdentityReviews,
+		listPersonaHeldChecks,
 		listRejectedIdentityReviews,
 		overturnIdentityReview,
 		shortReasonLabel,
 		type IdentityReview,
+		type PersonaHeldCheck,
 		type RejectedIdentityReview
 	} from '#lib/api/identityReviews.ts';
 	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
@@ -22,7 +29,7 @@
 	import IdPreview from './IdPreview.svelte';
 
 	type Phase = 'loading' | 'auth' | 'forbidden' | 'ready' | 'error';
-	type View = 'waiting' | 'rejected';
+	type View = 'waiting' | 'persona' | 'rejected';
 	type Action = 'approve' | 'reject' | 'overturn' | 'erase';
 	type Draft = 'none' | 'overturn' | 'erase';
 
@@ -30,6 +37,7 @@
 	const NOTE_LIMIT = 1000;
 	const PERSONA_INQUIRY_URL = 'https://app.withpersona.com/dashboard/inquiries/';
 	const LOADING_ROWS = [1, 2, 3, 4];
+	const ACCOUNT_ID_PREVIEW = 8;
 	const NAME_REASONS = ['name_changed', 'name_unconfirmed'];
 
 	const demo = isDemo(page.url);
@@ -38,6 +46,7 @@
 	let view = $state<View>('waiting');
 	let reviews = $state<IdentityReview[]>([]);
 	let rejected = $state<RejectedIdentityReview[]>([]);
+	let personaHeld = $state<PersonaHeldCheck[]>([]);
 	let selectedId = $state<string | null>(null);
 	let busy = $state<Action | null>(null);
 	let draft = $state<Draft>('none');
@@ -46,7 +55,7 @@
 	let notice = $state('');
 	let failure = $state<unknown>(null);
 
-	const items = $derived<IdentityReview[]>(view === 'waiting' ? reviews : rejected);
+	const items = $derived<IdentityReview[]>(view === 'rejected' ? rejected : reviews);
 	const selected = $derived(
 		items.find((review) => review.verificationId === selectedId) ?? items[0]
 	);
@@ -59,18 +68,24 @@
 	const oldestWaiting = $derived(reviews.at(0)?.completedAt);
 	const viewOptions = $derived([
 		{ value: 'waiting', label: 'Waiting', count: reviews.length },
+		{ value: 'persona', label: 'In Persona', count: personaHeld.length },
 		{ value: 'rejected', label: 'Rejected', count: rejected.length }
 	]);
 
 	async function fetchBoth() {
 		if (demo) return;
-		[reviews, rejected] = await Promise.all([listIdentityReviews(), listRejectedIdentityReviews()]);
+		[reviews, rejected, personaHeld] = await Promise.all([
+			listIdentityReviews(),
+			listRejectedIdentityReviews(),
+			listPersonaHeldChecks()
+		]);
 	}
 
 	async function load() {
 		if (demo) {
 			reviews = [...DEMO_IDENTITY_REVIEWS];
 			rejected = [...DEMO_REJECTED_REVIEWS];
+			personaHeld = [...DEMO_PERSONA_HELD];
 			phase = 'ready';
 			return;
 		}
@@ -100,7 +115,7 @@
 	}
 
 	function switchView(next: string) {
-		view = next === 'rejected' ? 'rejected' : 'waiting';
+		view = next === 'rejected' || next === 'persona' ? next : 'waiting';
 		selectedId = null;
 		notice = '';
 		resetDraft();
@@ -321,7 +336,35 @@
 				{#if notice}<p class="notice" role="status">{notice}</p>{/if}
 			</div>
 
-			{#if items.length === 0 || !selected}
+			{#if view === 'persona' && personaHeld.length > 0}
+				<ul class="held" aria-label="ID checks to decide in Persona">
+					{#each personaHeld as check (check.verificationId)}
+						<li class="held-card">
+							<span class="queue-title">Flagged {formatDate(check.markedAt)}</span>
+							<span class="queue-meta">Waiting {waitedFor(check.markedAt)}</span>
+							<span class="queue-meta">Account {check.accountId.slice(0, ACCOUNT_ID_PREVIEW)}</span>
+							<!-- eslint-disable svelte/no-navigation-without-resolve -->
+							<a
+								class="persona"
+								href={`${PERSONA_INQUIRY_URL}${encodeURIComponent(check.inquiryId)}`}
+								target="_blank"
+								rel="noopener noreferrer"
+							>
+								Decide in Persona
+							</a>
+							<!-- eslint-enable svelte/no-navigation-without-resolve -->
+						</li>
+					{/each}
+				</ul>
+			{:else if view === 'persona'}
+				<ProfileEmpty
+					image="/icons/id-card.webp"
+					title="Nothing waiting in Persona"
+					message="All caught up."
+					actionLabel="Check again"
+					onaction={load}
+				/>
+			{:else if items.length === 0 || !selected}
 				<ProfileEmpty
 					image="/icons/id-card.webp"
 					title={view === 'rejected' ? 'Nothing rejected' : 'No ID checks waiting'}
@@ -646,6 +689,30 @@
 	.queue-meta {
 		color: var(--bg-ink-3);
 		font-size: 13px;
+	}
+	.held {
+		display: flex;
+		gap: 12px;
+		margin: 0;
+		padding: 2px;
+		overflow-x: auto;
+		list-style: none;
+		scrollbar-width: none;
+		scroll-snap-type: x proximity;
+	}
+	.held::-webkit-scrollbar {
+		display: none;
+	}
+	.held-card {
+		display: flex;
+		flex: 0 0 min(280px, 80vw);
+		flex-direction: column;
+		gap: 6px;
+		padding: 16px;
+		border-radius: 18px;
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-rest);
+		scroll-snap-align: start;
 	}
 	.queue-skeleton {
 		box-sizing: border-box;
