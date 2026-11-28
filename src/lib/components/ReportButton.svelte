@@ -11,9 +11,10 @@
 		name?: string;
 		context?: ReportContext;
 		places?: readonly { id: string; title: string }[];
+		stayStarted?: boolean;
 	}
 
-	let { target, label, name, context, places }: Props = $props();
+	let { target, label, name, context, places, stayStarted }: Props = $props();
 
 	let open = $state(false);
 
@@ -26,4 +27,4 @@
 	{#snippet leading()}<Icon name="flag" size={16} />{/snippet}
 	{label}
 </Button>
-<ReportDialog bind:open {target} {name} {context} {places} />
+<ReportDialog bind:open {target} {name} {context} {places} {stayStarted} />

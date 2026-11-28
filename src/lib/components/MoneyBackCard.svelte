@@ -4,7 +4,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import { formatMoney } from '#lib/cashback/bundles.ts';
-	import { offeredBack } from '#lib/cashback/constants.ts';
+	import { capNote, offeredBack } from '#lib/cashback/constants.ts';
 	import type { CashBackGroup } from '#lib/stays/types.ts';
 	import { isRoomEarned, previewRooms } from '#lib/cashback/preview.ts';
 	import { createReplayGate } from '#lib/cashback/replayGate.ts';
@@ -13,11 +13,13 @@
 	const STEP_MS = 240;
 	const REPLAY_REST_MS = 2000;
 
-	let { offer }: { offer?: readonly CashBackGroup[] } = $props();
+	let { offer, limit }: { offer?: readonly CashBackGroup[]; limit?: number } = $props();
 
 	const rooms = $derived(previewRooms(offer));
 	const steps = $derived(rooms.flatMap((room) => room.tasks).length);
-	const total = $derived(offeredBack(offer));
+	const offered = $derived(offeredBack(offer));
+	const total = $derived(Math.min(limit ?? offered, offered));
+	const note = $derived(capNote(offered, total));
 
 	let checkedSteps = $state(0);
 	let explainerOpen = $state(false);
@@ -92,6 +94,9 @@
 		Optional tasks during your stay. Take a photo of each task, and money goes back to your card for
 		every finished bundle. Never more than 25% of what you pay.
 	</p>
+	{#if note}
+		<p class="copy">{note}</p>
+	{/if}
 	<div class="rooms">
 		{#each rooms as room (room.name)}
 			<section class="room" aria-label={room.name}>

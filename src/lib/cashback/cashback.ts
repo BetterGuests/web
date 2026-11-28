@@ -79,6 +79,9 @@ function mapPendingSubmission(item: unknown): PendingSubmission {
 		bookingId: readString(submission, 'booking_id'),
 		taskLabel: readString(item, 'task_label'),
 		listingTitle: readString(item, 'listing_title'),
+		guestName: readString(item, 'guest_name'),
+		startsOn: readString(item, 'starts_on'),
+		endsOn: readString(item, 'ends_on'),
 		photoUrl: readString(submission, 'photo_url'),
 		createdAt: readString(submission, 'created_at')
 	};

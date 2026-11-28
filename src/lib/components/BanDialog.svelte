@@ -32,8 +32,8 @@
 		try {
 			if (!demo) await banAccount(target.accountId, why);
 			showToast(demo ? 'Demo: nobody was banned.' : `${target.name} is banned.`, { tone: 'info' });
-			close();
 			onbanned?.();
+			close();
 		} catch (error) {
 			showToast(toastMessage(error));
 		} finally {

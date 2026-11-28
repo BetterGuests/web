@@ -61,12 +61,3 @@ void test('failure plays the failed finale', () => {
 	const frames = play(() => 'failed', 60);
 	assert.equal(frames.at(-1)?.screen, SPIN_FRAMES + FINALE_FRAMES * 2 - 1);
 });
-
-void test('a waiting terminal stays empty until the card is in', () => {
-	const timeline = createTerminalTimeline();
-	const waiting = Array.from({ length: 30 }, () => timeline.next('approved', true));
-	assert.ok(waiting.every((frame) => frame.screen === null && !frame.settled));
-	const after = Array.from({ length: EMPTY_HOLD_FRAMES + 1 }, () => timeline.next('approved'));
-	assert.equal(after.at(-2)?.screen, null);
-	assert.equal(after.at(-1)?.screen, 0);
-});

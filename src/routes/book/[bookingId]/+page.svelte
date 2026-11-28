@@ -51,9 +51,7 @@
 				showToast(PAYMENT_FAILED);
 			}
 			const target =
-				outcome === 'abandoned'
-					? `/stays/${booking.listingId}`
-					: tripCardPath({ id: bookingId, listingId: booking.listingId });
+				outcome === 'abandoned' ? `/stays/${booking.listingId}` : tripCardPath({ id: bookingId });
 			await goto(resolve(target as '/'), { replace: true });
 		} catch (error) {
 			failure = error;

@@ -30,7 +30,7 @@
 	let reports = $state<UserReport[]>([]);
 	let notes = $state<Record<string, string>>({});
 	let busyId = $state<string | null>(null);
-	let banning = $state<{ accountId: string; name: string } | null>(null);
+	let banning = $state<UserReport | null>(null);
 	let latestLoad = 0;
 	const demo = isDemo(page.url);
 
@@ -67,6 +67,21 @@
 			showToast('Report closed.', { tone: 'info' });
 		} catch (error) {
 			showToast(toastMessage(error));
+		} finally {
+			busyId = null;
+		}
+	}
+
+	async function closeBannedCase(report: UserReport) {
+		if (report.status !== 'open') return;
+		busyId = report.id;
+		try {
+			if (!demo) await decideUserReport(report.id, 'actioned', notes[report.id] ?? '');
+			reports = reports.filter((open) => open.id !== report.id);
+		} catch {
+			showToast(
+				`${report.subjectName} is banned, but the report is still open. Use Mark action taken.`
+			);
 		} finally {
 			busyId = null;
 		}
@@ -191,8 +206,8 @@
 							<Button
 								size="sm"
 								variant="danger"
-								onclick={() =>
-									(banning = { accountId: report.subjectId, name: report.subjectName })}
+								disabled={busyId !== null}
+								onclick={() => (banning = report)}
 							>
 								Ban {report.subjectName}
 							</Button>
@@ -204,7 +219,14 @@
 	{/if}
 </DashboardPage>
 
-<BanDialog person={banning} {demo} onclose={() => (banning = null)} />
+<BanDialog
+	person={banning && { accountId: banning.subjectId, name: banning.subjectName }}
+	{demo}
+	onclose={() => (banning = null)}
+	onbanned={() => {
+		if (banning) void closeBannedCase(banning);
+	}}
+/>
 
 <style>
 	.views {

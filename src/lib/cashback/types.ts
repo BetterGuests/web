@@ -52,6 +52,9 @@ export interface PendingSubmission {
 	readonly bookingId: string;
 	readonly taskLabel: string;
 	readonly listingTitle: string;
+	readonly guestName: string;
+	readonly startsOn: string;
+	readonly endsOn: string;
 	readonly photoUrl: string;
 	readonly createdAt: string;
 }

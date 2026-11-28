@@ -14,7 +14,8 @@ function conversation(id: string, listingId: string, role: Conversation['role'])
 		unreadCount: 0,
 		canDelete: false,
 		pinned: false,
-		stayEnded: false
+		stayEnded: false,
+		damageReportable: false
 	};
 }
 

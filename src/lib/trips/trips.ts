@@ -125,6 +125,6 @@ export function reviewMonth(iso: string): string {
 	return moment.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
-export function tripCardPath(trip: Pick<BookingDetail, 'id' | 'listingId'>): string {
-	return `/stays/${trip.listingId}?trip=${trip.id}`;
+export function tripCardPath(trip: Pick<BookingDetail, 'id'>): string {
+	return `/trips/${trip.id}`;
 }

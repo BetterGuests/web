@@ -79,6 +79,6 @@ void test('ID notices lead to the ID check and the team to its queue', () => {
 	assert.equal(notificationPath({ ...about, kind: 'identity_review' }), '/admin/identity-reviews');
 });
 
-void test('every trip card opens the listing with that trip', () => {
-	assert.equal(tripCardPath({ id: 'b1', listingId: 'l1' }), '/stays/l1?trip=b1');
+void test('every trip card opens its own trip page', () => {
+	assert.equal(tripCardPath({ id: 'b1' }), '/trips/b1');
 });

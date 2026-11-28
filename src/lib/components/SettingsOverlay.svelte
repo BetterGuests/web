@@ -26,7 +26,6 @@
 	import type { Provider } from '#lib/auth/types.ts';
 	import { loadVerification, verification } from '#lib/auth/verificationState.svelte.ts';
 	import AddContactModal from '#lib/components/AddContactModal.svelte';
-	import BillingSettings from '#lib/components/BillingSettings.svelte';
 	import IdCheck from '#lib/components/IdCheck.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
@@ -67,7 +66,6 @@
 		{ tab: 'profile', label: 'Profile', icon: 'profile' },
 		{ tab: 'verification', label: 'ID verification', icon: 'idscan' },
 		{ tab: 'account', label: 'Account details', icon: 'gear' },
-		{ tab: 'billing', label: 'Billing', icon: 'card' },
 		{ tab: 'integrations', label: 'PMS integrations', icon: 'grid' },
 		{ tab: 'notifications', label: 'Notifications', icon: 'bell' }
 	];
@@ -561,10 +559,6 @@
 								/>
 							{/if}
 						</div>
-					</div>
-				{:else if settingsOverlay.tab === 'billing'}
-					<div class="stack">
-						<BillingSettings />
 					</div>
 				{:else if settingsOverlay.tab === 'integrations'}
 					<div class="stack">

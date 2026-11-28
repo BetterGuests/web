@@ -1,36 +1,13 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { Button } from '#lib/brand/index.ts';
-	import type { SavedCard } from '#lib/billing/cards.ts';
 	import { RESULT_COPY, type PaymentResult } from '#lib/checkout/paymentResult.ts';
 	import PaymentStatus from '#lib/components/PaymentStatus.svelte';
 
 	const PROCESSING_MS = 2000;
 	const results = Object.keys(RESULT_COPY) as PaymentResult[];
 
-	const SAMPLE_CARD: SavedCard = {
-		id: 'pm_sample',
-		brand: 'visa',
-		last4: '4242',
-		expMonth: 12,
-		expYear: 2030,
-		funding: 'credit',
-		wallet: '',
-		billing: {
-			name: 'Sample Guest',
-			line1: '',
-			line2: '',
-			city: '',
-			state: '',
-			postalCode: '',
-			country: ''
-		},
-		bankName: 'Sample Bank',
-		color: 'plum'
-	};
-
 	let result = $state<PaymentResult | null>(null);
-	let card = $state<SavedCard | null>(null);
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
 	function show(next: PaymentResult) {
@@ -38,8 +15,7 @@
 		result = next;
 	}
 
-	function runThrough(final: PaymentResult, withCard: SavedCard | null = null) {
-		card = withCard;
+	function runThrough(final: PaymentResult) {
 		show('processing');
 		timer = setTimeout(() => {
 			result = final;
@@ -49,7 +25,6 @@
 	function close() {
 		clearTimeout(timer);
 		result = null;
-		card = null;
 	}
 
 	function closeOnEscape(event: KeyboardEvent) {
@@ -84,18 +59,6 @@
 		{/each}
 	</div>
 
-	<h2>Paid with a saved card</h2>
-	<div class="buttons">
-		{#each ['success', 'declined'] as const as item (item)}
-			<Button
-				size="md"
-				onclick={() => {
-					runThrough(item, SAMPLE_CARD);
-				}}>{RESULT_COPY[item].title}</Button
-			>
-		{/each}
-	</div>
-
 	<h2>Hold one screen open</h2>
 	<div class="buttons">
 		{#each results as item (item)}
@@ -110,7 +73,7 @@
 	</div>
 </main>
 
-<PaymentStatus {result} {card} onprimary={close} onsecondary={close} />
+<PaymentStatus {result} onprimary={close} onsecondary={close} />
 
 <style>
 	:global(body) {

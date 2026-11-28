@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { refreshAll } from '$app/navigation';
 	import { createReview, getBookingReviews } from '#lib/api/reviews.ts';
-	import { moveStay } from '#lib/api/stays.ts';
+	import { leaveStay } from '#lib/api/stays.ts';
 	import { getCashbackTrip, submitTaskPhoto } from '#lib/cashback/cashback.ts';
 	import CheckoutJourney from '#lib/components/CheckoutJourney.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
@@ -18,10 +18,7 @@
 			await submitTaskPhoto(data.id, taskKey, file);
 		},
 		reloadCashback: () => getCashbackTrip(data.id).catch(() => null),
-		checkOut: async () => {
-			if (data.stay?.phase === 'check_in_open') await moveStay(data.id, 'check-in');
-			return moveStay(data.id, 'check-out');
-		},
+		checkOut: () => leaveStay(data.id, data.stay?.phase),
 		loadReviews: () => getBookingReviews(data.id),
 		sendReview: (input) => createReview({ bookingId: data.id, ...input })
 	};

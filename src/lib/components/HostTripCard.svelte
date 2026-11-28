@@ -10,6 +10,7 @@
 	import ReportButton from '#lib/components/ReportButton.svelte';
 	import StayCancellation from '#lib/components/StayCancellation.svelte';
 	import TripCard from '#lib/components/TripCard.svelte';
+	import { stayHasStarted } from '#lib/reports/reports.ts';
 	import { requestDecidedNotice } from '#lib/trips/notices.ts';
 	import { tripCard } from '#lib/trips/tripCard.ts';
 	import { useTripDetails } from '#lib/trips/tripDetails.svelte.ts';
@@ -118,6 +119,7 @@
 				label="Report your guest"
 				name={booking.guestName}
 				context={{ bookingId: booking.id }}
+				stayStarted={stayHasStarted(booking.status, details.stay?.checkInAt, details.now)}
 			/>
 		{/key}
 	{/snippet}

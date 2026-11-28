@@ -1,71 +1,90 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { untrack } from 'svelte';
 	import { getBooking, type BookingDetail } from '#lib/api/bookings.ts';
 	import { Skeleton } from '#lib/brand/index.ts';
 	import GuestTripCard from '#lib/components/GuestTripCard.svelte';
 	import PageShell from '#lib/components/PageShell.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
+	import TripListingCard from '#lib/components/TripListingCard.svelte';
 	import { loadStay } from '#lib/stays/stays.ts';
-	import { tripCardPath } from '#lib/trips/trips.ts';
+	import type { Stay } from '#lib/stays/types.ts';
 
 	const bookingId = $derived(page.params.id ?? '');
 
-	let booking = $state.raw<BookingDetail | null>(null);
+	let found = $state.raw<BookingDetail | null>(null);
+	let listing = $state.raw<Stay | null | undefined>(undefined);
 	let failure = $state<unknown>(null);
 
-	async function listingIsShown(listingId: string) {
+	const booking = $derived(found?.id === bookingId ? found : null);
+
+	async function showListing(listingId: string) {
 		const context = {
 			fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, init),
 			parent: () => Promise.resolve(page.data as { apiBaseUrl: string })
 		};
-		return (await loadStay(context, listingId).catch(() => null)) !== null;
+		try {
+			const stay = await loadStay(context, listingId);
+			if (found?.listingId === listingId) listing = stay;
+		} catch (error) {
+			console.warn('Could not load the listing for this trip', error);
+		}
 	}
 
-	async function open() {
+	async function open(id: string) {
 		failure = null;
+		listing = undefined;
 		try {
-			const found = await getBooking(bookingId);
-			if (found.role === 'host') {
-				await goto(resolve('/hosting/reservations/[bookingId]', { bookingId }), { replace: true });
-			} else if (await listingIsShown(found.listingId)) {
-				await goto(resolve(tripCardPath(found) as '/'), { replace: true });
-			} else {
-				booking = found;
+			const next = await getBooking(id);
+			if (id !== bookingId) return;
+			if (next.role === 'host') {
+				await goto(resolve('/hosting/reservations/[bookingId]', { bookingId: id }), {
+					replace: true
+				});
+				return;
 			}
+			found = next;
+			void showListing(next.listingId);
 		} catch (error) {
-			failure = error;
+			if (id === bookingId) failure = error;
 		}
 	}
 
 	function refreshQuietly() {
 		void getBooking(bookingId)
-			.then((found) => (booking = found))
+			.then((next) => {
+				if (next.id === bookingId) found = next;
+			})
 			.catch((error: unknown) => {
 				console.warn('Could not refresh the trip', error);
 			});
 	}
 
 	function show(updated: BookingDetail) {
-		booking = updated;
+		found = updated;
 	}
 
-	function findStay() {
-		void goto(resolve('/'));
+	function bookAgain() {
+		const target = booking && listing ? `/stays/${booking.listingId}` : '/';
+		void goto(resolve(target as '/'));
 	}
 
-	onMount(() => {
-		void open();
+	$effect(() => {
+		const id = bookingId;
+		untrack(() => void open(id));
 	});
 </script>
 
-<PageShell title="Your trip" heading={booking?.listingTitle ?? 'Your trip'} column="card">
+<PageShell title="Your trip" column="card">
 	{#if failure}
-		<ProblemScreen error={failure} onretry={open} backHref="/trips" />
+		<ProblemScreen error={failure} onretry={() => open(bookingId)} backHref="/trips" />
 	{:else if booking}
-		<GuestTripCard {booking} onrefresh={refreshQuietly} onchange={show} onrebook={findStay} />
+		<TripListingCard {booking} {listing} />
+		{#key booking.id}
+			<GuestTripCard {booking} onrefresh={refreshQuietly} onchange={show} onrebook={bookAgain} />
+		{/key}
 	{:else}
 		<div class="bg-state-fill" aria-busy="true"><Skeleton height="420px" radius="22px" /></div>
 	{/if}

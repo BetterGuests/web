@@ -19,7 +19,7 @@ export interface TerminalFrame {
 }
 
 export interface TerminalTimeline {
-	next(outcome: TerminalOutcome, waiting?: boolean): TerminalFrame;
+	next(outcome: TerminalOutcome): TerminalFrame;
 }
 
 export function createTerminalTimeline(): TerminalTimeline {
@@ -27,8 +27,7 @@ export function createTerminalTimeline(): TerminalTimeline {
 	let finale: { start: number; step: number } | null = null;
 
 	return {
-		next(outcome, waiting = false) {
-			if (waiting && tick === 0) return { screen: null, opacity: 0, settled: false };
+		next(outcome) {
 			const current = tick;
 			tick += 1;
 

@@ -18,10 +18,15 @@
 		isBundleDone,
 		photoWindow
 	} from '#lib/cashback/bundles.ts';
+	import { leaveStay } from '#lib/api/stays.ts';
 	import { submitTaskPhoto } from '#lib/cashback/cashback.ts';
+	import { capNote } from '#lib/cashback/constants.ts';
 	import { describeError } from '#lib/cashback/cashbackErrors.ts';
 	import { canPreviewPhoto, photoProblem } from '#lib/cashback/photos.ts';
 	import type { CashbackBundle, CashbackTask } from '#lib/cashback/types.ts';
+	import { finishPlan, notCheckedOutLine } from '#lib/checkout/finishTasks.ts';
+	import type { TripStay } from '#lib/trips/types.ts';
+	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
 	import { tick } from 'svelte';
 	import type { PageProps } from './$types';
 
@@ -35,6 +40,11 @@
 
 	const trip = $derived(data.trip);
 	const bundles = $derived(trip?.bundles ?? []);
+	let left = $state.raw<TripStay | null>(null);
+	let leaving = $state(false);
+	const stay = $derived(left?.bookingId === data.id ? left : data.stay);
+	const plan = $derived(finishPlan(stay));
+	const checkedOut = $derived(plan === 'checked_out');
 	const verifyHref = $derived(`/verify?next=${encodeURIComponent(`/trips/${data.id}/tasks`)}`);
 
 	const maxBack = $derived(
@@ -43,6 +53,8 @@
 			trip?.cap ?? 0
 		)
 	);
+	const offered = $derived(bundles.reduce((sum, b) => sum + b.amount, 0));
+	const limitNote = $derived(capNote(offered, maxBack));
 	const earned = $derived(trip?.earned ?? 0);
 	const expected = $derived(trip?.expected ?? 0);
 	const paidOut = $derived(earned > 0 || trip?.settlement === 'settled');
@@ -184,6 +196,19 @@
 	}
 
 	async function finish() {
+		if (leaving) return;
+		if (finishPlan(stay) === 'check_out') {
+			leaving = true;
+			try {
+				left = await leaveStay(data.id, stay?.phase);
+			} catch (error) {
+				showToast(toastMessage(error));
+				await refreshAll();
+				return;
+			} finally {
+				leaving = false;
+			}
+		}
 		view = 'done';
 		await tick();
 		window.scrollTo({ top: 0 });
@@ -259,14 +284,16 @@
 			<p class="meta fine">
 				Each bundle earns its amount when every photo is sent and your host does not reject one. Up
 				to {formatMoney(maxBack)} for this stay. {windowNotice}
-				{payoutLine} All optional.
+				{payoutLine} All optional. {limitNote}
 				<a href={resolve('/[slug]', { slug: 'task-policy' })}>Task policy</a>
 			</p>
 		</main>
 
 		<div class="dock">
-			<Button fullWidth onclick={finish}>
-				{shown > 0 ? `Finish checkout · ${formatMoney(shown)} back` : 'Finish checkout'}
+			<Button fullWidth loading={leaving} onclick={finish}>
+				{plan === 'check_out' ? 'Check out' : 'Done'}{shown > 0
+					? ` · ${formatMoney(shown)} back`
+					: ''}
 			</Button>
 		</div>
 	{:else}
@@ -296,10 +323,15 @@
 				</h1>
 				<p class="lede">{payoutLine}</p>
 			{:else}
-				<h1 id="done-heading" class="serif figure-lg" tabindex="-1">All <em>checked out.</em></h1>
+				<h1 id="done-heading" class="serif figure-lg" tabindex="-1">
+					{#if checkedOut}All <em>checked out.</em>{:else}Saved <em>for now.</em>{/if}
+				</h1>
 				<p class="lede">
 					{timing === 'open' ? 'No cash back yet. You can still add photos.' : 'No cash back yet.'}
 				</p>
+			{/if}
+			{#if !checkedOut}
+				<p class="lede">{notCheckedOutLine(stay)}</p>
 			{/if}
 
 			<section class="card rows" aria-label="Your cash back">
@@ -314,7 +346,11 @@
 		</main>
 
 		<div class="dock">
-			<Button fullWidth href="/reviews/{data.id}">Leave a review</Button>
+			{#if stay?.phase === 'completed'}
+				<Button fullWidth href="/reviews/{data.id}">Leave a review</Button>
+			{:else}
+				<Button fullWidth href="/trips/{data.id}">Back to your trip</Button>
+			{/if}
 			<div class="dock-back">
 				<Button variant="ghost" size="sm" onclick={() => (view = 'tasks')}>Back to tasks</Button>
 			</div>

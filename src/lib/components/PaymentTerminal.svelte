@@ -1,10 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import {
-		preloadPaymentTerminal,
-		terminalWithSlot,
-		type Rgb
-	} from '#lib/checkout/terminalArtwork.ts';
+	import { preloadPaymentTerminal } from '#lib/checkout/terminalArtwork.ts';
 	import {
 		TERMINAL_FRAME_MS,
 		createTerminalTimeline,
@@ -13,11 +9,9 @@
 
 	interface Props {
 		outcome: TerminalOutcome;
-		waiting?: boolean;
-		slot?: Rgb | null;
 	}
 
-	let { outcome, waiting = false, slot }: Props = $props();
+	let { outcome }: Props = $props();
 
 	const CANVAS_SIZE = 512;
 	const SCREEN = { x: 236, y: 158, width: 80, height: 64 };
@@ -36,17 +30,6 @@
 			const context = canvas?.getContext('2d');
 			if (stopped || !context) return;
 			const timeline = createTerminalTimeline();
-			let repaintedKey = '';
-			let repainted: CanvasImageSource = terminal;
-			const baseFor = (tint: Rgb | null | undefined): CanvasImageSource => {
-				if (tint === undefined) return terminal;
-				const key = tint ? tint.join(',') : 'empty';
-				if (key !== repaintedKey) {
-					repainted = terminalWithSlot(terminal, tint);
-					repaintedKey = key;
-				}
-				return repainted;
-			};
 			let lastFrameAt = performance.now() - TERMINAL_FRAME_MS;
 
 			const draw = (now: number) => {
@@ -56,10 +39,10 @@
 					return;
 				}
 				lastFrameAt = now;
-				const frame = timeline.next(outcome, waiting);
+				const frame = timeline.next(outcome);
 				context.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
 				context.globalAlpha = 1;
-				context.drawImage(baseFor(slot), 0, 0);
+				context.drawImage(terminal, 0, 0);
 				if (frame.screen !== null) {
 					context.globalAlpha = frame.opacity;
 					context.drawImage(
