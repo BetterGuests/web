@@ -7,6 +7,7 @@ import {
 	reasonsFor,
 	reportBody,
 	reportFailure,
+	stayHasStarted,
 	type ReportDraft
 } from './reports.ts';
 
@@ -17,8 +18,8 @@ const draft: ReportDraft = {
 	context: { bookingId: 'b1' }
 };
 
-const values = (target: 'listing' | 'host' | 'guest') =>
-	reasonsFor(target).map((reason) => reason.value);
+const values = (target: 'listing' | 'host' | 'guest', stayStarted = true) =>
+	reasonsFor(target, stayStarted).map((reason) => reason.value);
 
 void test('each target offers the reasons the server accepts for it', () => {
 	assert.deepEqual(values('listing'), ['inaccurate', 'scam', 'unsafe', 'offensive', 'other']);
@@ -39,6 +40,34 @@ void test('each target offers the reasons the server accepts for it', () => {
 		'unsafe',
 		'other'
 	]);
+});
+
+void test('damage is not offered before the guest has started a stay', () => {
+	assert.deepEqual(values('guest', false), [
+		'scam',
+		'off_platform_payment',
+		'harassment',
+		'discrimination',
+		'unsafe',
+		'other'
+	]);
+	assert.equal(
+		reasonsFor('guest').some((reason) => reason.value === 'property_damage'),
+		false
+	);
+});
+
+void test('a stay starts at check-in and only for a confirmed or completed booking', () => {
+	const checkInAt = '2026-11-20T22:00:00Z';
+	const before = new Date('2026-11-20T21:59:00Z');
+	const after = new Date(checkInAt);
+	assert.equal(stayHasStarted('confirmed', checkInAt, before), false);
+	assert.equal(stayHasStarted('confirmed', checkInAt, after), true);
+	assert.equal(stayHasStarted('completed', checkInAt, after), true);
+	assert.equal(stayHasStarted('requested', checkInAt, after), false);
+	assert.equal(stayHasStarted('pending', checkInAt, after), false);
+	assert.equal(stayHasStarted('cancelled', checkInAt, after), false);
+	assert.equal(stayHasStarted('confirmed', undefined, after), false);
 });
 
 void test('a report needs a reason that fits the target and some details', () => {

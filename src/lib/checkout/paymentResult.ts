@@ -3,6 +3,7 @@ import type { CardError } from './types.ts';
 export type PaymentResult =
 	| 'processing'
 	| 'success'
+	| 'charged'
 	| 'delayed'
 	| 'declined'
 	| 'insufficient'
@@ -27,6 +28,12 @@ export const RESULT_COPY: Readonly<Record<PaymentResult, ResultCopy>> = {
 		title: 'Request sent',
 		body: 'Your payment is on hold. You are charged only if your host approves.',
 		primary: 'See your request'
+	},
+	charged: {
+		title: 'Payment successful',
+		body: 'Your host approved and your card was charged. You are booked.',
+		primary: 'See your stay',
+		secondary: 'Close'
 	},
 	delayed: {
 		title: 'Still processing',

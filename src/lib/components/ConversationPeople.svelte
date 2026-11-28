@@ -12,7 +12,7 @@
 
 	let { conversation, bookingId }: Props = $props();
 
-	const hasTrip = $derived(Boolean(bookingId));
+	const hasTrip = $derived(conversation.role === 'host' && Boolean(bookingId));
 
 	const profileHref = $derived(
 		conversation.role === 'guest'
@@ -21,10 +21,9 @@
 	);
 
 	const stayHref = $derived.by(() => {
-		if (!bookingId) return resolve('/stays/[id]', { id: conversation.listingId });
-		return conversation.role === 'host'
-			? resolve('/hosting/reservations/[bookingId]', { bookingId })
-			: resolve('/trips/[id]', { id: bookingId });
+		if (hasTrip && bookingId) return resolve('/hosting/reservations/[bookingId]', { bookingId });
+		const query = bookingId ? `?booking=${encodeURIComponent(bookingId)}` : '';
+		return resolve(`/stays/${conversation.listingId}${query}` as '/');
 	});
 
 	let open = $state(false);

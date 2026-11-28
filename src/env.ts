@@ -8,5 +8,8 @@ export const variables = defineEnvVars({
 	SITE_GATE: { schema: (value) => value ?? '' },
 	TAWK_PROPERTY_ID: { schema: (value) => value ?? '' },
 	TAWK_WIDGET_ID: { schema: (value) => value ?? '' },
-	API_BASE_URL: { schema: (value) => (value?.length ? value : 'http://localhost:8080') }
+	API_BASE_URL: {
+		public: true,
+		schema: (value) => (value?.length ? value : 'http://localhost:8080')
+	}
 });

@@ -101,7 +101,7 @@ void test('a server reason reads as a sentence', () => {
 	assert.equal(asSentence('Wait a minute.'), 'Wait a minute.');
 });
 
-test('only a single ready place is imported without asking which', () => {
+void test('only a single ready place is imported without asking which', () => {
 	assert.ok(asking);
 	const ready = { ...asking, id: '2', state: 'ready' as const, askable: false };
 	assert.equal(needsNoChoice([ready]), true);
@@ -111,7 +111,7 @@ test('only a single ready place is imported without asking which', () => {
 	assert.equal(needsNoChoice([]), false);
 });
 
-test('select all takes ready places and only the answered ones', () => {
+void test('select all takes ready places and only the answered ones', () => {
 	assert.ok(asking);
 	const ready = { ...asking, id: '2', state: 'ready' as const, askable: false };
 	assert.deepEqual(selectableIds([asking, ready], {}), ['2']);

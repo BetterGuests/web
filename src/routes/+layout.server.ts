@@ -1,9 +1,9 @@
 import {
-	API_BASE_URL,
 	CLERK_PUBLISHABLE_KEY,
 	PERSONA_ENVIRONMENT_ID,
 	STRIPE_PUBLISHABLE_KEY
 } from '$app/env/private';
+import { API_BASE_URL } from '$app/env/public';
 import { COUNTRY_HEADER, visitorFrom } from '#lib/region/region.ts';
 import type { LayoutServerLoad } from './$types';
 

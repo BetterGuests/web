@@ -12,10 +12,8 @@
 		type BookingDetail
 	} from '#lib/api/bookings.ts';
 	import { cancelStay, getCancellationOptions } from '#lib/api/cancellations.ts';
-	import { readNumber, readOptionalString, readString } from '#lib/api/json.ts';
+	import { readNumber, readString } from '#lib/api/json.ts';
 	import { getStripe } from '#lib/api/stripe.ts';
-	import { fetchWallet } from '#lib/api/cards.ts';
-	import type { SavedCard } from '#lib/billing/cards.ts';
 	import { requireAccount } from '#lib/auth/authOverlay.svelte.ts';
 	import { Button, Skeleton } from '#lib/brand/index.ts';
 	import { formatMoney } from '#lib/cashback/bundles.ts';
@@ -52,7 +50,6 @@
 		amount_cents: number;
 		client_secret: string;
 		currency: string;
-		customer_session_client_secret?: string;
 	}
 
 	const TRIP_OVERLAP = 'trip_overlap';
@@ -76,9 +73,6 @@
 	const paying = $derived(result === 'processing');
 	let paymentReady = $state(false);
 	let cardError = $state('');
-	let walletCards: SavedCard[] = [];
-	let chosenSavedCardId = '';
-	let payingCard = $state<SavedCard | null>(null);
 	let confirmed = false;
 	let mount = $state<HTMLDivElement>();
 	let stripe: Stripe | null = null;
@@ -100,8 +94,7 @@
 		return {
 			amount_cents: readNumber(json, 'amount_cents'),
 			client_secret: readString(json, 'client_secret'),
-			currency: readString(json, 'currency'),
-			customer_session_client_secret: readOptionalString(json, 'customer_session_client_secret')
+			currency: readString(json, 'currency')
 		};
 	}
 
@@ -207,8 +200,6 @@
 		cancelError = '';
 		paymentReady = false;
 		cardError = '';
-		chosenSavedCardId = '';
-		payingCard = null;
 		result = null;
 		phase = 'preparing';
 
@@ -225,12 +216,6 @@
 			});
 			bookingId = readString(booking, 'id');
 			sessionStorage.setItem(PENDING_BOOKING_KEY, bookingId);
-			void fetchWallet().then(
-				(wallet) => {
-					walletCards = wallet.cards;
-				},
-				() => undefined
-			);
 			hold = await apiParsed(
 				'/api/v1/payments/checkout',
 				{ method: 'POST', body: { booking_id: bookingId } },
@@ -263,16 +248,14 @@
 		try {
 			elements = stripe.elements({
 				clientSecret: hold.client_secret,
-				customerSessionClientSecret: hold.customer_session_client_secret,
 				appearance: brandAppearance()
 			});
 			paymentElement = elements.create('payment', PAYMENT_ELEMENT_OPTIONS);
 			paymentElement.on('ready', () => {
 				paymentReady = true;
 			});
-			paymentElement.on('change', (event) => {
+			paymentElement.on('change', () => {
 				cardError = '';
-				chosenSavedCardId = event.value.payment_method?.id ?? '';
 			});
 			paymentElement.on('loaderror', () => {
 				fail(cardFormProblem());
@@ -289,7 +272,6 @@
 		if (!stripe || !elements || result || !bookingId) return;
 		cardError = '';
 		resultDetail = '';
-		payingCard = walletCards.find((card) => card.id === chosenSavedCardId) ?? null;
 		result = 'processing';
 
 		let reached: PaymentResult | null;
@@ -319,7 +301,7 @@
 
 	async function onResultPrimary() {
 		if (result === 'success' || result === 'delayed') {
-			await goto(resolve(tripCardPath({ id: bookingId, listingId: stay.id }) as '/'));
+			await goto(resolve(tripCardPath({ id: bookingId }) as '/'));
 			return;
 		}
 		result = null;
@@ -353,7 +335,6 @@
 <PaymentStatus
 	{result}
 	detail={resultDetail}
-	card={payingCard}
 	onprimary={() => {
 		void onResultPrimary();
 	}}

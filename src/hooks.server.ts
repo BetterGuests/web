@@ -7,7 +7,7 @@ import { dev } from '$app/env';
 import { SITE_GATE, SITE_PASSWORD } from '$app/env/private';
 import { EARLY_ACCESS_PATH, isGateOn, isOpenWhileLocked } from '#lib/gate/gate.ts';
 import { COUNTRY_HEADER, WAITLIST_PATH, isOpenAbroad, visitorFrom } from '#lib/region/region.ts';
-import { API_BASE_URL } from '$app/env/private';
+import { API_BASE_URL } from '$app/env/public';
 import {
 	RECHECKED_PARAM,
 	SESSION_CHECK_PATH,

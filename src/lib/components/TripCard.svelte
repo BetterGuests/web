@@ -4,6 +4,7 @@
 	import { formatDay, formatMoney, type BookingDetail } from '#lib/api/bookings.ts';
 	import { Button } from '#lib/brand/index.ts';
 	import Icon from '#lib/components/Icon.svelte';
+	import { addressLines, mapsLink } from '#lib/trips/address.ts';
 	import type { TripCardModel } from '#lib/trips/tripCard.ts';
 	import type { TripStay } from '#lib/trips/types.ts';
 
@@ -39,6 +40,7 @@
 
 	const guest = $derived(booking.role === 'guest');
 	const variant = $derived(guest ? 'accent' : 'primary');
+	const address = $derived(stay?.address);
 	const arrival = $derived(
 		booking.status === 'confirmed' && stay?.phase !== 'checked_out' ? stay?.arrival : undefined
 	);
@@ -99,6 +101,16 @@
 		<Button {variant} fullWidth onclick={onrebook}>
 			{booking.status === 'completed' ? 'Book again' : 'Try other dates'}
 		</Button>
+	{/if}
+
+	{#if address}
+		<section class="part" aria-label="Address">
+			<h3>Address</h3>
+			<p class="words">{addressLines(address).join('\n')}</p>
+			<a class="maps" href={mapsLink(address)} target="_blank" rel="external noopener noreferrer"
+				>Open in Maps</a
+			>
+		</section>
 	{/if}
 
 	{#if arrival}
@@ -189,6 +201,20 @@
 </aside>
 
 <style>
+	.maps {
+		align-self: flex-start;
+		color: var(--bg-ink);
+		font-size: 15px;
+		text-decoration: none;
+	}
+	.maps:hover {
+		text-decoration: underline;
+	}
+	.maps:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
+		border-radius: 4px;
+	}
 	.trip {
 		display: flex;
 		flex-direction: column;

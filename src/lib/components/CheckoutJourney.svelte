@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { capNote } from '#lib/cashback/constants.ts';
 	import { onMount, tick, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -94,6 +95,12 @@
 		Math.min(
 			bundles.reduce((sum, bundle) => sum + bundle.amount, 0),
 			cashback?.cap ?? 0
+		)
+	);
+	const limitNote = $derived(
+		capNote(
+			bundles.reduce((sum, bundle) => sum + bundle.amount, 0),
+			maxBack
 		)
 	);
 	const onTrack = $derived(onTrackAmount(bundles, cashback?.cap ?? 0));
@@ -293,6 +300,9 @@
 				Snap {todo.length} quick photos of a few chores. About five minutes. Your host checks them, then
 				the money goes back to your card.
 			</p>
+			{#if limitNote}
+				<p class="lede">{limitNote}</p>
+			{/if}
 			<ul class="card bundles">
 				{#each bundles as bundle (bundle.key)}
 					<li>

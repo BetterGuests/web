@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import PhotoReviewCard from '#lib/components/PhotoReviewCard.svelte';
+	import { photoMeta } from '#lib/cashback/photoMeta.ts';
 	import type { PageProps } from './$types';
 	import type { PendingSubmission, ReviewDecision } from '#lib/cashback/types.ts';
 	import { refreshAll } from '$app/navigation';
@@ -67,7 +68,7 @@
 						<PhotoReviewCard
 							submissionId={item.id}
 							label={item.taskLabel}
-							meta="{item.listingTitle} · {when(item.createdAt)}"
+							meta={photoMeta(item, when(item.createdAt))}
 							photoUrl={item.photoUrl}
 							onreviewed={(decision: ReviewDecision) => {
 								reviewed(item, decision);

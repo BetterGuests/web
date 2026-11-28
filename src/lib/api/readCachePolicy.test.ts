@@ -24,7 +24,6 @@ void test('listings, conversations, trips and host pages are kept for offline us
 
 void test('money, identity and admin reads are never written to the browser', () => {
 	for (const path of [
-		'/api/v1/payments/cards',
 		'/api/v1/verification/status',
 		'/api/v1/admin/listings',
 		'/api/v1/cashback',

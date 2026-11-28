@@ -6,7 +6,7 @@
 	import type { Stripe, StripeElements, StripePaymentElement } from '@stripe/stripe-js';
 	import { ApiError, apiParsed } from '#lib/api/api.ts';
 	import { formatMoney } from '#lib/api/bookings.ts';
-	import { readOptionalString, readString } from '#lib/api/json.ts';
+	import { readString } from '#lib/api/json.ts';
 	import { getStripe } from '#lib/api/stripe.ts';
 	import { Button, Skeleton } from '#lib/brand/index.ts';
 	import { fireworks } from '#lib/brand/components/celebrate.ts';
@@ -27,10 +27,7 @@
 	const CELEBRATION_COLORS = ['#22C55E', '#15803D', '#C9A24B', '#EADFCB'];
 
 	function parseCheckout(json: unknown) {
-		return {
-			clientSecret: readString(json, 'client_secret'),
-			customerSessionClientSecret: readOptionalString(json, 'customer_session_client_secret')
-		};
+		return { clientSecret: readString(json, 'client_secret') };
 	}
 
 	let problem = $state('');

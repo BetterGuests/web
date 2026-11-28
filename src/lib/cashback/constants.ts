@@ -14,3 +14,8 @@ export function maxBackFor(stayTotal: number, offered: number = MAX_BACK): numbe
 	const capCents = Math.floor((Math.round(stayTotal * CENTS_PER_DOLLAR) * CAP_PERCENT) / 100);
 	return Math.min(offered, capCents / CENTS_PER_DOLLAR);
 }
+
+export function capNote(offered: number, limit: number): string {
+	if (limit >= offered) return '';
+	return `Bundles add up to $${offered}. For this stay you can get $${limit} back, ${CAP_PERCENT}% of what you pay.`;
+}

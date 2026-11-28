@@ -20,6 +20,15 @@ export interface ArrivalDetails {
 	readonly checkoutInstructions: string;
 }
 
+export interface StayAddress {
+	readonly line1: string;
+	readonly line2: string;
+	readonly city: string;
+	readonly region: string;
+	readonly postalCode: string;
+	readonly countryCode: string;
+}
+
 export interface TripStay {
 	readonly bookingId: string;
 	readonly listingId: string;
@@ -38,6 +47,7 @@ export interface TripStay {
 	readonly canCheckIn: boolean;
 	readonly canCheckOut: boolean;
 	readonly arrival?: ArrivalDetails;
+	readonly address?: StayAddress;
 }
 
 export interface ArrivalGuideInput extends ArrivalDetails {

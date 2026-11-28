@@ -17,6 +17,7 @@ const PHASES: readonly StayPhase[] = [
 
 function parseStay(raw: unknown): TripStay {
 	const arrival = readField(raw, 'arrival');
+	const address = readField(raw, 'address');
 	const phase = readString(raw, 'phase');
 	return {
 		bookingId: readString(raw, 'booking_id'),
@@ -37,6 +38,16 @@ function parseStay(raw: unknown): TripStay {
 		checkedOutAt: readOptionalString(raw, 'checked_out_at'),
 		canCheckIn: readBoolean(raw, 'can_check_in'),
 		canCheckOut: readBoolean(raw, 'can_check_out'),
+		address: isRecord(address)
+			? {
+					line1: readString(address, 'line1'),
+					line2: readString(address, 'line2'),
+					city: readString(address, 'city'),
+					region: readString(address, 'region'),
+					postalCode: readString(address, 'postal_code'),
+					countryCode: readString(address, 'country_code')
+				}
+			: undefined,
 		arrival: isRecord(arrival)
 			? {
 					entryInstructions: readString(arrival, 'entry_instructions'),
@@ -60,6 +71,11 @@ export async function moveStay(
 	step: 'check-in' | 'check-out'
 ): Promise<TripStay> {
 	return parseStay(await api(`${bookingPath(bookingId)}/${step}`, { method: 'POST' }));
+}
+
+export async function leaveStay(bookingId: string, phase?: StayPhase): Promise<TripStay> {
+	if (phase === 'check_in_open') await moveStay(bookingId, 'check-in');
+	return moveStay(bookingId, 'check-out');
 }
 
 function parseGuide(raw: unknown): ArrivalGuide {

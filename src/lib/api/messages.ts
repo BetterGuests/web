@@ -31,6 +31,7 @@ export interface Conversation {
 	readonly pinned: boolean;
 	readonly stayEnded: boolean;
 	readonly stay?: ConversationStay;
+	readonly damageReportable: boolean;
 }
 
 export interface ConversationStay {
@@ -93,7 +94,8 @@ export function parseConversation(raw: unknown): Conversation {
 		canDelete: readBoolean(raw, 'can_delete'),
 		pinned: readBoolean(raw, 'pinned'),
 		stayEnded: readBoolean(raw, 'stay_ended'),
-		stay: parseStay(readField(raw, 'stay'))
+		stay: parseStay(readField(raw, 'stay')),
+		damageReportable: readBoolean(raw, 'damage_reportable')
 	};
 }
 

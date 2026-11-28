@@ -1,3 +1,5 @@
+import type { BookingStatus } from '#lib/api/bookings.ts';
+
 export type ReportTarget = 'listing' | 'host' | 'guest';
 
 export type ReportReason =
@@ -51,8 +53,22 @@ const REASONS_BY_TARGET: Readonly<Record<ReportTarget, readonly ReportReason[]>>
 	]
 };
 
-export function reasonsFor(target: ReportTarget): { value: ReportReason; label: string }[] {
-	return REASONS_BY_TARGET[target].map((value) => ({ value, label: REASON_LABELS[value] }));
+export function reasonsFor(
+	target: ReportTarget,
+	stayStarted = false
+): { value: ReportReason; label: string }[] {
+	return REASONS_BY_TARGET[target]
+		.filter((value) => stayStarted || value !== 'property_damage')
+		.map((value) => ({ value, label: REASON_LABELS[value] }));
+}
+
+export function stayHasStarted(
+	status: BookingStatus,
+	checkInAt: string | undefined,
+	now: Date
+): boolean {
+	const underway = status === 'confirmed' || status === 'completed';
+	return underway && checkInAt !== undefined && Date.parse(checkInAt) <= now.getTime();
 }
 
 export function reasonLabel(reason: string): string {

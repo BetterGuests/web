@@ -5,15 +5,11 @@
 	import { goto } from '$app/navigation';
 	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
 	import { openConversation } from '#lib/api/messages.ts';
-	import { getBooking, type BookingDetail } from '#lib/api/bookings.ts';
-	import { page } from '$app/state';
-	import GuestTripCard from '#lib/components/GuestTripCard.svelte';
-	import { MediaQuery } from 'svelte/reactivity';
 	import { openAuthFromLink, requireAccount } from '#lib/auth/authOverlay.svelte.ts';
 	import { toggleSavedStay } from '#lib/stays/saveToWishlist.svelte.ts';
 	import { isSaved } from '#lib/stays/wishlists.svelte.ts';
 	import { resolve } from '$app/paths';
-	import { Avatar, Button, Skeleton } from '#lib/brand/index.ts';
+	import { Avatar, Button } from '#lib/brand/index.ts';
 	import Stamp from '#lib/components/Stamp.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
@@ -43,6 +39,7 @@
 	import { dragScroll } from '#lib/dragScroll.ts';
 	import NearbyMap from '#lib/components/NearbyMap.svelte';
 	import OwnerListingActions from '#lib/components/OwnerListingActions.svelte';
+	import { useOwnedListing } from '#lib/stays/ownedListing.svelte.ts';
 	import { amenityIcon } from '#lib/stays/amenityIcons.ts';
 	import {
 		formatUsd,
@@ -53,6 +50,7 @@
 	} from '#lib/stays/stayPricing.ts';
 
 	const SHARE_NOTE_MS = 2000;
+	const PHONE_QUERY = '(max-width: 720px)';
 	const VISIBLE_AMENITIES = 10;
 	const VISIBLE_REVIEWS = 6;
 	const BEDROOM_STEP_PX = 212;
@@ -70,6 +68,12 @@
 		recordCityVisit(stay.location);
 		recordViewedStay(stay.id);
 	});
+	const ownership = useOwnedListing(() => stay.id);
+	const hostName = $derived(ownership.owned ? 'You' : stay.host.name);
+	const hostPhoto = $derived(stay.host.avatarUrl || undefined);
+	const profileLabel = $derived(
+		ownership.owned ? 'View your profile' : `View ${stay.host.name}’s profile`
+	);
 	const tourSections = $derived(photoTour(stay));
 	const hostHref = $derived(resolve('/users/[id]', { id: stay.host.id }));
 	const typeLabel = $derived(`Entire ${stay.type.toLowerCase()}`);
@@ -141,15 +145,13 @@
 	let booked = $state<BookedRange[]>([]);
 	let datesOpen = $state(false);
 
-	const tripId = $derived(page.url.searchParams.get('trip'));
-
 	function showBooked(ranges: BookedRange[]) {
 		booked = ranges;
 		({ start, end } = defaultSelection({ start, end }, new Date(), ranges, stay.minimumNights));
 	}
 
 	$effect(() => {
-		const [listingId] = [stay.id, tripId];
+		const listingId = stay.id;
 		let stale = false;
 		booked = [];
 		untrack(() => loadBooked(listingId))
@@ -164,66 +166,6 @@
 			stale = true;
 		};
 	});
-
-	let trip = $state.raw<BookingDetail | null>(null);
-	let tripLoading = $state(untrack(() => tripId !== null));
-	let tripAttempt = $state(0);
-	const showsTrip = $derived(tripId !== null && (trip !== null || tripLoading));
-	const PHONE_QUERY = '(max-width: 720px)';
-	const onPhone = new MediaQuery(PHONE_QUERY);
-
-	async function fetchTrip(id: string, listingId: string) {
-		const found = await getBooking(id);
-		return found.listingId === listingId && found.role === 'guest' ? found : null;
-	}
-
-	$effect(() => {
-		const [id, listingId] = [tripId, stay.id, tripAttempt];
-		let stale = false;
-		trip = null;
-		tripLoading = id !== null;
-		if (id === null) return;
-		untrack(() => fetchTrip(id, listingId))
-			.then((found) => {
-				if (!stale) trip = found;
-			})
-			.catch((failure: unknown) => {
-				console.warn('Could not load the trip', failure);
-			})
-			.finally(() => {
-				if (!stale) tripLoading = false;
-			});
-		return () => {
-			stale = true;
-		};
-	});
-
-	async function refreshTrip() {
-		const id = tripId;
-		if (id === null) return;
-		try {
-			const found = await fetchTrip(id, stay.id);
-			if (id === tripId) trip = found;
-		} catch (failure) {
-			console.warn('Could not refresh the trip', failure);
-		}
-	}
-
-	async function retryTrip() {
-		try {
-			if (await requireAccount()) tripAttempt += 1;
-		} catch (failure) {
-			showToast(toastMessage(failure));
-		}
-	}
-
-	function showTrip(updated: BookingDetail) {
-		trip = updated;
-	}
-
-	async function bookAgain() {
-		await goto(resolve('/stays/[id]', { id: stay.id }), { replace: true });
-	}
 
 	let tourOpen = $state(false);
 	let viewerIndex = $state(-1);
@@ -240,9 +182,7 @@
 		openingChat = true;
 		try {
 			if (!(await requireAccount())) return;
-			const conversation = await openConversation(
-				trip ? { bookingId: trip.id } : { listingId: stay.id }
-			);
+			const conversation = await openConversation({ listingId: stay.id });
 			await goto(resolve('/messages/[conversationId]', { conversationId: conversation.id }));
 		} catch (error) {
 			showToast(toastMessage(error));
@@ -264,6 +204,7 @@
 	const hasPrice = $derived(stay.total !== null);
 	const hasRating = $derived(stay.rating !== null && stay.reviewCount > 0);
 	const subtotal = $derived(nightly * nights);
+	const backLimit = $derived(maxBackFor(subtotal, offeredBack(stay.cashBack)));
 	const memberSavings = $derived(was > 0 ? (was - nightly) * nights : 0);
 	const isoDay = (day: Date) =>
 		`${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
@@ -356,7 +297,7 @@
 <svelte:window onscroll={trackScroll} />
 
 <div class="page">
-	<SiteBar hideOnMobile={tripId === null} back hidden={barScroll.tucked} />
+	<SiteBar hideOnMobile back hidden={barScroll.tucked} />
 
 	{#snippet heartGlyph()}
 		<span class="heart">
@@ -402,12 +343,6 @@
 	{/snippet}
 
 	<main class="main">
-		{#if tripId !== null && onPhone.current}
-			<div class="phone-trip">
-				{#if showsTrip}{@render tripArea()}{:else}{@render tripMissing()}{/if}
-			</div>
-		{/if}
-
 		<div class="title-row">
 			<div class="title-text">
 				<span class="label">{stay.location}</span>
@@ -456,7 +391,9 @@
 			</button>
 		</section>
 
-		<OwnerListingActions listingId={stay.id} />
+		{#if ownership.owned}
+			<OwnerListingActions listingId={stay.id} />
+		{/if}
 
 		<div class="columns">
 			<div class="details">
@@ -546,17 +483,17 @@
 				</ul>
 				<hr />
 
-				<a class="host" href={hostHref} aria-label="View {stay.host.name}’s profile">
-					<Avatar name={stay.host.name} />
+				<a class="host" href={hostHref} aria-label={profileLabel}>
+					<Avatar name={stay.host.name} src={hostPhoto} />
 					<span class="host-text">
-						<span class="host-name">Hosted by {stay.host.name}</span>
+						<span class="host-name">Hosted by {hostName}</span>
 						<span class="muted-line">Hosting since {stay.host.since}</span>
 					</span>
 				</a>
 				<hr />
 
 				<section class="priority" aria-label="Money back and house rules">
-					{#if stay.earnsMoneyBack}<MoneyBackCard offer={stay.cashBack} />{/if}
+					{#if stay.earnsMoneyBack}<MoneyBackCard offer={stay.cashBack} limit={backLimit} />{/if}
 					<div class="phone-rules">{@render houseRulesCard()}</div>
 				</section>
 				<hr />
@@ -668,7 +605,7 @@
 						<NearbyMap {stay} embedded />
 					{/key}
 					<span class="muted-line">
-						The exact address is in your guestbook once you’re verified and booked.
+						The exact address shows on your trip once your booking is confirmed.
 					</span>
 				</section>
 				<hr />
@@ -677,8 +614,8 @@
 					<h2 id="host-title" class="serif">Meet your host</h2>
 					<div class="host-panel">
 						<a class="host-id" href={hostHref}>
-							<Avatar name={stay.host.name} size="lg" />
-							<strong>{stay.host.name}</strong>
+							<Avatar name={stay.host.name} src={hostPhoto} size="lg" />
+							<strong>{hostName}</strong>
 							<span class="verified">
 								<Stamp size={16} color="var(--bg-verified-ink)" />
 								Verified host
@@ -693,16 +630,18 @@
 									<li><Icon name="chat" size={20} />Host {stay.host.replies}</li>
 								{/if}
 							</ul>
-							<Button size="md" disabled={openingChat} onclick={messageHost}>Message host</Button>
-							<span class="muted-line">Keep messages and payments on Better Guests.</span>
-							{#key stay.id}
-								<ReportButton
-									target="host"
-									label="Report this host"
-									name={stay.host.name}
-									context={{ listingId: stay.id }}
-								/>
-							{/key}
+							{#if !ownership.owned}
+								<Button size="md" disabled={openingChat} onclick={messageHost}>Message host</Button>
+								<span class="muted-line">Keep messages and payments on Better Guests.</span>
+								{#key stay.id}
+									<ReportButton
+										target="host"
+										label="Report this host"
+										name={stay.host.name}
+										context={{ listingId: stay.id }}
+									/>
+								{/key}
+							{/if}
 						</div>
 					</div>
 				</section>
@@ -724,9 +663,7 @@
 								<strong>Money back</strong>
 								<ul>
 									<li class="earn">
-										<Icon name="coin" size={20} />Get up to {formatMoney(
-											maxBackFor(subtotal, offeredBack(stay.cashBack))
-										)} back
+										<Icon name="coin" size={20} />Get up to {formatMoney(backLimit)} back
 									</li>
 									<li><Icon name="check" size={20} />Optional, no penalty</li>
 									<li><Icon name="cal" size={20} />Send photos within 24 hours of checkout</li>
@@ -739,135 +676,109 @@
 						{/if}
 					</div>
 				</section>
-				<hr />
-				<button class="report" type="button" onclick={reportListing}>Report this listing</button>
-				{#key stay.id}
-					<ReportDialog
-						bind:open={reportingListing}
-						target="listing"
-						context={{ listingId: stay.id }}
-					/>
-				{/key}
+				{#if !ownership.owned}
+					<hr />
+					<button class="report" type="button" onclick={reportListing}>Report this listing</button>
+					{#key stay.id}
+						<ReportDialog
+							bind:open={reportingListing}
+							target="listing"
+							context={{ listingId: stay.id }}
+						/>
+					{/key}
+				{/if}
 			</div>
 
-			<div class="sidebar" class:holds-trip={showsTrip} class:bar-tucked={barScroll.tucked}>
-				{#if showsTrip}
-					{#if !onPhone.current}{@render tripArea()}{/if}
-				{:else}
-					{#if tripId !== null}{@render tripMissing()}{/if}
-					<aside id="booking" class="booking" aria-label="Book this stay">
-						{#if hasPrice}
-							<div class="price-row">
-								<span class="serif price">{formatUsd(nightly)}</span>
-								<span class="muted-line">
-									night{#if was > 0}
-										· <s>{formatUsd(was)}</s>{/if}
-								</span>
-							</div>
-							{#if savingLabel(stay)}
-								<span class="saving">{savingLabel(stay)}</span>
-							{/if}
-						{/if}
-
-						<form class="book-form" onsubmit={reserve}>
-							<BookingFields
-								bind:start
-								bind:end
-								bind:guests
-								maxGuests={stay.guests}
-								{petsAllowed}
-								{booked}
-							/>
-							<Button
-								type={interactive ? 'submit' : 'button'}
-								variant="accent"
-								fullWidth
-								loading={!interactive}>Request to book</Button
-							>
-							{#if reserveHint}<p class="reserve-hint" role="alert">{reserveHint}</p>{/if}
-						</form>
-
-						{#if nights}
-							<dl class="breakdown">
-								<div>
-									<dt>{formatUsd(nightly)} × {nights} night{nights === 1 ? '' : 's'}</dt>
-									<dd>{formatUsd(subtotal)}</dd>
-								</div>
-								{#if memberSavings > 0}
-									<div class="save-row">
-										<dt>Member savings</dt>
-										<dd>You save {formatUsd(memberSavings)}</dd>
-									</div>
-								{/if}
-								<div class="total">
-									<dt>Total</dt>
-									<dd>{formatUsd(subtotal)}</dd>
-								</div>
-							</dl>
-						{/if}
-
-						{#if !clerk.auth.userId}
-							<span class="center muted-line">
-								Already a member? <a
-									href={resolve('/sign-in/[...rest]', { rest: '' })}
-									onclick={openAuthFromLink}>Log in</a
-								>
-							</span>
-						{/if}
-						<hr />
-						<div class="assurance">
-							<Stamp size={22} color="var(--bg-verified-ink)" />
-							<span>
-								Your host approves each request, and you are charged only if they say yes.
-								Verification takes about two minutes and is shared only with hosts you book.
+			<div class="sidebar" class:bar-tucked={barScroll.tucked}>
+				<aside id="booking" class="booking" aria-label="Book this stay">
+					{#if hasPrice}
+						<div class="price-row">
+							<span class="serif price">{formatUsd(nightly)}</span>
+							<span class="muted-line">
+								night{#if was > 0}
+									· <s>{formatUsd(was)}</s>{/if}
 							</span>
 						</div>
-					</aside>
-				{/if}
-				{#if !trip}{@render houseRulesCard()}{/if}
+						{#if savingLabel(stay)}
+							<span class="saving">{savingLabel(stay)}</span>
+						{/if}
+					{/if}
+
+					<form class="book-form" onsubmit={reserve}>
+						<BookingFields
+							bind:start
+							bind:end
+							bind:guests
+							maxGuests={stay.guests}
+							{petsAllowed}
+							{booked}
+						/>
+						<Button
+							type={interactive ? 'submit' : 'button'}
+							variant="accent"
+							fullWidth
+							loading={!interactive}>Request to book</Button
+						>
+						{#if reserveHint}<p class="reserve-hint" role="alert">{reserveHint}</p>{/if}
+					</form>
+
+					{#if nights}
+						<dl class="breakdown">
+							<div>
+								<dt>{formatUsd(nightly)} × {nights} night{nights === 1 ? '' : 's'}</dt>
+								<dd>{formatUsd(subtotal)}</dd>
+							</div>
+							{#if memberSavings > 0}
+								<div class="save-row">
+									<dt>Member savings</dt>
+									<dd>You save {formatUsd(memberSavings)}</dd>
+								</div>
+							{/if}
+							<div class="total">
+								<dt>Total</dt>
+								<dd>{formatUsd(subtotal)}</dd>
+							</div>
+						</dl>
+					{/if}
+
+					{#if !clerk.auth.userId}
+						<span class="center muted-line">
+							Already a member? <a
+								href={resolve('/sign-in/[...rest]', { rest: '' })}
+								onclick={openAuthFromLink}>Log in</a
+							>
+						</span>
+					{/if}
+					<hr />
+					<div class="assurance">
+						<Stamp size={22} color="var(--bg-verified-ink)" />
+						<span>
+							Your host approves each request, and you are charged only if they say yes.
+							Verification takes about two minutes and is shared only with hosts you book.
+						</span>
+					</div>
+				</aside>
+				{@render houseRulesCard()}
 			</div>
 		</div>
 	</main>
 
-	{#if !trip && !tripLoading}
-		<div class="reserve-bar">
-			<button type="button" class="reserve-text" onclick={() => (datesOpen = true)}>
-				{#if nights}
-					<span>
-						{#if was > 0}<s class="was-total">{formatUsd(was * nights)}</s>{/if}
-						<strong>{formatUsd(subtotal)}</strong>
-					</span>
-					<span class="muted-line">for {nights} night{nights === 1 ? '' : 's'} · {dateSummary}</span
-					>
-				{:else}
-					<span><strong>{formatUsd(nightly)}</strong> night</span>
-					<span class="muted-line">{dateSummary}</span>
-				{/if}
-			</button>
-			<Button onclick={reserve} variant="accent" size="md">Request to book</Button>
-		</div>
-	{/if}
-</div>
-
-{#snippet tripArea()}
-	{#if trip}
-		<GuestTripCard
-			booking={trip}
-			onrefresh={refreshTrip}
-			onchange={showTrip}
-			onrebook={bookAgain}
-		/>
-	{:else}
-		<Skeleton height="520px" radius="var(--bg-radius-card)" />
-	{/if}
-{/snippet}
-
-{#snippet tripMissing()}
-	<div class="trip-missing" role="alert">
-		<p>We could not load your trip.</p>
-		<Button variant="secondary" size="md" onclick={retryTrip}>Try again</Button>
+	<div class="reserve-bar">
+		<button type="button" class="reserve-text" onclick={() => (datesOpen = true)}>
+			{#if nights}
+				<span>
+					{#if was > 0}<s class="was-total">{formatUsd(was * nights)}</s>{/if}
+					<strong>{formatUsd(subtotal)}</strong>
+				</span>
+				<span class="muted-line">for {nights} night{nights === 1 ? '' : 's'} · {dateSummary}</span>
+			{:else}
+				<span><strong>{formatUsd(nightly)}</strong> night</span>
+				<span class="muted-line">{dateSummary}</span>
+			{/if}
+		</button>
+		<Button onclick={reserve} variant="accent" size="md">Request to book</Button>
 	</div>
-{/snippet}
+</div>
 
 {#snippet houseRulesCard()}
 	<article class="pcard">
@@ -1620,8 +1531,6 @@
 
 	.sidebar {
 		--sidebar-top: 96px;
-		--shadow-room-side: min(24px, var(--bg-page-x));
-		--shadow-room-below: 48px;
 		position: sticky;
 		top: var(--sidebar-top);
 		z-index: 2;
@@ -1629,33 +1538,17 @@
 		flex: 0 0 clamp(300px, 33%, 372px);
 		flex-direction: column;
 		gap: 24px;
-		box-sizing: content-box;
 		min-width: 0;
-		max-height: calc(100dvh - var(--sidebar-top) - var(--shadow-room-below));
-		margin: 0 calc(-1 * var(--shadow-room-side)) calc(-1 * var(--shadow-room-below));
-		padding: 0 var(--shadow-room-side) var(--shadow-room-below);
-		overflow-y: auto;
-		scrollbar-width: none;
-	}
-	.sidebar > :global(*) {
-		flex-shrink: 0;
 	}
 	.sidebar.bar-tucked {
 		--sidebar-top: 24px;
-	}
-	.sidebar.holds-trip {
-		position: static;
-		max-height: none;
-		overflow: visible;
 	}
 	.sidebar:has(:global([role='dialog'])) {
 		z-index: 25;
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.sidebar {
-			transition:
-				top 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
-				max-height 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+			transition: top 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
 		}
 	}
 	.booking {
@@ -1831,20 +1724,6 @@
 	.reserve-bar {
 		display: none;
 	}
-	.phone-trip {
-		order: -1;
-	}
-	.trip-missing {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 12px;
-	}
-	.trip-missing p {
-		margin: 0;
-		color: var(--bg-error);
-		font-size: 14px;
-	}
 	.dates-sheet {
 		display: flex;
 		flex-direction: column;
@@ -1871,9 +1750,6 @@
 	@media (max-width: 900px) {
 		.main {
 			padding-bottom: 120px;
-		}
-		.sidebar {
-			--shadow-room-below: 100px;
 		}
 		.reserve-bar {
 			position: fixed;

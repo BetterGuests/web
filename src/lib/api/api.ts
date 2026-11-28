@@ -1,4 +1,5 @@
 import { browser } from '$app/env';
+import { API_BASE_URL } from '$app/env/public';
 import { browserClerk } from '#lib/auth/clerk.ts';
 import type { Clerk } from '#lib/auth/types.ts';
 import { readField, readString } from '#lib/api/json.ts';
@@ -9,11 +10,10 @@ import { isSuspendedRefusal } from '#lib/auth/suspended.ts';
 import { suspension } from '#lib/auth/suspension.svelte.ts';
 import type { ApiFailure, ApiOptions } from '#lib/api/types.ts';
 
-const DEFAULT_API_BASE_URL = 'http://localhost:8080';
 const CLERK_WAIT_MS = 5000;
 const CLERK_POLL_MS = 50;
 
-let apiBaseUrl = DEFAULT_API_BASE_URL;
+let apiBaseUrl = withoutTrailingSlash(API_BASE_URL);
 const sharedReads = new InFlight<unknown>();
 
 export class ApiError extends Error {
@@ -28,8 +28,12 @@ export class ApiError extends Error {
 	}
 }
 
+function withoutTrailingSlash(url: string): string {
+	return url.replace(/\/+$/, '');
+}
+
 export function setApiBaseUrl(url: string | undefined | null): void {
-	apiBaseUrl = (url?.length ? url : DEFAULT_API_BASE_URL).replace(/\/+$/, '');
+	apiBaseUrl = withoutTrailingSlash(url?.length ? url : API_BASE_URL);
 }
 
 async function readyClerk(): Promise<Clerk | null> {

@@ -26,9 +26,17 @@
 		name?: string;
 		context?: ReportContext;
 		places?: readonly Place[];
+		stayStarted?: boolean;
 	}
 
-	let { open = $bindable(false), target, name, context, places = [] }: Props = $props();
+	let {
+		open = $bindable(false),
+		target,
+		name,
+		context,
+		places = [],
+		stayStarted = false
+	}: Props = $props();
 
 	const group = $props.id();
 	let reason = $state<ReportReason | ''>('');
@@ -106,7 +114,7 @@
 			{/if}
 			<fieldset>
 				<legend>What is wrong?</legend>
-				{#each reasonsFor(target) as option (option.value)}
+				{#each reasonsFor(target, stayStarted) as option (option.value)}
 					<label class="choice">
 						<input type="radio" name={group} value={option.value} bind:group={reason} required />
 						<span>{option.label}</span>

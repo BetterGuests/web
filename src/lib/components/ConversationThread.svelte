@@ -707,6 +707,7 @@
 					target={other}
 					name={conversation.counterpartyName}
 					context={{ conversationId: conversation.id }}
+					stayStarted={conversation.damageReportable}
 				/>
 			{/key}
 		{/if}
