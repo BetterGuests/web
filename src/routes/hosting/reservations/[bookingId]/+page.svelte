@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cashbackUndelivered } from '#lib/cashback/refunds.ts';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import ReviewSummary from '#lib/components/ReviewSummary.svelte';
 	import type { PageProps } from './$types';
@@ -200,12 +201,18 @@
 
 						<p class="row">
 							<span>
-								{trip.settlement === 'settled' ? 'Cash back returned' : 'Cash back on track'}
+								{trip.settlement !== 'settled'
+									? 'Cash back on track'
+									: cashbackUndelivered(trip)
+										? 'Cash back not yet delivered'
+										: 'Cash back returned'}
 							</span>
 							<span>
-								{formatMoney(trip.settlement === 'settled' ? trip.earned : trip.expected)} of {formatMoney(
-									trip.cap
-								)}
+								{formatMoney(
+									trip.settlement === 'settled' && !cashbackUndelivered(trip)
+										? trip.earned
+										: trip.expected
+								)} of {formatMoney(trip.cap)}
 							</span>
 						</p>
 						<Button variant="secondary" size="md" href={resolve('/hosting/payouts')}>

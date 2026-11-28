@@ -6,11 +6,18 @@ export interface Banner {
 	readonly body: string;
 	readonly icon: string;
 	readonly round: boolean;
-	readonly action: string;
-	readonly href: ResolvedPathname;
+	readonly action?: string;
+	readonly href?: ResolvedPathname;
+	readonly check?: boolean;
+	readonly undo?: () => void;
 }
 
-export type BannerInput = Omit<Banner, 'id' | 'round'> & { readonly round?: boolean };
+export type BannerInput = Omit<Banner, 'id' | 'round'> & {
+	readonly round?: boolean;
+	readonly ms?: number;
+};
+
+export type BannerHold = 'attention' | 'hidden';
 
 interface Countdown {
 	handle: ReturnType<typeof setTimeout> | undefined;
@@ -26,7 +33,8 @@ export const banners: { items: readonly Banner[] } = $state({ items: [] });
 // eslint-disable-next-line svelte/prefer-svelte-reactivity
 const countdowns = new Map<number, Countdown>();
 let nextId = 1;
-let paused = false;
+// eslint-disable-next-line svelte/prefer-svelte-reactivity
+const holds = new Set<BannerHold>();
 
 function startCountdown(id: number, countdown: Countdown): void {
 	countdown.startedAt = Date.now();
@@ -40,6 +48,13 @@ export function dismissBanner(id: number): void {
 	if (countdown?.handle) clearTimeout(countdown.handle);
 	countdowns.delete(id);
 	banners.items = banners.items.filter((item) => item.id !== id);
+	if (banners.items.length === 0) holds.delete('attention');
+}
+
+export function undoBanner(id: number): void {
+	const banner = banners.items.find((item) => item.id === id);
+	dismissBanner(id);
+	banner?.undo?.();
 }
 
 export function showBanner(input: BannerInput): number {
@@ -48,19 +63,21 @@ export function showBanner(input: BannerInput): number {
 	);
 	if (duplicate) dismissBanner(duplicate.id);
 	const id = nextId++;
-	const banner: Banner = { ...input, round: input.round ?? false, id };
+	const { ms = VISIBLE_MS, ...content } = input;
+	const banner: Banner = { ...content, round: content.round ?? false, id };
 	const next = [banner, ...banners.items];
 	for (const overflow of next.slice(MAX_VISIBLE)) dismissBanner(overflow.id);
 	banners.items = next.slice(0, MAX_VISIBLE);
-	const countdown: Countdown = { handle: undefined, remaining: VISIBLE_MS, startedAt: 0 };
+	const countdown: Countdown = { handle: undefined, remaining: ms, startedAt: 0 };
 	countdowns.set(id, countdown);
-	if (!paused) startCountdown(id, countdown);
+	if (holds.size === 0) startCountdown(id, countdown);
 	return id;
 }
 
-export function pauseBanners(): void {
-	if (paused) return;
-	paused = true;
+export function pauseBanners(hold: BannerHold): void {
+	const running = holds.size === 0;
+	holds.add(hold);
+	if (!running) return;
 	const now = Date.now();
 	for (const countdown of countdowns.values()) {
 		if (countdown.handle) clearTimeout(countdown.handle);
@@ -69,8 +86,7 @@ export function pauseBanners(): void {
 	}
 }
 
-export function resumeBanners(): void {
-	if (!paused) return;
-	paused = false;
+export function resumeBanners(hold: BannerHold): void {
+	if (!holds.delete(hold) || holds.size > 0) return;
 	for (const [id, countdown] of countdowns) startCountdown(id, countdown);
 }

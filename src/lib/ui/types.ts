@@ -10,12 +10,6 @@ export type ToastTone = 'error' | 'info';
 export interface ToastItem {
 	readonly id: number;
 	readonly message: string;
-	readonly tone: ToastTone;
-	readonly action?: ToastAction;
-	readonly image?: string;
-	readonly check?: boolean;
-	readonly badge?: number;
-	readonly undo?: () => void;
 }
 
 export interface ToastOptions {
@@ -24,7 +18,6 @@ export interface ToastOptions {
 	readonly action?: ToastAction;
 	readonly image?: string;
 	readonly check?: boolean;
-	readonly badge?: number;
 	readonly undo?: () => void;
 }
 

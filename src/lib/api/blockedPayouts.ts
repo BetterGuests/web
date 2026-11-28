@@ -14,6 +14,35 @@ export interface BlockedPayout {
 	readonly canRetry: boolean;
 }
 
+export interface FailedRefund {
+	readonly id: string;
+	readonly listingTitle: string;
+	readonly guestName: string;
+	readonly amountCents: number;
+	readonly currency: string;
+	readonly failedAt: string;
+	readonly canResolve: boolean;
+}
+
+export async function listFailedRefunds(): Promise<FailedRefund[]> {
+	return readArray(await api('/api/v1/admin/failed-refunds'), 'refunds').map((raw) => ({
+		id: readString(raw, 'id'),
+		listingTitle: readString(raw, 'listing_title'),
+		guestName: readString(raw, 'guest_name') || 'Guest',
+		amountCents: readNumber(raw, 'amount_cents'),
+		currency: readString(raw, 'currency', 'usd'),
+		failedAt: readString(raw, 'failed_at'),
+		canResolve: readBoolean(raw, 'can_resolve')
+	}));
+}
+
+export async function resolveFailedRefund(refundId: string, note: string): Promise<void> {
+	await api(`/api/v1/admin/failed-refunds/${encodeURIComponent(refundId)}/resolution`, {
+		method: 'POST',
+		body: { note }
+	});
+}
+
 export async function listBlockedPayouts(): Promise<BlockedPayout[]> {
 	return readArray(await api('/api/v1/admin/settlements/blocked'), 'settlements').map((raw) => ({
 		bookingId: readString(raw, 'booking_id'),

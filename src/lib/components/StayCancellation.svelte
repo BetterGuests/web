@@ -71,7 +71,14 @@
 	<section class="card">
 		<h2>{cancelledHeadline(options.cancellation.cancelledBy)}</h2>
 		<p>
-			{#if options.cancellation.refundCents > 0}
+			{#if options.cancellation.refundFailed}
+				The {money(options.cancellation.refundCents)} refund to {isGuest
+					? 'your card'
+					: 'the guest'} did not go through. Our team has to send it another way.
+			{:else if options.cancellation.refundReturned}
+				{money(options.cancellation.refundCents)} was returned to {isGuest ? 'you' : 'the guest'} another
+				way.
+			{:else if options.cancellation.refundCents > 0}
 				{money(options.cancellation.refundCents)}
 				{options.cancellation.refunded ? 'was refunded to' : 'is on its way back to'}
 				{isGuest ? 'your card' : 'the guest'}.
@@ -92,6 +99,9 @@
 			{options.report.resolved
 				? `Refund: ${money(options.report.refundCents)}. ${options.report.note}`
 				: 'Our team is looking at it. The host payout waits until then.'}
+			{#if options.report.refundFailed}
+				The refund did not go through. Our team has to send it another way.
+			{/if}
 		</p>
 	</section>
 {/if}

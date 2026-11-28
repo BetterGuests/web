@@ -22,6 +22,7 @@
 	import { CHECKED_OUT } from '#lib/trips/notices.ts';
 	import { formatMoment } from '#lib/trips/trips.ts';
 	import type { CheckoutActions } from '#lib/checkout/types.ts';
+	import { reviewState } from '#lib/trips/reviewState.ts';
 	import type { BookingReviews, ReviewInput, TripStay } from '#lib/trips/types.ts';
 	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
 
@@ -81,6 +82,7 @@
 	let leaveError = $state('');
 	let reviews = $state<BookingReviews | null>(null);
 	let reviewsFailed = $state(false);
+	const reviewing = $derived(reviews ? reviewState(reviews) : null);
 
 	const windowState = $derived(checkoutWindow(stay, now));
 	const firstStep = $derived<Step>(
@@ -393,7 +395,7 @@
 				{/if}
 			</div>
 		{:else if step === 'review'}
-			{#if reviews?.canReview}
+			{#if reviews && reviewing === 'open'}
 				<ReviewSteps
 					role="guest"
 					showProgress={false}
@@ -410,7 +412,31 @@
 						}}>Review later</Button
 					>
 				</div>
-			{:else if reviews ?? reviewsFailed}
+			{:else if reviewsFailed}
+				<h1 id="step-heading" tabindex="-1">Your review <em>didn’t load.</em></h1>
+				<p class="lede">Check your connection and try again.</p>
+				<div class="dock">
+					<Button fullWidth onclick={retryReviews}>Try again</Button>
+					<Button
+						variant="ghost"
+						size="sm"
+						onclick={() => {
+							go('done');
+						}}>Skip for now</Button
+					>
+				</div>
+			{:else if reviewing === 'closed'}
+				<h1 id="step-heading" tabindex="-1">Reviews are <em>closed.</em></h1>
+				<p class="lede">The 14 days to review this stay have passed.</p>
+				<div class="dock">
+					<Button
+						fullWidth
+						onclick={() => {
+							go('done');
+						}}>Finish</Button
+					>
+				</div>
+			{:else if reviews}
 				<h1 id="step-heading" tabindex="-1">Your review <em>opens soon.</em></h1>
 				<p class="lede">
 					We are closing out your stay. You can leave a review from your trip for 14 days.

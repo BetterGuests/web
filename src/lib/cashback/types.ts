@@ -1,5 +1,6 @@
 export type TaskStatus = 'todo' | 'checking' | 'approved' | 'rejected';
 export type SettlementStatus = 'processing' | 'awaiting_host' | 'blocked' | 'settled';
+export type CashbackRefund = 'pending' | 'succeeded' | 'failed' | 'returned';
 export type ReviewDecision = 'approve' | 'reject';
 export type CashbackArt = 'verify' | 'tasks' | 'review' | 'refund';
 
@@ -31,6 +32,7 @@ export interface CashbackMoney {
 	readonly photosCloseAt: string;
 	readonly settlesAt: string;
 	readonly settlement?: SettlementStatus;
+	readonly cashbackRefund?: CashbackRefund;
 }
 
 export interface CashbackTrip extends CashbackMoney {

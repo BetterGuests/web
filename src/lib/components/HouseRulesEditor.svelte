@@ -1,10 +1,17 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { setHouseRules, type ListingSetup } from '#lib/api/listingMedia.ts';
-	import { Button } from '#lib/brand/index.ts';
-	import Icon from '#lib/components/Icon.svelte';
+	import { Button, Checkbox } from '#lib/brand/index.ts';
+	import Dropdown from '#lib/components/Dropdown.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import SummaryCard from '#lib/components/SummaryCard.svelte';
-	import { MAX_RULES, MAX_RULE_LENGTH, cleanRules, hostRules } from '#lib/stays/houseRules.ts';
+	import {
+		draftRules,
+		draftedRules,
+		hostRules,
+		unlistedRules,
+		type RuleDraft
+	} from '#lib/stays/houseRules.ts';
 	import { formatClock } from '#lib/trips/trips.ts';
 	import { toastMessage } from '#lib/ui/toast.svelte.ts';
 
@@ -17,12 +24,12 @@
 	let { listingId, setup, onsaved }: Props = $props();
 
 	let open = $state(false);
-	let drafts = $state<{ id: number; text: string }[]>([]);
-	let nextId = 0;
+	let drafts = $state<RuleDraft[]>([]);
 	let saving = $state(false);
 	let problem = $state('');
 
 	const rules = $derived(hostRules(setup.rules, setup.rulesSet));
+	const dropped = $derived(unlistedRules(setup.ruleOptions, rules));
 	const times = $derived(
 		[
 			setup.facts.checkInTime && `Check-in after ${formatClock(setup.facts.checkInTime)}`,
@@ -30,13 +37,8 @@
 		].filter(Boolean)
 	);
 
-	function draft(text: string) {
-		nextId += 1;
-		return { id: nextId, text };
-	}
-
 	function edit() {
-		drafts = rules.map(draft);
+		drafts = draftRules(setup.ruleOptions, rules);
 		problem = '';
 		open = true;
 	}
@@ -47,7 +49,7 @@
 		saving = true;
 		problem = '';
 		try {
-			onsaved(await setHouseRules(listingId, cleanRules(drafts.map((rule) => rule.text))));
+			onsaved(await setHouseRules(listingId, draftedRules(drafts)));
 			open = false;
 		} catch (error) {
 			problem = toastMessage(error);
@@ -70,38 +72,38 @@
 
 <Modal bind:open title="House rules">
 	<form onsubmit={save}>
-		{#each drafts as rule, index (rule.id)}
+		<p class="note">
+			Pick the rules for your place.
+			<a href={resolve('/hosting/listings/[listingId]/arrival', { listingId })}
+				>Change check-in and checkout times</a
+			>.
+		</p>
+		{#if dropped.length}
+			<p class="note">Saving removes rules that aren't on the list: {dropped.join('; ')}.</p>
+		{/if}
+		{#each drafts as draft (draft.option.key)}
 			<div class="rule">
-				<input
-					type="text"
-					aria-label="Rule {index + 1}"
-					placeholder="No parties or events"
-					maxlength={MAX_RULE_LENGTH}
-					bind:value={rule.text}
-				/>
-				<button
-					type="button"
-					class="remove"
-					aria-label="Remove rule {index + 1}"
-					onclick={() => {
-						drafts = drafts.filter((other) => other.id !== rule.id);
-					}}
-				>
-					<Icon name="trash" size={18} />
-				</button>
+				<Checkbox bind:checked={draft.on}>{draft.option.label}</Checkbox>
+				{#if draft.on && draft.option.choices.length}
+					<div class="choices">
+						{#each draft.option.choices as choices, slot (slot)}
+							<Dropdown
+								label={draft.option.choices.length > 1
+									? `${draft.option.label} ${slot === 0 ? 'start' : 'end'}`
+									: draft.option.label}
+								options={choices.map((value) => ({ value, label: value }))}
+								value={draft.values[slot] ?? ''}
+								onchange={(value: string) => {
+									draft.values[slot] = value;
+								}}
+							/>
+						{/each}
+					</div>
+				{/if}
 			</div>
 		{/each}
-		{#if drafts.length < MAX_RULES}
-			<Button
-				variant="secondary"
-				size="md"
-				onclick={() => {
-					drafts = [...drafts, draft('')];
-				}}>Add a rule</Button
-			>
-		{/if}
 		{#if problem}<p class="error" role="alert">{problem}</p>{/if}
-		<Button type="submit" size="md" loading={saving}>Save rules</Button>
+		<Button type="submit" size="md" loading={saving} disabled={!drafts.length}>Save rules</Button>
 	</form>
 </Modal>
 
@@ -117,45 +119,31 @@
 	form {
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: 16px;
 	}
 	.rule {
 		display: flex;
-		align-items: center;
+		flex-direction: column;
 		gap: 8px;
 	}
-	input {
-		flex: 1;
-		min-width: 0;
-		height: 48px;
-		padding: 0 14px;
-		border: 1px solid var(--bg-secondary-border);
-		border-radius: 14px;
-		background: var(--bg-ground);
-		color: var(--bg-ink);
-		font: inherit;
-		font-size: 16px;
+	.choices {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		padding-left: 38px;
 	}
-	input:focus-visible,
-	.remove:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
+	.choices > :global(*) {
+		min-width: 140px;
 	}
-	.remove {
-		display: grid;
-		flex: 0 0 auto;
-		place-items: center;
-		width: 44px;
-		height: 44px;
-		padding: 0;
-		border: 0;
-		border-radius: var(--bg-radius-pill);
-		background: transparent;
-		color: var(--bg-ink);
-		cursor: pointer;
+	.note {
+		margin: 0;
+		color: var(--bg-ink-2);
+		font-size: 14px;
+		line-height: 1.45;
 	}
-	.remove:hover {
-		color: var(--bg-error);
+	.note a {
+		color: inherit;
+		font-weight: 600;
 	}
 	.error {
 		margin: 0;

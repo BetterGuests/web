@@ -34,7 +34,9 @@ export function matchesFilters(stay: Stay, filters: StayFilters): boolean {
 		(filters.type === 'Any' || stay.category === filters.type) &&
 		filters.amenities.every((key) => {
 			const option = FILTER_AMENITIES.find((item) => item.key === key);
-			return option ? stay.amenities.some((name) => option.pattern.test(name)) : true;
+			if (!option) return true;
+			const offered = key === 'pets' ? [...stay.amenities, ...stay.rules] : stay.amenities;
+			return offered.some((name) => option.pattern.test(name));
 		})
 	);
 }

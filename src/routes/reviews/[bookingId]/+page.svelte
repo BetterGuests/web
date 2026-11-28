@@ -7,6 +7,7 @@
 	import PageShell from '#lib/components/PageShell.svelte';
 	import ReviewCard from '#lib/components/ReviewCard.svelte';
 	import ReviewSteps from '#lib/components/ReviewSteps.svelte';
+	import { waitingForOtherReview } from '#lib/trips/reviewState.ts';
 	import type { BookingReviews, ReviewInput } from '#lib/trips/types.ts';
 
 	const bookingId = $derived(page.params.bookingId ?? '');
@@ -75,11 +76,7 @@
 					<ReviewCard review={reviews.theirs} />
 				</section>
 			{:else}
-				<p class="meta">
-					{closesOn
-						? `If ${reviews.subjectName} writes a review, you will see it here. Yours shows to others then, or on ${closesOn}.`
-						: ''}
-				</p>
+				<p class="meta">{waitingForOtherReview(reviews.subjectName, reviews.windowClosesAt)}</p>
 			{/if}
 		{:else if reviews.theirs}
 			<section class="card">

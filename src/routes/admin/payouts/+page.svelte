@@ -3,13 +3,16 @@
 	import { disputeStatusLabel, reversalNote, type PaymentDispute } from '#lib/admin/disputes.ts';
 	import {
 		listBlockedPayouts,
+		listFailedRefunds,
 		listPaymentDisputes,
+		resolveFailedRefund,
 		retryBlockedPayout,
 		reversePayout,
-		type BlockedPayout
+		type BlockedPayout,
+		type FailedRefund
 	} from '#lib/api/blockedPayouts.ts';
 	import { formatDay, formatMoney } from '#lib/api/bookings.ts';
-	import { Button, Skeleton } from '#lib/brand/index.ts';
+	import { Button, Skeleton, TextField } from '#lib/brand/index.ts';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import DashboardPage from '#lib/components/DashboardPage.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
@@ -23,6 +26,9 @@
 	let reversing = $state<PaymentDispute | null>(null);
 	let confirmOpen = $state(false);
 	let busy = $state(false);
+	let refunds = $state<FailedRefund[]>([]);
+	let notes = $state<Record<string, string | undefined>>({});
+	let resolving = $state('');
 
 	const confirmMessage = $derived(
 		reversing
@@ -54,7 +60,11 @@
 	async function load() {
 		phase = 'loading';
 		try {
-			[payouts, disputes] = await Promise.all([listBlockedPayouts(), listPaymentDisputes()]);
+			[payouts, disputes, refunds] = await Promise.all([
+				listBlockedPayouts(),
+				listPaymentDisputes(),
+				listFailedRefunds()
+			]);
 			phase = 'ready';
 		} catch {
 			phase = 'error';
@@ -72,6 +82,29 @@
 			showToast(toastMessage(error));
 		} finally {
 			retrying = '';
+		}
+	}
+
+	function setNote(refundId: string, value: string) {
+		notes[refundId] = value;
+	}
+
+	async function markSent(refundId: string) {
+		const note = notes[refundId]?.trim() ?? '';
+		if (resolving) return;
+		if (!note) {
+			showToast('Say how the money was sent first.');
+			return;
+		}
+		resolving = refundId;
+		try {
+			await resolveFailedRefund(refundId, note);
+			showToast('Refund marked as sent.', { tone: 'info' });
+			refunds = await listFailedRefunds();
+		} catch (error) {
+			showToast(toastMessage(error));
+		} finally {
+			resolving = '';
 		}
 	}
 
@@ -95,13 +128,64 @@
 			actionLabel="Try again"
 			onaction={load}
 		/>
-	{:else if payouts.length === 0 && disputes.length === 0}
+	{:else if payouts.length === 0 && disputes.length === 0 && refunds.length === 0}
 		<ProfileEmpty
 			image="/icons/oak-leaf.png"
 			title="No payouts need you"
-			message="Disputed payments and blocked payouts show up here."
+			message="Failed refunds, disputed payments and blocked payouts show up here."
 		/>
 	{:else}
+		{#if refunds.length > 0}
+			<h2>Failed refunds</h2>
+			<ul class="row">
+				{#each refunds as refund (refund.id)}
+					<li class="card">
+						<h3>{refund.listingTitle}</h3>
+						<p class="meta">
+							{refund.guestName} · failed {formatDay(refund.failedAt.slice(0, 10))}
+						</p>
+						<p class="reason">
+							{formatMoney(refund.amountCents, refund.currency)} did not reach the guest. Send it another
+							way, then record how.
+						</p>
+						<p class="meta">Stripe refund {refund.id}</p>
+						<div class="foot">
+							{#if refund.canResolve}
+								<form
+									onsubmit={(event) => {
+										event.preventDefault();
+										void markSent(refund.id);
+									}}
+								>
+									<TextField
+										label="How was it sent?"
+										maxlength={500}
+										bind:value={
+											() => notes[refund.id] ?? '',
+											(value: string) => {
+												setNote(refund.id, value);
+											}
+										}
+										required
+									/>
+									<Button
+										type="submit"
+										size="md"
+										variant="secondary"
+										loading={resolving === refund.id}
+										disabled={resolving !== ''}
+									>
+										Mark as sent
+									</Button>
+								</form>
+							{:else}
+								<p class="meta">This is your booking. Someone else on the team has to record it.</p>
+							{/if}
+						</div>
+					</li>
+				{/each}
+			</ul>
+		{/if}
 		{#if disputes.length > 0}
 			<h2>Disputed payments</h2>
 			<ul class="row">
@@ -236,5 +320,14 @@
 	}
 	.foot {
 		margin-top: auto;
+	}
+	form {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 10px;
+	}
+	form :global(label) {
+		align-self: stretch;
 	}
 </style>

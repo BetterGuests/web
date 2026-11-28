@@ -7,6 +7,7 @@ import {
 	readString
 } from '#lib/api/json.ts';
 import { MAX_PHOTO_BYTES, fittedSize } from '#lib/stays/listingMedia.ts';
+import type { RuleOption } from '#lib/stays/houseRules.ts';
 
 const UPLOAD_TYPE = 'image/jpeg';
 const UPLOAD_QUALITY = 0.86;
@@ -42,6 +43,7 @@ export interface ListingSetup {
 	readonly facts: ListingFacts;
 	readonly rules: readonly string[];
 	readonly rulesSet: boolean;
+	readonly ruleOptions: readonly RuleOption[];
 	readonly status: string;
 	readonly nightlyCents: number;
 	readonly photos: readonly SetupPhoto[];
@@ -63,11 +65,25 @@ function parseFacts(raw: unknown): ListingFacts {
 	};
 }
 
+const strings = (values: unknown): string[] =>
+	Array.isArray(values) ? values.filter((value) => typeof value === 'string') : [];
+
+function parseRuleOption(raw: unknown): RuleOption {
+	return {
+		key: readString(raw, 'key'),
+		label: readString(raw, 'label'),
+		template: readString(raw, 'template'),
+		choices: readArray(raw, 'choices').map(strings),
+		defaults: strings(readArray(raw, 'defaults'))
+	};
+}
+
 function parseSetup(raw: unknown): ListingSetup {
 	return {
 		facts: parseFacts(raw),
 		rules: readArray(raw, 'rules').map((rule) => readString(rule, 'title')),
 		rulesSet: readBoolean(raw, 'rules_set'),
+		ruleOptions: readArray(raw, 'rule_options').map(parseRuleOption),
 		status: readString(raw, 'status'),
 		nightlyCents: readNumber(raw, 'nightly_price_cents'),
 		photos: readArray(raw, 'photos').map((photo) => ({

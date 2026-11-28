@@ -55,7 +55,9 @@ void test('team and pause notices open the right screen', () => {
 		notificationPath({ kind: 'user_report_filed', bookingId: '' }),
 		'/admin/user-reports'
 	);
-	assert.equal(notificationPath({ kind: 'payment_disputed', bookingId: 'b1' }), '/admin/payouts');
+	for (const kind of ['payment_disputed', 'refund_failed', 'refund_outside_app']) {
+		assert.equal(notificationPath({ kind, bookingId: 'b1' }), '/admin/payouts');
+	}
 	const paused = { kind: 'listing_paused', bookingId: '' };
 	assert.equal(notificationPath({ ...paused, role: 'team' }), '/admin/listings');
 	assert.equal(notificationPath({ ...paused, role: 'host' }), '/hosting');

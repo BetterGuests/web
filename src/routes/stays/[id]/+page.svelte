@@ -22,7 +22,7 @@
 	import { formatClock } from '#lib/trips/trips.ts';
 	import { formatMoney } from '#lib/cashback/bundles.ts';
 	import { maxBackFor, offeredBack } from '#lib/cashback/constants.ts';
-	import { hostRules } from '#lib/stays/houseRules.ts';
+	import { PETS_ALLOWED_RULE, hostRules } from '#lib/stays/houseRules.ts';
 	import MoneyBackCard from '#lib/components/MoneyBackCard.svelte';
 	import PhotoTour from '#lib/components/PhotoTour.svelte';
 	import BookingFields from '#lib/components/BookingFields.svelte';
@@ -78,7 +78,10 @@
 	const hostHref = $derived(resolve('/users/[id]', { id: stay.host.id }));
 	const typeLabel = $derived(`Entire ${stay.type.toLowerCase()}`);
 	const highlightedAmenities = $derived(amenityHighlights(stay.amenities));
-	const petsAllowed = $derived(stay.amenities.some((item) => item.toLowerCase().includes('pet')));
+	const petsAllowed = $derived(
+		stay.amenities.some((item) => item.toLowerCase().includes('pet')) ||
+			stay.rules.includes(PETS_ALLOWED_RULE)
+	);
 	const bedroomCards = $derived(
 		Array.from({ length: stay.bedrooms }, (_, index) => ({
 			name: `Bedroom ${index + 1}`,
@@ -133,7 +136,9 @@
 		},
 		{ icon: 'guests', text: `${stay.guests} guests maximum` },
 		{ icon: 'pets', text: petsAllowed ? 'Pets allowed' : 'No pets' },
-		...hostRules(stay.rules, stay.rulesSet).map((text) => ({ icon: 'quiet', text }))
+		...hostRules(stay.rules, stay.rulesSet)
+			.filter((text) => text !== PETS_ALLOWED_RULE)
+			.map((text) => ({ icon: text.startsWith('Quiet hours') ? 'quiet' : 'check', text }))
 	]);
 
 	const saved = $derived(isSaved(stay.id));

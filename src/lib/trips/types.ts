@@ -133,6 +133,7 @@ export interface StayReport {
 	readonly details: string;
 	readonly amountCents: number;
 	readonly resolved: boolean;
+	readonly refundFailed: boolean;
 	readonly refundCents: number;
 	readonly note: string;
 	readonly createdAt: string;
@@ -160,6 +161,8 @@ export interface CancellationOptions {
 		readonly cancelledBy: CancelledBy;
 		readonly refundCents: number;
 		readonly refunded: boolean;
+		readonly refundFailed: boolean;
+		readonly refundReturned: boolean;
 	};
 	readonly report?: StayReport;
 }

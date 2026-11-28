@@ -7,7 +7,8 @@
 	import { Button, Skeleton, TextField } from '#lib/brand/index.ts';
 	import Dropdown from '#lib/components/Dropdown.svelte';
 	import PageShell from '#lib/components/PageShell.svelte';
-	import { US_TIME_ZONES } from '#lib/trips/trips.ts';
+	import { CHECK_IN_WINDOW, CHECK_OUT_WINDOW, timesWithin } from '#lib/stays/houseRules.ts';
+	import { US_TIME_ZONES, formatClock } from '#lib/trips/trips.ts';
 	import type { ArrivalGuide } from '#lib/trips/types.ts';
 	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
 
@@ -18,6 +19,9 @@
 	let saving = $state(false);
 
 	let failure = $state<unknown>(null);
+
+	const timeChoices = (window: Parameters<typeof timesWithin>[0], saved: string) =>
+		timesWithin(window, saved).map((value) => ({ value, label: formatClock(value) }));
 
 	async function load() {
 		failed = false;
@@ -66,14 +70,24 @@
 		</p>
 		<form onsubmit={save}>
 			<div class="pair">
-				<label>
+				<div class="field">
 					<span>Check-in from</span>
-					<input type="time" bind:value={guide.checkInTime} required />
-				</label>
-				<label>
+					<Dropdown
+						label="Check-in from"
+						placeholder="Choose a time"
+						options={timeChoices(CHECK_IN_WINDOW, guide.checkInTime)}
+						bind:value={guide.checkInTime}
+					/>
+				</div>
+				<div class="field">
 					<span>Checkout by</span>
-					<input type="time" bind:value={guide.checkOutTime} required />
-				</label>
+					<Dropdown
+						label="Checkout by"
+						placeholder="Choose a time"
+						options={timeChoices(CHECK_OUT_WINDOW, guide.checkOutTime)}
+						bind:value={guide.checkOutTime}
+					/>
+				</div>
 			</div>
 			<div class="field">
 				<span>Time zone</span>
@@ -129,7 +143,6 @@
 		min-width: 0;
 		font-size: 14px;
 	}
-	input,
 	textarea {
 		box-sizing: border-box;
 		width: 100%;
@@ -145,7 +158,6 @@
 	textarea {
 		resize: vertical;
 	}
-	input:focus-visible,
 	textarea:focus-visible {
 		outline: 2px solid var(--bg-focus);
 	}

@@ -68,6 +68,7 @@
 		{/if}
 		<GuideOverlay />
 		<CookieNotice />
+		<NotificationBanners />
 		<Toast />
 	{:else if !data.visitor.waitlisted}
 		<RouteGate>
@@ -94,6 +95,7 @@
 		{/if}
 		<GuideOverlay />
 		<CookieNotice />
+		<NotificationBanners />
 		<Toast />
 	{/if}
 </ClerkProvider>

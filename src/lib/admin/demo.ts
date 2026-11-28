@@ -167,6 +167,7 @@ export const DEMO_STAY_REPORTS: TeamStayReport[] = [
 			'We got here at 4pm and the lockbox code did not work.\nThe host did not answer for two hours, so we paid for a hotel that night.',
 		amountCents: 48600,
 		resolved: false,
+		refundFailed: false,
 		refundCents: 0,
 		note: '',
 		createdAt: '2026-11-24T22:10:00Z'
@@ -181,6 +182,7 @@ export const DEMO_STAY_REPORTS: TeamStayReport[] = [
 			'The hot tub was drained and covered. The listing photos show it full, and it was the reason we booked.',
 		amountCents: 91250,
 		resolved: false,
+		refundFailed: false,
 		refundCents: 0,
 		note: '',
 		createdAt: '2026-11-25T17:45:00Z'
@@ -195,6 +197,7 @@ export const DEMO_STAY_REPORTS: TeamStayReport[] = [
 			'Sheets had hair on them and the bathroom was not cleaned. Photos sent to the host in messages.',
 		amountCents: 21900,
 		resolved: false,
+		refundFailed: false,
 		refundCents: 0,
 		note: '',
 		createdAt: '2026-11-26T07:30:00Z'

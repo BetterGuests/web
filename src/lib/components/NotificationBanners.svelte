@@ -4,9 +4,11 @@
 	import { cubicIn, cubicOut } from 'svelte/easing';
 	import {
 		banners,
+		type Banner,
 		dismissBanner,
 		pauseBanners,
-		resumeBanners
+		resumeBanners,
+		undoBanner
 	} from '#lib/notifications/banners.svelte.ts';
 	import { motionMs } from '#lib/ui/motion.ts';
 
@@ -23,6 +25,21 @@
 		if (stack.matches(':popover-open')) stack.hidePopover();
 		if (count > 0) stack.showPopover();
 	});
+
+	function holdForAttention() {
+		pauseBanners('attention');
+	}
+
+	function releaseAttention() {
+		resumeBanners('attention');
+	}
+
+	function holdWhileHidden() {
+		if (document.visibilityState === 'hidden') pauseBanners('hidden');
+		else resumeBanners('hidden');
+	}
+
+	$effect(holdWhileHidden);
 
 	function startDrag(event: PointerEvent, id: number) {
 		if (event.button !== 0) return;
@@ -48,13 +65,23 @@
 		if (dx > SWIPE_DISMISS_PX || -dy > SWIPE_DISMISS_PX / 2) dismissBanner(id);
 	}
 
+	function wasSwipe(event: MouseEvent): boolean {
+		if (!swiped) return false;
+		event.preventDefault();
+		swiped = false;
+		return true;
+	}
+
 	function openBanner(event: MouseEvent, id: number) {
-		if (swiped) {
-			event.preventDefault();
-			swiped = false;
-			return;
-		}
-		dismissBanner(id);
+		if (!wasSwipe(event)) dismissBanner(id);
+	}
+
+	function undo(event: MouseEvent, id: number) {
+		if (!wasSwipe(event)) undoBanner(id);
+	}
+
+	function closeOnEscape(event: KeyboardEvent, id: number) {
+		if (event.key === 'Escape') dismissBanner(id);
 	}
 
 	function offsetFor(id: number): string | undefined {
@@ -63,6 +90,35 @@
 	}
 </script>
 
+<svelte:document onvisibilitychange={holdWhileHidden} />
+
+{#snippet picture(item: Banner)}
+	<span class="icon" class:round={item.round} class:photo={!item.icon.startsWith('/icons/')}>
+		<img src={item.icon} alt="" draggable="false" />
+		{#if item.check}
+			<span class="check" aria-hidden="true">
+				<svg viewBox="0 0 24 24" width="12" height="12">
+					<path
+						d="M5 12.5l4.5 4.5L19 7.5"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2.5"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					/>
+				</svg>
+			</span>
+		{/if}
+	</span>
+{/snippet}
+
+{#snippet words(item: Banner)}
+	<span class="text">
+		<strong>{item.title}</strong>
+		{#if item.body}<span class="body">{item.body}</span>{/if}
+	</span>
+{/snippet}
+
 <div
 	bind:this={stack}
 	class="stack"
@@ -70,10 +126,10 @@
 	role="region"
 	aria-label="Notifications"
 	aria-live="polite"
-	onpointerenter={pauseBanners}
-	onpointerleave={resumeBanners}
-	onfocusin={pauseBanners}
-	onfocusout={resumeBanners}
+	onpointerenter={holdForAttention}
+	onpointerleave={releaseAttention}
+	onfocusin={holdForAttention}
+	onfocusout={releaseAttention}
 >
 	{#each banners.items as item (item.id)}
 		<article
@@ -90,26 +146,42 @@
 			out:fly={{ x: 48, duration: motionMs(180), easing: cubicIn }}
 			animate:flip={{ duration: motionMs(220) }}
 		>
-			<a
-				class="main"
-				href={item.href}
-				draggable="false"
-				onclick={(event) => {
-					openBanner(event, item.id);
-				}}
-				onkeydown={(event) => {
-					if (event.key === 'Escape') dismissBanner(item.id);
-				}}
-			>
-				<span class="icon" class:round={item.round}>
-					<img src={item.icon} alt="" draggable="false" />
-				</span>
-				<span class="text">
-					<strong>{item.title}</strong>
-					{#if item.body}<span class="body">{item.body}</span>{/if}
-				</span>
-				<span class="action">{item.action}</span>
-			</a>
+			{#if item.href && !item.undo}
+				<a
+					class="main"
+					href={item.href}
+					draggable="false"
+					onclick={(event) => {
+						openBanner(event, item.id);
+					}}
+					onkeydown={(event) => {
+						closeOnEscape(event, item.id);
+					}}
+				>
+					{@render picture(item)}
+					{@render words(item)}
+					{#if item.action}<span class="action">{item.action}</span>{/if}
+				</a>
+			{:else}
+				<div class="main">
+					{@render picture(item)}
+					{@render words(item)}
+					{#if item.undo}
+						<button
+							type="button"
+							class="action"
+							onclick={(event) => {
+								undo(event, item.id);
+							}}
+							onkeydown={(event) => {
+								closeOnEscape(event, item.id);
+							}}
+						>
+							Undo
+						</button>
+					{/if}
+				</div>
+			{/if}
 			<button
 				type="button"
 				class="close"
@@ -187,7 +259,7 @@
 		height: 40px;
 		border-radius: 11px;
 		background: var(--bg-sunken);
-		overflow: hidden;
+		position: relative;
 	}
 	.icon.round {
 		border-radius: 50%;
@@ -197,10 +269,25 @@
 		height: 30px;
 		object-fit: contain;
 	}
-	.icon.round img {
+	.icon.round img,
+	.icon.photo img {
 		width: 100%;
 		height: 100%;
+		border-radius: inherit;
 		object-fit: cover;
+	}
+	.check {
+		position: absolute;
+		right: -4px;
+		bottom: -4px;
+		display: grid;
+		place-items: center;
+		width: 18px;
+		height: 18px;
+		border-radius: 50%;
+		background: var(--bg-primary);
+		box-shadow: 0 0 0 2px var(--bg-card);
+		color: var(--bg-on-primary);
 	}
 	.text {
 		display: flex;
@@ -210,12 +297,14 @@
 		min-width: 0;
 	}
 	strong {
+		display: -webkit-box;
 		overflow: hidden;
 		font-size: 14px;
 		font-weight: 600;
 		line-height: 1.3;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
 	}
 	.body {
 		display: -webkit-box;
@@ -231,7 +320,11 @@
 		flex-shrink: 0;
 		align-self: center;
 		padding: 6px 12px;
+		border: 0;
 		border-radius: var(--bg-radius-pill);
+		color: inherit;
+		font-family: inherit;
+		line-height: inherit;
 		background: color-mix(in srgb, var(--bg-ink) 8%, transparent);
 		font-size: 12px;
 		font-weight: 600;
@@ -260,6 +353,10 @@
 	.close:focus-visible {
 		opacity: 1;
 	}
+	button.action {
+		cursor: pointer;
+	}
+	button.action:focus-visible,
 	.close:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
@@ -268,7 +365,8 @@
 		.banner:hover .close {
 			opacity: 1;
 		}
-		.main:hover .action {
+		a.main:hover .action,
+		button.action:hover {
 			background: color-mix(in srgb, var(--bg-ink) 14%, transparent);
 		}
 	}

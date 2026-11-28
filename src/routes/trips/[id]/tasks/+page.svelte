@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cashbackDeliveryNote, cashbackUndelivered } from '#lib/cashback/refunds.ts';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import { refreshAll } from '$app/navigation';
@@ -57,7 +58,8 @@
 	const limitNote = $derived(capNote(offered, maxBack));
 	const earned = $derived(trip?.earned ?? 0);
 	const expected = $derived(trip?.expected ?? 0);
-	const paidOut = $derived(earned > 0 || trip?.settlement === 'settled');
+	const undelivered = $derived(trip ? cashbackUndelivered(trip) : false);
+	const paidOut = $derived(!undelivered && (earned > 0 || trip?.settlement === 'settled'));
 	const shown = $derived(paidOut ? earned : expected);
 	const progress = $derived(maxBack ? Math.min(100, Math.round((shown / maxBack) * 100)) : 0);
 	const waitingCount = $derived(bundles.filter((b) => bundleStatus(b) === 'checking').length);
@@ -71,6 +73,8 @@
 	});
 	const payoutLine = $derived.by(() => {
 		if (!trip) return '';
+		const delivery = cashbackDeliveryNote(trip);
+		if (delivery) return delivery;
 		if (paidOut) return `${formatMoney(earned)} sent to your card.`;
 		if (trip.settlement === 'blocked') return 'We are checking this payment before sending money.';
 		return `Money goes to your card after ${formatWhen(trip.settlesAt)}.`;

@@ -25,6 +25,7 @@ function parseReport(raw: unknown): StayReport {
 		details: readString(raw, 'details'),
 		amountCents: readNumber(raw, 'amount_cents'),
 		resolved: readString(raw, 'status') === 'resolved',
+		refundFailed: readString(raw, 'refund_status') === 'failed',
 		refundCents: readNumber(raw, 'refund_cents'),
 		note: readString(raw, 'note'),
 		createdAt: readString(raw, 'created_at')
@@ -58,7 +59,9 @@ function parseOptions(raw: unknown): CancellationOptions {
 			? {
 					cancelledBy: parseCancelledBy(cancelledBy),
 					refundCents: readNumber(cancellation, 'refund_cents'),
-					refunded: readString(cancellation, 'refund_status') === 'succeeded'
+					refunded: ['succeeded', 'returned'].includes(readString(cancellation, 'refund_status')),
+					refundReturned: readString(cancellation, 'refund_status') === 'returned',
+					refundFailed: readString(cancellation, 'refund_status') === 'failed'
 				}
 			: undefined,
 		report: isRecord(report) ? parseReport(report) : undefined

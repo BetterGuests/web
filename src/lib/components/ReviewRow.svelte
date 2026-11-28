@@ -1,4 +1,6 @@
 <script lang="ts">
+	import ClippedReview from '#lib/components/ClippedReview.svelte';
+	import Modal from '#lib/components/Modal.svelte';
 	import ReviewCard from '#lib/components/ReviewCard.svelte';
 	import type { Review } from '#lib/trips/types.ts';
 
@@ -9,15 +11,35 @@
 	}
 
 	let { reviews, label = 'Reviews', showListing = false }: Props = $props();
+
+	let reading = $state<Review | null>(null);
+	let open = $state(false);
+
+	function read(review: Review) {
+		reading = review;
+		open = true;
+	}
 </script>
 
 <ul class="row" aria-label={label}>
 	{#each reviews as review (review.id)}
 		<li>
-			<ReviewCard {review} {showListing} />
+			<ClippedReview
+				{review}
+				{showListing}
+				onmore={() => {
+					read(review);
+				}}
+			/>
 		</li>
 	{/each}
 </ul>
+
+<Modal bind:open title="Review" narrow>
+	{#if reading}
+		<ReviewCard review={reading} {showListing} />
+	{/if}
+</Modal>
 
 <style>
 	.row {
@@ -34,14 +56,15 @@
 		scrollbar-width: none;
 		scroll-snap-type: x proximity;
 	}
-	li {
+	.row > li {
+		min-width: 0;
 		padding: 20px;
 		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 		scroll-snap-align: start;
 	}
-	li :global(p) {
+	.row :global(p) {
 		display: -webkit-box;
 		overflow: hidden;
 		-webkit-box-orient: vertical;

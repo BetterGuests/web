@@ -1,8 +1,10 @@
+import { showBanner } from '#lib/notifications/banners.svelte.ts';
 import type { ToastOptions, ToastState } from '#lib/ui/types.ts';
 
 const DEFAULT_MS = 5000;
 const MAX_VISIBLE = 3;
 const HTTP_SERVER_ERROR = 500;
+const CONFIRMATION_ICON = '/icons/desk-bell.webp';
 
 export const toasts: ToastState = $state({ items: [] });
 
@@ -12,31 +14,29 @@ export function dismissToast(id: number): void {
 	toasts.items = toasts.items.filter((item) => item.id !== id);
 }
 
-export function undoToast(id: number): void {
-	const item = toasts.items.find((entry) => entry.id === id);
-	dismissToast(id);
-	item?.undo?.();
-}
-
 export function showToast(
 	message: string,
-	{ tone = 'error', ms = DEFAULT_MS, action, image, check, badge, undo }: ToastOptions = {}
-): number {
-	const duplicate = toasts.items.find((item) => item.message === message);
-	if (duplicate) {
-		toasts.items = toasts.items.map((item) =>
-			item === duplicate ? { ...item, image, check, badge, undo } : item
-		);
-		return duplicate.id;
+	{ tone = 'error', ms, action, image, check, undo }: ToastOptions = {}
+): void {
+	if (tone === 'info') {
+		showBanner({
+			title: message,
+			body: '',
+			icon: image ?? CONFIRMATION_ICON,
+			action: action?.label,
+			href: action?.href,
+			check,
+			undo,
+			ms
+		});
+		return;
 	}
+	if (toasts.items.some((item) => item.message === message)) return;
 	const id = nextId++;
-	toasts.items = [...toasts.items, { id, message, tone, action, image, check, badge, undo }].slice(
-		-MAX_VISIBLE
-	);
+	toasts.items = [...toasts.items, { id, message }].slice(-MAX_VISIBLE);
 	setTimeout(() => {
 		dismissToast(id);
-	}, ms);
-	return id;
+	}, ms ?? DEFAULT_MS);
 }
 
 export function toastMessage(error: unknown): string {

@@ -9,6 +9,7 @@ import {
 } from '#lib/api/json.ts';
 import { uploadPhoto } from '#lib/cashback/photos.ts';
 import type {
+	CashbackRefund,
 	CashbackBundle,
 	CashbackMoney,
 	CashbackTask,
@@ -30,6 +31,8 @@ const SETTLEMENT_STATUSES: readonly SettlementStatus[] = [
 	'settled'
 ];
 
+const CASHBACK_REFUNDS: readonly CashbackRefund[] = ['pending', 'succeeded', 'failed', 'returned'];
+
 function parseTaskStatus(value: string): TaskStatus {
 	if (value === 'retake') return 'rejected';
 	return TASK_STATUSES.find((status) => status === value) ?? 'todo';
@@ -44,7 +47,10 @@ function mapMoney(raw: unknown): CashbackMoney {
 		photosOpenAt: readString(raw, 'photos_open_at'),
 		photosCloseAt: readString(raw, 'photos_close_at'),
 		settlesAt: readString(raw, 'settles_at'),
-		settlement: SETTLEMENT_STATUSES.find((status) => status === settlement)
+		settlement: SETTLEMENT_STATUSES.find((status) => status === settlement),
+		cashbackRefund: CASHBACK_REFUNDS.find(
+			(status) => status === readOptionalString(raw, 'cashback_refund')
+		)
 	};
 }
 
