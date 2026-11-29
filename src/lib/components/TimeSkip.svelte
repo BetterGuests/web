@@ -2,7 +2,6 @@
 	import { page } from '$app/state';
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { skipTime, timeSkipStages } from '#lib/api/timeSkip.ts';
-	import { adminState, refreshAdmin } from '#lib/auth/adminState.svelte.ts';
 	import { Button } from '#lib/brand/index.ts';
 	import Modal from '#lib/components/Modal.svelte';
 	import { bookingIdIn, type TIME_SKIP_STAGES, type TimeSkipStage } from '#lib/testing/timeSkip.ts';
@@ -21,12 +20,8 @@
 	const stages = $derived(found.bookingId === bookingId ? found.stages : []);
 
 	$effect(() => {
-		if (bookingId) void refreshAdmin(ctx.auth.userId);
-	});
-
-	$effect(() => {
 		const id = bookingId;
-		if (!id || !adminState.admin) return;
+		if (!id || !ctx.auth.userId) return;
 		void load(id);
 	});
 
@@ -58,7 +53,7 @@
 	}
 </script>
 
-{#if adminState.admin && stages.length > 0}
+{#if ctx.auth.userId && stages.length > 0}
 	<button class="skip" type="button" onclick={show}>Skip ahead</button>
 	<Modal bind:open title="Skip this test booking ahead" narrow small>
 		<div class="sheet">

@@ -122,7 +122,7 @@ export function toStay(listing: unknown): Stay {
 		photos: photos.map((photo) => photo.url),
 		cardPhotos: photos.map((photo) => photo.cardUrl),
 		photoAlts: photos.map((photo) => photo.alt),
-		checkInTime: readString(listing, 'check_in_time') || '16:00',
+		checkInTime: readString(listing, 'check_in_time') || '15:00',
 		checkOutTime: readString(listing, 'check_out_time') || '11:00'
 	};
 }
