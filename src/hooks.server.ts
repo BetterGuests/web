@@ -13,6 +13,7 @@ import {
 	SESSION_CHECK_PATH,
 	adminVerdict,
 	isAdminPath,
+	isAdminRoute,
 	sessionTokenFrom
 } from '#lib/admin/gate.ts';
 import { PASS_COOKIE, hasPass } from '#lib/server/pass.ts';
@@ -58,6 +59,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	} else if (event.locals.locked && !isOpenWhileLocked(event.url.pathname)) {
 		redirect(307, EARLY_ACCESS_PATH);
 	}
-	if (isAdminPath(event.url.pathname)) return guardAdmin(event, resolve);
+	if (isAdminPath(event.url.pathname) || isAdminRoute(event.route.id))
+		return guardAdmin(event, resolve);
 	return resolve(event);
 };
