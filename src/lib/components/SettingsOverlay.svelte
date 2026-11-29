@@ -14,7 +14,7 @@
 		Toggle
 	} from '#lib/brand/index.ts';
 	import { clerkMessage } from '#lib/auth/errors.ts';
-	import { connectProvider } from '#lib/auth/linkMethods.ts';
+	import { connectProvider, disconnectProvider } from '#lib/auth/linkMethods.ts';
 	import { getPersonaEnvironmentId } from '#lib/auth/personaConfig.ts';
 	import { deleteAccountData, previewAccountDeletion } from '#lib/api/accountDeletion.ts';
 	import { deletionMessage, type DeletionPreview } from '#lib/auth/accountDeletion.ts';
@@ -27,6 +27,7 @@
 	} from '#lib/auth/profileDetails.ts';
 	import type { Provider } from '#lib/auth/types.ts';
 	import { loadVerification, verification } from '#lib/auth/verificationState.svelte.ts';
+	import { keepsAnotherWayIn } from '#lib/auth/signInMethods.ts';
 	import AddEmailModal from '#lib/components/AddEmailModal.svelte';
 	import IdCheck from '#lib/components/IdCheck.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -114,6 +115,11 @@
 	let addOpen = $state(false);
 	let linkingProvider = $state('');
 	let linkError = $state('');
+	let disconnectOpen = $state(false);
+	let disconnectId = $state('');
+	let disconnectName = $state('');
+	let disconnectError = $state('');
+	let disconnecting = $state(false);
 
 	let deleteOpen = $state(false);
 	let deletePhrase = $state('');
@@ -123,10 +129,10 @@
 
 	const fullName = $derived(user?.fullName?.trim() ?? '');
 	const photoSrc = $derived(user?.hasImage ? user.imageUrl : undefined);
-	const emails = $derived(user?.emailAddresses ?? []);
+	const email = $derived(user?.primaryEmailAddress ?? user?.emailAddresses[0]);
 	const providers = $derived(user?.externalAccounts ?? []);
-	const hasSignInMethods = $derived(emails.length + providers.length > 0);
-	const canAddEmail = $derived(emails.length === 0);
+	const hasSignInMethods = $derived(!!email || providers.length > 0);
+	const canAddEmail = $derived(!email);
 	const connectedProviders = $derived(
 		new Set(providers.map((account) => providerKey(account.provider)))
 	);
@@ -265,6 +271,27 @@
 		} catch (error) {
 			linkError = clerkMessage(error, `We could not connect ${providerLabel(provider)}.`);
 			linkingProvider = '';
+		}
+	}
+
+	function openDisconnect(accountId: string, name: string) {
+		disconnectId = accountId;
+		disconnectName = name;
+		disconnectError = '';
+		disconnectOpen = true;
+	}
+
+	async function disconnect() {
+		if (!user || disconnecting || !keepsAnotherWayIn(user, disconnectId)) return;
+		disconnecting = true;
+		disconnectError = '';
+		try {
+			await disconnectProvider(user, disconnectId);
+			disconnectOpen = false;
+		} catch (error) {
+			disconnectError = clerkMessage(error, `We could not disconnect ${disconnectName}.`);
+		} finally {
+			disconnecting = false;
 		}
 	}
 
@@ -463,27 +490,38 @@
 				{:else if settingsOverlay.tab === 'account'}
 					<div class="stack">
 						<div class="card list">
-							{#each emails as email, index (email.id)}
+							{#if email}
 								<Row
-									divider={index > 0}
+									divider={false}
 									label={email.emailAddress}
-									sub={email.id === user.primaryEmailAddressId ? 'Email, primary' : 'Email'}
+									sub="Email"
 									value={email.verification.status === 'verified' ? 'Verified' : 'Not verified'}
 									tone={email.verification.status === 'verified' ? 'green' : 'muted'}
 								>
 									{#snippet leading()}<Icon name="mail" />{/snippet}
 								</Row>
-							{/each}
+							{/if}
 							{#each providers as account, index (account.id)}
 								<Row
-									divider={emails.length + index > 0}
+									divider={!!email || index > 0}
 									label={providerLabel(providerKey(account.provider))}
 									sub={account.emailAddress || 'Connected login'}
-									value="Connected"
+									value={keepsAnotherWayIn(user, account.id) ? undefined : 'Connected'}
 									tone="green"
 								>
 									{#snippet leading()}
 										<ProviderMark provider={providerKey(account.provider) as Provider} />
+									{/snippet}
+									{#snippet trailing()}
+										{#if keepsAnotherWayIn(user, account.id)}
+											<Button
+												variant="ghost"
+												size="sm"
+												onclick={() => {
+													openDisconnect(account.id, providerLabel(providerKey(account.provider)));
+												}}>Disconnect</Button
+											>
+										{/if}
 									{/snippet}
 								</Row>
 							{/each}
@@ -492,35 +530,38 @@
 							{/if}
 						</div>
 
-						<h3 class="subhead">Add another way to sign in</h3>
-						<div class="card list">
-							{#if canAddEmail}
-								<Row
-									divider={false}
-									label="Add an email"
-									sub="Sign in with a code sent to it."
-									onclick={() => {
-										openAdd();
-									}}
-								>
-									{#snippet leading()}<Icon name="mail" />{/snippet}
-								</Row>
-							{/if}
-							{#each connectableProviders as provider, index (provider)}
-								<Row
-									divider={canAddEmail || index > 0}
-									label="Connect {providerLabel(provider)}"
-									sub="Sign in with one tap."
-									disabled={linkingProvider !== ''}
-									onclick={() => connect(provider)}
-								>
-									{#snippet leading()}<ProviderMark {provider} />{/snippet}
-								</Row>
-							{/each}
-						</div>
+						{#if canAddEmail || connectableProviders.length > 0}
+							<h3 class="subhead">Add another way to sign in</h3>
+							<div class="card list">
+								{#if canAddEmail}
+									<Row
+										divider={false}
+										label="Add an email"
+										sub="Sign in with a code sent to it."
+										onclick={() => {
+											openAdd();
+										}}
+									>
+										{#snippet leading()}<Icon name="mail" />{/snippet}
+									</Row>
+								{/if}
+								{#each connectableProviders as provider, index (provider)}
+									<Row
+										divider={canAddEmail || index > 0}
+										label="Connect {providerLabel(provider)}"
+										sub="Sign in with one tap."
+										disabled={linkingProvider !== ''}
+										onclick={() => connect(provider)}
+									>
+										{#snippet leading()}<ProviderMark {provider} />{/snippet}
+									</Row>
+								{/each}
+							</div>
+						{/if}
 						{#if linkError}<Banner tone="error">{linkError}</Banner>{/if}
 						<p class="note">
-							Every method you add signs in to this same account. To remove one, contact support.
+							Every method you add signs in to this same account. To remove your email, contact
+							support.
 						</p>
 
 						<div class="card list">
@@ -578,6 +619,17 @@
 		/>
 	{/if}
 </Modal>
+
+<ConfirmDelete
+	bind:open={disconnectOpen}
+	title="Disconnect {disconnectName}?"
+	message="Are you sure? You will no longer be able to sign in with {disconnectName}. You can connect it again later."
+	confirmLabel="Disconnect"
+	busyLabel="Disconnecting…"
+	busy={disconnecting}
+	error={disconnectError}
+	onconfirm={disconnect}
+/>
 
 <ConfirmDelete
 	bind:open={deleteOpen}

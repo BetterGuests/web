@@ -36,12 +36,15 @@ function askToReverify(): Promise<boolean> {
 	});
 }
 
-async function withReverification<T>(action: () => Promise<T>): Promise<T> {
+async function withReverification<T>(
+	action: () => Promise<T>,
+	cancelled = 'We need to confirm it is you to add this.'
+): Promise<T> {
 	try {
 		return await action();
 	} catch (error) {
 		if (errorCode(error) !== REVERIFICATION_REQUIRED) throw error;
-		if (!(await askToReverify())) throw clerkFailure('We need to confirm it is you to add this.');
+		if (!(await askToReverify())) throw clerkFailure(cancelled);
 		return action();
 	}
 }
@@ -82,6 +85,17 @@ export async function confirmAddEmail(email: EmailResource, code: string): Promi
 	if (status && status !== 'verified') {
 		throw clerkFailure('That code is not right. Check it and try again.');
 	}
+}
+
+export async function disconnectProvider(user: ClerkUser, accountId: string): Promise<void> {
+	const account = user.externalAccounts.find((item) => item.id === accountId);
+	if (account) {
+		await withReverification(
+			() => account.destroy(),
+			'We need to confirm it is you to disconnect this.'
+		);
+	}
+	await user.reload();
 }
 
 export async function connectProvider(

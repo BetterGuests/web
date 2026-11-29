@@ -12,6 +12,7 @@
 		disabled?: boolean;
 		divider?: boolean;
 		leading?: Snippet;
+		trailing?: Snippet;
 	}
 
 	let {
@@ -23,7 +24,8 @@
 		onclick,
 		disabled = false,
 		divider = true,
-		leading
+		leading,
+		trailing
 	}: Props = $props();
 </script>
 
@@ -34,6 +36,7 @@
 		{#if sub}<span class="sub">{sub}</span>{/if}
 	</span>
 	{#if value}<span class="value {tone}">{value}</span>{/if}
+	{@render trailing?.()}
 	{#if !!href || !!onclick}
 		<svg
 			width="16"
