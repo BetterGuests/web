@@ -41,6 +41,8 @@
 	import OwnerListingActions from '#lib/components/OwnerListingActions.svelte';
 	import { useOwnedListing } from '#lib/stays/ownedListing.svelte.ts';
 	import { amenityIcon } from '#lib/stays/amenityIcons.ts';
+	import { listingTripStatus } from '#lib/trips/listingTrip.ts';
+	import { useListingTrip } from '#lib/trips/listingTrip.svelte.ts';
 	import {
 		formatUsd,
 		nightlyPrice,
@@ -213,6 +215,19 @@
 	const memberSavings = $derived(was > 0 ? (was - nightly) * nights : 0);
 	const isoDay = (day: Date) =>
 		`${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+	const listingTrip = useListingTrip(
+		() => stay.id,
+		() => isoDay(new Date())
+	);
+	const myTrip = $derived.by(() => {
+		const trip = listingTrip.trip;
+		if (!trip) return undefined;
+		return {
+			...listingTripStatus(trip),
+			dates: `${formatShort(localDay(trip.startsOn))} – ${formatShort(localDay(trip.endsOn))}`,
+			href: resolve('/trips/[id]', { id: trip.id })
+		};
+	});
 	let reserveHint = $state('');
 	let interactive = $state(false);
 
@@ -247,6 +262,10 @@
 	const dateSummary = $derived(
 		start && end ? `${formatShort(start)} – ${formatShort(end)}` : 'Add dates'
 	);
+
+	function localDay(isoDate: string) {
+		return new Date(`${isoDate}T00:00`);
+	}
 
 	function formatShort(day: Date) {
 		return day.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -709,41 +728,49 @@
 						{/if}
 					{/if}
 
-					<form class="book-form" onsubmit={reserve}>
-						<BookingFields
-							bind:start
-							bind:end
-							bind:guests
-							maxGuests={stay.guests}
-							{petsAllowed}
-							{booked}
-						/>
-						<Button
-							type={interactive ? 'submit' : 'button'}
-							variant="accent"
-							fullWidth
-							loading={!interactive}>Request to book</Button
-						>
-						{#if reserveHint}<p class="reserve-hint" role="alert">{reserveHint}</p>{/if}
-					</form>
+					{#if myTrip}
+						<div class="my-trip" role="status">
+							<strong class="serif">{myTrip.headline}</strong>
+							<span class="muted-line">{myTrip.dates}</span>
+						</div>
+						<Button href={myTrip.href} variant="accent" fullWidth>{myTrip.action}</Button>
+					{:else}
+						<form class="book-form" onsubmit={reserve}>
+							<BookingFields
+								bind:start
+								bind:end
+								bind:guests
+								maxGuests={stay.guests}
+								{petsAllowed}
+								{booked}
+							/>
+							<Button
+								type={interactive ? 'submit' : 'button'}
+								variant="accent"
+								fullWidth
+								loading={!interactive}>Request to book</Button
+							>
+							{#if reserveHint}<p class="reserve-hint" role="alert">{reserveHint}</p>{/if}
+						</form>
 
-					{#if nights}
-						<dl class="breakdown">
-							<div>
-								<dt>{formatUsd(nightly)} × {nights} night{nights === 1 ? '' : 's'}</dt>
-								<dd>{formatUsd(subtotal)}</dd>
-							</div>
-							{#if memberSavings > 0}
-								<div class="save-row">
-									<dt>Member savings</dt>
-									<dd>You save {formatUsd(memberSavings)}</dd>
+						{#if nights}
+							<dl class="breakdown">
+								<div>
+									<dt>{formatUsd(nightly)} × {nights} night{nights === 1 ? '' : 's'}</dt>
+									<dd>{formatUsd(subtotal)}</dd>
 								</div>
-							{/if}
-							<div class="total">
-								<dt>Total</dt>
-								<dd>{formatUsd(subtotal)}</dd>
-							</div>
-						</dl>
+								{#if memberSavings > 0}
+									<div class="save-row">
+										<dt>Member savings</dt>
+										<dd>You save {formatUsd(memberSavings)}</dd>
+									</div>
+								{/if}
+								<div class="total">
+									<dt>Total</dt>
+									<dd>{formatUsd(subtotal)}</dd>
+								</div>
+							</dl>
+						{/if}
 					{/if}
 
 					{#if !clerk.auth.userId}
@@ -754,14 +781,16 @@
 							>
 						</span>
 					{/if}
-					<hr />
-					<div class="assurance">
-						<Stamp size={22} color="var(--bg-verified-ink)" />
-						<span>
-							Your host approves each request, and you are charged only if they say yes.
-							Verification takes about two minutes and is shared only with hosts you book.
-						</span>
-					</div>
+					{#if !myTrip}
+						<hr />
+						<div class="assurance">
+							<Stamp size={22} color="var(--bg-verified-ink)" />
+							<span>
+								Your host approves each request, and you are charged only if they say yes.
+								Verification takes about two minutes and is shared only with hosts you book.
+							</span>
+						</div>
+					{/if}
 				</aside>
 				{@render houseRulesCard()}
 			</div>
@@ -769,19 +798,28 @@
 	</main>
 
 	<div class="reserve-bar">
-		<button type="button" class="reserve-text" onclick={() => (datesOpen = true)}>
-			{#if nights}
-				<span>
-					{#if was > 0}<s class="was-total">{formatUsd(was * nights)}</s>{/if}
-					<strong>{formatUsd(subtotal)}</strong>
-				</span>
-				<span class="muted-line">for {nights} night{nights === 1 ? '' : 's'} · {dateSummary}</span>
-			{:else}
-				<span><strong>{formatUsd(nightly)}</strong> night</span>
-				<span class="muted-line">{dateSummary}</span>
-			{/if}
-		</button>
-		<Button onclick={reserve} variant="accent" size="md">Request to book</Button>
+		{#if myTrip}
+			<div class="reserve-trip" role="status">
+				<strong>{myTrip.headline}</strong>
+				<span class="muted-line">{myTrip.dates}</span>
+			</div>
+			<Button href={myTrip.href} variant="accent" size="md">{myTrip.action}</Button>
+		{:else}
+			<button type="button" class="reserve-text" onclick={() => (datesOpen = true)}>
+				{#if nights}
+					<span>
+						{#if was > 0}<s class="was-total">{formatUsd(was * nights)}</s>{/if}
+						<strong>{formatUsd(subtotal)}</strong>
+					</span>
+					<span class="muted-line">for {nights} night{nights === 1 ? '' : 's'} · {dateSummary}</span
+					>
+				{:else}
+					<span><strong>{formatUsd(nightly)}</strong> night</span>
+					<span class="muted-line">{dateSummary}</span>
+				{/if}
+			</button>
+			<Button onclick={reserve} variant="accent" size="md">Request to book</Button>
+		{/if}
 	</div>
 </div>
 
@@ -1588,6 +1626,17 @@
 		margin: 0;
 		color: var(--bg-error);
 		font-size: 13px;
+	}
+	.my-trip,
+	.reserve-trip {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		min-width: 0;
+	}
+	.my-trip strong {
+		font-size: 28px;
+		line-height: 1.1;
 	}
 	.book-form {
 		display: flex;
