@@ -3,7 +3,9 @@
 // version, so change both (here and internal/identity/domain.go on the
 // server) whenever this text changes.
 //
-// DRAFT FOR LEGAL REVIEW (server docs/identity/LEGAL_REVIEW_CHECKLIST.md).
+// STATUS: DRAFT WORDING, NOT REVIEWED BY A LAWYER, NOT LEGAL ADVICE.
+// Must be approved before NATIVE_ID_CHECK is turned on
+// (server docs/identity/LEGAL_REVIEW_CHECKLIST.md, question 6).
 // The feature flag NATIVE_ID_CHECK keeps this page off until counsel approves.
 export const POLICY_VERSION = 'native-id-2026-11';
 
@@ -31,7 +33,7 @@ export const DISCLOSURE: readonly DisclosureItem[] = [
 	},
 	{
 		heading: 'When photos are deleted',
-		body: 'Within minutes of a decision, or if you cancel or the check expires. If no one has reviewed them after 30 days, they’re deleted and you can try again.'
+		body: 'Within minutes of a decision, or if you cancel or the check expires. If no one has reviewed them within 7 days, they’re deleted and you can try again.'
 	},
 	{
 		heading: 'What it means',
