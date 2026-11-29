@@ -428,7 +428,7 @@
 		box-sizing: border-box;
 		border-radius: 999px;
 		background: var(--bg-accent);
-		color: var(--bg-ground);
+		color: var(--bg-on-accent);
 		font-size: 12px;
 		font-weight: 600;
 	}

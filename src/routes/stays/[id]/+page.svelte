@@ -916,51 +916,7 @@
 		list-style: none;
 	}
 
-	.page :global(.bg-button.accent) {
-		position: relative;
-		overflow: hidden;
-		border: 1px solid rgba(255, 214, 186, 0.28);
-		outline: 2px dashed rgba(255, 232, 210, 0.75);
-		outline-offset: -5px;
-		background: radial-gradient(
-			120% 160% at 30% 0%,
-			#f0701f 0%,
-			var(--bg-accent) 55%,
-			#c74a08 100%
-		);
-		box-shadow:
-			inset 0 1px 0 rgba(255, 226, 205, 0.4),
-			inset 0 -2px 6px rgba(90, 30, 0, 0.35),
-			0 2px 4px rgba(0, 0, 0, 0.18);
-	}
-	.page :global(.bg-button.accent) {
-		transition:
-			opacity var(--bg-hover-time) var(--bg-hover-ease),
-			translate var(--bg-hover-time) var(--bg-hover-ease);
-	}
-	@media (hover: hover) {
-		.page :global(.bg-button.accent:not(:disabled):not([aria-disabled]):hover) {
-			background: radial-gradient(
-				120% 160% at 30% 0%,
-				#f0701f 0%,
-				var(--bg-accent) 55%,
-				#c74a08 100%
-			);
-			opacity: 0.9;
-		}
-	}
-	.page :global(.bg-button.accent)::before {
-		content: '';
-		position: absolute;
-		inset: 0;
-		background-image: url('/leather-grain.jpg');
-		background-size: 220px 220px;
-		mix-blend-mode: overlay;
-		opacity: 0.22;
-		pointer-events: none;
-	}
 	.page {
-		--bg-on-accent: #ffffff;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
@@ -1849,10 +1805,6 @@
 	}
 
 	@media (max-width: 720px) {
-		.page :global(.bg-button.accent) {
-			outline-width: 1px;
-			outline-offset: -4px;
-		}
 		.report {
 			display: flex;
 			align-items: center;

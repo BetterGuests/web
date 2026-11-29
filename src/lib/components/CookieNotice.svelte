@@ -31,7 +31,7 @@
 			>
 			<button
 				type="button"
-				class="accept"
+				class="accept leather"
 				onclick={() => {
 					setConsent('accepted');
 				}}>Accept</button
@@ -85,9 +85,10 @@
 		cursor: pointer;
 		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
 	}
-	.accept {
-		background: var(--bg-primary);
-		color: var(--bg-on-primary);
+	.accept.leather {
+		justify-content: center;
+		color: #ffffff;
+		font-size: 14px;
 	}
 	.decline {
 		background: transparent;
@@ -100,9 +101,6 @@
 		outline-offset: 2px;
 	}
 	@media (hover: hover) {
-		.accept:hover {
-			background: var(--bg-primary-hover);
-		}
 		.decline:hover {
 			background: var(--bg-sunken);
 		}

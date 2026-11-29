@@ -444,7 +444,7 @@
 				}}>Log out</button
 			>
 		{:else}
-			<button type="button" class="menu-cta" class:leather={Boolean(gate)} onclick={signIn}>
+			<button type="button" class="menu-cta leather" onclick={signIn}>
 				{gate ? 'Create account' : 'Sign in or sign up'}
 			</button>
 		{/if}
@@ -666,8 +666,6 @@
 		height: 56px;
 		border: 0;
 		border-radius: var(--bg-radius-pill);
-		background: var(--bg-primary);
-		color: var(--bg-on-primary);
 		font: inherit;
 		font-size: 17px;
 		font-weight: 600;

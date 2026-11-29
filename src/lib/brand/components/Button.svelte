@@ -39,6 +39,7 @@
 	}: Props = $props();
 
 	const inactive = $derived(disabled || loading);
+	const leathered = $derived(['primary', 'accent', 'leather'].includes(variant));
 
 	let nudging = $state(false);
 
@@ -77,6 +78,7 @@
 		{...rest}
 		href={inactive ? undefined : resolve(href)}
 		class="bg-button {variant} {size}"
+		class:leather={leathered}
 		class:full={fullWidth}
 		aria-disabled={inactive || undefined}
 		aria-busy={loading || undefined}
@@ -90,6 +92,7 @@
 		{...rest}
 		{type}
 		class="bg-button {variant} {size}"
+		class:leather={leathered}
 		class:full={fullWidth}
 		{disabled}
 		aria-disabled={loading || undefined}
@@ -148,18 +151,12 @@
 		--fs: 13px;
 	}
 
-	.primary {
-		background: var(--bg-primary);
-		color: var(--bg-on-primary);
-	}
 	.secondary {
 		background: var(--bg-card);
 		color: var(--bg-ink);
 		box-shadow: inset 0 0 0 1px var(--bg-secondary-border);
 	}
 	.accent {
-		background: var(--bg-accent);
-		color: var(--bg-on-accent);
 		font-weight: 600;
 	}
 	.bg-button.leather {
@@ -187,17 +184,11 @@
 	}
 
 	@media (hover: hover) {
-		.primary:not(:disabled):not([aria-disabled]):hover {
-			background: var(--bg-primary-hover);
-		}
 		.secondary:not(:disabled):not([aria-disabled]):hover {
 			box-shadow: inset 0 0 0 1px var(--bg-secondary-border-hover);
 		}
 		.danger:not(:disabled):not([aria-disabled]):hover {
 			background: color-mix(in srgb, var(--bg-error) 12%, transparent);
-		}
-		.accent:not(:disabled):not([aria-disabled]):hover {
-			background: var(--bg-accent-hover);
 		}
 		.ghost:not(:disabled):not([aria-disabled]):hover {
 			background: color-mix(in srgb, var(--bg-ink) 7%, transparent);
