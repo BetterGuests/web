@@ -611,7 +611,6 @@
 <Modal bind:open={changeIdOpen} title="Change your ID" narrow onclose={loadVerification}>
 	{#if changeIdOpen}
 		<IdCheck
-			environmentId={getPersonaEnvironmentId()}
 			replace
 			purpose="change"
 			onverified={idChangeVerified}

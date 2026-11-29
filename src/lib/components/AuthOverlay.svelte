@@ -8,7 +8,6 @@
 	import { authOverlay, closeAuth, finishAuth, openAuth } from '#lib/auth/authOverlay.svelte.ts';
 	import { isAuthPath } from '#lib/auth/paths.ts';
 	import { claimIdResume } from '#lib/auth/resumeIdCheck.ts';
-	import { getPersonaEnvironmentId } from '#lib/auth/personaConfig.ts';
 	import { nextOnboardingStep } from '#lib/auth/onboarding.ts';
 	import type { OnboardingStep } from '#lib/auth/types.ts';
 	import { rememberedFromUser, writeRemembered } from '#lib/auth/rememberedUser.ts';
@@ -89,7 +88,6 @@
 			<NameStep user={ctx.user} onsaved={afterName} />
 		{:else}
 			<IdCheck
-				environmentId={getPersonaEnvironmentId()}
 				replace
 				purpose="book"
 				onverified={() => {

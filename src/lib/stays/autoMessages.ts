@@ -22,18 +22,18 @@ export const TRIGGER_OPTIONS: readonly { value: AutoMessageTrigger; label: strin
 ];
 
 const ARRIVAL_FILL_INS = [
-	{ token: '{entry_instructions}', label: 'How to get in' },
-	{ token: '{entry_code}', label: 'Entry code' },
-	{ token: '{wifi_name}', label: 'Wi-Fi name' },
-	{ token: '{wifi_password}', label: 'Wi-Fi password' },
-	{ token: '{checkout_instructions}', label: 'Checkout steps' }
+	{ token: '{entry_instructions}', label: 'How to get in', icon: 'door' },
+	{ token: '{entry_code}', label: 'Entry code', icon: 'keypad' },
+	{ token: '{wifi_name}', label: 'Wi-Fi name', icon: 'wifi' },
+	{ token: '{wifi_password}', label: 'Wi-Fi password', icon: 'key' },
+	{ token: '{checkout_instructions}', label: 'Checkout steps', icon: 'steps' }
 ] as const;
 
 export const FILL_INS = [
-	{ token: '{guest_name}', label: 'Guest name' },
-	{ token: '{listing_title}', label: 'Listing name' },
-	{ token: '{check_in_time}', label: 'Check-in time' },
-	{ token: '{check_out_time}', label: 'Checkout time' },
+	{ token: '{guest_name}', label: 'Guest name', icon: 'profile' },
+	{ token: '{listing_title}', label: 'Listing name', icon: 'house' },
+	{ token: '{check_in_time}', label: 'Check-in time', icon: 'checkin' },
+	{ token: '{check_out_time}', label: 'Checkout time', icon: 'checkout' },
 	...ARRIVAL_FILL_INS
 ] as const;
 
@@ -51,6 +51,20 @@ export function usesArrivalDetails(body: string): boolean {
 	return ARRIVAL_FILL_INS.some(({ token }) => body.includes(token));
 }
 
+export function isComplete(draft: AutoMessageDraft): boolean {
+	return draft.name.trim() !== '' && draft.body.trim() !== '';
+}
+
+export function hasChanges(before: AutoMessageDraft, after: AutoMessageDraft): boolean {
+	return (
+		before.name !== after.name ||
+		before.trigger !== after.trigger ||
+		before.body !== after.body ||
+		before.private !== after.private ||
+		before.enabled !== after.enabled
+	);
+}
+
 export function fillIn(template: string, values: FillValues): string {
 	const known = FILL_INS.map(({ token }) => token);
 	const pattern = new RegExp(known.map((token) => token.replace(/[{}]/g, '\\$&')).join('|'), 'g');
@@ -63,13 +77,4 @@ export function fillIn(template: string, values: FillValues): string {
 		.join('\n')
 		.replace(/\n(?:[ \t]*\n){2,}/g, '\n\n')
 		.trim();
-}
-
-export function insertAt(
-	text: string,
-	token: string,
-	start: number,
-	end: number
-): { text: string; caret: number } {
-	return { text: text.slice(0, start) + token + text.slice(end), caret: start + token.length };
 }

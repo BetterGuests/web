@@ -73,33 +73,10 @@ export interface AuthOverlayState {
 	session: number;
 }
 
-export interface PersonaClient {
-	open: () => void;
-	destroy: () => void;
-}
-
-export interface PersonaResult {
-	status: string;
-}
-
-export interface PersonaClientOptions {
-	environmentId: string;
-	inquiryId: string;
-	sessionToken: string;
-	parent: HTMLElement;
-	onReady: () => void;
-	onComplete: (result: PersonaResult) => void;
-	onCancel: () => void;
-	onError: () => void;
-}
-
-export interface PersonaSdk {
-	Client: new (options: PersonaClientOptions) => PersonaClient;
-}
-
 export interface Inquiry {
 	inquiryId: string;
 	sessionToken: string;
+	hostedUrl: string;
 }
 
 export interface StartInquiryOptions {
@@ -120,15 +97,4 @@ export type VerificationStatus =
 export interface VerificationState {
 	status: VerificationStatus;
 	verified: boolean;
-}
-
-export interface FlowHandlers {
-	onComplete: (status: string) => void;
-	onCancel: () => void;
-	onError: (message: string) => void;
-}
-
-export interface IdentityFlowOptions extends FlowHandlers {
-	environmentId: string;
-	inquiry: Inquiry;
 }

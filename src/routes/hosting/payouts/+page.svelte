@@ -1,10 +1,13 @@
 <script lang="ts">
+	import { refreshAll } from '$app/navigation';
+	import { describeError } from '#lib/cashback/cashbackErrors.ts';
+	import { startPayoutOnboarding, type PayoutStatus } from '#lib/cashback/payouts.ts';
+	import { Button, Skeleton } from '#lib/brand/index.ts';
+	import DashboardPage from '#lib/components/DashboardPage.svelte';
+	import PayoutMoney from '#lib/components/PayoutMoney.svelte';
+	import PayoutSteps from '#lib/components/PayoutSteps.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import type { PageProps } from './$types';
-	import { refreshAll } from '$app/navigation';
-	import { Button, TopBar } from '#lib/brand/index.ts';
-	import { describeError } from '#lib/cashback/cashbackErrors.ts';
-	import { startPayoutOnboarding } from '#lib/cashback/payouts.ts';
 
 	let { data }: PageProps = $props();
 
@@ -24,10 +27,6 @@
 	}
 </script>
 
-<svelte:head>
-	<title>Payouts · BetterGuests</title>
-</svelte:head>
-
 {#if !payouts}
 	<ProblemScreen
 		error={data.error}
@@ -36,92 +35,135 @@
 		barTitle="Payouts"
 	/>
 {:else}
-	<div class="screen">
-		<TopBar backHref="/hosting/reviews-waiting" title="Payouts" />
+	<DashboardPage title="Payouts">
+		<div class="layout">
+			{#if !payouts.ready}{@render account(payouts)}{/if}
 
-		<main class="content">
-			<h1>
-				{#if payouts.ready}Payouts are <em>on.</em>{:else}Get <em>paid.</em>{/if}
-			</h1>
-			<section class="card">
-				<p class="lede">
-					You are paid after review closes, 72 hours after checkout. Your payout is what the guest
-					paid, minus our {payouts.feePercent}% + {payouts.feeFixedCents}¢ fee and any cash back
-					they earned. Guests pay no service fee.
-				</p>
-				<p class="lede">
-					You set cash back for each listing. It is never more than 25% of what the guest paid.
-				</p>
-				{#if !payouts.ready}
-					<p class="lede">
-						{payouts.hasAccount
-							? 'Stripe still needs some details before it can pay you.'
-							: 'Set up your account with Stripe so we can send your money.'}
-					</p>
+			{#await data.activity}
+				{#if payouts.hasAccount}
+					<div class="money" aria-busy="true">
+						<p class="hidden" role="status">Loading your money from Stripe</p>
+						<Skeleton height="248px" radius="var(--bg-radius-photo)" />
+						<Skeleton height="332px" radius="var(--bg-radius-photo)" />
+					</div>
 				{/if}
-				<Button size="md" loading={opening} onclick={setUp}>
-					{payouts.ready
-						? 'Update payout details'
-						: payouts.hasAccount
-							? 'Finish setup'
-							: 'Set up payouts'}
-				</Button>
-				{#if error}<p class="error" role="alert">{error}</p>{/if}
-			</section>
-		</main>
-	</div>
+				{#if payouts.ready}{@render account(payouts)}{/if}
+				<div class="steps"><PayoutSteps {payouts} activity={null} /></div>
+			{:then activity}
+				{#if payouts.hasAccount || activity?.stays.length}
+					<div class="money">
+						{#if activity}
+							<PayoutMoney {activity} ready={payouts.ready} />
+						{:else}
+							<section class="card" role="alert">
+								<p>We could not get your money from Stripe just now.</p>
+								<Button variant="secondary" size="md" onclick={() => refreshAll()}>Try again</Button
+								>
+							</section>
+						{/if}
+					</div>
+				{/if}
+				{#if payouts.ready}{@render account(payouts)}{/if}
+				<div class="steps"><PayoutSteps {payouts} {activity} /></div>
+			{/await}
+		</div>
+	</DashboardPage>
 {/if}
 
+{#snippet account(status: PayoutStatus)}
+	<section class="card account" aria-labelledby="account-title">
+		<h2 id="account-title">
+			{#if status.ready}Payouts are on{:else}Get paid{/if}
+		</h2>
+		<p>
+			{#if status.ready}
+				Stripe holds your bank details and sends your money.
+			{:else if status.hasAccount}
+				Stripe still needs some details before it can pay you. We hold your payouts until then.
+			{:else}
+				Set up your account with Stripe so we can send your money. We hold your payouts until then.
+			{/if}
+		</p>
+		<Button
+			variant={status.ready ? 'secondary' : 'primary'}
+			size="md"
+			loading={opening}
+			onclick={setUp}
+		>
+			{status.ready
+				? 'Update payout details'
+				: status.hasAccount
+					? 'Finish setup'
+					: 'Set up payouts'}
+		</Button>
+		{#if error}<p class="error" role="alert">{error}</p>{/if}
+	</section>
+{/snippet}
+
 <style>
-	:global(body) {
-		margin: 0;
-		background: var(--bg-ground);
-		color: var(--bg-ink);
-		font-family: var(--bg-sans);
-		-webkit-font-smoothing: antialiased;
+	.layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 16px;
+		width: 100%;
+		max-width: 1120px;
 	}
-	.screen {
+	.layout:not(:has(.money)) {
 		max-width: 560px;
-		min-height: 100dvh;
-		margin: 0 auto;
-		padding: 8px 20px max(24px, env(safe-area-inset-bottom));
-		box-sizing: border-box;
 	}
-	.content {
+	.money {
 		display: flex;
 		flex-direction: column;
-		gap: 14px;
-	}
-	h1 {
-		margin: 4px 0 0;
-		font-size: 36px;
-		font-weight: 500;
-		letter-spacing: -0.06em;
-		line-height: 1;
-	}
-	em {
-		font-style: italic;
-		color: var(--bg-accent);
+		gap: 16px;
+		min-width: 0;
 	}
 	.card {
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
 		gap: 10px;
-		padding: 16px;
-		border-radius: 22px;
+		padding: var(--bg-space-card);
+		border-radius: var(--bg-radius-photo);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}
-	.lede {
+	h2 {
+		margin: 0;
+		font-size: 17px;
+		font-weight: 600;
+		letter-spacing: -0.01em;
+	}
+	p {
 		margin: 0;
 		color: var(--bg-ink-2);
 		font-size: 15px;
 		line-height: 1.45;
 	}
 	.error {
-		margin: 0;
 		color: var(--bg-error);
-		font-size: 14px;
+	}
+	.hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+	@media (min-width: 960px) {
+		.layout:has(.money) {
+			grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
+			grid-template-rows: auto 1fr;
+			grid-template-areas: 'money account' 'money steps';
+			align-items: start;
+		}
+		.layout:has(.money) .money {
+			grid-area: money;
+		}
+		.layout:has(.money) .account {
+			grid-area: account;
+		}
+		.layout:has(.money) .steps {
+			grid-area: steps;
+		}
 	}
 </style>

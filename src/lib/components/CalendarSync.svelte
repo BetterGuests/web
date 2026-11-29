@@ -38,6 +38,7 @@
 	let doomed = $state<CalendarFeed | null>(null);
 	let removing = $state(false);
 	let resetting = $state(false);
+	let copyFailed = $state(false);
 
 	const link = $derived(overview ? apiAbsoluteUrl(exportPath(overview.exportToken)) : '');
 
@@ -98,8 +99,10 @@
 	async function copy() {
 		try {
 			await navigator.clipboard.writeText(link);
+			copyFailed = false;
 			showToast('Link copied', { tone: 'info' });
 		} catch {
+			copyFailed = true;
 			message = 'We could not copy it. Select the link and copy it yourself.';
 		}
 	}
@@ -144,15 +147,17 @@
 		<div class="card">
 			<h3>1. Give this link to your other sites</h3>
 			<p>Anyone with the link can see which dates are booked. Guest names are not in it.</p>
-			<input
-				class="link"
-				readonly
-				value={link}
-				aria-label="Your Better Guests calendar link"
-				onfocus={(event) => {
-					event.currentTarget.select();
-				}}
-			/>
+			{#if copyFailed}
+				<input
+					class="link"
+					readonly
+					value={link}
+					aria-label="Your Better Guests calendar link"
+					onfocus={(event) => {
+						event.currentTarget.select();
+					}}
+				/>
+			{/if}
 			<div class="actions">
 				<Button size="sm" onclick={copy}>Copy link</Button>
 				<Button

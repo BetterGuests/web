@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
+	import { providerRecord } from '#lib/admin/providerRecord.ts';
 	import {
 		DEMO_IDENTITY_REVIEWS,
 		DEMO_PERSONA_HELD,
@@ -35,7 +36,6 @@
 
 	const FORBIDDEN = 403;
 	const NOTE_LIMIT = 1000;
-	const PERSONA_INQUIRY_URL = 'https://app.withpersona.com/dashboard/inquiries/';
 	const LOADING_ROWS = [1, 2, 3, 4];
 	const ACCOUNT_ID_PREVIEW = 8;
 	const NAME_REASONS = ['name_changed', 'name_unconfirmed'];
@@ -346,11 +346,11 @@
 							<!-- eslint-disable svelte/no-navigation-without-resolve -->
 							<a
 								class="persona"
-								href={`${PERSONA_INQUIRY_URL}${encodeURIComponent(check.inquiryId)}`}
+								href={providerRecord(check.inquiryId).href}
 								target="_blank"
 								rel="noopener noreferrer"
 							>
-								Decide in Persona
+								Decide in {providerRecord(check.inquiryId).name}
 							</a>
 							<!-- eslint-enable svelte/no-navigation-without-resolve -->
 						</li>
@@ -419,11 +419,11 @@
 							<!-- eslint-disable svelte/no-navigation-without-resolve -->
 							<a
 								class="persona"
-								href={`${PERSONA_INQUIRY_URL}${encodeURIComponent(selected.inquiryId)}`}
+								href={providerRecord(selected.inquiryId).href}
 								target="_blank"
 								rel="noopener noreferrer"
 							>
-								Open in Persona
+								Open in {providerRecord(selected.inquiryId).name}
 							</a>
 							<!-- eslint-enable svelte/no-navigation-without-resolve -->
 						</header>

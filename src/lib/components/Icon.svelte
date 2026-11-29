@@ -227,6 +227,22 @@
 			{ t: 'rect', x: 7, y: 8, w: 10, h: 8, rx: 1, m: true }
 		],
 		area: [{ t: 'path', d: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5' }],
+		house: [
+			{ t: 'path', d: 'M4 11l8-7 8 7' },
+			{ t: 'path', d: 'M6 9.5V20h12V9.5M10 20v-5h4v5', m: true }
+		],
+		door: [
+			{ t: 'path', d: 'M6 21V4h12v17M3.5 21h17' },
+			{ t: 'path', d: 'M14.5 12.5v.01', m: true }
+		],
+		keypad: [
+			{ t: 'rect', x: 5, y: 3, w: 14, h: 18, rx: 3 },
+			{ t: 'path', d: 'M9 8v.01M12 8v.01M15 8v.01M9 12v.01M12 12v.01M15 12v.01M12 16v.01', m: true }
+		],
+		steps: [
+			{ t: 'path', d: 'M4 6.5l1.5 1.5L8 5M4 16.5L5.5 18 8 15', m: true },
+			{ t: 'path', d: 'M11.5 7H20M11.5 17H20' }
+		],
 		checkin: [{ t: 'path', d: 'M14 4h6v16h-6M3 12h11M10 8l4 4-4 4' }],
 		checkout: [{ t: 'path', d: 'M10 4H4v16h6M21 12H10M17 8l4 4-4 4' }]
 	};

@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fillIn, insertAt, usesArrivalDetails, type FillValues } from './autoMessages.ts';
+import {
+	fillIn,
+	hasChanges,
+	isComplete,
+	usesArrivalDetails,
+	type FillValues
+} from './autoMessages.ts';
 
 const values: FillValues = {
 	'{guest_name}': '{entry_code}',
@@ -30,9 +36,15 @@ void test('arrival fill-ins mark a message as private', () => {
 	assert.equal(usesArrivalDetails('Hi {guest_name}'), false);
 });
 
-void test('a fill-in replaces the selection and leaves the caret after it', () => {
-	assert.deepEqual(insertAt('Code: here', '{entry_code}', 6, 10), {
-		text: 'Code: {entry_code}',
-		caret: 18
-	});
+void test('an opened message has no changes until a field differs', () => {
+	const draft = {
+		name: 'Hello',
+		trigger: 'before_check_in',
+		body: 'Hi {guest_name}',
+		private: false,
+		enabled: true
+	} as const;
+	assert.equal(hasChanges(draft, { ...draft }), false);
+	assert.equal(hasChanges(draft, { ...draft, enabled: false }), true);
+	assert.equal(isComplete({ ...draft, body: '  \n ' }), false);
 });

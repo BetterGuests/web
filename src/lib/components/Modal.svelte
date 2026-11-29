@@ -10,6 +10,8 @@
 		small?: boolean;
 		bare?: boolean;
 		children: Snippet;
+		footer?: Snippet;
+		canClose?: () => boolean;
 		onclose?: () => void;
 		onback?: () => void;
 	}
@@ -22,6 +24,8 @@
 		small = false,
 		bare = false,
 		children,
+		footer,
+		canClose,
 		onclose,
 		onback
 	}: Props = $props();
@@ -34,13 +38,35 @@
 		if (!open && dialog.open) dialog.close();
 	});
 
+	function allowsClosing(): boolean {
+		return canClose?.() ?? true;
+	}
+
+	function requestClose() {
+		if (allowsClosing()) dialog?.close();
+	}
+
 	function handleClose() {
+		if (open && !allowsClosing()) {
+			dialog?.showModal();
+			return;
+		}
 		open = false;
 		onclose?.();
 	}
 
+	function handleCancel(event: Event) {
+		if (!allowsClosing()) event.preventDefault();
+	}
+
+	function handleKey(event: KeyboardEvent) {
+		if (!canClose || event.key !== 'Escape' || event.defaultPrevented) return;
+		event.preventDefault();
+		requestClose();
+	}
+
 	function handleBackdrop(event: MouseEvent) {
-		if (event.target === dialog) dialog.close();
+		if (event.target === dialog) requestClose();
 	}
 </script>
 
@@ -52,6 +78,8 @@
 	class:bare
 	aria-label={title}
 	onclose={handleClose}
+	oncancel={handleCancel}
+	onkeydown={handleKey}
 	onclick={handleBackdrop}
 >
 	<div class="sheet">
@@ -66,7 +94,7 @@
 				class:end={!!onback}
 				type="button"
 				aria-label="Close"
-				onclick={() => dialog?.close()}
+				onclick={requestClose}
 			>
 				<Icon name="close" size={18} />
 			</button>
@@ -75,6 +103,9 @@
 		<div class="body">
 			{@render children()}
 		</div>
+		{#if footer}
+			<footer class="foot">{@render footer()}</footer>
+		{/if}
 	</div>
 </dialog>
 
@@ -182,6 +213,12 @@
 		padding: 24px 28px 32px;
 		overflow-y: auto;
 		overscroll-behavior: contain;
+	}
+	.foot {
+		flex: 0 0 auto;
+		padding: 12px 28px;
+		padding-bottom: max(12px, env(safe-area-inset-bottom));
+		border-top: 1px solid var(--bg-hairline);
 	}
 	.modal.bare .head {
 		position: absolute;
@@ -296,6 +333,9 @@
 		}
 		.body {
 			padding: 20px 16px 32px;
+		}
+		.foot {
+			padding-inline: 16px;
 		}
 		.modal:not(.narrow) {
 			box-shadow:

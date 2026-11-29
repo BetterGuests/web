@@ -14,7 +14,7 @@
 	import { getArrivalGuide } from '#lib/api/stays.ts';
 	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
 	import { BrandLoader, Button } from '#lib/brand/index.ts';
-	import AutoMessageForm from '#lib/components/AutoMessageForm.svelte';
+	import AutoMessageOverlay from '#lib/components/AutoMessageOverlay.svelte';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import ListingStepBar from '#lib/components/ListingStepBar.svelte';
 	import ListingTopBar from '#lib/components/ListingTopBar.svelte';
@@ -30,7 +30,7 @@
 	} from '#lib/stays/stayMessages.ts';
 	import { formatClock } from '#lib/trips/trips.ts';
 	import type { ArrivalGuide } from '#lib/trips/types.ts';
-	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
+	import { toastMessage } from '#lib/ui/toast.svelte.ts';
 
 	type Phase = 'loading' | 'auth' | 'ready' | 'error';
 
@@ -49,6 +49,7 @@
 	let guide = $state<ArrivalGuide | null>(null);
 	let editing = $state<Editing | null>(null);
 	let saving = $state(false);
+	let saveProblem = $state('');
 	let confirming = $state(false);
 	let deleting = $state(false);
 	let deleteError = $state('');
@@ -88,6 +89,7 @@
 
 	function edit(moment: StayMoment) {
 		if (!overview) return;
+		saveProblem = '';
 		const saved = savedFor(moment, overview.messages);
 		editing = saved
 			? { key: moment.key, id: saved.id, draft: { ...saved } }
@@ -97,12 +99,13 @@
 	async function save() {
 		if (!editing || saving) return;
 		saving = true;
+		saveProblem = '';
 		try {
 			await saveAutoMessage(listingId, editing.draft, editing.id);
 			overview = await getAutoMessages(listingId);
 			editing = null;
 		} catch (error) {
-			showToast(toastMessage(error));
+			saveProblem = toastMessage(error);
 		} finally {
 			saving = false;
 		}
@@ -156,34 +159,19 @@
 			</p>
 			{#each STAY_MOMENTS as moment (moment.key)}
 				{@const saved = savedFor(moment, overview.messages)}
-				{#if editing?.key === moment.key}
-					<AutoMessageForm
-						bind:draft={editing.draft}
-						{preview}
-						saved={Boolean(editing.id)}
-						{saving}
-						onsave={() => void save()}
-						ondelete={() => {
-							deleteError = '';
-							confirming = true;
-						}}
-						oncancel={() => (editing = null)}
-					/>
-				{:else}
-					{@const shown = saved ?? startingDraft(moment, overview.suggestions)}
-					<SummaryCard
-						title={moment.title}
-						note="{saved ? (saved.enabled ? 'On' : 'Off') : 'Suggested'} · {triggerLabel(
-							shown.trigger
-						)}"
-						action={saved ? 'Edit' : 'Set up'}
-						onedit={() => {
-							edit(moment);
-						}}
-					>
-						<p class="message">{fillIn(shown.body, preview)}</p>
-					</SummaryCard>
-				{/if}
+				{@const shown = saved ?? startingDraft(moment, overview.suggestions)}
+				<SummaryCard
+					title={moment.title}
+					note="{saved ? (saved.enabled ? 'On' : 'Off') : 'Suggested'} · {triggerLabel(
+						shown.trigger
+					)}"
+					action={saved ? 'Edit' : 'Set up'}
+					onedit={() => {
+						edit(moment);
+					}}
+				>
+					<p class="message">{fillIn(shown.body, preview)}</p>
+				</SummaryCard>
 			{/each}
 			<p class="lede">
 				{guide.saved
@@ -212,10 +200,7 @@
 				<Button
 					variant="primary"
 					size="md"
-					disabled={!!editing}
-					href={editing
-						? undefined
-						: resolve('/hosting/listings/[listingId]/publish', { listingId })}
+					href={resolve('/hosting/listings/[listingId]/publish', { listingId })}
 				>
 					{anySaved ? 'Next' : 'Skip for now'}
 				</Button>
@@ -223,6 +208,19 @@
 		</div>
 	{/if}
 </div>
+
+<AutoMessageOverlay
+	{editing}
+	{preview}
+	{saving}
+	problem={saveProblem}
+	onsave={() => void save()}
+	ondelete={() => {
+		deleteError = '';
+		confirming = true;
+	}}
+	onclose={() => (editing = null)}
+/>
 
 <ConfirmDelete
 	bind:open={confirming}

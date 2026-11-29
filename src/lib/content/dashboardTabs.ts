@@ -7,7 +7,6 @@ export interface DashboardTab {
 
 export const HOST_TABS: readonly DashboardTab[] = [
 	{ label: 'Today', href: resolve('/hosting') },
-	{ label: 'Calendar', href: resolve('/hosting/calendar') },
 	{ label: 'Listings', href: resolve('/hosting/listings') },
 	{ label: 'Messages', href: resolve('/hosting/messages') }
 ];

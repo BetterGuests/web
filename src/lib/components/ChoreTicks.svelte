@@ -8,7 +8,7 @@
 	const TICK_GAP_MS = 550;
 
 	const chores = [
-		{ art: '/icons/task-washing-machine.webp', label: 'Run the dishwasher' },
+		{ art: '/icons/task-dishwasher.webp', label: 'Run the dishwasher' },
 		{ art: '/icons/task-strip-bed.webp', label: 'Strip the beds' },
 		{ art: '/icons/task-take-out-trash.webp', label: 'Take out the trash' },
 		{ art: '/icons/task-light-switch.webp', label: 'Lights off' }

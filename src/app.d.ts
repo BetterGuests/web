@@ -1,4 +1,3 @@
-import type { PersonaSdk } from '#lib/auth/types.ts';
 import type { Visitor } from '#lib/region/types.ts';
 
 declare global {
@@ -20,7 +19,6 @@ declare global {
 	}
 
 	interface Window {
-		Persona?: PersonaSdk;
 		visitors?: { track: (event: string) => void };
 	}
 }

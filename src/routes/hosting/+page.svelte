@@ -1,48 +1,62 @@
 <script lang="ts">
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { onMount } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import type { BookingDetail } from '#lib/api/bookings.ts';
+	import { getCalendarSync } from '#lib/api/calendars.ts';
 	import { listHostBookings, listHostListings } from '#lib/api/hosting.ts';
 	import { subscribeRealtime } from '#lib/api/realtime.svelte.ts';
 	import { Skeleton } from '#lib/brand/index.ts';
 	import DashboardPage from '#lib/components/DashboardPage.svelte';
 	import GuestsToReview from '#lib/components/GuestsToReview.svelte';
+	import HostStayRow from '#lib/components/HostStayRow.svelte';
+	import HostTimeline from '#lib/components/HostTimeline.svelte';
+	import HostWeek from '#lib/components/HostWeek.svelte';
 	import PhotosWaitingCard from '#lib/components/PhotosWaitingCard.svelte';
 	import PmsPrompt from '#lib/components/PmsPrompt.svelte';
-	import HostStayRow from '#lib/components/HostStayRow.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
+	import type { BlockedDates } from '#lib/stays/calendarSync.ts';
 	import { localDay, todayBoard } from '#lib/stays/hostDashboard.ts';
+	import type { HostListing } from '#lib/stays/hostListings.ts';
+	import { hostTimeline } from '#lib/stays/timeline.ts';
 
 	type Phase = 'loading' | 'ready' | 'error';
 
+	const today = localDay(new Date());
+	const phone = new MediaQuery('max-width: 719px');
+
 	let phase = $state<Phase>('loading');
 	let bookings = $state<BookingDetail[]>([]);
-
-	const board = $derived(todayBoard(bookings, localDay(new Date())));
-	const groups = $derived(
-		[
-			{ title: 'Waiting for your answer', stays: board.requests },
-			{ title: 'Arriving today', stays: board.arriving },
-			{ title: 'Staying now', stays: board.staying },
-			{ title: 'Leaving today', stays: board.leaving },
-			{ title: 'Coming up', stays: board.upcoming }
-		].filter((group) => group.stays.length > 0)
-	);
-
+	let listings = $state<HostListing[]>([]);
+	let blocks = $state<Record<string, BlockedDates[]>>({});
 	let failure = $state<unknown>(null);
-	let hasNoListings = $state(false);
 
-	async function checkListings() {
-		try {
-			hasNoListings = (await listHostListings()).length === 0;
-		} catch {
-			return;
-		}
+	const requests = $derived(todayBoard(bookings, today).requests);
+	const timeline = $derived(hostTimeline(listings, bookings, today));
+
+	async function loadBlocks(places: readonly HostListing[]) {
+		await Promise.all(
+			places.map(async (place) => {
+				try {
+					blocks[place.id] = (await getCalendarSync(place.id)).blocks;
+				} catch {
+					return;
+				}
+			})
+		);
+	}
+
+	async function fetchBoard() {
+		const [places, stays] = await Promise.all([listHostListings(), listHostBookings()]);
+		listings = places;
+		bookings = stays;
+		void loadBlocks(places);
 	}
 
 	async function load() {
+		phase = 'loading';
 		try {
-			bookings = await listHostBookings();
+			await fetchBoard();
 			phase = 'ready';
 		} catch (error) {
 			failure = error;
@@ -52,7 +66,7 @@
 
 	async function refreshQuietly() {
 		try {
-			bookings = await listHostBookings();
+			await fetchBoard();
 		} catch {
 			return;
 		}
@@ -60,7 +74,6 @@
 
 	onMount(() => {
 		void load();
-		void checkListings();
 		return subscribeRealtime((frame) => {
 			if (frame.type === 'booking' || frame.type === 'ready') void refreshQuietly();
 		});
@@ -70,20 +83,25 @@
 <DashboardPage title="Today">
 	<PhotosWaitingCard />
 	<GuestsToReview />
-	<PmsPrompt showPrompt={hasNoListings} onimported={checkListings} />
+	<PmsPrompt showPrompt={phase === 'ready' && listings.length === 0} onimported={refreshQuietly} />
 	{#if phase === 'loading'}
-		<div class="bg-state-fill" aria-busy="true"><Skeleton height="120px" radius="22px" /></div>
+		<div class="bg-state-fill" aria-busy="true"><Skeleton height="320px" radius="22px" /></div>
 	{:else if phase === 'error'}
 		<ProblemScreen error={failure} onretry={load} />
-	{:else if groups.length === 0}
-		<ProfileEmpty
-			image="/icons/guests.png"
-			title="Nothing booked yet"
-			message="Requests, check-ins and check-outs will show up here."
-		/>
 	{:else}
-		{#each groups as group (group.title)}
-			<HostStayRow title={group.title} stays={group.stays} />
-		{/each}
+		{#if requests.length > 0}
+			<HostStayRow title="Waiting for your answer" stays={requests} />
+		{/if}
+		{#if timeline.rows.length > 0 && phone.current}
+			<HostWeek {timeline} {blocks} {today} />
+		{:else if timeline.rows.length > 0}
+			<HostTimeline {timeline} {blocks} {today} />
+		{:else}
+			<ProfileEmpty
+				image="/icons/guests.png"
+				title="Nothing booked yet"
+				message="Publish a listing and its arrivals will show up here."
+			/>
+		{/if}
 	{/if}
 </DashboardPage>

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 	import type { BookingDetail } from '#lib/api/bookings.ts';
 	import { listHostBookings, listHostListings } from '#lib/api/hosting.ts';
 	import { Skeleton } from '#lib/brand/index.ts';
@@ -53,7 +54,12 @@
 			const [places, stays] = await Promise.all([listHostListings(), listHostBookings()]);
 			listings = places;
 			bookings = stays;
-			chosen = places.find((place) => place.published)?.id ?? places[0]?.id ?? '';
+			const asked = page.url.searchParams.get('listing');
+			chosen =
+				places.find((place) => place.id === asked)?.id ??
+				places.find((place) => place.published)?.id ??
+				places[0]?.id ??
+				'';
 			phase = 'ready';
 		} catch (error) {
 			failure = error;

@@ -1,0 +1,19 @@
+.bg-detail-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 0 9px 0 7px;
+	border-radius: var(--bg-radius-pill);
+	background: var(--bg-sand);
+	color: var(--bg-sand-ink);
+	font-size: 0.875em;
+	font-weight: 600;
+	line-height: 1.85;
+	white-space: nowrap;
+	vertical-align: baseline;
+}
+
+.bg-detail-chip svg {
+	width: 1.15em;
+	height: 1.15em;
+}

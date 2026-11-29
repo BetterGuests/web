@@ -12,26 +12,16 @@
 	import { goto } from '$app/navigation';
 	import { safeNextPath } from '#lib/auth/paths.ts';
 	import { isHostingReturn, verifyBackLink } from '#lib/auth/hostGate.ts';
-	import {
-		getVerificationStatus,
-		openIdentityFlow,
-		startHandoff,
-		startInquiry
-	} from '#lib/auth/persona.ts';
-	import {
-		CLOSED_WINDOW_CHECKS,
-		HANDOFF_LINK_LIFETIME_MS,
-		OPEN_WINDOW_CHECKS,
-		watchIdCheck,
-		type CheckSchedule,
-		type IdCheckWatch
-	} from '#lib/auth/idCheckWatch.ts';
+	import { getVerificationStatus, startHandoff, startInquiry } from '#lib/auth/persona.ts';
+	import { claimReturnUrl, leaveForIdCheck, returnedInquiryId } from '#lib/auth/hostedFlow.ts';
 	import SandQr from '#lib/components/SandQr.svelte';
 	import IdOnboarding from '#lib/components/IdOnboarding.svelte';
-	import type { PersonaClient, VerificationStatus } from '#lib/auth/types.ts';
+	import TestIdSkip from '#lib/components/TestIdSkip.svelte';
+	import type { VerificationStatus } from '#lib/auth/types.ts';
 
 	const CHECK_DELAYS_MS = [2000, 4000, 8000, 16000];
 	const HANDOFF_POLL_MS = 3000;
+	const HANDOFF_LINK_LIFETIME_MS = 55 * 60 * 1000;
 	const SLOW_CHECK_MS = 20000;
 	const DESKTOP_QUERY = '(pointer: fine) and (min-width: 768px)';
 	const HTTP_CONFLICT = 409;
@@ -43,8 +33,8 @@
 		| 'loaderror'
 		| 'idle'
 		| 'starting'
-		| 'inprogress'
 		| 'handoff'
+		| 'phonedone'
 		| 'checking'
 		| 'slow'
 		| 'verified'
@@ -53,16 +43,13 @@
 
 	let phase = $state<Phase>('loading');
 	let message = $state('');
-	let cancelled = $state(false);
 	let consented = $state(false);
 	let desktop = $state(false);
 	let handoffLink = $state('');
 	let vanishing = $state(false);
 	let stopped = false;
 	let timer: ReturnType<typeof setTimeout> | undefined;
-	let client: PersonaClient | undefined;
 	let inquiryId = '';
-	let watch: IdCheckWatch | undefined;
 	let linkExpiresAt = 0;
 	let linkExpired = $state(false);
 
@@ -80,23 +67,7 @@
 	onDestroy(() => {
 		stopped = true;
 		clearTimeout(timer);
-		watch?.stop();
-		client?.destroy();
 	});
-
-	function watchWindow(schedule: CheckSchedule) {
-		watch?.stop();
-		watch = watchIdCheck({
-			...schedule,
-			read: async () => (await getVerificationStatus(inquiryId)).status,
-			onSettled: (status) => {
-				client?.destroy();
-				client = undefined;
-				cancelled = false;
-				applyStatus(status, true);
-			}
-		});
-	}
 
 	function watchHandoff() {
 		linkExpired = Date.now() >= linkExpiresAt;
@@ -125,19 +96,10 @@
 		watchHandoff();
 	}
 
-	function reopen() {
-		if (client) client.open();
-		else void start(true);
-	}
-
 	async function start(onThisComputer: boolean) {
 		if (!consented || phase === 'starting') return;
-		client?.destroy();
-		client = undefined;
 		message = '';
-		cancelled = false;
 		clearTimeout(timer);
-		watch?.stop();
 		vanishing = false;
 		phase = 'starting';
 		try {
@@ -155,30 +117,7 @@
 				watchHandoff();
 				return;
 			}
-			const inquiry = await startInquiry({ replace: true });
-			inquiryId = inquiry.inquiryId;
-			if (!inquiry.sessionToken) {
-				checkLater(0);
-				return;
-			}
-			if (!environmentId) throw new Error('Verification is not set up yet.');
-			client = await openIdentityFlow({
-				environmentId,
-				inquiry,
-				onComplete: finishFlow,
-				onCancel: () => {
-					cancelled = true;
-					phase = 'idle';
-					watchWindow(CLOSED_WINDOW_CHECKS);
-				},
-				onError: (text) => {
-					watch?.stop();
-					message = text;
-					phase = 'failed';
-				}
-			});
-			phase = 'inprogress';
-			watchWindow(OPEN_WINDOW_CHECKS);
+			leaveForIdCheck(await startInquiry({ replace: true }), next);
 		} catch (error) {
 			const confirmPath = ageConfirmationPath(error, `${page.url.pathname}${page.url.search}`);
 			if (confirmPath) {
@@ -197,6 +136,11 @@
 	function celebrate() {
 		phase = 'verified';
 		celebrateVerified();
+	}
+
+	function passedBySkip() {
+		clearTimeout(timer);
+		phase = 'verified';
 	}
 
 	function applyStatus(status: VerificationStatus, fresh = false) {
@@ -230,7 +174,6 @@
 
 	function checkNowIfWaiting() {
 		if (document.visibilityState !== 'visible') return;
-		if (phase === 'inprogress' || (phase === 'idle' && cancelled)) watch?.checkNow();
 		if (phase === 'slow') {
 			clearTimeout(timer);
 			void runCheck(CHECK_DELAYS_MS.length);
@@ -240,20 +183,43 @@
 		}
 	}
 
+	function resumeAfterBackButton(event: PageTransitionEvent) {
+		if (event.persisted && phase === 'starting') phase = 'idle';
+	}
+
+	function openPage() {
+		const from = page.url.searchParams.get('returned');
+		if (from === 'phone') {
+			phase = 'phonedone';
+			return;
+		}
+		if (from) {
+			const saved = claimReturnUrl(window.location.origin);
+			if (saved) window.location.replace(saved);
+			else showResult('');
+			return;
+		}
+		const returned = returnedInquiryId(page.url);
+		if (returned) showResult(returned);
+		else void loadStatus();
+	}
+
+	function showResult(returned: string) {
+		inquiryId = returned;
+		phase = 'checking';
+		void runCheck(0);
+	}
+
 	onMount(() => {
 		desktop = window.matchMedia(DESKTOP_QUERY).matches;
-		if (environmentId) void loadStatus();
+		if (environmentId) openPage();
 		document.addEventListener('visibilitychange', checkNowIfWaiting);
+		window.addEventListener('pageshow', resumeAfterBackButton);
 		return () => {
 			document.removeEventListener('visibilitychange', checkNowIfWaiting);
+			window.removeEventListener('pageshow', resumeAfterBackButton);
 		};
 	});
-
-	function finishFlow(flowStatus: string) {
-		watch?.stop();
-		if (flowStatus === 'needs_review') phase = 'review';
-		else checkLater(0);
-	}
 
 	async function runCheck(attempt: number) {
 		if (stopped || (phase !== 'checking' && phase !== 'slow')) return;
@@ -295,6 +261,9 @@
 			<BrandLoader />
 		{:else if phase === 'loaderror'}
 			<ProblemScreen error={failure} onretry={loadStatus} />
+		{:else if phase === 'phonedone'}
+			<h1 class="serif">Go back to <em>your computer.</em></h1>
+			<p class="lede" role="status">Your result will show there. You can close this page.</p>
 		{:else if phase === 'verified'}
 			<svg
 				class="seal"
@@ -353,10 +322,7 @@
 			<h1 class="serif">That did not <em>work.</em></h1>
 			<p class="lede" role="alert">{message || 'We could not check your ID this time.'}</p>
 			<p class="lede">Use a clear photo in good light. Then try again.</p>
-		{:else if phase === 'idle' || phase === 'starting'}
-			{#if cancelled}
-				<p class="lede">You closed the window. You can start again any time.</p>
-			{/if}
+		{:else}
 			<IdOnboarding
 				bind:consented
 				busy={phase === 'starting'}
@@ -365,14 +331,14 @@
 					void start(false);
 				}}
 			/>
-		{:else}
-			<h1 class="serif">Verify to <em>earn it back.</em></h1>
-			<p class="meta" role="status">Finish the steps in the window that opened.</p>
 		{/if}
 	</main>
 
 	{#if environmentId && phase !== 'loaderror'}
 		<div class="dock">
+			{#if phase !== 'loading' && phase !== 'verified' && phase !== 'phonedone'}
+				<TestIdSkip onskipped={passedBySkip} />
+			{/if}
 			{#if phase === 'handoff'}
 				{#if linkExpired}
 					<Button
@@ -389,17 +355,23 @@
 						void start(true);
 					}}>Use this computer instead</Button
 				>
-			{:else if phase === 'inprogress'}
-				<Button fullWidth variant="secondary" onclick={reopen}>Open the window again</Button>
 			{:else if phase === 'failed'}
 				<Button
 					fullWidth
 					onclick={() => {
-						void start(false);
+						phase = 'idle';
 					}}>Try again</Button
 				>
 			{:else if phase === 'slow'}
 				<Button fullWidth onclick={checkAgain}>Check again</Button>
+				<Button
+					fullWidth
+					variant="secondary"
+					onclick={() => {
+						clearTimeout(timer);
+						phase = 'idle';
+					}}>Start over</Button
+				>
 			{/if}
 			{#if back && phase !== 'checking'}
 				<div class="back">
@@ -466,11 +438,6 @@
 		color: var(--bg-ink-2);
 		font-size: 15px;
 		line-height: 1.45;
-	}
-	.meta {
-		margin: 0;
-		color: var(--bg-ink-2);
-		font-size: 13px;
 	}
 	.seal {
 		color: var(--bg-verified);

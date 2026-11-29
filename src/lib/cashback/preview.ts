@@ -18,7 +18,7 @@ const ROOMS = [
 		name: 'Kitchen',
 		icon: 'amenity-dishes',
 		tasks: [
-			{ label: 'Dishwasher', image: 'kitchen' },
+			{ label: 'Dishwasher', image: 'task-dishwasher' },
 			{ label: 'Counters', image: 'task-wipe-counters' }
 		]
 	},
@@ -49,6 +49,16 @@ const OFFER_ART: Readonly<Record<string, { icon: string; image: string }>> = {
 
 const OTHER_ART = { icon: 'key', image: 'kitchen' };
 
+const CHORE_ART: ReadonlyMap<string, string> = new Map([
+	['Run the dishwasher', 'task-dishwasher'],
+	['Empty the fridge', 'task-fridge'],
+	['Wipe the counters', 'task-wipe-counters'],
+	['Strip the beds', 'task-strip-bed'],
+	['Towels in the hamper', 'task-towel-hamper'],
+	['Take out the trash', 'task-take-out-trash'],
+	['Lights off, thermostat 72°', 'task-thermostat']
+]);
+
 type RoomSource = Omit<PreviewRoom, 'tasks'> & {
 	readonly tasks: readonly Omit<PreviewTask, 'step'>[];
 };
@@ -77,7 +87,7 @@ export function previewRooms(
 				name: group.label,
 				icon: art.icon,
 				amount: group.amount,
-				tasks: group.chores.map((label) => ({ label, image: art.image }))
+				tasks: group.chores.map((label) => ({ label, image: CHORE_ART.get(label) ?? art.image }))
 			};
 		})
 	);

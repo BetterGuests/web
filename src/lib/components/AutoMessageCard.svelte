@@ -1,22 +1,25 @@
 <script lang="ts">
+	import '#lib/stays/message-chip.css';
+	import Icon from '#lib/components/Icon.svelte';
 	import { triggerLabel, type AutoMessageDraft } from '#lib/stays/autoMessages.ts';
+	import { segmentsOf, toChipText } from '#lib/stays/messageChips.ts';
 
 	interface Props {
 		message: AutoMessageDraft;
 		status: 'On' | 'Off' | 'Suggested';
-		selected: boolean;
 		onclick: () => void;
 	}
 
-	let { message, status, selected, onclick }: Props = $props();
+	let { message, status, onclick }: Props = $props();
+
+	const words = $derived(segmentsOf(toChipText(message.body)));
 </script>
 
 <button
 	type="button"
 	class="card"
-	class:selected
 	class:suggested={status === 'Suggested'}
-	aria-pressed={selected}
+	aria-haspopup="dialog"
 	{onclick}
 >
 	<span class="top">
@@ -27,7 +30,12 @@
 	</span>
 	<span class="name">{message.name}</span>
 	<span class="when">{triggerLabel(message.trigger)}</span>
-	<span class="words">{message.body}</span>
+	<span class="words">
+		{#each words as segment, index (index)}{#if segment.kind === 'text'}{segment.text}{:else}<span
+					class="bg-detail-chip"
+					><Icon name={segment.detail.icon} size={14} />{segment.detail.label}</span
+				>{/if}{/each}
+	</span>
 </button>
 
 <style>
@@ -53,9 +61,6 @@
 		border: 1.5px dashed color-mix(in srgb, var(--bg-ink) 22%, transparent);
 		background: none;
 		box-shadow: none;
-	}
-	.selected {
-		box-shadow: inset 0 0 0 2px var(--bg-ink);
 	}
 	.card:focus-visible {
 		outline: 2px solid var(--bg-focus);
@@ -94,7 +99,7 @@
 		overflow: hidden;
 		color: var(--bg-ink-2);
 		font-size: 13px;
-		line-height: 1.4;
+		line-height: 1.9;
 		overflow-wrap: anywhere;
 		white-space: pre-line;
 		-webkit-box-orient: vertical;

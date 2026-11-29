@@ -13,7 +13,7 @@
 	import { getArrivalGuide } from '#lib/api/stays.ts';
 	import { Skeleton } from '#lib/brand/index.ts';
 	import AutoMessageCard from '#lib/components/AutoMessageCard.svelte';
-	import AutoMessageForm from '#lib/components/AutoMessageForm.svelte';
+	import AutoMessageOverlay from '#lib/components/AutoMessageOverlay.svelte';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import CreateCard from '#lib/components/CreateCard.svelte';
 	import PageShell from '#lib/components/PageShell.svelte';
@@ -45,7 +45,8 @@
 	let confirming = $state(false);
 	let deleting = $state(false);
 	let deleteError = $state('');
-	let editor = $state<HTMLElement>();
+	let saveProblem = $state('');
+	let list = $state<HTMLElement>();
 
 	const room = $derived((overview?.messages.length ?? 0) < MAX_AUTO_MESSAGES);
 	const preview = $derived<FillValues>({
@@ -73,7 +74,8 @@
 		}
 	}
 
-	async function edit(key: string, source: AutoMessageDraft, id?: string) {
+	function edit(key: string, source: AutoMessageDraft, id?: string) {
+		saveProblem = '';
 		editing = {
 			key,
 			id,
@@ -85,16 +87,14 @@
 				enabled: source.enabled
 			}
 		};
-		await tick();
-		editor?.scrollIntoView({ block: 'nearest' });
 	}
 
 	function editSaved(message: AutoMessage) {
-		void edit(message.id, message, message.id);
+		edit(message.id, message, message.id);
 	}
 
 	function writeOwn() {
-		void edit('new', {
+		edit('new', {
 			name: '',
 			trigger: 'before_check_in',
 			body: '',
@@ -107,16 +107,23 @@
 		overview = await getAutoMessages(listingId);
 	}
 
+	async function focusCard(messageId: string) {
+		await tick();
+		list?.querySelector<HTMLElement>(`[data-message="${CSS.escape(messageId)}"] button`)?.focus();
+	}
+
 	async function save() {
 		if (!editing || saving) return;
 		saving = true;
+		saveProblem = '';
 		try {
-			await saveAutoMessage(listingId, editing.draft, editing.id);
+			const saved = await saveAutoMessage(listingId, editing.draft, editing.id);
 			await refresh();
 			editing = null;
 			showToast('Message saved.', { tone: 'info' });
+			await focusCard(saved.id);
 		} catch (error) {
-			showToast(toastMessage(error));
+			saveProblem = toastMessage(error);
 		} finally {
 			saving = false;
 		}
@@ -136,6 +143,8 @@
 			confirming = false;
 			editing = null;
 			await refresh();
+			await tick();
+			list?.querySelector<HTMLElement>('button')?.focus();
 		} catch (error) {
 			deleteError = toastMessage(error);
 		} finally {
@@ -169,13 +178,12 @@
 		{#if overview.messages.length > 0}
 			<section class="bg-stay-row" aria-labelledby="yours">
 				<h2 id="yours">Your messages</h2>
-				<ul class="bg-stay-list" use:dragScroll>
+				<ul class="bg-stay-list" bind:this={list} use:dragScroll>
 					{#each overview.messages as message (message.id)}
-						<li class="bg-stay-item">
+						<li class="bg-stay-item" data-message={message.id}>
 							<AutoMessageCard
 								{message}
 								status={message.enabled ? 'On' : 'Off'}
-								selected={editing?.key === message.id}
 								onclick={() => {
 									editSaved(message);
 								}}
@@ -194,8 +202,9 @@
 							<AutoMessageCard
 								message={suggestion}
 								status="Suggested"
-								selected={editing?.key === suggestion.trigger}
-								onclick={() => void edit(suggestion.trigger, suggestion)}
+								onclick={() => {
+									edit(suggestion.trigger, suggestion);
+								}}
 							/>
 						</li>
 					{/each}
@@ -205,23 +214,18 @@
 				</ul>
 			</section>
 		{/if}
-		{#if editing}
-			<div class="editor" bind:this={editor}>
-				{#key editing.key}
-					<AutoMessageForm
-						bind:draft={editing.draft}
-						{preview}
-						saved={Boolean(editing.id)}
-						{saving}
-						onsave={() => void save()}
-						ondelete={askToDelete}
-						oncancel={() => (editing = null)}
-					/>
-				{/key}
-			</div>
-		{/if}
 	{/if}
 </PageShell>
+
+<AutoMessageOverlay
+	{editing}
+	{preview}
+	{saving}
+	problem={saveProblem}
+	onsave={() => void save()}
+	ondelete={askToDelete}
+	onclose={() => (editing = null)}
+/>
 
 <ConfirmDelete
 	bind:open={confirming}
@@ -257,9 +261,5 @@
 	.own {
 		display: flex;
 		align-items: stretch;
-	}
-	.editor {
-		display: flex;
-		justify-content: center;
 	}
 </style>

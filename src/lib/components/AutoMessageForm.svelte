@@ -1,46 +1,42 @@
 <script lang="ts">
-	import { tick } from 'svelte';
-	import { Button, TextField, Toggle } from '#lib/brand/index.ts';
+	import { TextField, Toggle } from '#lib/brand/index.ts';
 	import Dropdown from '#lib/components/Dropdown.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import MessageField from '#lib/components/MessageField.svelte';
 	import {
 		FILL_INS,
 		MAX_AUTO_MESSAGE_BODY,
 		MAX_AUTO_MESSAGE_NAME,
 		TRIGGER_OPTIONS,
 		fillIn,
-		insertAt,
 		usesArrivalDetails,
 		type AutoMessageDraft,
 		type FillValues
 	} from '#lib/stays/autoMessages.ts';
 
 	interface Props {
+		id: string;
 		draft: AutoMessageDraft;
 		preview: FillValues;
-		saved: boolean;
-		saving: boolean;
-		onsave: () => void;
-		ondelete: () => void;
-		oncancel: () => void;
+		onsubmit: () => void;
 	}
 
-	let { draft = $bindable(), preview, saved, saving, onsave, ondelete, oncancel }: Props = $props();
+	let { id, draft = $bindable(), preview, onsubmit }: Props = $props();
 
-	let field = $state<HTMLTextAreaElement>();
+	const SHOW_REMAINING_FROM = 100;
+
+	const uid = $props.id();
+	const messageLabel = `${uid}-message`;
+	const detailsLabel = `${uid}-details`;
+
+	let field = $state<{
+		focus: () => void;
+		insert: (token: (typeof FILL_INS)[number]['token']) => void;
+	}>();
 
 	const forcedPrivate = $derived(usesArrivalDetails(draft.body));
 	const filled = $derived(fillIn(draft.body, preview));
-	const complete = $derived(draft.name.trim() !== '' && draft.body.trim() !== '');
-
-	async function insert(token: string) {
-		if (!field) return;
-		const next = insertAt(draft.body, token, field.selectionStart, field.selectionEnd);
-		if (next.text.length > MAX_AUTO_MESSAGE_BODY) return;
-		draft.body = next.text;
-		await tick();
-		field.focus();
-		field.setSelectionRange(next.caret, next.caret);
-	}
+	const remaining = $derived(MAX_AUTO_MESSAGE_BODY - draft.body.length);
 
 	function markPrivate(checked: boolean) {
 		draft.private = checked;
@@ -48,30 +44,45 @@
 
 	function submit(event: SubmitEvent) {
 		event.preventDefault();
-		if (complete && !saving) onsave();
+		onsubmit();
 	}
 </script>
 
-<form onsubmit={submit} aria-label={saved ? 'Edit message' : 'New message'}>
+<form {id} onsubmit={submit}>
 	<TextField label="Name" bind:value={draft.name} maxlength={MAX_AUTO_MESSAGE_NAME} required />
 	<div class="field">
 		<span>Send</span>
 		<Dropdown options={TRIGGER_OPTIONS} bind:value={draft.trigger} label="Send" />
 	</div>
-	<label class="field">
-		<span>Message</span>
-		<textarea
+	<div class="field">
+		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+		<span id={messageLabel} onclick={() => field?.focus()}>Message</span>
+		<MessageField
 			bind:this={field}
 			bind:value={draft.body}
-			rows="7"
-			maxlength={MAX_AUTO_MESSAGE_BODY}
-			required></textarea>
-	</label>
-	<div class="field">
-		<span>Add a detail that fills itself in</span>
+			limit={MAX_AUTO_MESSAGE_BODY}
+			labelledby={messageLabel}
+			placeholder="Write your message"
+		/>
+		{#if remaining <= SHOW_REMAINING_FROM}
+			<p class="remaining" role="status">
+				{remaining > 0 ? `Room for ${remaining} more characters.` : 'This message is full.'}
+			</p>
+		{/if}
+	</div>
+	<div class="field" role="group" aria-labelledby={detailsLabel}>
+		<span id={detailsLabel}>Add a detail that fills itself in</span>
 		<div class="fills">
 			{#each FILL_INS as detail (detail.token)}
-				<button type="button" class="fill" onclick={() => void insert(detail.token)}>
+				<button
+					type="button"
+					class="fill"
+					onmousedown={(event) => {
+						event.preventDefault();
+					}}
+					onclick={() => field?.insert(detail.token)}
+				>
+					<Icon name={detail.icon} size={16} />
 					{detail.label}
 				</button>
 			{/each}
@@ -101,43 +112,26 @@
 			<p class="preview">{filled}</p>
 		</div>
 	{/if}
-	<Button type="submit" fullWidth loading={saving} disabled={!complete}>Save</Button>
-	{#if saved}
-		<Button variant="danger" fullWidth disabled={saving} onclick={ondelete}>Delete</Button>
-	{/if}
-	<Button variant="ghost" fullWidth disabled={saving} onclick={oncancel}>Cancel</Button>
 </form>
 
 <style>
 	form {
 		display: flex;
 		flex-direction: column;
-		gap: 16px;
-		width: 100%;
-		max-width: 600px;
+		gap: 20px;
 	}
 	.field {
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
+		gap: 8px;
 		min-width: 0;
 		font-size: 14px;
 	}
-	textarea {
-		box-sizing: border-box;
-		width: 100%;
-		padding: 14px 16px;
-		border: 0;
-		border-radius: var(--bg-radius-input);
-		background: var(--bg-sunken);
-		color: var(--bg-ink);
-		font: inherit;
-		font-size: 16px;
-		line-height: 1.4;
-		resize: vertical;
-	}
-	textarea:focus-visible {
-		outline: 2px solid var(--bg-focus);
+	.remaining {
+		margin: 0;
+		color: var(--bg-ink-2);
+		font-size: 13px;
+		font-variant-numeric: tabular-nums;
 	}
 	.fills {
 		display: flex;
@@ -145,8 +139,11 @@
 		gap: 8px;
 	}
 	.fill {
-		min-height: 34px;
-		padding: 0 12px;
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 36px;
+		padding: 0 12px 0 10px;
 		border: 0;
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-card);
@@ -155,10 +152,32 @@
 		font: inherit;
 		font-size: 13px;
 		cursor: pointer;
+		user-select: none;
+		-webkit-tap-highlight-color: transparent;
 	}
 	.fill:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
+	}
+	@media (pointer: coarse) {
+		.fill {
+			min-height: 44px;
+		}
+	}
+	@media (hover: hover) {
+		.fill:hover {
+			box-shadow: inset 0 0 0 1px var(--bg-secondary-border-hover);
+		}
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.fill {
+			transition:
+				box-shadow var(--bg-hover-time) var(--bg-hover-ease),
+				scale var(--motion-press) var(--bg-hover-ease);
+		}
+		.fill:active {
+			scale: 0.95;
+		}
 	}
 	.locked {
 		margin: 0;
@@ -174,11 +193,13 @@
 		font-weight: 400;
 	}
 	.preview {
+		align-self: flex-end;
+		max-width: min(100%, 420px);
 		margin: 0;
 		padding: 12px 16px;
-		border-radius: 18px 18px 18px 6px;
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-rest);
+		border-radius: 18px 18px 6px 18px;
+		background: var(--bg-bubble-sent);
+		color: var(--bg-bubble-sent-ink);
 		font-size: 15px;
 		line-height: 1.4;
 		overflow-wrap: anywhere;

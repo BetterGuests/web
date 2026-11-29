@@ -1,60 +1,14 @@
 import { api } from '#lib/api/api.ts';
 import { readBoolean, readString } from '#lib/api/json.ts';
-import { createFlowLayer, identityFlow, readyDeadline } from '#lib/auth/flowLayer.ts';
 import type {
-	IdentityFlowOptions,
 	Inquiry,
-	PersonaClient,
-	PersonaSdk,
 	StartInquiryOptions,
 	VerificationState,
 	VerificationStatus
 } from '#lib/auth/types.ts';
 
-const PERSONA_SDK_URL = 'https://cdn.withpersona.com/dist/persona-v5.10.0.js';
 const START_PATH = '/api/v1/verification/inquiries';
 const STATUS_PATH = '/api/v1/verification/status';
-const SDK_LOAD_FAILURE = 'We could not load the ID check. Check your connection and try again.';
-const FLOW_FAILURE = 'The ID check had a problem. Try again.';
-const SDK_LOAD_TIMEOUT_MS = 20000;
-const FLOW_READY_TIMEOUT_MS = 20000;
-
-let sdkPromise: Promise<PersonaSdk> | null = null;
-
-export function loadPersonaSdk(): Promise<PersonaSdk> {
-	const existing = window.Persona;
-	if (existing) return Promise.resolve(existing);
-	sdkPromise ??= new Promise<PersonaSdk>((resolve, reject) => {
-		const script = document.createElement('script');
-		let settled = false;
-		const settle = () => {
-			if (settled) return false;
-			settled = true;
-			clearTimeout(timeout);
-			return true;
-		};
-		const fail = () => {
-			if (!settle()) return;
-			sdkPromise = null;
-			script.remove();
-			reject(new Error(SDK_LOAD_FAILURE));
-		};
-		const timeout = setTimeout(fail, SDK_LOAD_TIMEOUT_MS);
-		script.src = PERSONA_SDK_URL;
-		script.crossOrigin = 'anonymous';
-		script.onload = () => {
-			const loaded = window.Persona;
-			if (!loaded) {
-				fail();
-				return;
-			}
-			if (settle()) resolve(loaded);
-		};
-		script.onerror = fail;
-		document.head.append(script);
-	});
-	return sdkPromise;
-}
 
 function startUrl(replace: boolean, handoff: boolean): string {
 	const params = new URLSearchParams();
@@ -85,7 +39,8 @@ export async function startInquiry({
 	const raw = await api(startUrl(replace, false), { method: 'POST' });
 	return {
 		inquiryId: readString(raw, 'inquiry_id'),
-		sessionToken: readString(raw, 'session_token')
+		sessionToken: readString(raw, 'session_token'),
+		hostedUrl: readString(raw, 'hosted_url')
 	};
 }
 
@@ -113,51 +68,5 @@ export async function getVerificationStatus(inquiryId?: string): Promise<Verific
 	return {
 		status: isVerificationStatus(status) ? status : 'none',
 		verified: readBoolean(raw, 'verified')
-	};
-}
-
-export async function openIdentityFlow({
-	environmentId,
-	inquiry,
-	onComplete,
-	onCancel,
-	onError
-}: IdentityFlowOptions): Promise<PersonaClient> {
-	const Persona = await loadPersonaSdk();
-	const layer = createFlowLayer(document);
-	const widget: PersonaClient = new Persona.Client({
-		environmentId,
-		inquiryId: inquiry.inquiryId,
-		sessionToken: inquiry.sessionToken,
-		parent: layer.element,
-		onReady: () => {
-			if (deadline.arrived()) flow.open();
-		},
-		onComplete: (result) => {
-			flow.destroy();
-			onComplete(result.status);
-		},
-		onCancel: () => {
-			deadline.arrived();
-			layer.hide();
-			onCancel();
-		},
-		onError: () => {
-			deadline.arrived();
-			layer.hide();
-			onError(FLOW_FAILURE);
-		}
-	});
-	const flow = identityFlow(widget, layer);
-	const deadline = readyDeadline(FLOW_READY_TIMEOUT_MS, () => {
-		flow.destroy();
-		onError(SDK_LOAD_FAILURE);
-	});
-	return {
-		open: flow.open,
-		destroy() {
-			deadline.arrived();
-			flow.destroy();
-		}
 	};
 }
