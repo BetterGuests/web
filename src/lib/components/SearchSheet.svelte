@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { shareInterest } from '#lib/api/emailPreferences.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import SearchPanel from '#lib/components/SearchPanel.svelte';
 	import { recordSearch } from '#lib/stays/recentSearches.ts';
@@ -89,6 +90,7 @@
 
 	function rememberSearch() {
 		recordSearch({ where: criteria.where, when: search.whenText });
+		void shareInterest({ place: criteria.where });
 	}
 </script>
 

@@ -34,6 +34,7 @@
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import { passesGuard } from '#lib/ui/typedGuard.ts';
 	import Modal from '#lib/components/Modal.svelte';
+	import PicksToggle from '#lib/components/PicksToggle.svelte';
 	import PmsPlatforms from '#lib/components/PmsPlatforms.svelte';
 	import Stamp from '#lib/components/Stamp.svelte';
 	import { notePmsImport } from '#lib/stays/pmsImports.svelte.ts';
@@ -597,6 +598,7 @@
 									onchange={(checked: boolean) => savePreference(row.key, checked)}
 								/>
 							{/each}
+							<PicksToggle />
 						</div>
 						{#if prefsError}<Banner tone="error">{prefsError}</Banner>{/if}
 					</div>

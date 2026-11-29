@@ -6,34 +6,33 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { isSignedIn, failureOf } from '#lib/api/api.ts';
-	import {
-		actOnBooking,
-		formatMoney,
-		formatRange,
-		listHostRequests,
-		type BookingAction,
-		type BookingDetail
-	} from '#lib/api/bookings.ts';
+	import { actOnBooking, listHostRequests, type BookingDetail } from '#lib/api/bookings.ts';
 	import { openConversation } from '#lib/api/messages.ts';
 	import { subscribeRealtime } from '#lib/api/realtime.svelte.ts';
 	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
 	import { BrandLoader, Button, TopBar } from '#lib/brand/index.ts';
-	import GuestRating from '#lib/components/GuestRating.svelte';
-	import ReportButton from '#lib/components/ReportButton.svelte';
-	import ReviewSummary from '#lib/components/ReviewSummary.svelte';
+	import SwipeRequest from '#lib/components/SwipeRequest.svelte';
 	import { requestDecidedNotice } from '#lib/trips/notices.ts';
+	import { queueOrder, type Verdict } from '#lib/trips/swipe.ts';
 	import { showToast } from '#lib/ui/toast.svelte.ts';
 
 	type Phase = 'loading' | 'auth' | 'ready' | 'error';
 
 	let phase = $state<Phase>('loading');
 	let requests = $state<BookingDetail[]>([]);
-	let busyId = $state<string | null>(null);
+	let busy = $state<{ id: string; doing: Verdict | 'message' } | null>(null);
+	let skipped = $state<string[]>([]);
 	let errors = $state<Record<string, string>>({});
 	const ID_REQUIRED = 403;
 	let idLapsed = $state(false);
 
 	let failure = $state<unknown>(null);
+
+	const current = $derived(queueOrder(requests, skipped)[0]);
+
+	function skip(id: string) {
+		skipped = [...skipped.filter((other) => other !== id), id];
+	}
 
 	async function load() {
 		if (!(await isSignedIn()) && !(await requestSignIn())) {
@@ -57,29 +56,31 @@
 		}
 	}
 
-	async function decide(request: BookingDetail, action: Exclude<BookingAction, 'cancel'>) {
-		if (busyId) return;
-		busyId = request.id;
+	async function decide(request: BookingDetail, verdict: Verdict, reason?: string) {
+		if (busy) return;
+		busy = { id: request.id, doing: verdict };
 		errors = { ...errors, [request.id]: '' };
+		const action = verdict === 'accept' ? 'approve' : 'decline';
 		try {
-			await actOnBooking(request.id, action);
+			await actOnBooking(request.id, action, reason);
 			showToast(requestDecidedNotice(action, request.guestName), { tone: 'info' });
+			requests = requests.filter((other) => other.id !== request.id);
 			await refreshQuietly();
 		} catch (error) {
 			const needsId = failureOf(error).status === ID_REQUIRED;
 			if (needsId) idLapsed = true;
 			else {
-				errors = { ...errors, [request.id]: 'That did not go through. Refresh and try again.' };
+				errors = { ...errors, [request.id]: 'That did not go through. Try again.' };
 			}
 			await refreshQuietly();
 		} finally {
-			busyId = null;
+			busy = null;
 		}
 	}
 
 	async function messageGuest(request: BookingDetail) {
-		if (busyId) return;
-		busyId = request.id;
+		if (busy) return;
+		busy = { id: request.id, doing: 'message' };
 		try {
 			const conversation = await openConversation({ bookingId: request.id });
 			await goto(
@@ -88,7 +89,7 @@
 		} catch {
 			errors = { ...errors, [request.id]: 'We could not open the chat. Try again.' };
 		} finally {
-			busyId = null;
+			busy = null;
 		}
 	}
 
@@ -120,67 +121,35 @@
 		{:else}
 			<p class="lede" role="status">
 				{requests.length
-					? `${requests.length} ${requests.length === 1 ? 'request is' : 'requests are'} waiting. Guests are not charged until you approve.`
+					? `${requests.length} ${requests.length === 1 ? 'request is' : 'requests are'} waiting. Guests are not charged until you accept.`
 					: 'No requests are waiting.'}
 			</p>
 
 			{#if idLapsed}
-				<p class="error" role="alert">Verify your ID again to approve bookings.</p>
+				<p class="error" role="alert">Verify your ID again to accept bookings.</p>
 				<Button size="md" href={resolve(idCheckPath(page.url.pathname))}>Verify my ID</Button>
 			{/if}
-			<ul class="row">
-				{#each requests as request (request.id)}
-					<li class="card">
-						<h2 class="name">
-							{request.guestName}
-							{#if request.guestVerified}<span class="badge">Verified</span>{/if}
-						</h2>
-						<GuestRating bookingId={request.id} guestName={request.guestName} />
-						<ReviewSummary source="guest" id={request.id} />
-						<p class="meta">{request.listingTitle}</p>
-						<p class="dates">{formatRange(request.startsOn, request.endsOn)}</p>
-						<p class="meta">
-							{request.nights}
-							{request.nights === 1 ? 'night' : 'nights'} · {formatMoney(
-								request.totalCents,
-								request.currency
-							)}
-						</p>
-						{#if errors[request.id]}<p class="error" role="alert">{errors[request.id]}</p>{/if}
-						<a
-							class="open"
-							href={resolve('/hosting/reservations/[bookingId]', { bookingId: request.id })}
-						>
-							View request
-						</a>
-						<div class="actions">
-							<Button
-								size="md"
-								loading={busyId === request.id}
-								onclick={() => decide(request, 'approve')}>Approve</Button
-							>
-							<Button
-								size="md"
-								variant="danger"
-								disabled={busyId === request.id}
-								onclick={() => decide(request, 'decline')}>Decline</Button
-							>
-							<Button
-								size="md"
-								variant="ghost"
-								disabled={busyId === request.id}
-								onclick={() => messageGuest(request)}>Message</Button
-							>
-							<ReportButton
-								target="guest"
-								label="Report"
-								name={request.guestName}
-								context={{ bookingId: request.id }}
-							/>
-						</div>
-					</li>
-				{/each}
-			</ul>
+			{#if current}
+				<div class="deck">
+					{#key current.id}
+						<SwipeRequest
+							request={current}
+							busy={busy?.id === current.id ? busy.doing : null}
+							error={errors[current.id]}
+							onaccept={() => decide(current, 'accept')}
+							onreject={(reason: string) => {
+								void decide(current, 'reject', reason);
+							}}
+							onmessage={() => messageGuest(current)}
+							onskip={requests.length > 1
+								? () => {
+										skip(current.id);
+									}
+								: undefined}
+						/>
+					{/key}
+				</div>
+			{/if}
 		{/if}
 	</main>
 </div>
@@ -224,69 +193,11 @@
 		font-size: 15px;
 		line-height: 1.45;
 	}
-	.row {
-		display: grid;
-		grid-auto-flow: column;
-		grid-auto-columns: min(320px, 85vw);
-		gap: 14px;
-		margin: 0;
-		padding: 4px 2px 12px;
-		overflow-x: auto;
-		list-style: none;
-		scrollbar-width: none;
-		scroll-snap-type: x proximity;
-	}
-	.row::-webkit-scrollbar {
-		display: none;
-	}
-	.card {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		padding: 18px;
-		border-radius: 22px;
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-rest);
-		scroll-snap-align: start;
-	}
-	.name {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		margin: 0;
-		font-size: 20px;
-		font-weight: 600;
-	}
-	.badge {
-		padding: 2px 8px;
-		border-radius: 999px;
-		background: var(--bg-sand);
-		color: var(--bg-sand-ink);
-		font-size: 12px;
-		font-weight: 500;
-	}
-	.meta,
-	.dates {
-		margin: 0;
-		color: var(--bg-ink-2);
-		font-size: 14px;
-	}
-	.dates {
-		color: var(--bg-ink);
-		font-size: 16px;
-	}
-	.open {
-		align-self: flex-start;
-		margin-top: 8px;
-		color: var(--bg-ink);
-		font-size: 14px;
-		text-underline-offset: 3px;
-	}
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-		margin-top: 12px;
+	.deck {
+		width: 100%;
+		max-width: 420px;
+		margin: 0 auto;
+		padding: 4px 0 12px;
 	}
 	.error {
 		margin: 8px 0 0;

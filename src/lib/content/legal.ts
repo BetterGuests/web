@@ -9,23 +9,25 @@ import { BUNDLE_AMOUNT, MAX_BACK } from '#lib/cashback/constants.ts';
 import type { FooterLink, LegalPage } from '#lib/content/types.ts';
 
 export const UPDATED = 'November 22, 2026';
-const TASK_POLICY_UPDATED = 'November 25, 2026';
+const TASK_POLICY_UPDATED = 'November 29, 2026';
 const DOCUMENT_POLICY_UPDATED = 'November 26, 2026';
 const ANALYTICS_UPDATED = 'November 27, 2026';
 const SOCIAL_SIGN_IN_UPDATED = 'November 28, 2026';
+const PICKS_UPDATED = 'November 29, 2026';
 
 export const pages: Readonly<Record<string, LegalPage>> = {
 	privacy: {
 		title: 'Privacy policy',
 		lead: 'What we collect, why we collect it, who sees it, and the choices you have.',
 		legal: true,
-		updated: SOCIAL_SIGN_IN_UPDATED,
+		updated: PICKS_UPDATED,
 		sections: [
 			{
 				heading: 'What we collect',
 				list: [
 					'Account details: name, email address, date of birth and profile photo, handled through our sign in provider.',
 					'Booking details: stays you view, save, request and book, dates, guest counts and messages with hosts.',
+					'Picks email: only if you turn it on, the places you search for and the stays you look at while signed in, kept for up to 90 days. Turning it off deletes them.',
 					'Payment details: handled by Stripe. We keep a payment reference and the last four digits of a card, never the full card number.',
 					'Identity verification: results from our verification provider. See the identity verification notice for biometric data.',
 					'Calendar links: if you connect another site’s calendar, we save the link, read it about every 15 minutes and keep only the blocked dates. The calendar link we give you shows your booked dates, without guest names, to anyone who has it.',
@@ -250,7 +252,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 			{
 				heading: 'Cash back',
 				list: [
-					`Your host sets the chores and the amount for each bundle before you book. The standard is $${BUNDLE_AMOUNT}. A bundle earns its amount when every photo in it counts, and a partly finished bundle earns nothing.`,
+					`Your host sets the chores and the amount for each bundle before you book. The standard is $${BUNDLE_AMOUNT}. Each photo that counts earns an equal share of its bundle amount, rounded down to the cent.`,
 					`The standard offer is up to $${MAX_BACK} per stay. Your listing shows its own amounts, which are never more than 25% of what you paid.`,
 					'Cash back is refunded to the card you paid with after review closes.',
 					'It comes out of the host’s payout.',
@@ -422,11 +424,13 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 		title: 'Email preferences and unsubscribe',
 		lead: 'You decide which emails you get.',
 		legal: true,
+		updated: PICKS_UPDATED,
 		sections: [
 			{
 				heading: 'Marketing email',
 				body: [
-					'We send marketing only to people who opted in. Every marketing email has a one click unsubscribe link that needs no login, and we honor it within 10 days, usually immediately.'
+					'We send marketing only to people who opted in. Every marketing email has a one click unsubscribe link that needs no login, and we honor it within 10 days, usually immediately.',
+					'The weekly picks email is off until you turn on Stays picked for you in your notification settings. It uses the places you search for and the stays you look at while signed in. Turning it off or unsubscribing deletes that history.'
 				]
 			},
 			{

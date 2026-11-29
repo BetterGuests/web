@@ -32,6 +32,7 @@ export interface BookingDetail {
 	readonly guestName: string;
 	readonly guestVerified: boolean;
 	readonly createdAt: string;
+	readonly declineReason?: string;
 }
 
 const STATUSES: readonly BookingStatus[] = [
@@ -73,7 +74,8 @@ export function parseBooking(raw: unknown): BookingDetail {
 		hostAvatarUrl: readOptionalString(raw, 'host_avatar_url'),
 		guestName: readString(raw, 'guest_name', 'A guest'),
 		guestVerified: readBoolean(raw, 'guest_verified'),
-		createdAt: readString(raw, 'created_at')
+		createdAt: readString(raw, 'created_at'),
+		declineReason: readOptionalString(raw, 'decline_reason')
 	};
 }
 
@@ -99,8 +101,15 @@ const ACTION_PATHS: Record<BookingAction, (id: string) => string> = {
 	decline: (id) => `/api/v1/hosting/bookings/${id}/decline`
 };
 
-export async function actOnBooking(id: string, action: BookingAction): Promise<BookingDetail> {
-	const raw = await api(ACTION_PATHS[action](encodeURIComponent(id)), { method: 'POST' });
+export async function actOnBooking(
+	id: string,
+	action: BookingAction,
+	reason?: string
+): Promise<BookingDetail> {
+	const raw = await api(ACTION_PATHS[action](encodeURIComponent(id)), {
+		method: 'POST',
+		body: reason ? { reason } : undefined
+	});
 	return parseBooking(raw);
 }
 

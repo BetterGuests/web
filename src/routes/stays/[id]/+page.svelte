@@ -3,6 +3,7 @@
 	import type { PageProps } from './$types';
 	import { useClerkContext } from 'svelte-clerk';
 	import { goto } from '$app/navigation';
+	import { shareInterest } from '#lib/api/emailPreferences.ts';
 	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
 	import { openConversation } from '#lib/api/messages.ts';
 	import { openAuthFromLink, requireAccount } from '#lib/auth/authOverlay.svelte.ts';
@@ -69,6 +70,7 @@
 	$effect(() => {
 		recordCityVisit(stay.location);
 		recordViewedStay(stay.id);
+		void shareInterest({ listing_id: stay.id });
 	});
 	const ownership = useOwnedListing(() => stay.id);
 	const hostName = $derived(ownership.owned ? 'You' : stay.host.name);

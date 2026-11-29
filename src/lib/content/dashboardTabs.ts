@@ -8,7 +8,8 @@ export interface DashboardTab {
 export const HOST_TABS: readonly DashboardTab[] = [
 	{ label: 'Today', href: resolve('/hosting') },
 	{ label: 'Listings', href: resolve('/hosting/listings') },
-	{ label: 'Messages', href: resolve('/hosting/messages') }
+	{ label: 'Messages', href: resolve('/hosting/messages') },
+	{ label: 'Payouts', href: resolve('/hosting/payouts') }
 ];
 
 export const ADMIN_TABS: readonly DashboardTab[] = [

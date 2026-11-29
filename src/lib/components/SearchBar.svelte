@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { shareInterest } from '#lib/api/emailPreferences.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import { recordSearch } from '#lib/stays/recentSearches.ts';
 	import SearchPanel from '#lib/components/SearchPanel.svelte';
@@ -51,6 +52,7 @@
 		action="/map"
 		onsubmit={() => {
 			recordSearch({ where: search.state.where, when: search.whenText });
+			void shareInterest({ place: search.state.where });
 		}}
 	>
 		<span

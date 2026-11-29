@@ -43,7 +43,7 @@ export function groupTrips<T extends Trip>(bookings: readonly T[], today: string
 		now: open.filter(underway).sort(byArrival),
 		upcoming: open.filter((booking) => !underway(booking)).sort(byArrival),
 		past: mine
-			.filter((booking) => !open.includes(booking))
+			.filter((booking) => !open.includes(booking) && booking.status !== 'cancelled')
 			.sort((first, second) => second.endsOn.localeCompare(first.endsOn))
 	};
 }

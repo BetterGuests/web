@@ -258,6 +258,8 @@
 		font-size: 15px;
 		line-height: 1.5;
 		text-wrap: pretty;
+		white-space: pre-line;
+		overflow-wrap: anywhere;
 	}
 	.part {
 		display: flex;

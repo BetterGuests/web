@@ -157,3 +157,8 @@ void test('a host is never offered the guest steps', () => {
 	assert.equal(model.canWithdraw, false);
 	assert.equal(model.headline, 'Sam is staying');
 });
+
+void test('a guest reads why the host rejected them', () => {
+	const model = card({ ...booking('declined', 'canceled'), declineReason: 'Away that week.' });
+	assert.match(model.note, /^Dana said: “Away that week\.”/);
+});

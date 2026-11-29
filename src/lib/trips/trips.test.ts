@@ -21,7 +21,16 @@ void test('trips split into now, upcoming and past', () => {
 
 	assert.deepEqual(groups.now, [staying]);
 	assert.deepEqual(groups.upcoming, [asked, later]);
-	assert.deepEqual(groups.past, [dropped, done]);
+	assert.deepEqual(groups.past, [done]);
+});
+
+void test('cancelled trips are left off the trips page, whatever their dates', () => {
+	const calledOffAhead = booking('cancelled', '2027-01-01', '2027-01-03');
+	const calledOffBefore = booking('cancelled', '2026-11-01', '2026-11-03');
+
+	const groups = groupTrips([calledOffAhead, calledOffBefore], '2026-12-03');
+
+	assert.deepEqual(groups, { now: [], upcoming: [], past: [] });
 });
 
 void test('a stay is still current on its checkout day', () => {

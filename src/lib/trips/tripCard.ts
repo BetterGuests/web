@@ -27,7 +27,14 @@ export interface TripCardModel {
 
 export type TripCardBooking = Pick<
 	BookingDetail,
-	'status' | 'paymentStatus' | 'role' | 'startsOn' | 'endsOn' | 'hostName' | 'guestName'
+	| 'status'
+	| 'paymentStatus'
+	| 'role'
+	| 'startsOn'
+	| 'endsOn'
+	| 'hostName'
+	| 'guestName'
+	| 'declineReason'
 >;
 
 interface Moments {
@@ -137,6 +144,11 @@ function hostStayNext(moments: Moments, stay: TripStay): Next {
 	}
 }
 
+function declinedNote({ hostName, declineReason }: TripCardBooking): string {
+	const released = 'Any hold on your card is released. Try other dates.';
+	return declineReason ? `${hostName} said: “${declineReason}”\n\n${released}` : released;
+}
+
 function guestNext(moments: Moments): Next {
 	const { booking, stay } = moments;
 	const host = booking.hostName;
@@ -153,11 +165,7 @@ function guestNext(moments: Moments): Next {
 				? say(`${host} said yes`, 'We are taking your payment. You do not need to pay again.')
 				: say('Pay to confirm', `${host} approved these dates.`, 'pay');
 		case 'declined':
-			return say(
-				`${host} can not host these dates`,
-				'Any hold on your card is released. Try other dates.',
-				'rebook'
-			);
+			return say(`${host} can not host these dates`, declinedNote(booking), 'rebook');
 		case 'cancelled':
 			return say('Booking cancelled', '', 'rebook');
 		case 'completed':
