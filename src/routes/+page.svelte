@@ -425,11 +425,13 @@
 		scroll-padding-inline: var(--page-padding);
 		scrollbar-width: none;
 	}
-	.trust {
-		pointer-events: none;
-	}
-	.trust > * {
-		pointer-events: auto;
+	@media (hover: hover) and (pointer: fine) {
+		.trust {
+			pointer-events: none;
+		}
+		.trust > * {
+			pointer-events: auto;
+		}
 	}
 	.trust::-webkit-scrollbar {
 		display: none;
