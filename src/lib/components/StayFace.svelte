@@ -44,7 +44,7 @@
 		bottom: 0;
 		display: flex;
 		border-radius: var(--bg-radius-pill);
-		box-shadow: 0 0 0 2px var(--bg-card);
+		box-shadow: 0 0 0 2px var(--row-surface, var(--bg-card));
 	}
 	.face :global(.bg-avatar) {
 		width: 30px;

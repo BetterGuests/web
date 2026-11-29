@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+	import { MediaQuery, SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { slide } from 'svelte/transition';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -19,6 +19,7 @@
 
 	const LONG_PRESS_MS = 500;
 	const PRESS_SLOP_PX = 10;
+	const phone = new MediaQuery('max-width: 720px');
 
 	interface Props {
 		conversations: readonly Conversation[];
@@ -221,6 +222,14 @@
 	</li>
 {/snippet}
 
+{#snippet rows(shown: readonly Conversation[])}
+	<ul class="list">
+		{#each shown as conversation (conversation.id)}
+			{@render row(conversation, false)}
+		{/each}
+	</ul>
+{/snippet}
+
 {#snippet listings(shown: readonly Conversation[])}
 	{#each groupByListing(shown) as group (group.listingId)}
 		{@const cover = stayCover(group.listingId)}
@@ -249,13 +258,13 @@
 	{#if pinned.length > 0 || current.length > 0}
 		<div class="groups">
 			{#if pinned.length > 0}
-				<ul class="list">
-					{#each pinned as conversation (conversation.id)}
-						{@render row(conversation, false)}
-					{/each}
-				</ul>
+				{@render rows(pinned)}
 			{/if}
-			{@render listings(current)}
+			{#if !phone.current}
+				{@render listings(current)}
+			{:else if current.length > 0}
+				{@render rows(current)}
+			{/if}
 		</div>
 	{/if}
 
@@ -282,7 +291,11 @@
 					class="groups"
 					transition:slide={{ duration: prefersReducedMotion() ? 0 : 220 }}
 				>
-					{@render listings(hidden)}
+					{#if phone.current}
+						{@render rows(hidden)}
+					{:else}
+						{@render listings(hidden)}
+					{/if}
 				</div>
 			{/if}
 		</section>
@@ -352,6 +365,7 @@
 	}
 	.row:hover,
 	.row.active {
+		--row-surface: var(--bg-sunken);
 		background: var(--bg-sunken);
 	}
 	.row:focus-visible {
