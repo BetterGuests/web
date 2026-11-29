@@ -18,7 +18,6 @@ const MAX_NIGHTLY_CENTS = 10_000_000;
 const CENTS_PER_DOLLAR = 100;
 const REFUSED_PHOTO_STATUS = 422;
 const PRICE_PATTERN = /^\d+(\.\d{1,2})?$/;
-export const MEMBER_DISCOUNT_PERCENT = 15;
 
 export function nightlyCents(input: string): number | null {
 	const text = input.trim().replace(/^\$/, '').replaceAll(',', '');
@@ -31,16 +30,6 @@ export function priceInput(cents: number): string {
 	if (cents <= 0) return '';
 	const dollars = cents / CENTS_PER_DOLLAR;
 	return Number.isInteger(dollars) ? String(dollars) : dollars.toFixed(2);
-}
-
-export function memberPriceCents(otherSiteInput: string): number | null {
-	const otherSiteCents = nightlyCents(otherSiteInput);
-	if (otherSiteCents === null) return null;
-	const discountedDollars = Math.floor(
-		(otherSiteCents * (100 - MEMBER_DISCOUNT_PERCENT)) / 100 / CENTS_PER_DOLLAR
-	);
-	const cents = discountedDollars * CENTS_PER_DOLLAR;
-	return cents >= MIN_NIGHTLY_CENTS ? cents : null;
 }
 
 function hasPhotoExtension(name: string): boolean {

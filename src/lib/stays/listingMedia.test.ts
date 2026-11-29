@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
 	fittedSize,
-	memberPriceCents,
 	nightlyCents,
 	photoChoiceProblem,
 	priceInput,
@@ -22,18 +21,6 @@ void test('a nightly price is read as whole cents', () => {
 void test('prices outside the server limits or not a number are refused', () => {
 	for (const input of ['', '0', '0.99', '100000.01', 'ten', '-5', '1.234', '1e3']) {
 		assert.equal(nightlyCents(input), null, input);
-	}
-});
-
-void test('the member price is 15% under the other-site price, rounded down to whole dollars', () => {
-	assert.equal(memberPriceCents('200'), 17000);
-	assert.equal(memberPriceCents('$1,000'), 85000);
-	assert.equal(memberPriceCents('149.99'), 12700);
-});
-
-void test('no member price is suggested for a blank, invalid or too-small other-site price', () => {
-	for (const input of ['', 'abc', '0', '1']) {
-		assert.equal(memberPriceCents(input), null, input);
 	}
 });
 
