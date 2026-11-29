@@ -1,44 +1,37 @@
 <script lang="ts">
 	import { Banner, Button, OtpInput, TextField } from '#lib/brand/index.ts';
 	import Modal from '#lib/components/Modal.svelte';
-	import PhoneField from '#lib/components/PhoneField.svelte';
 	import { CODE_LENGTH } from '#lib/auth/auth.ts';
 	import { normalizeEmail } from '#lib/auth/contact.ts';
-	import { DEFAULT_COUNTRY } from '#lib/auth/countries.ts';
 	import { clerkMessage } from '#lib/auth/errors.ts';
 	import {
-		confirmAddContact,
+		confirmAddEmail,
 		isAlreadyLinked,
-		resendAddContactCode,
-		startAddContact
+		sendAddEmailCode,
+		startAddEmail
 	} from '#lib/auth/linkMethods.ts';
-	import { normalizePhone } from '#lib/auth/phone.ts';
-	import type { ClerkUser, ContactKind, ContactResource } from '#lib/auth/types.ts';
+	import type { ClerkUser, EmailResource } from '#lib/auth/types.ts';
 
 	type Step = 'enter' | 'code';
 	type Busy = '' | 'send' | 'verify' | 'resend';
 
 	interface Props {
 		open?: boolean;
-		kind: ContactKind;
 		user: ClerkUser | null | undefined;
 		ondone?: () => void;
 	}
 
-	let { open = $bindable(false), kind, user, ondone }: Props = $props();
-
-	const title = $derived(kind === 'email' ? 'Add an email' : 'Add a phone number');
+	let { open = $bindable(false), user, ondone }: Props = $props();
 
 	let step = $state<Step>('enter');
 	let value = $state('');
-	let country = $state<string>(DEFAULT_COUNTRY);
 	let code = $state('');
 	let attempt = $state(0);
 	let fieldError = $state('');
 	let problem = $state('');
 	let busy = $state<Busy>('');
 	let sentTo = $state('');
-	let resource = $state<ContactResource | null>(null);
+	let resource = $state<EmailResource | null>(null);
 
 	let openings = 0;
 
@@ -47,7 +40,6 @@
 		openings += 1;
 		step = 'enter';
 		value = '';
-		country = DEFAULT_COUNTRY;
 		code = '';
 		fieldError = '';
 		problem = '';
@@ -60,26 +52,23 @@
 		event.preventDefault();
 		if (busy || !user) return;
 		problem = '';
-		const identifier = kind === 'email' ? normalizeEmail(value) : normalizePhone(value, country);
+		const identifier = normalizeEmail(value);
 		if (!identifier) {
-			fieldError =
-				kind === 'email'
-					? 'Enter an email like name@example.com.'
-					: 'Enter your phone number with area code, like (555) 123-4567.';
+			fieldError = 'Enter an email like name@example.com.';
 			return;
 		}
 		fieldError = '';
 		busy = 'send';
 		const opening = openings;
 		try {
-			if (isAlreadyLinked(user, kind, identifier)) {
+			if (isAlreadyLinked(user, identifier)) {
 				await user.reload();
 				if (opening !== openings) return;
 				open = false;
 				ondone?.();
 				return;
 			}
-			const started = await startAddContact(user, kind, identifier);
+			const started = await startAddEmail(user, identifier);
 			if (opening !== openings) return;
 			resource = started;
 			sentTo = identifier;
@@ -100,7 +89,7 @@
 		busy = 'verify';
 		const opening = openings;
 		try {
-			await confirmAddContact(resource, entered);
+			await confirmAddEmail(resource, entered);
 			await user.reload();
 			if (opening !== openings) return;
 			open = false;
@@ -121,7 +110,7 @@
 		busy = 'resend';
 		const opening = openings;
 		try {
-			await resendAddContactCode(resource, kind);
+			await sendAddEmailCode(resource);
 			if (opening !== openings) return;
 			code = '';
 			attempt += 1;
@@ -140,7 +129,7 @@
 	}
 </script>
 
-<Modal bind:open {title} narrow>
+<Modal bind:open title="Add an email" narrow>
 	{#if step === 'enter'}
 		<form
 			class="stack"
@@ -150,27 +139,21 @@
 			novalidate
 		>
 			<p class="lead">
-				{kind === 'email'
-					? 'Add another email so you can sign in with either one. We will send you a code to confirm it.'
-					: 'Add a phone number so you can sign in with a text code. We will send you a code to confirm it.'}
+				Add another email so you can sign in with either one. We will send you a code to confirm it.
 			</p>
 			{#if problem}<Banner tone="error">{problem}</Banner>{/if}
-			{#if kind === 'email'}
-				<TextField
-					label="Email"
-					type="email"
-					inputmode="email"
-					autocomplete="email"
-					autocapitalize="off"
-					spellcheck="false"
-					name="email"
-					error={fieldError}
-					disabled={busy !== ''}
-					bind:value
-				/>
-			{:else}
-				<PhoneField bind:country bind:value error={fieldError} disabled={busy !== ''} />
-			{/if}
+			<TextField
+				label="Email"
+				type="email"
+				inputmode="email"
+				autocomplete="email"
+				autocapitalize="off"
+				spellcheck="false"
+				name="email"
+				error={fieldError}
+				disabled={busy !== ''}
+				bind:value
+			/>
 			<Button type="submit" fullWidth loading={busy === 'send'} disabled={!value.trim()}>
 				Send code
 			</Button>
@@ -205,7 +188,7 @@
 					Send a new code
 				</Button>
 				<Button variant="ghost" size="md" disabled={busy !== ''} onclick={changeIdentifier}>
-					{kind === 'email' ? 'Use a different email' : 'Use a different number'}
+					Use a different email
 				</Button>
 			</div>
 		</div>

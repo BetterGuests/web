@@ -32,7 +32,6 @@ const ERROR_COPY = {
 	rate_limit_exceeded: 'Too many tries. Wait a minute, then try again.',
 	network_error: 'We could not reach BetterGuests. Check your connection and try again.',
 	form_param_format_invalid: 'That does not look right. Check it and try again.',
-	form_phone_number_invalid: 'That phone number does not look right. Check it and try again.',
 	form_identifier_exists: 'That is already in use. Try signing in again.',
 	captcha_invalid: 'We could not confirm you are a person. Try again.',
 	captcha_failed: 'We could not confirm you are a person. Try again.',
@@ -41,9 +40,8 @@ const ERROR_COPY = {
 	extra_step_required:
 		'This account needs one more step that is not ready here yet. Contact support.',
 	sign_up_incomplete: 'We need one more detail to finish your account. Contact support.',
-	oauth_failed: 'That did not work. Try again, or use a phone number or email.',
-	external_account_not_found:
-		'We could not set up an account with that login. Try a phone number or email.',
+	oauth_failed: 'That did not work. Try again, or use your email.',
+	external_account_not_found: 'We could not set up an account with that login. Try your email.',
 	external_account_exists: 'That login is already linked to an account. Try signing in again.'
 };
 

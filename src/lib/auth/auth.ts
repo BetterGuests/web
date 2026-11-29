@@ -1,7 +1,7 @@
 import { authError, errorCode } from '#lib/auth/errors.ts';
 import { OAUTH_STRATEGIES } from '#lib/auth/providers.ts';
 import { returnPath, SSO_CALLBACK_PATH } from '#lib/auth/paths.ts';
-import type { Clerk, ContactKind, Provider, Verification } from '#lib/auth/types.ts';
+import type { Clerk, Provider, Verification } from '#lib/auth/types.ts';
 
 export const CODE_LENGTH = 6;
 export const RESEND_COOLDOWN_SECONDS = 30;
@@ -9,10 +9,7 @@ export const CODE_LIFETIME_MINUTES = 10;
 
 const MS_PER_SECOND = 1000;
 
-const CODE_STRATEGIES = {
-	email: 'email_code',
-	phone: 'phone_code'
-} as const;
+const EMAIL_STRATEGY = 'email_code';
 
 type ClerkClient = NonNullable<Clerk['client']>;
 
@@ -38,63 +35,49 @@ export function startOAuth(clerk: Clerk, provider: Provider, destination: string
 type SignIn = ClerkClient['signIn'];
 type SignUp = ClerkClient['signUp'];
 
-async function sendSignInCode(signIn: SignIn, kind: ContactKind): Promise<void> {
-	const strategy = CODE_STRATEGIES[kind];
-	const factor = signIn.supportedFirstFactors?.find((candidate) => candidate.strategy === strategy);
-	if (!factor) throw authError('identifier_not_supported');
-	if (factor.strategy === 'email_code') {
-		await signIn.prepareFirstFactor({
-			strategy: factor.strategy,
-			emailAddressId: factor.emailAddressId
-		});
-	} else if (factor.strategy === 'phone_code') {
-		await signIn.prepareFirstFactor({
-			strategy: factor.strategy,
-			phoneNumberId: factor.phoneNumberId
-		});
-	}
-}
-
-async function sendSignUpCode(signUp: SignUp, kind: ContactKind): Promise<void> {
-	if (kind === 'email') await signUp.prepareEmailAddressVerification({ strategy: 'email_code' });
-	else await signUp.preparePhoneNumberVerification({ strategy: 'phone_code' });
-}
-
-async function startSignIn(clerk: Clerk, kind: ContactKind, identifier: string): Promise<void> {
-	const signIn = await requireClient(clerk).signIn.create({ identifier });
-	await sendSignInCode(signIn, kind);
-}
-
-async function startSignUp(clerk: Clerk, kind: ContactKind, identifier: string): Promise<void> {
-	const signUp = await requireClient(clerk).signUp.create(
-		kind === 'email' ? { emailAddress: identifier } : { phoneNumber: identifier }
+async function sendSignInCode(signIn: SignIn): Promise<void> {
+	const factor = signIn.supportedFirstFactors?.find(
+		(candidate) => candidate.strategy === EMAIL_STRATEGY
 	);
-	await sendSignUpCode(signUp, kind);
+	if (!factor) throw authError('identifier_not_supported');
+	await signIn.prepareFirstFactor({
+		strategy: EMAIL_STRATEGY,
+		emailAddressId: factor.emailAddressId
+	});
 }
 
-export async function startVerification(
-	clerk: Clerk,
-	kind: ContactKind,
-	identifier: string
-): Promise<Verification> {
+async function sendSignUpCode(signUp: SignUp): Promise<void> {
+	await signUp.prepareEmailAddressVerification({ strategy: EMAIL_STRATEGY });
+}
+
+async function startSignIn(clerk: Clerk, identifier: string): Promise<void> {
+	const signIn = await requireClient(clerk).signIn.create({ identifier });
+	await sendSignInCode(signIn);
+}
+
+async function startSignUp(clerk: Clerk, identifier: string): Promise<void> {
+	const signUp = await requireClient(clerk).signUp.create({ emailAddress: identifier });
+	await sendSignUpCode(signUp);
+}
+
+export async function startVerification(clerk: Clerk, identifier: string): Promise<Verification> {
 	try {
-		await startSignIn(clerk, kind, identifier);
-		return { flow: 'signIn', kind, identifier };
+		await startSignIn(clerk, identifier);
+		return { flow: 'signIn', identifier };
 	} catch (error) {
 		if (errorCode(error) !== 'form_identifier_not_found') throw error;
 	}
-	await startSignUp(clerk, kind, identifier);
-	return { flow: 'signUp', kind, identifier };
+	await startSignUp(clerk, identifier);
+	return { flow: 'signUp', identifier };
 }
 
 export async function resendCode(clerk: Clerk, verification: Verification): Promise<void> {
-	const { flow, kind } = verification;
 	const client = requireClient(clerk);
-	if (flow === 'signUp') {
-		await sendSignUpCode(client.signUp, kind);
+	if (verification.flow === 'signUp') {
+		await sendSignUpCode(client.signUp);
 		return;
 	}
-	await sendSignInCode(client.signIn, kind);
+	await sendSignInCode(client.signIn);
 }
 
 async function activateSession(clerk: Clerk, sessionId: string | null): Promise<void> {
@@ -115,11 +98,11 @@ export async function submitCode(
 	verification: Verification,
 	code: string
 ): Promise<void> {
-	const { flow, kind } = verification;
+	const { flow } = verification;
 	const client = requireClient(clerk);
 	if (flow === 'signIn') {
 		const attempt = await client.signIn.attemptFirstFactor({
-			strategy: CODE_STRATEGIES[kind],
+			strategy: EMAIL_STRATEGY,
 			code
 		});
 		if (attempt.status === 'complete') {
@@ -128,10 +111,7 @@ export async function submitCode(
 		}
 		throw authError('extra_step_required');
 	}
-	const attempt =
-		kind === 'email'
-			? await client.signUp.attemptEmailAddressVerification({ code })
-			: await client.signUp.attemptPhoneNumberVerification({ code });
+	const attempt = await client.signUp.attemptEmailAddressVerification({ code });
 	if (attempt.status === 'complete') {
 		await activateSession(clerk, attempt.createdSessionId);
 		return;

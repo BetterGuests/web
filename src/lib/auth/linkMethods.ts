@@ -1,7 +1,7 @@
 import { browserClerk } from '#lib/auth/clerk.ts';
 import { clerkFailure, errorCode } from '#lib/auth/errors.ts';
 import { OAUTH_STRATEGIES } from '#lib/auth/providers.ts';
-import type { ClerkUser, ContactKind, ContactResource, Provider } from '#lib/auth/types.ts';
+import type { ClerkUser, EmailResource, Provider } from '#lib/auth/types.ts';
 
 const REVERIFICATION_REQUIRED = 'session_reverification_required';
 
@@ -46,60 +46,38 @@ async function withReverification<T>(action: () => Promise<T>): Promise<T> {
 	}
 }
 
-function isVerified(resource: ContactResource | undefined): boolean {
-	return resource?.verification.status === 'verified';
+function isVerified(email: EmailResource | undefined): boolean {
+	return email?.verification.status === 'verified';
 }
 
-function findExisting(
-	user: ClerkUser,
-	kind: ContactKind,
-	identifier: string
-): ContactResource | undefined {
-	return kind === 'email'
-		? user.emailAddresses.find((item) => item.emailAddress === identifier)
-		: user.phoneNumbers.find((item) => item.phoneNumber === identifier);
+function findExisting(user: ClerkUser, address: string): EmailResource | undefined {
+	return user.emailAddresses.find((item) => item.emailAddress === address);
 }
 
-async function prepareVerification(resource: ContactResource): Promise<void> {
-	if ('emailAddress' in resource) await resource.prepareVerification({ strategy: 'email_code' });
-	else await resource.prepareVerification();
-}
-
-export function isAlreadyLinked(user: ClerkUser, kind: ContactKind, identifier: string): boolean {
-	if (isVerified(findExisting(user, kind, identifier))) return true;
-	if (kind !== 'email') return false;
+export function isAlreadyLinked(user: ClerkUser, address: string): boolean {
+	if (isVerified(findExisting(user, address))) return true;
 	return user.externalAccounts.some(
-		(account) => account.emailAddress.toLowerCase() === identifier.toLowerCase()
+		(account) => account.emailAddress.toLowerCase() === address.toLowerCase()
 	);
 }
 
-export async function startAddContact(
-	user: ClerkUser,
-	kind: ContactKind,
-	identifier: string
-): Promise<ContactResource> {
-	const existing = findExisting(user, kind, identifier);
+export async function sendAddEmailCode(email: EmailResource): Promise<void> {
+	await email.prepareVerification({ strategy: 'email_code' });
+}
+
+export async function startAddEmail(user: ClerkUser, address: string): Promise<EmailResource> {
+	const existing = findExisting(user, address);
 	if (isVerified(existing)) {
-		throw clerkFailure(`That ${kind} is already on your account.`);
+		throw clerkFailure('That email is already on your account.');
 	}
-	const resource =
-		existing ??
-		(kind === 'email'
-			? await withReverification(() => user.createEmailAddress({ email: identifier }))
-			: await withReverification(() => user.createPhoneNumber({ phoneNumber: identifier })));
-	await prepareVerification(resource);
-	return resource;
+	const email =
+		existing ?? (await withReverification(() => user.createEmailAddress({ email: address })));
+	await sendAddEmailCode(email);
+	return email;
 }
 
-export async function resendAddContactCode(
-	resource: ContactResource,
-	_kind: ContactKind
-): Promise<void> {
-	await prepareVerification(resource);
-}
-
-export async function confirmAddContact(resource: ContactResource, code: string): Promise<void> {
-	const result = await resource.attemptVerification({ code });
+export async function confirmAddEmail(email: EmailResource, code: string): Promise<void> {
+	const result = await email.attemptVerification({ code });
 	const status = result.verification.status;
 	if (status && status !== 'verified') {
 		throw clerkFailure('That code is not right. Check it and try again.');

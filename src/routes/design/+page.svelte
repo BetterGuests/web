@@ -17,7 +17,6 @@
 		OtpInput,
 		SocialButton,
 		Avatar,
-		Segmented,
 		Toggle,
 		Divider,
 		Banner,
@@ -182,15 +181,9 @@
 		otpError = code === '123456' ? '' : 'That code is not right. Try again.';
 		if (code === '123456') otpDone = 'Code accepted.';
 	}
-	let contactMode = $state('phone');
-	let phone = $state('');
 	let contactEmail = $state('');
 	let notify = $state(true);
 	let marketing = $state(false);
-	const contactOptions = [
-		{ value: 'phone', label: 'Phone' },
-		{ value: 'email', label: 'Email' }
-	];
 
 	let saved = $state<Record<string, boolean>>({ emerald: true });
 	const listings: Listing[] = [
@@ -513,8 +506,8 @@
 		<div class="section-head">
 			<h2 id="sign-in-h" class="serif">Sign in</h2>
 			<p class="meta">
-				Passwordless parts: social buttons, a divider, a phone or email switch, a six digit code and
-				inline banners. The code that works here is 123456.
+				Passwordless parts: social buttons, a divider, an email field, a six digit code and inline
+				banners. The code that works here is 123456.
 			</p>
 		</div>
 		<div class="card stack">
@@ -527,24 +520,13 @@
 			<SocialButton provider="google" />
 			<SocialButton provider="apple" />
 			<Divider label="or" />
-			<Segmented label="Sign in with" options={contactOptions} bind:value={contactMode} />
-			{#if contactMode === 'phone'}
-				<TextField
-					label="Phone number"
-					type="tel"
-					inputmode="tel"
-					autocomplete="tel"
-					bind:value={phone}
-				/>
-			{:else}
-				<TextField
-					label="Email"
-					type="email"
-					inputmode="email"
-					autocomplete="email"
-					bind:value={contactEmail}
-				/>
-			{/if}
+			<TextField
+				label="Email"
+				type="email"
+				inputmode="email"
+				autocomplete="email"
+				bind:value={contactEmail}
+			/>
 			<Divider />
 			<OtpInput label="Verification code" bind:value={otp} error={otpError} onComplete={checkOtp} />
 			{#if otpDone}<Banner tone="success">{otpDone}</Banner>{/if}

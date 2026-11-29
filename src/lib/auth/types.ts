@@ -3,13 +3,11 @@ import type { ClerkContext } from 'svelte-clerk';
 export type Clerk = NonNullable<ClerkContext['clerk']>;
 export type ClerkUser = NonNullable<ClerkContext['user']>;
 
-export type ContactKind = 'email' | 'phone';
 export type Provider = 'google' | 'apple' | 'facebook';
 export type FlowKind = 'signIn' | 'signUp';
 
 export interface Verification {
 	readonly flow: FlowKind;
-	readonly kind: ContactKind;
 	readonly identifier: string;
 }
 
@@ -23,8 +21,6 @@ export interface CodeError extends Error {
 }
 
 export type EmailResource = ClerkUser['emailAddresses'][number];
-export type PhoneResource = ClerkUser['phoneNumbers'][number];
-export type ContactResource = EmailResource | PhoneResource;
 
 export type AgeGate = 'adult' | 'minor';
 
@@ -36,25 +32,10 @@ export interface DateParts {
 
 export type AgeResult = { ok: true; age: number } | { ok: false; reason: 'invalid' };
 
-export interface Country {
-	readonly code: string;
-	readonly name: string;
-	readonly dial: string;
-	readonly trunkZero: boolean;
-}
-
-export type CountryList = readonly [Country, ...Country[]];
-
 export interface RememberedUser {
 	firstName: string;
 	avatarUrl: string;
 	masked: string;
-	kind: ContactKind;
-	identifier: string;
-}
-
-export interface PrimaryContact {
-	kind: ContactKind;
 	identifier: string;
 }
 

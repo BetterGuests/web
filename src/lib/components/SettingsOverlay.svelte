@@ -27,7 +27,7 @@
 	} from '#lib/auth/profileDetails.ts';
 	import type { Provider } from '#lib/auth/types.ts';
 	import { loadVerification, verification } from '#lib/auth/verificationState.svelte.ts';
-	import AddContactModal from '#lib/components/AddContactModal.svelte';
+	import AddEmailModal from '#lib/components/AddEmailModal.svelte';
 	import IdCheck from '#lib/components/IdCheck.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
@@ -111,7 +111,6 @@
 	let prefs = $state({ booking: true, tasks: true, messages: true });
 	let prefsError = $state('');
 
-	let addKind = $state<'email' | 'phone'>('email');
 	let addOpen = $state(false);
 	let linkingProvider = $state('');
 	let linkError = $state('');
@@ -125,11 +124,9 @@
 	const fullName = $derived(user?.fullName?.trim() ?? '');
 	const photoSrc = $derived(user?.hasImage ? user.imageUrl : undefined);
 	const emails = $derived(user?.emailAddresses ?? []);
-	const phones = $derived(user?.phoneNumbers ?? []);
 	const providers = $derived(user?.externalAccounts ?? []);
-	const hasSignInMethods = $derived(emails.length + phones.length + providers.length > 0);
+	const hasSignInMethods = $derived(emails.length + providers.length > 0);
 	const canAddEmail = $derived(emails.length === 0);
-	const canAddPhone = $derived(phones.length === 0);
 	const connectedProviders = $derived(
 		new Set(providers.map((account) => providerKey(account.provider)))
 	);
@@ -254,8 +251,7 @@
 		}
 	}
 
-	function openAdd(kind: 'email' | 'phone') {
-		addKind = kind;
+	function openAdd() {
 		linkError = '';
 		addOpen = true;
 	}
@@ -478,20 +474,9 @@
 									{#snippet leading()}<Icon name="mail" />{/snippet}
 								</Row>
 							{/each}
-							{#each phones as phone, index (phone.id)}
-								<Row
-									divider={emails.length + index > 0}
-									label={phone.phoneNumber}
-									sub={phone.id === user.primaryPhoneNumberId ? 'Phone, primary' : 'Phone'}
-									value={phone.verification.status === 'verified' ? 'Verified' : 'Not verified'}
-									tone={phone.verification.status === 'verified' ? 'green' : 'muted'}
-								>
-									{#snippet leading()}<Icon name="phone" />{/snippet}
-								</Row>
-							{/each}
 							{#each providers as account, index (account.id)}
 								<Row
-									divider={emails.length + phones.length + index > 0}
+									divider={emails.length + index > 0}
 									label={providerLabel(providerKey(account.provider))}
 									sub={account.emailAddress || 'Connected login'}
 									value="Connected"
@@ -515,27 +500,15 @@
 									label="Add an email"
 									sub="Sign in with a code sent to it."
 									onclick={() => {
-										openAdd('email');
+										openAdd();
 									}}
 								>
 									{#snippet leading()}<Icon name="mail" />{/snippet}
 								</Row>
 							{/if}
-							{#if canAddPhone}
-								<Row
-									divider={canAddEmail}
-									label="Add a phone number"
-									sub="Sign in with a text code."
-									onclick={() => {
-										openAdd('phone');
-									}}
-								>
-									{#snippet leading()}<Icon name="phone" />{/snippet}
-								</Row>
-							{/if}
 							{#each connectableProviders as provider, index (provider)}
 								<Row
-									divider={canAddEmail || canAddPhone || index > 0}
+									divider={canAddEmail || index > 0}
 									label="Connect {providerLabel(provider)}"
 									sub="Sign in with one tap."
 									disabled={linkingProvider !== ''}
@@ -592,7 +565,7 @@
 	</div>
 </dialog>
 
-<AddContactModal bind:open={addOpen} kind={addKind} {user} />
+<AddEmailModal bind:open={addOpen} {user} />
 
 <Modal bind:open={changeIdOpen} title="Change your ID" narrow onclose={loadVerification}>
 	{#if changeIdOpen}

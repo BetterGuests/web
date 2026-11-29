@@ -9,7 +9,7 @@ void test('the primary email is the one put on the launch list, lower-cased', ()
 	);
 });
 
-void test('a phone-only account has no launch email', () => {
+void test('an account without an email has no launch email', () => {
 	assert.equal(launchEmailOf({ primaryEmailAddress: null }), null);
 	assert.equal(launchEmailOf({}), null);
 });
