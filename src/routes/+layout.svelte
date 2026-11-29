@@ -24,6 +24,7 @@
 	import NotificationsOverlay from '#lib/components/NotificationsOverlay.svelte';
 	import RouteGate from '#lib/components/RouteGate.svelte';
 	import SaveToWishlist from '#lib/components/SaveToWishlist.svelte';
+	import SettingsOverlay from '#lib/components/SettingsOverlay.svelte';
 	import TimeSkip from '#lib/components/TimeSkip.svelte';
 	import Toast from '#lib/components/Toast.svelte';
 	import VerifiedBadgeOverlay from '#lib/components/VerifiedBadgeOverlay.svelte';
@@ -102,6 +103,7 @@
 		<NotificationBanners />
 		<Toast />
 	{/if}
+	<SettingsOverlay />
 </ClerkProvider>
 
 <style>

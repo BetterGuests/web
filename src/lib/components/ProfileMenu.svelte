@@ -11,7 +11,6 @@
 	import { notificationState } from '#lib/notifications/notificationState.svelte.ts';
 	import NotificationBadge from '#lib/components/NotificationBadge.svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import SettingsOverlay from '#lib/components/SettingsOverlay.svelte';
 	import { openFeedback } from '#lib/feedback/feedbackOverlay.svelte.ts';
 	import { popIn, popOut } from '#lib/ui/motion.ts';
 	import {
@@ -167,8 +166,6 @@
 </script>
 
 <svelte:window onpointerdown={handleWindowPointer} />
-
-<SettingsOverlay />
 
 <div class="anchor" bind:this={root}>
 	<button
