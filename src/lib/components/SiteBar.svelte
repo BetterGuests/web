@@ -104,6 +104,7 @@
 	const REPORTS_LINK = { label: 'Guest reports', href: resolve('/admin/stay-reports') };
 
 	let mobile = $state(false);
+	let startButton = $state<HTMLButtonElement>();
 	let scrolled = $state(false);
 	let menuOpen = $state(false);
 	let flipping = $state(false);
@@ -232,8 +233,8 @@
 
 <svelte:window onpointerdown={closeOnOutsideClick} onkeydown={closeOnEscape} />
 
-{#if search && sheetOpen}
-	<SearchSheet {search} />
+{#if search && mobile}
+	<SearchSheet {search} open={sheetOpen} from={() => startButton?.getBoundingClientRect()} />
 {/if}
 {#if expanded}
 	<div
@@ -277,7 +278,7 @@
 		</a>
 		{#if search}
 			{#if mobile}
-				<button type="button" class="start-search" onclick={startSearch}>
+				<button type="button" class="start-search" bind:this={startButton} onclick={startSearch}>
 					<Icon name="search" size="lh" />
 					<span>{startLabel}</span>
 				</button>

@@ -3,9 +3,12 @@
 	import SearchPanel from '#lib/components/SearchPanel.svelte';
 	import { recordSearch } from '#lib/stays/recentSearches.ts';
 	import type { Search, SearchPanel as PanelName } from '#lib/stays/types.ts';
+	import { unfoldIn, unfoldOut, type Box } from '#lib/ui/unfold.ts';
 
 	interface Props {
 		search: Search;
+		open: boolean;
+		from: () => Box | undefined;
 	}
 
 	interface Section {
@@ -14,7 +17,7 @@
 		title: string;
 	}
 
-	let { search }: Props = $props();
+	let { search, open, from }: Props = $props();
 
 	const SECTIONS: Section[] = [
 		{ key: 'where', label: 'Where', title: 'Where?' },
@@ -23,7 +26,12 @@
 	];
 
 	const criteria = $derived(search.state);
-	const active = $derived(SECTIONS.find((section) => section.key === criteria.open));
+	let lastPanel: PanelName = 'where';
+	const panel = $derived.by(() => {
+		if (criteria.open) lastPanel = criteria.open;
+		return lastPanel;
+	});
+	const active = $derived(SECTIONS.find((section) => section.key === panel));
 
 	let tabNodes = $state<Partial<Record<PanelName, HTMLButtonElement>>>({});
 	let slider = $state({ left: 0, width: 0, visible: false, travel: false });
@@ -61,11 +69,13 @@
 	});
 
 	$effect(() => {
-		const open = criteria.open;
-		const node = open ? tabNodes[open] : undefined;
+		const node = tabNodes[panel];
+		if (!open) {
+			lastOpen = null;
+			return;
+		}
 		if (!node) {
 			slider.visible = false;
-			lastOpen = null;
 			return;
 		}
 		slider = {
@@ -74,7 +84,7 @@
 			visible: true,
 			travel: lastOpen !== null
 		};
-		lastOpen = open;
+		lastOpen = panel;
 	});
 
 	function rememberSearch() {
@@ -82,120 +92,124 @@
 	}
 </script>
 
-<form
-	class="sheet"
-	aria-label="Search stays"
-	method="GET"
-	action="/map"
-	data-search-host
-	onsubmit={rememberSearch}
->
-	<input type="hidden" name="dates" value={search.whenText} />
-	<input type="hidden" name="guests" value={search.whoText} />
+{#if open}
+	<form
+		class="sheet"
+		aria-label="Search stays"
+		method="GET"
+		action="/map"
+		data-search-host
+		onsubmit={rememberSearch}
+		in:unfoldIn={{ from }}
+		out:unfoldOut={{ from }}
+	>
+		<input type="hidden" name="dates" value={search.whenText} />
+		<input type="hidden" name="guests" value={search.whoText} />
 
-	<div class="tabs" role="tablist" aria-label="Search sections">
-		<span
-			class="slider"
-			class:visible={slider.visible}
-			class:travel={slider.travel}
-			style:left="{slider.left}px"
-			style:width="{slider.width}px"
-			aria-hidden="true"
-		></span>
-		{#each SECTIONS as section (section.key)}
-			<button
-				type="button"
-				role="tab"
-				class="tab"
-				class:on={criteria.open === section.key}
-				aria-selected={criteria.open === section.key}
-				bind:this={tabNodes[section.key]}
-				onclick={() => {
-					search.openPanel(section.key);
-				}}
-			>
-				{#if criteria.open === section.key}<Icon name="search" size={20} />{/if}
-				{section.label}
-			</button>
-		{/each}
-	</div>
-
-	{#if active}
-		<section class="card" aria-label={active.title}>
-			<header class="card-head">
-				{#if active.key === 'where'}
-					<input
-						class="where-input"
-						name="where"
-						placeholder="Search locations…"
-						aria-label="Search locations"
-						autocomplete="off"
-						bind:value={criteria.where}
-						bind:this={whereInput}
-					/>
-				{:else}
-					<h2>{active.title}</h2>
-				{/if}
+		<div class="tabs" role="tablist" aria-label="Search sections">
+			<span
+				class="slider"
+				class:visible={slider.visible}
+				class:travel={slider.travel}
+				style:left="{slider.left}px"
+				style:width="{slider.width}px"
+				aria-hidden="true"
+			></span>
+			{#each SECTIONS as section (section.key)}
 				<button
 					type="button"
-					class="close"
-					aria-label="Close search"
+					role="tab"
+					class="tab"
+					class:on={panel === section.key}
+					aria-selected={panel === section.key}
+					bind:this={tabNodes[section.key]}
 					onclick={() => {
-						search.closePanel();
+						search.openPanel(section.key);
 					}}
 				>
-					<svg
-						width="18"
-						height="18"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-						aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg
-					>
+					{#if panel === section.key}<Icon name="search" size={20} />{/if}
+					{section.label}
 				</button>
-			</header>
-			<div
-				class="scroll"
-				class:fixed={active.key === 'when' && criteria.dateMode === 'dates'}
-				bind:this={scroller}
-				onscroll={measureScroll}
-			>
-				<SearchPanel {search} embedded section={active.key} />
-			</div>
-			{#if canScrollMore}
-				<button type="button" class="more" aria-label="Show more" onclick={scrollMore}>
-					<svg
-						width="18"
-						height="18"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg
-					>
-				</button>
-			{/if}
-		</section>
-	{/if}
+			{/each}
+		</div>
 
-	<footer class="foot">
-		<button
-			type="button"
-			class="clear"
-			onclick={() => {
-				search.clearAll();
-			}}>Clear all</button
-		>
-		<button type="submit" class="leather go">
-			<Icon name="search" size="lh" />
-			Search
-		</button>
-	</footer>
-</form>
+		{#if active}
+			<section class="card" aria-label={active.title}>
+				<header class="card-head">
+					{#if active.key === 'where'}
+						<input
+							class="where-input"
+							name="where"
+							placeholder="Search locations…"
+							aria-label="Search locations"
+							autocomplete="off"
+							bind:value={criteria.where}
+							bind:this={whereInput}
+						/>
+					{:else}
+						<h2>{active.title}</h2>
+					{/if}
+					<button
+						type="button"
+						class="close"
+						aria-label="Close search"
+						onclick={() => {
+							search.closePanel();
+						}}
+					>
+						<svg
+							width="18"
+							height="18"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg
+						>
+					</button>
+				</header>
+				<div
+					class="scroll"
+					class:fixed={active.key === 'when' && criteria.dateMode === 'dates'}
+					bind:this={scroller}
+					onscroll={measureScroll}
+				>
+					<SearchPanel {search} embedded section={active.key} />
+				</div>
+				{#if canScrollMore}
+					<button type="button" class="more" aria-label="Show more" onclick={scrollMore}>
+						<svg
+							width="18"
+							height="18"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg
+						>
+					</button>
+				{/if}
+			</section>
+		{/if}
+
+		<footer class="foot">
+			<button
+				type="button"
+				class="clear"
+				onclick={() => {
+					search.clearAll();
+				}}>Clear all</button
+			>
+			<button type="submit" class="leather go">
+				<Icon name="search" size="lh" />
+				Search
+			</button>
+		</footer>
+	</form>
+{/if}
 
 <style>
 	.sheet {
@@ -205,7 +219,9 @@
 		display: flex;
 		flex-direction: column;
 		box-sizing: border-box;
-		background: var(--bg-sunken);
+		background: color-mix(in srgb, var(--bg-ground) 68%, transparent);
+		-webkit-backdrop-filter: blur(28px) saturate(1.4);
+		backdrop-filter: blur(28px) saturate(1.4);
 		color: var(--bg-ink);
 	}
 	.tabs {
@@ -374,11 +390,19 @@
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
-		.sheet {
-			animation: bg-sheet-in var(--spring-smooth-time) var(--spring-smooth) both;
+		.tabs,
+		.card,
+		.foot {
+			opacity: var(--unfold, 1);
+		}
+		.tabs {
+			translate: 0 calc((1 - var(--unfold, 1)) * -12px);
 		}
 		.card {
-			animation: bg-row-in 360ms var(--ease-out) both;
+			translate: 0 calc((1 - var(--unfold, 1)) * -32px);
+		}
+		.foot {
+			translate: 0 calc((1 - var(--unfold, 1)) * 24px);
 		}
 		.slider {
 			transition:
