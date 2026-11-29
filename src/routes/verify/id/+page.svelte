@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
+	import { page } from '$app/state';
+	import { safeNextPath } from '#lib/auth/paths.ts';
 	import { BrandLoader, Button, Checkbox, TopBar } from '#lib/brand/index.ts';
 	import SandQr from '#lib/components/SandQr.svelte';
 	import IdCapture from '#lib/components/identity/IdCapture.svelte';
@@ -38,6 +40,8 @@
 		expired: 'This check has ended.'
 	};
 	const step = $derived(session ? desktopStep(session) : 'waiting');
+	// Where to go after a pass, e.g. back to publishing a listing.
+	const next = $derived(safeNextPath(page.url.searchParams.get('next')) ?? '/');
 
 	onDestroy(() => {
 		stopped = true;
@@ -132,7 +136,7 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<TopBar title="Verify your ID" backHref="/" />
+<TopBar title="Verify your ID" backHref={next} />
 
 <main class="page">
 	{#if view === 'loading'}
@@ -183,7 +187,7 @@
 		<h1>Add your ID</h1>
 		<IdCapture {session} onsession={updated} />
 	{:else if view === 'result' && session}
-		<IdResult {session} onretry={retry} />
+		<IdResult {session} onretry={retry} doneHref={next} />
 	{/if}
 </main>
 
