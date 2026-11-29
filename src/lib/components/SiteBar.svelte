@@ -8,6 +8,7 @@
 	import { reviewsHref, tripsHref, wishlistsHref } from '#lib/stays/wishlistRoutes.ts';
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { openAuth, openAuthFromLink } from '#lib/auth/authOverlay.svelte.ts';
+	import { openFeedback } from '#lib/feedback/feedbackOverlay.svelte.ts';
 	import { openHowItWorks } from '#lib/content/howItWorks.svelte.ts';
 	import { motionMs, popIn, popOut } from '#lib/ui/motion.ts';
 	import {
@@ -89,14 +90,16 @@
 		{ label: 'Win direct bookings', href: resolve('/[slug]', { slug: 'host' }) },
 		{ label: 'Visit help center', href: resolve('/help') }
 	];
-	const SIGNED_IN_LINKS = [
-		{ label: 'Wishlists', href: wishlistsHref() },
-		{ label: 'Trips', href: tripsHref() },
+	const INBOX_LINKS = [
 		{ label: 'Messages', href: resolve('/messages') },
-		{ label: 'Notifications', href: resolve('/notifications') },
-		{ label: 'Reviews', href: reviewsHref() },
-		{ label: 'Profile', href: resolve('/account') }
+		{ label: 'Notifications', href: resolve('/notifications') }
 	];
+	const TRAVEL_LINKS = [
+		{ label: 'Trips', href: tripsHref() },
+		{ label: 'Wishlists', href: wishlistsHref() },
+		{ label: 'Reviews', href: reviewsHref() }
+	];
+	const ACCOUNT_LINKS = [{ label: 'Profile', href: resolve('/account') }];
 	const DASHBOARD_LINK = { label: 'Dashboard', href: resolve('/hosting') };
 	const REPORTS_LINK = { label: 'Guest reports', href: resolve('/admin/stay-reports') };
 
@@ -118,12 +121,16 @@
 		[resolve('/notifications')]: notificationState.unread,
 		[reviewsHref()]: sections.reviews
 	});
-	const signedInLinks = $derived([
-		...(hostState.hosting ? [DASHBOARD_LINK] : []),
-		...SIGNED_IN_LINKS,
-		...(adminState.admin ? [REPORTS_LINK] : [])
+	const signedInSections = $derived([
+		{ title: 'Inbox', links: INBOX_LINKS },
+		{ title: 'Travel', links: TRAVEL_LINKS },
+		...(hostState.hosting ? [{ title: 'Hosting', links: [DASHBOARD_LINK] }] : []),
+		{ title: 'Account', links: ACCOUNT_LINKS },
+		...(adminState.admin ? [{ title: 'Team', links: [REPORTS_LINK] }] : [])
 	]);
-	const menuLinks = $derived(gate ? gate.links : signedIn ? signedInLinks : MENU_LINKS);
+	const menuSections = $derived(
+		!gate && signedIn ? signedInSections : [{ title: '', links: gate ? gate.links : MENU_LINKS }]
+	);
 	const menuSignedIn = $derived(gate ? gate.signedIn : signedIn);
 	const overPhoto = $derived(overlay && !scrolled && !menuOpen && !expanded);
 	const hasSearch = $derived(
@@ -388,24 +395,39 @@
 {#if menuVisible}
 	<nav class="mobile-menu" class:signed-in={menuSignedIn} aria-label="Menu" in:popIn out:popOut>
 		<div class="menu-links">
-			{#each menuLinks as link, index (link.label)}
-				<!-- eslint-disable svelte/no-navigation-without-resolve -->
-				<a
-					href={link.href}
-					style:--i={index}
-					onclick={(event) => {
-						if (link.href === resolve('/notifications')) openNotificationsInstead(event);
-						if (!event.defaultPrevented) menuOpen = false;
-					}}
+			{#if !gate && signedIn}
+				<button
+					type="button"
+					style:--i={0}
+					onclick={() => {
+						menuOpen = false;
+						openFeedback(page.url.pathname);
+					}}>Send feedback</button
 				>
-					{link.label}
-					<NotificationBadge count={alertsByHref[link.href] ?? 0} />
-				</a>
-				<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			{/if}
+			{#each menuSections as section, index (section.title)}
+				{#if section.title}
+					<p class="menu-heading" style:--i={index + 1}>{section.title}</p>
+				{/if}
+				{#each section.links as link (link.label)}
+					<!-- eslint-disable svelte/no-navigation-without-resolve -->
+					<a
+						href={link.href}
+						style:--i={index + 1}
+						onclick={(event) => {
+							if (link.href === resolve('/notifications')) openNotificationsInstead(event);
+							if (!event.defaultPrevented) menuOpen = false;
+						}}
+					>
+						{link.label}
+						<NotificationBadge count={alertsByHref[link.href] ?? 0} />
+					</a>
+					<!-- eslint-enable svelte/no-navigation-without-resolve -->
+				{/each}
 			{/each}
 			<button
 				type="button"
-				style:--i={menuLinks.length}
+				style:--i={menuSections.length + 1}
 				onclick={() => {
 					menuOpen = false;
 					openHowItWorks();
@@ -605,6 +627,14 @@
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
+	}
+	.menu-heading {
+		margin: 0;
+		padding-top: 12px;
+		border-top: 1px solid var(--bg-hairline);
+		color: var(--bg-ink-3);
+		font-size: 14px;
+		font-weight: 600;
 	}
 	.menu-btn .corner {
 		position: absolute;

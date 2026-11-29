@@ -319,7 +319,7 @@
 		gap: 20px;
 		box-sizing: border-box;
 		max-width: calc(100vw - 32px);
-		padding: 16px;
+		padding: 24px 16px;
 		border-radius: 32px;
 		background: var(--bg-card);
 		box-shadow:

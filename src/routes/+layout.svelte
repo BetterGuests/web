@@ -17,12 +17,14 @@
 	import BottomBar from '#lib/components/BottomBar.svelte';
 	import CookieNotice from '#lib/components/CookieNotice.svelte';
 	import EarlyAccess from '#lib/components/EarlyAccess.svelte';
+	import FeedbackDialog from '#lib/components/FeedbackDialog.svelte';
 	import GuideOverlay from '#lib/components/GuideOverlay.svelte';
 	import NotificationBanners from '#lib/components/NotificationBanners.svelte';
 	import NotificationCenter from '#lib/components/NotificationCenter.svelte';
 	import NotificationsOverlay from '#lib/components/NotificationsOverlay.svelte';
 	import RouteGate from '#lib/components/RouteGate.svelte';
 	import SaveToWishlist from '#lib/components/SaveToWishlist.svelte';
+	import TimeSkip from '#lib/components/TimeSkip.svelte';
 	import Toast from '#lib/components/Toast.svelte';
 	import VerifiedBadgeOverlay from '#lib/components/VerifiedBadgeOverlay.svelte';
 	import Waitlist from '#lib/components/Waitlist.svelte';
@@ -86,6 +88,8 @@
 		<SaveToWishlist />
 		<GuideOverlay />
 		<VerifiedBadgeOverlay />
+		<FeedbackDialog />
+		<TimeSkip />
 		<Toast />
 	{:else}
 		{#if isOpenAbroad(page.url.pathname)}

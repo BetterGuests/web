@@ -1,0 +1,307 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { useClerkContext } from 'svelte-clerk/client';
+	import { sendFeedback } from '#lib/api/feedback.ts';
+	import { adminState } from '#lib/auth/adminState.svelte.ts';
+	import { Button } from '#lib/brand/index.ts';
+	import Segmented from '#lib/brand/components/Segmented.svelte';
+	import Modal from '#lib/components/Modal.svelte';
+	import {
+		canSendFeedback,
+		FEEDBACK_STEPS,
+		isScreenshotKey,
+		MAX_FEEDBACK_MESSAGE,
+		type FeedbackDraft,
+		type FeedbackKind
+	} from '#lib/feedback/feedback.ts';
+	import { askAboutScreenshot, feedbackOverlay } from '#lib/feedback/feedbackOverlay.svelte.ts';
+	import { shrinkScreenshot } from '#lib/feedback/screenshotFile.ts';
+	import { toastMessage } from '#lib/ui/toast.svelte.ts';
+
+	const KINDS = [
+		{ value: 'bug', label: 'Bug' },
+		{ value: 'idea', label: 'Idea' }
+	];
+
+	const ctx = useClerkContext();
+	const group = $props.id();
+	let kind = $state<FeedbackKind>('bug');
+	let message = $state('');
+	let screenshot = $state<Blob | null>(null);
+	let preview = $state('');
+	let busy = $state(false);
+	let sent = $state(false);
+	let problem = $state('');
+
+	const title = $derived(feedbackOverlay.asking ? 'Did you find a bug?' : 'Send feedback');
+	const draft = $derived<FeedbackDraft>({
+		kind,
+		step: feedbackOverlay.step,
+		message,
+		page: feedbackOverlay.page,
+		screenshot
+	});
+
+	$effect(() => {
+		if (!screenshot) {
+			preview = '';
+			return;
+		}
+		const url = URL.createObjectURL(screenshot);
+		preview = url;
+		return () => {
+			URL.revokeObjectURL(url);
+		};
+	});
+
+	function handleKeyUp(event: KeyboardEvent) {
+		if (ctx.auth.userId && isScreenshotKey(event)) askAboutScreenshot(page.url.pathname);
+	}
+
+	async function attach(file: Blob) {
+		problem = '';
+		try {
+			const shrunk = await shrinkScreenshot(file);
+			if (shrunk) screenshot = shrunk;
+			else problem = 'That picture is too big. Crop it and try again.';
+		} catch {
+			problem = 'We could not read that picture. Use a PNG or JPEG.';
+		}
+	}
+
+	function pick(event: Event & { currentTarget: HTMLInputElement }) {
+		const file = event.currentTarget.files?.[0];
+		event.currentTarget.value = '';
+		if (file) void attach(file);
+	}
+
+	function handlePaste(event: ClipboardEvent) {
+		if (!feedbackOverlay.open || feedbackOverlay.asking || sent) return;
+		const file = [...(event.clipboardData?.files ?? [])].find((item) =>
+			item.type.startsWith('image/')
+		);
+		if (!file) return;
+		event.preventDefault();
+		void attach(file);
+	}
+
+	function close() {
+		feedbackOverlay.open = false;
+	}
+
+	function reportBug() {
+		kind = 'bug';
+		feedbackOverlay.asking = false;
+	}
+
+	function forgetSentFeedback() {
+		problem = '';
+		if (!sent) return;
+		sent = false;
+		kind = 'bug';
+		message = '';
+		screenshot = null;
+	}
+
+	async function submit(event: SubmitEvent) {
+		event.preventDefault();
+		if (busy || !canSendFeedback(draft)) return;
+		busy = true;
+		problem = '';
+		try {
+			await sendFeedback(draft);
+			sent = true;
+		} catch (error) {
+			problem = toastMessage(error);
+		} finally {
+			busy = false;
+		}
+	}
+</script>
+
+<svelte:window onkeyup={handleKeyUp} onpaste={handlePaste} />
+
+<Modal bind:open={feedbackOverlay.open} {title} narrow small onclose={forgetSentFeedback}>
+	{#if sent}
+		<div class="sheet" role="status">
+			<p class="lead">Thanks. We got it.</p>
+			<p>Only the Better Guests team can see what you sent.</p>
+			<Button fullWidth onclick={close}>Done</Button>
+		</div>
+	{:else if feedbackOverlay.asking}
+		<div class="sheet">
+			<p>It looks like you took a screenshot. If something is broken, send it to us.</p>
+			<Button fullWidth onclick={reportBug}>Yes, report a bug</Button>
+			<Button variant="ghost" fullWidth onclick={close}>No, just saving it</Button>
+		</div>
+	{:else}
+		<form class="sheet" onsubmit={submit}>
+			<fieldset>
+				<legend>Which step is this about?</legend>
+				<div class="steps">
+					{#each FEEDBACK_STEPS as step (step.value)}
+						<label class="step">
+							<input
+								type="radio"
+								name={group}
+								value={step.value}
+								bind:group={feedbackOverlay.step}
+							/>
+							<span>{step.label}</span>
+						</label>
+					{/each}
+				</div>
+			</fieldset>
+			<Segmented options={KINDS} bind:value={kind} label="Kind of feedback" mode="radio" />
+			<label class="field">
+				<span>{kind === 'bug' ? 'What went wrong?' : 'What would make this better?'}</span>
+				<textarea bind:value={message} rows="4" maxlength={MAX_FEEDBACK_MESSAGE} required
+				></textarea>
+			</label>
+			<div class="field">
+				<span>Screenshot (optional)</span>
+				{#if preview}
+					<img class="preview" src={preview} alt="The screenshot you attached" />
+					<Button variant="ghost" size="sm" onclick={() => (screenshot = null)}>
+						Remove screenshot
+					</Button>
+				{:else}
+					<label class="drop">
+						<input type="file" accept="image/png,image/jpeg,image/webp" onchange={pick} />
+						<span>Choose a picture, or paste one here</span>
+					</label>
+				{/if}
+			</div>
+			{#if problem}<p class="problem" role="alert">{problem}</p>{/if}
+			<Button type="submit" fullWidth loading={busy} disabled={!canSendFeedback(draft)}>
+				Send feedback
+			</Button>
+			{#if adminState.admin}
+				<a class="team" href={resolve('/admin/feedback')} onclick={close}>
+					See team feedback by step
+				</a>
+			{/if}
+		</form>
+	{/if}
+</Modal>
+
+<style>
+	.sheet {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+		text-align: left;
+	}
+	p {
+		margin: 0;
+		line-height: 1.5;
+	}
+	.lead {
+		font-size: 19px;
+		font-weight: 600;
+	}
+	fieldset {
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+	legend,
+	.field > span {
+		margin-bottom: 8px;
+		padding: 0;
+		font-size: 15px;
+		font-weight: 600;
+	}
+	.steps {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+	.step {
+		position: relative;
+		cursor: pointer;
+	}
+	.step input,
+	.drop input {
+		position: absolute;
+		opacity: 0;
+	}
+	.step span {
+		display: flex;
+		align-items: center;
+		min-height: 40px;
+		padding: 0 16px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-sunken);
+		font-size: 15px;
+		white-space: nowrap;
+		user-select: none;
+	}
+	.step input:checked + span {
+		background: var(--bg-primary);
+		color: var(--bg-on-primary);
+	}
+	.step input:focus-visible + span,
+	.drop:focus-within {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 1px;
+	}
+	.field {
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+	}
+	textarea {
+		box-sizing: border-box;
+		width: 100%;
+		padding: 14px 16px;
+		border: 0;
+		border-radius: var(--bg-radius-input);
+		background: var(--bg-sunken);
+		color: var(--bg-ink);
+		font: inherit;
+		font-size: 16px;
+		line-height: 1.4;
+		resize: vertical;
+	}
+	textarea:focus-visible {
+		outline: 2px solid var(--bg-focus);
+	}
+	.drop {
+		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 64px;
+		padding: 12px;
+		border: 1px dashed var(--bg-secondary-border);
+		border-radius: var(--bg-radius-input);
+		color: var(--bg-ink-2);
+		font-size: 14px;
+		text-align: center;
+		cursor: pointer;
+	}
+	.preview {
+		align-self: center;
+		max-width: 100%;
+		max-height: 220px;
+		margin-bottom: 8px;
+		border-radius: var(--bg-radius-input);
+		box-shadow: var(--bg-shadow-rest);
+	}
+	.problem {
+		color: var(--bg-error);
+		font-size: 14px;
+	}
+	.team {
+		align-self: center;
+		color: var(--bg-ink-2);
+		font-size: 14px;
+		text-decoration: none;
+	}
+	.team:hover {
+		text-decoration: underline;
+	}
+</style>

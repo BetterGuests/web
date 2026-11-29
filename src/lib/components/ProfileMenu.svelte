@@ -2,6 +2,7 @@
 	import { tick, untrack } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { Avatar } from '#lib/brand/index.ts';
 	import { adminState, refreshAdmin } from '#lib/auth/adminState.svelte.ts';
@@ -11,6 +12,7 @@
 	import NotificationBadge from '#lib/components/NotificationBadge.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import SettingsOverlay from '#lib/components/SettingsOverlay.svelte';
+	import { openFeedback } from '#lib/feedback/feedbackOverlay.svelte.ts';
 	import { popIn, popOut } from '#lib/ui/motion.ts';
 	import {
 		isInsideNotifications,
@@ -30,6 +32,7 @@
 		alerts?: number;
 	}
 
+	const id = $props.id();
 	const ctx = useClerkContext();
 	const fullName = $derived(ctx.user?.fullName?.trim() ?? '');
 	const photoSrc = $derived(ctx.user?.hasImage ? ctx.user.imageUrl : undefined);
@@ -48,14 +51,8 @@
 	const sections = $derived(sectionCounts(notificationState.items));
 	const waiting = $derived(notificationState.unread + notificationState.messages);
 
-	const entries = $derived<Entry[]>([
-		{
-			label: 'Reviews',
-			path: '/account',
-			hash: '#reviews',
-			icon: 'star',
-			alerts: sections.reviews
-		},
+	const travel = $derived<Entry[]>([
+		{ label: 'Trips', path: '/trips', hash: '', icon: 'cal', alerts: sections.trips },
 		{
 			label: 'Wishlists',
 			path: '/account',
@@ -70,7 +67,13 @@
 			icon: 'pin',
 			count: viewedCount
 		},
-		{ label: 'Trips', path: '/trips', hash: '', icon: 'cal', alerts: sections.trips }
+		{
+			label: 'Reviews',
+			path: '/account',
+			hash: '#reviews',
+			icon: 'star',
+			alerts: sections.reviews
+		}
 	]);
 
 	const THEMES: { value: ThemePreference; label: string; icon: string }[] = [
@@ -210,60 +213,6 @@
 					<span class="label">View profile</span>
 					<Avatar name={fullName} src={photoSrc} size="sm" />
 				</a>
-				{#if hostState.hosting}
-					<a
-						class="item"
-						role="menuitem"
-						tabindex="-1"
-						href={resolve('/hosting')}
-						onclick={closeMenu}
-					>
-						<span class="label">Dashboard</span>
-						<NotificationBadge count={sections.dashboard} />
-						<Icon name="cal" size={22} />
-					</a>
-				{/if}
-				<a
-					class="item"
-					role="menuitem"
-					tabindex="-1"
-					href={resolve('/messages')}
-					onclick={closeMenu}
-				>
-					<span class="label">Messages</span>
-					<NotificationBadge count={notificationState.messages} />
-					<Icon name="chat" size={22} />
-				</a>
-				<a
-					class="item"
-					role="menuitem"
-					tabindex="-1"
-					href={resolve('/notifications')}
-					onclick={(event) => {
-						openNotificationsInstead(event);
-						if (!event.defaultPrevented) closeMenu();
-					}}
-				>
-					<span class="label">Notifications</span>
-					<NotificationBadge count={notificationState.unread} />
-					<Icon name="bell" size={22} />
-				</a>
-				<!-- eslint-disable svelte/no-navigation-without-resolve -->
-				{#each entries as entry (entry.label)}
-					<a
-						class="item"
-						role="menuitem"
-						tabindex="-1"
-						href={`${resolve(entry.path)}${entry.hash}`}
-						onclick={closeMenu}
-					>
-						<span class="label">{entry.label}</span>
-						{#if entry.count}<span class="count">{entry.count}</span>{/if}
-						<NotificationBadge count={entry.alerts ?? 0} />
-						<Icon name={entry.icon} size={22} />
-					</a>
-				{/each}
-				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 				<button
 					class="item"
 					type="button"
@@ -271,28 +220,107 @@
 					tabindex="-1"
 					onclick={() => {
 						closeMenu();
-						openSettings('profile');
+						openFeedback(page.url.pathname);
 					}}
 				>
-					<span class="label">Settings</span>
-					<Icon name="gear" size={22} />
+					<span class="label">Send feedback</span>
+					<Icon name="chat" size={22} />
 				</button>
-				<a class="item" role="menuitem" tabindex="-1" href={resolve('/help')} onclick={closeMenu}>
-					<span class="label">Help center</span>
-					<Icon name="help" size={22} />
-				</a>
-				<button
-					class="item"
-					type="button"
-					role="menuitem"
-					tabindex="-1"
-					onclick={() => {
-						void logOut();
-					}}
-				>
-					<span class="label">Log out</span>
-					<Icon name="logout" size={22} />
-				</button>
+				<div class="section" role="group" aria-labelledby="{id}-inbox">
+					<p class="heading" id="{id}-inbox">Inbox</p>
+					<a
+						class="item"
+						role="menuitem"
+						tabindex="-1"
+						href={resolve('/messages')}
+						onclick={closeMenu}
+					>
+						<span class="label">Messages</span>
+						<NotificationBadge count={notificationState.messages} />
+						<Icon name="chat" size={22} />
+					</a>
+					<a
+						class="item"
+						role="menuitem"
+						tabindex="-1"
+						href={resolve('/notifications')}
+						onclick={(event) => {
+							openNotificationsInstead(event);
+							if (!event.defaultPrevented) closeMenu();
+						}}
+					>
+						<span class="label">Notifications</span>
+						<NotificationBadge count={notificationState.unread} />
+						<Icon name="bell" size={22} />
+					</a>
+				</div>
+				<div class="section" role="group" aria-labelledby="{id}-travel">
+					<p class="heading" id="{id}-travel">Travel</p>
+					<!-- eslint-disable svelte/no-navigation-without-resolve -->
+					{#each travel as entry (entry.label)}
+						<a
+							class="item"
+							role="menuitem"
+							tabindex="-1"
+							href={`${resolve(entry.path)}${entry.hash}`}
+							onclick={closeMenu}
+						>
+							<span class="label">{entry.label}</span>
+							{#if entry.count}<span class="count">{entry.count}</span>{/if}
+							<NotificationBadge count={entry.alerts ?? 0} />
+							<Icon name={entry.icon} size={22} />
+						</a>
+					{/each}
+					<!-- eslint-enable svelte/no-navigation-without-resolve -->
+				</div>
+				{#if hostState.hosting}
+					<div class="section" role="group" aria-labelledby="{id}-hosting">
+						<p class="heading" id="{id}-hosting">Hosting</p>
+						<a
+							class="item"
+							role="menuitem"
+							tabindex="-1"
+							href={resolve('/hosting')}
+							onclick={closeMenu}
+						>
+							<span class="label">Dashboard</span>
+							<NotificationBadge count={sections.dashboard} />
+							<Icon name="cal" size={22} />
+						</a>
+					</div>
+				{/if}
+				<div class="section" role="group" aria-labelledby="{id}-account">
+					<p class="heading" id="{id}-account">Account</p>
+					<button
+						class="item"
+						type="button"
+						role="menuitem"
+						tabindex="-1"
+						onclick={() => {
+							closeMenu();
+							openSettings('profile');
+						}}
+					>
+						<span class="label">Settings</span>
+						<Icon name="gear" size={22} />
+					</button>
+					<a class="item" role="menuitem" tabindex="-1" href={resolve('/help')} onclick={closeMenu}>
+						<span class="label">Help center</span>
+						<Icon name="help" size={22} />
+					</a>
+					<button
+						class="item"
+						type="button"
+						role="menuitem"
+						tabindex="-1"
+						onclick={() => {
+							void logOut();
+						}}
+					>
+						<span class="label">Log out</span>
+						<Icon name="logout" size={22} />
+					</button>
+				</div>
 				<div class="rule" role="separator"></div>
 				<div class="theme-row">
 					<span class="label">Theme</span>
@@ -401,7 +429,10 @@
 		z-index: 60;
 		box-sizing: border-box;
 		width: 320px;
-		overflow: hidden;
+		max-height: calc(100dvh - 96px);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scrollbar-width: none;
 		border-radius: 28px;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
@@ -411,6 +442,25 @@
 		flex-direction: column;
 		padding: 10px;
 		outline: none;
+	}
+	.popover::-webkit-scrollbar {
+		display: none;
+	}
+	.section {
+		display: flex;
+		flex-direction: column;
+		margin-top: 8px;
+		padding-top: 8px;
+		border-top: 1px solid var(--bg-hairline);
+	}
+	.heading {
+		margin: 0;
+		padding: 4px 14px;
+		color: var(--bg-ink-3);
+		font-family: var(--bg-sans);
+		font-size: 13px;
+		font-weight: 600;
+		line-height: 18px;
 	}
 	.rule {
 		height: 1px;
@@ -423,8 +473,8 @@
 		gap: 12px;
 		box-sizing: border-box;
 		width: 100%;
-		min-height: 52px;
-		padding: 10px 14px;
+		min-height: 44px;
+		padding: 8px 14px;
 		border: 0;
 		border-radius: 16px;
 		background: transparent;

@@ -19,6 +19,7 @@ export const ADMIN_TABS: readonly DashboardTab[] = [
 	{ label: 'Disputes', href: resolve('/admin/stay-reports') },
 	{ label: 'Payouts', href: resolve('/admin/payouts') },
 	{ label: 'Safety', href: resolve('/admin/user-reports') },
+	{ label: 'Feedback', href: resolve('/admin/feedback') },
 	{ label: 'Bans', href: resolve('/admin/bans') },
 	{ label: 'Listings', href: resolve('/admin/listings') }
 ];
