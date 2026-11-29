@@ -8,6 +8,7 @@
 	import { forgetReads } from '#lib/api/readCache.ts';
 	import { isMembersOnly, signInPromptFor } from '#lib/auth/protectedRoutes.ts';
 	import { browserClerk } from '#lib/auth/clerk.ts';
+	import { signInStartup } from '#lib/auth/signInStartup.ts';
 	import { suspension } from '#lib/auth/suspension.svelte.ts';
 	import { CONTACT_SUPPORT } from '#lib/content/contacts.ts';
 	import { BrandLoader, Skeleton } from '#lib/brand/index.ts';
@@ -21,7 +22,10 @@
 	const membersOnly = $derived(isMembersOnly(page.url.pathname));
 	const adminArea = $derived(page.url.pathname.startsWith(resolve('/admin/property-proofs')));
 	const userId = $derived(ctx.auth.userId);
-	const open = $derived(Boolean(userId) || (!prompt && !membersOnly));
+	let loadedSignedOut = $state(
+		signInStartup.takeAskedTooEarly() && signInPromptFor(page.url.pathname) !== null
+	);
+	const open = $derived((Boolean(userId) && !loadedSignedOut) || (!prompt && !membersOnly));
 
 	let wasSignedOut = false;
 	let wasSignedIn = false;
@@ -43,6 +47,13 @@
 		untrack(() => {
 			const { pathname, search, hash } = page.url;
 			void sendHome(wasSignedIn ? null : `${pathname}${search}${hash}`, true);
+		});
+	});
+
+	$effect(() => {
+		if (!userId || !loadedSignedOut) return;
+		void untrack(() => refreshAll()).finally(() => {
+			loadedSignedOut = false;
 		});
 	});
 

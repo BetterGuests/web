@@ -32,12 +32,14 @@
 	import { isOpenWhileLocked } from '#lib/gate/gate.ts';
 	import { isOpenAbroad } from '#lib/region/region.ts';
 	import { setPersonaEnvironmentId } from '#lib/auth/personaConfig.ts';
+	import { signInStartup } from '#lib/auth/signInStartup.ts';
 	import { isSignedIn } from '#lib/api/api.ts';
 	import { submitPendingAge } from '#lib/content/ageConfirmation.ts';
 	import { pageTransition } from '#lib/ui/pageTransition.ts';
 
 	let { children, data }: { children: Snippet; data: LayoutData } = $props();
 
+	signInStartup.start();
 	onNavigate(pageTransition);
 
 	$effect.pre(() => {

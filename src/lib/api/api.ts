@@ -2,6 +2,7 @@ import { browser } from '$app/env';
 import { API_BASE_URL } from '$app/env/public';
 import { browserClerk } from '#lib/auth/clerk.ts';
 import type { Clerk } from '#lib/auth/types.ts';
+import { signInStartup } from '#lib/auth/signInStartup.ts';
 import { readField, readString } from '#lib/api/json.ts';
 import { recallRead, rememberRead } from '#lib/api/readCache.ts';
 import { isCacheableRead, shouldUseSavedCopy } from '#lib/api/readCachePolicy.ts';
@@ -37,7 +38,7 @@ export function setApiBaseUrl(url: string | undefined | null): void {
 }
 
 async function readyClerk(): Promise<Clerk | null> {
-	if (!browser) return null;
+	if (!browser || signInStartup.cannotAnswerYet()) return null;
 	const deadline = Date.now() + CLERK_WAIT_MS;
 	while (Date.now() < deadline) {
 		const clerk = browserClerk();
