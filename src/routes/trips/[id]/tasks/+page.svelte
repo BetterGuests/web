@@ -26,10 +26,14 @@
 	import { canPreviewPhoto, photoProblem } from '#lib/cashback/photos.ts';
 	import type { CashbackBundle, CashbackTask } from '#lib/cashback/types.ts';
 	import { finishPlan, notCheckedOutLine } from '#lib/checkout/finishTasks.ts';
+	import { isOnTrackApproved, photoQueue } from '#lib/checkout/photoQueue.ts';
+	import { dockBannersAtBottom } from '#lib/notifications/banners.svelte.ts';
 	import type { TripStay } from '#lib/trips/types.ts';
 	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
-	import { tick } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import type { PageProps } from './$types';
+
+	const CASHBACK_REFRESH_MS = 30_000;
 
 	interface Draft {
 		taskKey: string;
@@ -61,6 +65,8 @@
 	const undelivered = $derived(trip ? cashbackUndelivered(trip) : false);
 	const paidOut = $derived(!undelivered && (earned > 0 || trip?.settlement === 'settled'));
 	const shown = $derived(paidOut ? earned : expected);
+	const approved = $derived(isOnTrackApproved(bundles));
+	const photosLeft = $derived(photoQueue(bundles).length > 0);
 	const progress = $derived(maxBack ? Math.min(100, Math.round((shown / maxBack) * 100)) : 0);
 	const waitingCount = $derived(bundles.filter((b) => bundleStatus(b) === 'checking').length);
 	const timing = $derived(trip ? photoWindow(trip) : 'before');
@@ -222,11 +228,27 @@
 	}
 
 	const reduced = prefersReducedMotion();
+
+	onMount(dockBannersAtBottom);
+
+	function refreshCashback() {
+		if (sending || leaving || document.visibilityState === 'hidden') return;
+		void refreshAll();
+	}
+
+	onMount(() => {
+		const timer = setInterval(refreshCashback, CASHBACK_REFRESH_MS);
+		return () => {
+			clearInterval(timer);
+		};
+	});
 </script>
 
 <svelte:head>
 	<title>{view === 'done' ? 'Cash back' : 'Checkout'} · BetterGuests</title>
 </svelte:head>
+
+<svelte:document onvisibilitychange={refreshCashback} />
 
 <div class="screen">
 	{#if !trip}
@@ -286,8 +308,9 @@
 			</section>
 
 			<p class="meta fine">
-				Each bundle earns its amount when every photo is sent and your host does not reject one. Up
-				to {formatMoney(maxBack)} for this stay. {windowNotice}
+				Each photo you send earns its share of the bundle unless your host rejects it. Up to {formatMoney(
+					maxBack
+				)} for this stay. {windowNotice}
 				{payoutLine} All optional. {limitNote}
 				<a href={resolve('/[slug]', { slug: 'task-policy' })}>Task policy</a>
 			</p>
@@ -323,7 +346,11 @@
 
 			{#if shown > 0}
 				<h1 id="done-heading" class="serif figure-lg" tabindex="-1">
-					{formatMoney(shown)} <em>{paidOut ? 'back.' : 'on the way.'}</em>
+					{#if paidOut || approved}
+						{formatMoney(shown)} <em>{paidOut ? 'back.' : 'on the way.'}</em>
+					{:else}
+						Money back <em>is being sent.</em>
+					{/if}
 				</h1>
 				<p class="lede">{payoutLine}</p>
 			{:else}
@@ -350,14 +377,18 @@
 		</main>
 
 		<div class="dock">
-			{#if stay?.phase === 'completed'}
+			{#if data.reviewed}
+				<Button fullWidth href="/trips/{data.id}">Awesome</Button>
+			{:else if stay?.phase === 'completed'}
 				<Button fullWidth href="/reviews/{data.id}">Leave a review</Button>
 			{:else}
 				<Button fullWidth href="/trips/{data.id}">Back to your trip</Button>
 			{/if}
-			<div class="dock-back">
-				<Button variant="ghost" size="sm" onclick={() => (view = 'tasks')}>Back to tasks</Button>
-			</div>
+			{#if photosLeft}
+				<div class="dock-back">
+					<Button variant="ghost" size="sm" onclick={() => (view = 'tasks')}>Back to tasks</Button>
+				</div>
+			{/if}
 		</div>
 	{/if}
 </div>
@@ -512,7 +543,7 @@
 				<p class="lede">
 					{task.note ? `Your host said: ${task.note}` : 'Your host did not accept this photo.'}
 				</p>
-				<p class="lede">The host decides on chore photos, so this bundle will not pay.</p>
+				<p class="lede">The host decides on chore photos, so this photo will not pay.</p>
 				<div class="sheet-actions">
 					{#if nextInBundle}
 						<Button fullWidth onclick={goNextStep}>Next step</Button>

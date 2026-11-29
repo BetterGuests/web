@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CashbackBundle, TaskStatus } from '../cashback/types.ts';
-import { isBundleOnTrack, onTrackAmount, photoQueue, photosSent } from './photoQueue.ts';
+import {
+	isBundleOnTrack,
+	isOnTrackApproved,
+	onTrackAmount,
+	photoQueue,
+	photosSent
+} from './photoQueue.ts';
 
 const bundle = (key: string, ...statuses: TaskStatus[]): CashbackBundle => ({
 	key,
@@ -36,4 +42,15 @@ void test('money on track never passes the cap', () => {
 	const bundles = [bundle('a', 'checking'), bundle('b', 'approved'), bundle('c', 'todo')];
 	assert.equal(onTrackAmount(bundles, 100), 40);
 	assert.equal(onTrackAmount(bundles, 30), 30);
+});
+
+void test('each photo on track earns its share of the bundle, rounded down to the cent', () => {
+	assert.equal(onTrackAmount([bundle('a', 'checking', 'approved', 'rejected')], 100), 13.33);
+	assert.equal(onTrackAmount([bundle('a', 'approved', 'todo')], 100), 10);
+});
+
+void test('money is only promised once the host approved everything on track', () => {
+	assert.equal(isOnTrackApproved([bundle('a', 'approved'), bundle('b', 'todo')]), true);
+	assert.equal(isOnTrackApproved([bundle('a', 'approved'), bundle('b', 'checking')]), false);
+	assert.equal(isOnTrackApproved([bundle('a', 'rejected')]), false);
 });

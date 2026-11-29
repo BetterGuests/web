@@ -30,6 +30,15 @@ const MAX_VISIBLE = 3;
 
 export const banners: { items: readonly Banner[] } = $state({ items: [] });
 
+export const bannerDock = $state({ requests: 0 });
+
+export function dockBannersAtBottom(): () => void {
+	bannerDock.requests += 1;
+	return () => {
+		bannerDock.requests -= 1;
+	};
+}
+
 // eslint-disable-next-line svelte/prefer-svelte-reactivity
 const countdowns = new Map<number, Countdown>();
 let nextId = 1;

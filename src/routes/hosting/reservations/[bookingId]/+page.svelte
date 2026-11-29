@@ -64,7 +64,7 @@
 			await reviewSubmission(t.submissionId, decision, text);
 			result = {
 				label: t.label,
-				text: decision === 'reject' ? 'Rejected. This bundle will not pay cash back.' : 'Accepted.'
+				text: decision === 'reject' ? 'Rejected. This photo will not pay cash back.' : 'Accepted.'
 			};
 			noteKey = null;
 			note = '';

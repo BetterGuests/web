@@ -17,7 +17,7 @@ export const CASHBACK_STEPS: readonly CashbackStep[] = [
 	{
 		key: 'refund',
 		art: 'refund',
-		title: 'Get money back for each bundle.',
-		body: `Each finished bundle earns the amount the listing shows, usually $${BUNDLE_AMOUNT}, up to 25% of what you paid. It goes back to your card after review closes. There are up to ${BUNDLE_COUNT} bundles: Kitchen, Beds & towels, and Lock-up.`
+		title: 'Get money back for each photo.',
+		body: `Each photo that counts earns its share of a bundle, usually $${BUNDLE_AMOUNT} a bundle, up to 25% of what you paid. It goes back to your card after review closes. There are up to ${BUNDLE_COUNT} bundles: Kitchen, Beds & towels, and Lock-up.`
 	}
 ];

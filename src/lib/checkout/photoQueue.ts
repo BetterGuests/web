@@ -1,5 +1,11 @@
 import type { CashbackBundle, CashbackTask } from '#lib/cashback/types.ts';
 
+const CENTS_PER_DOLLAR = 100;
+
+function isTaskOnTrack(task: CashbackTask): boolean {
+	return task.status === 'checking' || task.status === 'approved';
+}
+
 export interface QueuedPhoto {
 	readonly bundleKey: string;
 	readonly bundleLabel: string;
@@ -21,7 +27,7 @@ export function photoQueue(bundles: readonly CashbackBundle[]): QueuedPhoto[] {
 }
 
 export function isBundleOnTrack(bundle: CashbackBundle): boolean {
-	return bundle.tasks.every((task) => task.status === 'checking' || task.status === 'approved');
+	return bundle.tasks.every(isTaskOnTrack);
 }
 
 export function photosSent(bundles: readonly CashbackBundle[]): { sent: number; total: number } {
@@ -29,7 +35,18 @@ export function photosSent(bundles: readonly CashbackBundle[]): { sent: number; 
 	return { sent: tasks.filter((task) => task.status !== 'todo').length, total: tasks.length };
 }
 
+function bundleOnTrackCents(bundle: CashbackBundle): number {
+	if (!bundle.tasks.length) return 0;
+	const cents = Math.round(bundle.amount * CENTS_PER_DOLLAR);
+	return Math.floor((cents * bundle.tasks.filter(isTaskOnTrack).length) / bundle.tasks.length);
+}
+
 export function onTrackAmount(bundles: readonly CashbackBundle[], cap: number): number {
-	const total = bundles.filter(isBundleOnTrack).reduce((sum, bundle) => sum + bundle.amount, 0);
-	return Math.min(total, cap);
+	const cents = bundles.reduce((sum, bundle) => sum + bundleOnTrackCents(bundle), 0);
+	return Math.min(cents / CENTS_PER_DOLLAR, cap);
+}
+
+export function isOnTrackApproved(bundles: readonly CashbackBundle[]): boolean {
+	const onTrack = bundles.flatMap((bundle) => bundle.tasks).filter(isTaskOnTrack);
+	return onTrack.length > 0 && onTrack.every((task) => task.status === 'approved');
 }

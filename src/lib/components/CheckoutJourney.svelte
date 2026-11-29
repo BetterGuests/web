@@ -10,13 +10,16 @@
 	import { formatMoney } from '#lib/cashback/bundles.ts';
 	import { describeError } from '#lib/cashback/cashbackErrors.ts';
 	import type { CashbackTrip } from '#lib/cashback/types.ts';
+	import { dockBannersAtBottom } from '#lib/notifications/banners.svelte.ts';
 	import {
 		isBundleOnTrack,
+		isOnTrackApproved,
 		onTrackAmount,
 		photoQueue,
 		photosSent,
 		type QueuedPhoto
 	} from '#lib/checkout/photoQueue.ts';
+	import { openingStep } from '#lib/checkout/openingStep.ts';
 	import { checkoutWindow, timeUntil } from '#lib/trips/checkoutWindow.ts';
 	import { checkoutChecklist } from '#lib/trips/journey.ts';
 	import { CHECKED_OUT } from '#lib/trips/notices.ts';
@@ -83,12 +86,13 @@
 	let reviews = $state<BookingReviews | null>(null);
 	let reviewsFailed = $state(false);
 	const reviewing = $derived(reviews ? reviewState(reviews) : null);
+	let reviewSent = $state(false);
+	const reviewed = $derived(reviewSent || !!reviews?.mine);
 
 	const windowState = $derived(checkoutWindow(stay, now));
-	const firstStep = $derived<Step>(
-		windowState === 'not_yet' ? 'locked' : windowState === 'done' ? 'review' : 'items'
-	);
-	const step = $derived((page.state.checkoutStep as Step | undefined) ?? firstStep);
+	const sentOnArrival = untrack(() => photosSent(initialCashback?.bundles ?? []).sent);
+	const firstStep = $derived(openingStep(windowState, sentOnArrival));
+	const step = $derived<Step>((page.state.checkoutStep as Step | undefined) ?? firstStep);
 	const stage = $derived(STAGE_OF_STEP[step]);
 	const checklist = $derived(checkoutChecklist(stay.arrival?.checkoutInstructions ?? ''));
 	const tickedCount = $derived(checklist.filter((_, i) => ticked[i]).length);
@@ -106,6 +110,7 @@
 		)
 	);
 	const onTrack = $derived(onTrackAmount(bundles, cashback?.cap ?? 0));
+	const approved = $derived(isOnTrackApproved(bundles));
 	const sent = $derived(photosSent(bundles));
 	const todo = $derived(photoQueue(bundles));
 	const canOffer = $derived(
@@ -116,7 +121,11 @@
 
 	function go(next: Step) {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		void goto(page.url.href, { state: { checkoutStep: next }, shallow: true }).then(async () => {
+		void goto(page.url.href, {
+			state: { checkoutStep: next },
+			shallow: true,
+			replace: true
+		}).then(async () => {
 			await tick();
 			globalThis.scrollTo({ top: 0 });
 			document.getElementById('step-heading')?.focus();
@@ -199,6 +208,7 @@
 
 	async function sendReview(input: ReviewInput) {
 		await actions.sendReview(input);
+		reviewSent = true;
 		go('done');
 	}
 
@@ -210,15 +220,25 @@
 		if (step === 'done' && onTrack > 0 && !prefersReducedMotion()) void moneyRain();
 	});
 
+	onMount(dockBannersAtBottom);
+
+	async function refreshCashback() {
+		if (sending || document.visibilityState === 'hidden') return;
+		cashback = (await actions.reloadCashback()) ?? cashback;
+	}
+
 	onMount(() => {
 		const timer = setInterval(() => {
 			now = new Date();
+			void refreshCashback();
 		}, CLOCK_TICK_MS);
 		return () => {
 			clearInterval(timer);
 		};
 	});
 </script>
+
+<svelte:document onvisibilitychange={refreshCashback} />
 
 <div class="screen">
 	<TopBar backHref={tripHref} close actionLabel={stage === undefined ? undefined : STAGES[stage]} />
@@ -472,7 +492,13 @@
 					/><path d="M8.6 12.2l2.3 2.3 4.6-4.7" /></svg
 				>
 				{#if onTrack > 0}
-					<h1 id="step-heading" tabindex="-1"><em>{formatMoney(onTrack)}</em> on the way.</h1>
+					<h1 id="step-heading" tabindex="-1">
+						{#if approved}
+							<em>{formatMoney(onTrack)}</em> on the way.
+						{:else}
+							<em>Money back</em> is being sent.
+						{/if}
+					</h1>
 					<p class="lede">
 						It goes back to your card once your host's 72 hours to check the photos end.
 					</p>
@@ -481,7 +507,9 @@
 					<p class="lede">Thanks for staying with Better Guests. Safe travels.</p>
 				{/if}
 			</div>
-			<div class="dock"><Button fullWidth href={tripHref}>Back to your trip</Button></div>
+			<div class="dock">
+				<Button fullWidth href={tripHref}>{reviewed ? 'Awesome' : 'Back to your trip'}</Button>
+			</div>
 		{/if}
 	</main>
 </div>
@@ -737,6 +765,13 @@
 		font-size: 14px;
 		font-weight: 600;
 		text-align: center;
+	}
+	@media (max-width: 640px) {
+		.cheer {
+			top: auto;
+			bottom: calc(8px + env(safe-area-inset-bottom));
+			pointer-events: none;
+		}
 	}
 	.error {
 		margin: 0;

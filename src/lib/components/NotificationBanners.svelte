@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { fly } from 'svelte/transition';
 	import { flip } from 'svelte/animate';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { cubicIn, cubicOut } from 'svelte/easing';
 	import {
+		bannerDock,
 		banners,
 		type Banner,
 		dismissBanner,
@@ -18,6 +20,10 @@
 	let stack = $state<HTMLDivElement>();
 	let drag = $state<{ id: number; x: number; y: number; dx: number; dy: number } | null>(null);
 	let swiped = false;
+
+	const narrow = new MediaQuery('max-width: 640px');
+	const fromBottom = $derived(narrow.current && bannerDock.requests > 0);
+	const edge = $derived(fromBottom ? 1 : -1);
 
 	$effect(() => {
 		const count = banners.items.length;
@@ -50,7 +56,7 @@
 	function moveDrag(event: PointerEvent) {
 		if (!drag) return;
 		const dx = Math.max(0, event.clientX - drag.x);
-		const dy = Math.min(0, event.clientY - drag.y);
+		const dy = edge * Math.max(0, edge * (event.clientY - drag.y));
 		if (!swiped && Math.hypot(dx, dy) > DRAG_THRESHOLD_PX) {
 			swiped = true;
 			(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
@@ -62,7 +68,7 @@
 		if (!drag) return;
 		const { id, dx, dy } = drag;
 		drag = null;
-		if (dx > SWIPE_DISMISS_PX || -dy > SWIPE_DISMISS_PX / 2) dismissBanner(id);
+		if (dx > SWIPE_DISMISS_PX || Math.abs(dy) > SWIPE_DISMISS_PX / 2) dismissBanner(id);
 	}
 
 	function wasSwipe(event: MouseEvent): boolean {
@@ -122,6 +128,7 @@
 <div
 	bind:this={stack}
 	class="stack"
+	class:from-bottom={fromBottom}
 	popover="manual"
 	role="region"
 	aria-label="Notifications"
@@ -142,7 +149,7 @@
 			onpointermove={moveDrag}
 			onpointerup={endDrag}
 			onpointercancel={endDrag}
-			in:fly={{ y: -24, duration: motionMs(320), easing: cubicOut }}
+			in:fly={{ y: edge * 24, duration: motionMs(320), easing: cubicOut }}
 			out:fly={{ x: 48, duration: motionMs(180), easing: cubicIn }}
 			animate:flip={{ duration: motionMs(220) }}
 		>
@@ -374,6 +381,10 @@
 		.stack {
 			inset: calc(8px + env(safe-area-inset-top)) 8px auto 8px;
 			width: auto;
+		}
+		.stack.from-bottom {
+			inset: auto 8px calc(8px + env(safe-area-inset-bottom)) 8px;
+			flex-direction: column-reverse;
 		}
 	}
 </style>
