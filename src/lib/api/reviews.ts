@@ -62,6 +62,17 @@ export async function getListingReviews(
 	return { ...parseList(raw), categories: parseScores(readField(raw, 'categories')) };
 }
 
+/** Newest published reviews across several listings, in one request. */
+export async function getReviewsForListings(
+	listingIds: readonly string[],
+	options: FetchOptions = {}
+): Promise<Review[]> {
+	if (listingIds.length === 0) return [];
+	const query = new URLSearchParams(listingIds.map((id) => ['listing_id', id]));
+	const raw = await api(`/api/v1/reviews?${query}`, options);
+	return readArray(raw, 'reviews').map(parseReview);
+}
+
 export async function getBookingReviews(bookingId: string): Promise<BookingReviews> {
 	const raw = await api(`/api/v1/bookings/${encodeURIComponent(bookingId)}/reviews`);
 	return {
