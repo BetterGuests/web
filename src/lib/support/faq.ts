@@ -95,7 +95,7 @@ export const FAQ_TOPICS: readonly FaqTopic[] = [
 			{
 				question: 'How do I delete my account?',
 				answer:
-					'Open Settings from your profile menu and choose Delete account. This cannot be undone. If the option is turned off, contact support.'
+					'Open Settings from your profile menu and choose Delete account. You can delete once your payments are finished. This cannot be undone. If the option is turned off, contact support.'
 			}
 		]
 	},

@@ -18,7 +18,7 @@
 	<TopBar backHref="/" />
 	<main class="content">
 		<h1 class="serif">Log in or <em>sign up.</em></h1>
-		<p class="lead">Use your phone, your email, Google or Apple. The steps are the same.</p>
+		<p class="lead">Use your phone, your email, Google or Facebook. The steps are the same.</p>
 		{#if !authOverlay.isOpen}
 			<Button fullWidth onclick={reopen}>Continue</Button>
 		{/if}

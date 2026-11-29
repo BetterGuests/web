@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { beforeNavigate, goto } from '$app/navigation';
+	import { beforeNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { useClerkContext } from 'svelte-clerk/client';
+	import { failureOf } from '#lib/api/api.ts';
 	import { readField } from '#lib/api/json.ts';
 	import {
 		Avatar,
@@ -15,7 +16,8 @@
 	import { clerkMessage } from '#lib/auth/errors.ts';
 	import { connectProvider } from '#lib/auth/linkMethods.ts';
 	import { getPersonaEnvironmentId } from '#lib/auth/personaConfig.ts';
-	import { deleteIdData } from '#lib/auth/persona.ts';
+	import { deleteAccountData, previewAccountDeletion } from '#lib/api/accountDeletion.ts';
+	import { deletionMessage, type DeletionPreview } from '#lib/auth/accountDeletion.ts';
 	import { providerLabel } from '#lib/auth/providers.ts';
 	import {
 		BIO_MAX,
@@ -56,11 +58,11 @@
 
 	const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 	const DELETE_PHRASE = 'delete';
-	const ID_DATA_DELETE_FAILURE =
-		'We could not delete your ID check data. Nothing was changed. Try again in a moment.';
+	const DELETE_CHECK_FAILURE = 'We could not check your account. Close this and try again.';
+	const DELETE_FAILURE = 'We could not delete your account. Try again in a moment.';
 	const VERIFY_URL = '/verify?next=/account';
 	const SAVED_NOTICE_MS = 4000;
-	const CONNECTABLE_PROVIDERS: Provider[] = ['google', 'apple', 'facebook'];
+	const CONNECTABLE_PROVIDERS: Provider[] = ['google', 'facebook'];
 
 	const NAV: NavItem[] = [
 		{ tab: 'profile', label: 'Profile', icon: 'profile' },
@@ -118,6 +120,7 @@
 	let deletePhrase = $state('');
 	let deleting = $state(false);
 	let deleteError = $state('');
+	let deletePreview = $state<DeletionPreview | null>(null);
 
 	const fullName = $derived(user?.fullName?.trim() ?? '');
 	const photoSrc = $derived(user?.hasImage ? user.imageUrl : undefined);
@@ -135,6 +138,9 @@
 	);
 	const canDelete = $derived(user?.deleteSelfEnabled ?? false);
 	const deleteConfirmed = $derived(passesGuard(deletePhrase, DELETE_PHRASE));
+	const deleteNotice = $derived(
+		deletePreview ? deletionMessage(deletePreview) : 'Checking your account…'
+	);
 	const saved = $derived(readProfileDetails(user?.unsafeMetadata));
 	const dirty = $derived(
 		firstName.trim() !== (user?.firstName ?? '') ||
@@ -274,34 +280,35 @@
 	function openDelete() {
 		deletePhrase = '';
 		deleteError = '';
+		deletePreview = null;
 		deleteOpen = true;
+		void loadDeletePreview();
+	}
+
+	async function loadDeletePreview() {
+		try {
+			deletePreview = await previewAccountDeletion();
+		} catch {
+			deleteError = DELETE_CHECK_FAILURE;
+		}
 	}
 
 	async function deleteAccount() {
-		if (!user || !deleteConfirmed || deleting) return;
+		if (!user || !deleteConfirmed || !deletePreview?.allowed || deleting) return;
 		deleting = true;
 		deleteError = '';
 		try {
-			await deleteIdData();
-		} catch {
-			deleteError = ID_DATA_DELETE_FAILURE;
-			deleting = false;
-			return;
-		}
-		try {
-			await user.delete();
+			await deleteAccountData();
 		} catch (error) {
-			deleteError = clerkMessage(
-				error,
-				'We could not delete your account. Sign in again, then try once more.'
-			);
+			deleteError = failureOf(error).message || DELETE_FAILURE;
 			deleting = false;
+			await loadDeletePreview();
 			return;
 		}
 		try {
 			await ctx.clerk?.signOut({ redirectUrl: '/' });
 		} catch {
-			await goto(resolve('/'));
+			window.location.assign(resolve('/'));
 		}
 	}
 </script>
@@ -603,7 +610,8 @@
 	bind:open={deleteOpen}
 	bind:typed={deletePhrase}
 	title="Delete account"
-	message="This cannot be undone. Your profile, photos, wishlists and ID check data are deleted, and you are signed out everywhere."
+	message={deleteNotice}
+	blocked={!deletePreview?.allowed}
 	guard={DELETE_PHRASE}
 	busy={deleting}
 	error={deleteError}

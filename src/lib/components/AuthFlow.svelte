@@ -357,14 +357,6 @@
 						}}
 					/>
 					<SocialButton
-						provider="apple"
-						loading={busy === 'apple'}
-						disabled={!ready || (working && busy !== 'apple')}
-						onclick={() => {
-							void signInWith('apple');
-						}}
-					/>
-					<SocialButton
 						provider="facebook"
 						loading={busy === 'facebook'}
 						disabled={!ready || (working && busy !== 'facebook')}

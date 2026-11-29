@@ -16,6 +16,7 @@
 		typed?: string;
 		confirmLabel?: string;
 		busyLabel?: string;
+		blocked?: boolean;
 	}
 
 	let {
@@ -30,7 +31,8 @@
 		guard = '',
 		typed = $bindable(''),
 		confirmLabel = 'Delete',
-		busyLabel = 'Deleting…'
+		busyLabel = 'Deleting…',
+		blocked = false
 	}: Props = $props();
 
 	const unlocked = $derived(passesGuard(typed, guard));
@@ -39,11 +41,11 @@
 <Modal bind:open narrow small {title}>
 	<div class="confirm">
 		<p>{message}</p>
-		{#if guard}
+		{#if guard && !blocked}
 			<TextField label={`Type ${guard} to confirm`} bind:value={typed} autocomplete="off" />
 		{/if}
 		{#if error}<p class="error" role="alert">{error}</p>{/if}
-		<Button variant="danger" fullWidth disabled={busy || !unlocked} onclick={onconfirm}>
+		<Button variant="danger" fullWidth disabled={busy || blocked || !unlocked} onclick={onconfirm}>
 			{busy ? busyLabel : confirmLabel}
 		</Button>
 		{#if error && fallbackLabel && onfallback}

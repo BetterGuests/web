@@ -12,13 +12,14 @@ export const UPDATED = 'November 22, 2026';
 const TASK_POLICY_UPDATED = 'November 25, 2026';
 const DOCUMENT_POLICY_UPDATED = 'November 26, 2026';
 const ANALYTICS_UPDATED = 'November 27, 2026';
+const SOCIAL_SIGN_IN_UPDATED = 'November 28, 2026';
 
 export const pages: Readonly<Record<string, LegalPage>> = {
 	privacy: {
 		title: 'Privacy policy',
 		lead: 'What we collect, why we collect it, who sees it, and the choices you have.',
 		legal: true,
-		updated: ANALYTICS_UPDATED,
+		updated: SOCIAL_SIGN_IN_UPDATED,
 		sections: [
 			{
 				heading: 'What we collect',
@@ -32,6 +33,20 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 					'Property system imports: if you import places from Guesty, Hostaway or Lodgify, you give us a key from that system. We send it back to that system to read your places, and do not store it. With Hospitable or OwnerRez you sign in on their site instead, and we receive a temporary access pass that we do not store; your browser holds a locked copy for up to an hour while you choose. Guesty answers with a temporary access pass, which stays in our server’s memory for up to a day. We save the places you import as drafts, with their details, address, photos and any price we can use. Your browser loads preview photos straight from that system or its photo host.',
 					'Device and usage data: collected on every visit by our analytics provider, Visitors. It covers the pages you open, including their full web address, the site that sent you, links you follow to other sites, time on a page, page speed, device and connection details, your approximate location, and whether you started signing up, joined the waitlist, requested a booking or published a listing. It sets no cookie that identifies you. See the cookie policy for how to opt out.',
 					'Error records: errors on our servers, so we can fix them.'
+				]
+			},
+			{
+				heading: 'Signing in with Google or Facebook',
+				body: [
+					'You can sign in or connect your account with Google or Facebook. Our sign in provider, Clerk, handles this for us. We never see your password for those services.'
+				],
+				list: [
+					'Google: your name, email address and profile picture.',
+					'Facebook: your name, email address and profile picture.',
+					'We use this only to create your account, sign you in, fill in your profile, contact you about your account and keep it secure.',
+					'We do not ask for your contacts, friends, posts, files or calendar, and we never post for you.',
+					'We do not sell this information, use it for advertising or use it to train AI models.',
+					'Our use of information received from Google APIs follows the Google API Services User Data Policy, including its Limited Use requirements.'
 				]
 			},
 			{
@@ -49,19 +64,33 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 			{
 				heading: 'Who we share it with',
 				body: [
-					'We share only what is needed with hosts, payment processors, our identity verification provider, the AI provider that screens listing photos, our hosting and email providers, our analytics provider (Visitors), our live chat provider (tawk.to) if you start a chat, and authorities when the law requires it. We do not sell your personal information.'
+					'We share only what is needed with hosts, payment processors, our identity verification provider, the AI provider that screens listing photos, our sign in provider (Clerk), our hosting and email providers, our analytics provider (Visitors), our live chat provider (tawk.to) if you start a chat, and authorities when the law requires it. We do not sell your personal information.'
 				]
 			},
 			{
 				heading: 'How we protect it',
 				body: [
-					'Data is encrypted in transit and at rest. Access is limited by role, and database rows are protected so people only see their own data. We keep personal data only as long as needed and delete it when you close your account, except where the law requires us to keep records.'
+					'Data is encrypted in transit and at rest. Access is limited by role, and database rows are protected so people only see their own data. We keep personal data only as long as needed. The section on deleting your account explains what is removed and what we keep.'
 				]
 			},
 			{
 				heading: 'Your rights',
 				body: [
 					'Depending on where you live, you can access, correct, delete or export your data, object to or limit certain uses, and withdraw consent. Residents of California, the EU and the UK have specific rights under the CCPA, GDPR and UK GDPR. Email the address below and we respond within 30 days.'
+				]
+			},
+			{
+				heading: 'Deleting your account and data',
+				body: [
+					'To delete your account, open Settings from your profile menu and choose Delete account. You can delete once your payments are finished. We ask you to wait if a payment is still open, a refund to you has failed, or we owe you a payout and your payout setup is not finished.'
+				],
+				list: [
+					'We delete your sign in, including any Google or Facebook connection, your name and photos, your date of birth, notifications, email preferences, calendar links and feedback, and we start deleting your ID check data. Your reviews and listings no longer show your name.',
+					'Your listings are taken off the site. Upcoming bookings at your places are cancelled and refunded in full. Trips you booked as a guest are not cancelled or refunded by deleting your account, so cancel them first if you want a refund.',
+					'We keep booking, payment, payout, dispute, safety report and ban records, your agreement records, messages and review text, and the addresses of places that had bookings, for as long as we need them for the other person, to resolve disputes and to meet legal duties. Some hosting documents and held ID records are kept until their set period ends. Refunds and payouts still reach you.',
+					`To ask us to delete anything else, including anything we got from Google or Facebook, or if you cannot sign in, email ${CONTACT_PRIVACY} from the address on your account. We respond within 30 days and keep only what the law requires.`,
+					'To disconnect one service and keep your account, email us.',
+					'You can also remove Better Guests in your Google or Facebook account settings. That stops further access but does not delete your Better Guests account or data.'
 				]
 			},
 			{
@@ -83,11 +112,20 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 		title: 'Terms of service',
 		lead: 'The rules for using Better Guests as a guest or a host.',
 		legal: true,
+		updated: SOCIAL_SIGN_IN_UPDATED,
 		sections: [
 			{
 				heading: 'Who can use Better Guests',
 				body: [
 					'You must be at least 18, able to form a binding contract, and give accurate information. One person, one account. You are responsible for activity on your account.'
+				]
+			},
+			{
+				heading: 'Signing in with Google or Facebook',
+				body: [
+					'You may sign in with a Google or Facebook account that belongs to you. That company’s own terms and privacy policy also apply to your account with them.',
+					'Keep that account secure, because anyone who can use it may be able to use your Better Guests account. If you lose access to it, sign in another way you have added or contact support.',
+					'We do not control those services and are not responsible if they are unavailable. Google and Facebook do not sponsor or endorse Better Guests. The privacy policy explains what we get from them and how to delete it.'
 				]
 			},
 			{
