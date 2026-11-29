@@ -14,8 +14,10 @@
 
 	// Card IDs are 85.6 × 54 mm; a passport data page is about 125 × 88 mm.
 	const ASPECT = $derived(side === 'passport' ? 125 / 88 : 85.6 / 54);
-	const MAX_SIDE = 4000;
-	const JPEG_QUALITY = 0.92;
+	// About 1 MB: sharp enough for the barcode and a reviewer, and small
+	// enough to upload within the API's 15-second read limit on a weak connection.
+	const MAX_SIDE = 2400;
+	const JPEG_QUALITY = 0.85;
 
 	let video = $state<HTMLVideoElement | null>(null);
 	let fileInput = $state<HTMLInputElement | null>(null);
@@ -85,9 +87,17 @@
 
 	async function capture() {
 		if (!video || !cameraOn) return;
-		const photo = await toJpeg(video, video.videoWidth, video.videoHeight);
-		releaseCamera();
-		onphoto(photo);
+		if (video.videoWidth === 0 || video.videoHeight === 0) {
+			cameraProblem = 'The camera is still starting. Try again in a moment.';
+			return;
+		}
+		try {
+			const photo = await toJpeg(video, video.videoWidth, video.videoHeight);
+			releaseCamera();
+			onphoto(photo);
+		} catch {
+			cameraProblem = 'We couldn’t take that photo. Try again, or choose a photo instead.';
+		}
 	}
 
 	// Photos chosen from the library are redrawn as JPEG on the device, which

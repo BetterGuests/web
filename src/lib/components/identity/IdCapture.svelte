@@ -3,7 +3,7 @@
 	import { Button, Segmented } from '#lib/brand/index.ts';
 	import DocumentCamera from '#lib/components/identity/DocumentCamera.svelte';
 	import { failureOf } from '#lib/api/api.ts';
-	import { cancelSession, submitSession, uploadSide } from '#lib/identity/api.ts';
+	import { cancelSession, sessionStatus, submitSession, uploadSide } from '#lib/identity/api.ts';
 	import { DOCUMENT_LABELS, photoTips, readyToSend, sidesFor } from '#lib/identity/flow.ts';
 	import type { DocumentType, IdSession, Side } from '#lib/identity/types.ts';
 
@@ -64,6 +64,19 @@
 			forgetPreviews();
 			onsession(result);
 		} catch (error) {
+			// The response may have been lost after the server accepted it.
+			// Check before showing an error, so nobody is told it failed when
+			// it's actually in review.
+			try {
+				const current = await sessionStatus(session.id);
+				if (current.state === 'processing' || current.state === 'manual_review') {
+					forgetPreviews();
+					onsession(current);
+					return;
+				}
+			} catch {
+				// Fall through to the original error.
+			}
 			message = failureOf(error).message || 'We couldn’t send your ID. Try again.';
 		} finally {
 			busy = false;
