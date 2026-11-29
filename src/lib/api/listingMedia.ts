@@ -170,7 +170,7 @@ async function withoutHiddenData(file: File): Promise<Blob> {
 	return blob;
 }
 
-async function sendPhoto(ticketPath: string, file: File): Promise<string> {
+export async function sendPhoto(ticketPath: string, file: File): Promise<string> {
 	const photo = await withoutHiddenData(file);
 	const ticket = await api(ticketPath, {
 		method: 'POST',
