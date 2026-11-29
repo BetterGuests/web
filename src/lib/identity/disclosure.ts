@@ -7,7 +7,7 @@
 // Must be approved before NATIVE_ID_CHECK is turned on
 // (server docs/identity/LEGAL_REVIEW_CHECKLIST.md, question 6).
 // The feature flag NATIVE_ID_CHECK keeps this page off until counsel approves.
-export const POLICY_VERSION = 'native-id-2026-11';
+export const POLICY_VERSION = 'native-id-2026-11-29';
 
 export interface DisclosureItem {
 	readonly heading: string;
@@ -29,7 +29,7 @@ export const DISCLOSURE: readonly DisclosureItem[] = [
 	},
 	{
 		heading: 'What we keep',
-		body: 'The result, the document type, the issuing country or state, and the month it expires. We don’t keep your name, document number or birth date from the ID.'
+		body: 'The result and the document type. For a passport, also the issuing country and the month it expires. We don’t keep your name, document number, birth date or anything read from a license barcode.'
 	},
 	{
 		heading: 'When photos are deleted',
