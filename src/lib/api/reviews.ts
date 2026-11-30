@@ -91,6 +91,11 @@ export async function getGuestReviews(bookingId: string): Promise<ReviewList> {
 	return parseList(await api(path));
 }
 
+export async function getConversationGuestReviews(conversationId: string): Promise<ReviewList> {
+	const id = encodeURIComponent(conversationId);
+	return parseList(await api(`/api/v1/hosting/conversations/${id}/guest-reviews`));
+}
+
 export async function getListingReviewSummary(listingId: string): Promise<ReviewSummary> {
 	const path = `/api/v1/listings/${encodeURIComponent(listingId)}/reviews/summary`;
 	return parseReviewSummary(await api(path));

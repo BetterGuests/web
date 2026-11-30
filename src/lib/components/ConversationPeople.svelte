@@ -8,9 +8,10 @@
 	interface Props {
 		conversation: Conversation;
 		bookingId?: string;
+		onguestprofile: () => void;
 	}
 
-	let { conversation, bookingId }: Props = $props();
+	let { conversation, bookingId, onguestprofile }: Props = $props();
 
 	const hasTrip = $derived(conversation.role === 'host' && Boolean(bookingId));
 
@@ -36,7 +37,7 @@
 	function closeOnOutsideClick(event: MouseEvent) {
 		if (!open || !(event.target instanceof Element)) return;
 		if (event.target.closest('.toggle')) return;
-		if (root?.contains(event.target) && event.target.closest('a')) return;
+		if (root?.contains(event.target) && event.target.closest('a, .profile')) return;
 		open = false;
 	}
 
@@ -74,14 +75,24 @@
 					<span class="tag">{personLabel}</span>
 				</a>
 			{:else}
-				<span class="part person">
+				<button
+					class="part person profile"
+					type="button"
+					tabindex={open ? undefined : -1}
+					aria-hidden={open ? undefined : 'true'}
+					aria-label="View {conversation.counterpartyName}'s profile"
+					onclick={() => {
+						open = false;
+						onguestprofile();
+					}}
+				>
 					<Avatar
 						name={conversation.counterpartyName}
 						src={conversation.counterpartyAvatarUrl}
 						size="sm"
 					/>
 					<span class="tag">{personLabel}</span>
-				</span>
+				</button>
 			{/if}
 		</div>
 		<h1>{conversation.counterpartyName}</h1>
@@ -104,14 +115,19 @@
 				<h1>{conversation.counterpartyName}</h1>
 			</a>
 		{:else}
-			<span class="plain">
+			<button
+				class="plain profile"
+				type="button"
+				aria-label="View {conversation.counterpartyName}'s profile"
+				onclick={onguestprofile}
+			>
 				<Avatar
 					name={conversation.counterpartyName}
 					src={conversation.counterpartyAvatarUrl}
 					size="sm"
 				/>
 				<h1>{conversation.counterpartyName}</h1>
-			</span>
+			</button>
 		{/if}
 		<a class="title-link" href={stayHref}>{conversation.listingTitle}</a>
 	{/if}
@@ -214,8 +230,17 @@
 		transform: none;
 		transition-delay: 120ms;
 	}
+	button.profile {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+	}
 	.open a.part:hover img,
-	.open a.part:hover :global(.bg-avatar) {
+	.open a.part:hover :global(.bg-avatar),
+	.open button.part:hover :global(.bg-avatar) {
 		box-shadow: 0 0 0 2px var(--bg-ink);
 	}
 	.part:focus-visible,
@@ -251,6 +276,7 @@
 		text-decoration: none;
 	}
 	a.plain:hover h1,
+	button.plain:hover h1,
 	.title-link:hover {
 		text-decoration: underline;
 		text-underline-offset: 3px;

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ConversationPeople from '#lib/components/ConversationPeople.svelte';
+	import GuestProfile from '#lib/components/GuestProfile.svelte';
 	import ReportDialog from '#lib/components/ReportDialog.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import MessageMenu from '#lib/components/MessageMenu.svelte';
@@ -96,6 +97,7 @@
 	let { conversationId, seed, onactivity }: Props = $props();
 
 	let reporting = $state(false);
+	let viewingGuest = $state(false);
 
 	let phase = $state<Phase>('loading');
 	let conversation = $state<Conversation | null>(untrack(() => seed) ?? null);
@@ -660,7 +662,11 @@
 			<Icon name="back" size={22} />
 		</a>
 		{#if conversation}
-			<ConversationPeople {conversation} bookingId={latestBookingId} />
+			<ConversationPeople
+				{conversation}
+				bookingId={latestBookingId}
+				onguestprofile={() => (viewingGuest = true)}
+			/>
 			{@const other = conversation.role === 'guest' ? 'host' : 'guest'}
 			<button
 				class="report"
@@ -671,6 +677,16 @@
 			>
 				<Icon name="flag" size={20} />
 			</button>
+			{#if conversation.role === 'host'}
+				{#key conversation.id}
+					<GuestProfile
+						bind:open={viewingGuest}
+						conversationId={conversation.id}
+						name={conversation.counterpartyName}
+						avatarUrl={conversation.counterpartyAvatarUrl}
+					/>
+				{/key}
+			{/if}
 			{#key conversation.id}
 				<ReportDialog
 					bind:open={reporting}
@@ -765,11 +781,26 @@
 									{#if !mine}
 										<span class="face">
 											{#if endsRun(messages, index)}
-												<Avatar
-													name={conversation.counterpartyName}
-													src={conversation.counterpartyAvatarUrl}
-													size="sm"
-												/>
+												{#if conversation.role === 'host'}
+													<button
+														type="button"
+														class="profile"
+														aria-label="View {conversation.counterpartyName}'s profile"
+														onclick={() => (viewingGuest = true)}
+													>
+														<Avatar
+															name={conversation.counterpartyName}
+															src={conversation.counterpartyAvatarUrl}
+															size="sm"
+														/>
+													</button>
+												{:else}
+													<Avatar
+														name={conversation.counterpartyName}
+														src={conversation.counterpartyAvatarUrl}
+														size="sm"
+													/>
+												{/if}
 											{/if}
 										</span>
 									{/if}
@@ -1147,6 +1178,19 @@
 	.face {
 		display: flex;
 		flex: 0 0 44px;
+	}
+	.profile {
+		display: flex;
+		align-self: flex-end;
+		padding: 0;
+		border: 0;
+		border-radius: var(--bg-radius-pill);
+		background: none;
+		cursor: pointer;
+	}
+	.profile:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
 	}
 	.stack {
 		display: flex;
