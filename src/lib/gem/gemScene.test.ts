@@ -10,6 +10,10 @@ import {
 	VERTEX_FLOATS
 } from './gemScene.ts';
 
+void test('stays low poly', () => {
+	assert.equal(gemMesh().count / 3, 16);
+});
+
 void test('every facet normal points out of the gem', () => {
 	const { vertices, count } = gemMesh();
 	assert.equal(vertices.length, count * VERTEX_FLOATS);
@@ -36,7 +40,7 @@ void test('turns exactly once and settles facing front', () => {
 	assert.equal(settled.motion, 0);
 });
 
-void test('jumps four pixels toward the viewer halfway through the spin', () => {
+void test('hops four pixels halfway through the spin', () => {
 	const halfway = (SPIN_DELAY_MS + SPIN_END_MS) / 2;
 	assert.equal(gemPose(halfway).lift, JUMP_PX);
 	assert.equal(JUMP_PX, 4);

@@ -6,27 +6,17 @@ export const HALF_HEIGHT = PICTURE.height / PICTURE.width;
 export const VERTEX_FLOATS = 9;
 
 const OUTLINE: readonly (readonly [number, number])[] = [
-	[411, 694],
-	[210, 470],
-	[12, 258],
-	[4, 238],
-	[20, 214],
-	[100, 120],
-	[204, 32],
-	[330, 14],
-	[464, 2],
-	[560, 12],
-	[652, 32],
-	[742, 122],
-	[820, 206],
-	[834, 228],
-	[822, 254],
-	[622, 476]
+	[411, 698],
+	[-2, 238],
+	[98, 116],
+	[204, 26],
+	[464, -2],
+	[654, 28],
+	[744, 118],
+	[840, 232]
 ];
 const CROWN: readonly [number, number] = [418, 262];
-const INNER_REACH = 0.56;
-const INNER_DEPTH = 0.34;
-const APEX_DEPTH = 0.46;
+const APEX_DEPTH = 0.42;
 
 export const SPIN_DELAY_MS = 150;
 const SPIN_MS = 1100;
@@ -91,24 +81,8 @@ function outwardNormal(a: Point, b: Point, c: Point): Point {
 
 function sideTriangles(side: 1 | -1): [Point, Point, Point][] {
 	const rim = OUTLINE.map((point) => toModel(point, 0));
-	const inner = OUTLINE.map(([px, py]) =>
-		toModel(
-			[CROWN[0] + (px - CROWN[0]) * INNER_REACH, CROWN[1] + (py - CROWN[1]) * INNER_REACH],
-			side * INNER_DEPTH
-		)
-	);
 	const apex = toModel(CROWN, side * APEX_DEPTH);
-	return rim.flatMap((point, index): [Point, Point, Point][] => {
-		const next = (index + 1) % rim.length;
-		const rimNext = rim[next] ?? point;
-		const here = inner[index] ?? apex;
-		const there = inner[next] ?? apex;
-		return [
-			[point, rimNext, here],
-			[rimNext, there, here],
-			[here, there, apex]
-		];
-	});
+	return rim.map((point, index) => [point, rim[(index + 1) % rim.length] ?? point, apex]);
 }
 
 export function gemMesh(): GemMesh {

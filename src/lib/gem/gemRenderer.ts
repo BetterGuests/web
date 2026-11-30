@@ -19,7 +19,7 @@ attribute vec2 uv;
 attribute vec3 normal;
 attribute float facet;
 uniform float angle;
-uniform float scale;
+uniform float hop;
 uniform vec2 extent;
 uniform float flashFacet;
 varying vec2 vUv;
@@ -30,12 +30,12 @@ void main() {
 	float c = cos(angle);
 	float s = sin(angle);
 	mat3 turn = mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c);
-	vec3 turned = turn * position * scale;
+	vec3 turned = turn * position;
 	vUv = uv;
 	vNormal = turn * normal;
 	vPlace = turned.xy;
 	vFlash = 1.0 - step(0.5, abs(facet - flashFacet));
-	gl_Position = vec4(turned.xy / extent, -turned.z * 0.5, 1.0);
+	gl_Position = vec4((turned.xy + vec2(0.0, hop)) / extent, -turned.z * 0.5, 1.0);
 }`;
 
 const GEM_FRAGMENT = `
@@ -62,7 +62,7 @@ void main() {
 	float across = vUv.x + vUv.y * 0.45 - mix(-0.35, 1.8, glint);
 	float band = exp(-across * across * 90.0) + 0.4 * exp(-pow(across + 0.2, 2.0) * 500.0);
 	color += vec3(1.0, 0.95, 0.8) * band * step(0.0, glint) * 0.8 * base.a;
-	color += vec3(1.0, 0.9, 0.6) * vFlash * flash * 0.65 * base.a;
+	color += vec3(1.0, 0.9, 0.6) * vFlash * flash * 0.4 * base.a;
 	float sweep = 2.356 - shineTurn * 6.2832;
 	vec2 heading = vec2(cos(sweep), sin(sweep));
 	float beam = pow(max(dot(normalize(vPlace + vec2(0.0001)), heading), 0.0), 10.0);
@@ -166,7 +166,7 @@ function createPainter(
 	const uniform = (name: string) => gl.getUniformLocation(gem.program, name);
 	const uniforms = {
 		angle: uniform('angle'),
-		scale: uniform('scale'),
+		hop: uniform('hop'),
 		extent: uniform('extent'),
 		motion: uniform('motion'),
 		glint: uniform('glint'),
@@ -212,7 +212,7 @@ function createPainter(
 			['facet', 1]
 		]);
 		gl.uniform1f(uniforms.angle, pose.angle);
-		gl.uniform1f(uniforms.scale, 1 + (pose.lift * CANVAS_REACH) / canvas.clientWidth);
+		gl.uniform1f(uniforms.hop, (pose.lift * 2 * CANVAS_REACH) / canvas.clientWidth);
 		gl.uniform1f(uniforms.shineTurn, pose.shine ?? 0);
 		gl.uniform1f(uniforms.shineStrength, pose.shine === null ? 0 : pose.motion);
 		gl.uniform2f(uniforms.extent, CANVAS_REACH, CANVAS_REACH * HALF_HEIGHT);
