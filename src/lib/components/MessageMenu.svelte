@@ -245,11 +245,13 @@
 		background: var(--bg-sand);
 	}
 	.actions {
+		--menu-radius: 16px;
+		--menu-inset: 6px;
 		display: flex;
 		flex-direction: column;
 		min-width: 200px;
-		padding: 6px;
-		border-radius: 18px;
+		padding: var(--menu-inset);
+		border-radius: var(--menu-radius);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
 	}
@@ -259,7 +261,7 @@
 		gap: 10px;
 		padding: 10px 12px;
 		border: 0;
-		border-radius: 12px;
+		border-radius: calc(var(--menu-radius) - var(--menu-inset));
 		background: transparent;
 		color: var(--bg-ink);
 		font: inherit;

@@ -19,17 +19,8 @@
 	} from '#lib/ui/notificationsOverlay.svelte.ts';
 	import { openSettings } from '#lib/ui/settingsOverlay.svelte.ts';
 	import { initTheme, setTheme, theme, type ThemePreference } from '#lib/ui/theme.svelte.ts';
-	import { loadViewedStays, viewedStays } from '#lib/stays/viewedStays.svelte.ts';
 	import { loadWishlists, wishlists } from '#lib/stays/wishlists.svelte.ts';
-
-	interface Entry {
-		label: string;
-		path: '/account' | '/trips';
-		hash: string;
-		icon: string;
-		count?: number;
-		alerts?: number;
-	}
+	import { tripsHref, wishlistsHref } from '#lib/stays/wishlistRoutes.ts';
 
 	const ctx = useClerkContext();
 	const fullName = $derived(ctx.user?.fullName?.trim() ?? '');
@@ -45,34 +36,8 @@
 	});
 
 	const wishlistCount = $derived(wishlists.items.length);
-	const viewedCount = $derived(viewedStays.ids.length);
 	const sections = $derived(sectionCounts(notificationState.items));
 	const waiting = $derived(notificationState.unread + notificationState.messages);
-
-	const travel = $derived<Entry[]>([
-		{ label: 'Trips', path: '/trips', hash: '', icon: 'cal', alerts: sections.trips },
-		{
-			label: 'Wishlists',
-			path: '/account',
-			hash: '#wishlists',
-			icon: 'bookmark',
-			count: wishlistCount
-		},
-		{
-			label: 'Recently viewed',
-			path: '/account',
-			hash: '#viewed',
-			icon: 'pin',
-			count: viewedCount
-		},
-		{
-			label: 'Reviews',
-			path: '/account',
-			hash: '#reviews',
-			icon: 'star',
-			alerts: sections.reviews
-		}
-	]);
 
 	const THEMES: { value: ThemePreference; label: string; icon: string }[] = [
 		{ value: 'light', label: 'Light theme', icon: 'sun' },
@@ -88,7 +53,6 @@
 	$effect(() => {
 		initTheme();
 		loadWishlists();
-		loadViewedStays();
 	});
 
 	function items(): HTMLElement[] {
@@ -199,6 +163,27 @@
 				bind:this={menu}
 				onkeydown={handleMenuKey}
 			>
+				<a class="item" role="menuitem" tabindex="-1" href={wishlistsHref()} onclick={closeMenu}>
+					<span class="label">Wishlists</span>
+					{#if wishlistCount}<span class="count">{wishlistCount}</span>{/if}
+					<Icon name="bookmark" size={18} />
+				</a>
+				<a class="item" role="menuitem" tabindex="-1" href={tripsHref()} onclick={closeMenu}>
+					<span class="label">Trips</span>
+					<NotificationBadge count={sections.trips} />
+					<Icon name="cal" size={18} />
+				</a>
+				<a
+					class="item"
+					role="menuitem"
+					tabindex="-1"
+					href={resolve('/messages')}
+					onclick={closeMenu}
+				>
+					<span class="label">Messages</span>
+					<NotificationBadge count={notificationState.messages} />
+					<Icon name="chat" size={18} />
+				</a>
 				<a
 					class="item"
 					role="menuitem"
@@ -206,34 +191,10 @@
 					href={resolve('/account')}
 					onclick={closeMenu}
 				>
-					<span class="label">View profile</span>
-					<Avatar name={fullName} src={photoSrc} size="sm" />
+					<span class="label">Profile</span>
+					<Icon name="profile" size={18} />
 				</a>
-				<button
-					class="item"
-					type="button"
-					role="menuitem"
-					tabindex="-1"
-					onclick={() => {
-						closeMenu();
-						openFeedback(page.url.pathname);
-					}}
-				>
-					<span class="label">Send feedback</span>
-					<Icon name="chat" size={18} />
-				</button>
-				<div class="section" role="group" aria-label="Inbox">
-					<a
-						class="item"
-						role="menuitem"
-						tabindex="-1"
-						href={resolve('/messages')}
-						onclick={closeMenu}
-					>
-						<span class="label">Messages</span>
-						<NotificationBadge count={notificationState.messages} />
-						<Icon name="chat" size={18} />
-					</a>
+				<div class="section" role="group" aria-label="Account">
 					<a
 						class="item"
 						role="menuitem"
@@ -248,41 +209,6 @@
 						<NotificationBadge count={notificationState.unread} />
 						<Icon name="bell" size={18} />
 					</a>
-				</div>
-				<div class="section" role="group" aria-label="Travel">
-					<!-- eslint-disable svelte/no-navigation-without-resolve -->
-					{#each travel as entry (entry.label)}
-						<a
-							class="item"
-							role="menuitem"
-							tabindex="-1"
-							href={`${resolve(entry.path)}${entry.hash}`}
-							onclick={closeMenu}
-						>
-							<span class="label">{entry.label}</span>
-							{#if entry.count}<span class="count">{entry.count}</span>{/if}
-							<NotificationBadge count={entry.alerts ?? 0} />
-							<Icon name={entry.icon} size={18} />
-						</a>
-					{/each}
-					<!-- eslint-enable svelte/no-navigation-without-resolve -->
-				</div>
-				{#if hostState.hosting}
-					<div class="section" role="group" aria-label="Hosting">
-						<a
-							class="item"
-							role="menuitem"
-							tabindex="-1"
-							href={resolve('/hosting')}
-							onclick={closeMenu}
-						>
-							<span class="label">Dashboard</span>
-							<NotificationBadge count={sections.dashboard} />
-							<Icon name="cal" size={18} />
-						</a>
-					</div>
-				{/if}
-				<div class="section" role="group" aria-label="Account">
 					<button
 						class="item"
 						type="button"
@@ -300,6 +226,36 @@
 						<span class="label">Help center</span>
 						<Icon name="help" size={18} />
 					</a>
+					<button
+						class="item"
+						type="button"
+						role="menuitem"
+						tabindex="-1"
+						onclick={() => {
+							closeMenu();
+							openFeedback(page.url.pathname);
+						}}
+					>
+						<span class="label">Send feedback</span>
+						<Icon name="chat" size={18} />
+					</button>
+				</div>
+				{#if hostState.hosting}
+					<div class="section" role="group" aria-label="Hosting">
+						<a
+							class="item"
+							role="menuitem"
+							tabindex="-1"
+							href={resolve('/hosting')}
+							onclick={closeMenu}
+						>
+							<span class="label">Dashboard</span>
+							<NotificationBadge count={sections.dashboard} />
+							<Icon name="cal" size={18} />
+						</a>
+					</div>
+				{/if}
+				<div class="section" role="group" aria-label="Session">
 					<button
 						class="item"
 						type="button"
@@ -402,6 +358,9 @@
 		cursor: pointer;
 	}
 	.popover {
+		--menu-radius: 16px;
+		--menu-inset: 6px;
+		--item-radius: calc(var(--menu-radius) - var(--menu-inset));
 		position: absolute;
 		top: calc(100% + 12px);
 		right: 0;
@@ -412,7 +371,7 @@
 		overflow-y: auto;
 		overscroll-behavior: contain;
 		scrollbar-width: none;
-		border-radius: 20px;
+		border-radius: var(--menu-radius);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
 	}
@@ -421,7 +380,7 @@
 		--item-pad-inline: 12px;
 		display: flex;
 		flex-direction: column;
-		padding: var(--item-pad-block);
+		padding: var(--menu-inset);
 		outline: none;
 	}
 	.popover::-webkit-scrollbar {
@@ -447,7 +406,7 @@
 		min-height: 32px;
 		padding: var(--item-pad-block) var(--item-pad-inline);
 		border: 0;
-		border-radius: 14px;
+		border-radius: var(--item-radius);
 		background: transparent;
 		color: var(--bg-ink);
 		font-family: var(--bg-sans);
@@ -532,7 +491,7 @@
 		min-height: 36px;
 		margin-top: var(--item-pad-block);
 		padding: var(--item-pad-block) var(--item-pad-inline);
-		border-radius: var(--bg-radius-pill);
+		border-radius: var(--item-radius);
 		background: var(--bg-primary);
 		color: var(--bg-on-primary);
 		font-family: var(--bg-sans);

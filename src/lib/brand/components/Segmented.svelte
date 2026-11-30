@@ -4,7 +4,6 @@
 		label: string;
 		disabled?: boolean;
 		count?: number;
-		manual?: boolean;
 	}
 
 	interface Props {
@@ -85,7 +84,7 @@
 		event.preventDefault();
 		buttons[target]?.focus();
 		const targetOption = options[target];
-		if (targetOption && !targetOption.manual) select(targetOption.value);
+		if (targetOption) select(targetOption.value);
 	}
 
 	const tabbable = $derived(

@@ -5,11 +5,10 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { reviewsHref, tripsHref, wishlistsHref } from '#lib/stays/wishlistRoutes.ts';
+	import { tripsHref, wishlistsHref } from '#lib/stays/wishlistRoutes.ts';
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { openAuth, openAuthFromLink } from '#lib/auth/authOverlay.svelte.ts';
 	import { openFeedback } from '#lib/feedback/feedbackOverlay.svelte.ts';
-	import { openHowItWorks } from '#lib/content/howItWorks.svelte.ts';
 	import { motionMs, popIn, popOut } from '#lib/ui/motion.ts';
 	import {
 		notificationsOverlay,
@@ -90,16 +89,16 @@
 		{ label: 'Win direct bookings', href: resolve('/[slug]', { slug: 'host' }) },
 		{ label: 'Visit help center', href: resolve('/help') }
 	];
-	const INBOX_LINKS = [
-		{ label: 'Messages', href: resolve('/messages') },
-		{ label: 'Notifications', href: resolve('/notifications') }
-	];
-	const TRAVEL_LINKS = [
-		{ label: 'Trips', href: tripsHref() },
+	const MAIN_LINKS = [
 		{ label: 'Wishlists', href: wishlistsHref() },
-		{ label: 'Reviews', href: reviewsHref() }
+		{ label: 'Trips', href: tripsHref() },
+		{ label: 'Messages', href: resolve('/messages') },
+		{ label: 'Profile', href: resolve('/account') }
 	];
-	const ACCOUNT_LINKS = [{ label: 'Profile', href: resolve('/account') }];
+	const ACCOUNT_LINKS = [
+		{ label: 'Notifications', href: resolve('/notifications') },
+		{ label: 'Help center', href: resolve('/help') }
+	];
 	const DASHBOARD_LINK = { label: 'Dashboard', href: resolve('/hosting') };
 	const REPORTS_LINK = { label: 'Guest reports', href: resolve('/admin/stay-reports') };
 
@@ -119,14 +118,12 @@
 		[DASHBOARD_LINK.href]: sections.dashboard,
 		[tripsHref()]: sections.trips,
 		[resolve('/messages')]: notificationState.messages,
-		[resolve('/notifications')]: notificationState.unread,
-		[reviewsHref()]: sections.reviews
+		[resolve('/notifications')]: notificationState.unread
 	});
 	const signedInSections = $derived([
-		{ title: 'Inbox', links: INBOX_LINKS },
-		{ title: 'Travel', links: TRAVEL_LINKS },
-		...(hostState.hosting ? [{ title: 'Hosting', links: [DASHBOARD_LINK] }] : []),
+		{ title: 'Main', links: MAIN_LINKS },
 		{ title: 'Account', links: ACCOUNT_LINKS },
+		...(hostState.hosting ? [{ title: 'Hosting', links: [DASHBOARD_LINK] }] : []),
 		...(adminState.admin ? [{ title: 'Team', links: [REPORTS_LINK] }] : [])
 	]);
 	const menuSections = $derived(
@@ -430,14 +427,6 @@
 					{/each}
 				</div>
 			{/each}
-			<button
-				type="button"
-				style:--i={menuSections.length + 1}
-				onclick={() => {
-					menuOpen = false;
-					openHowItWorks();
-				}}>How cashback works</button
-			>
 		</div>
 		{#if menuSignedIn}
 			<button

@@ -33,7 +33,6 @@
 
 	const PUBLIC_TABS = [
 		{ value: 'wishlists', label: 'Wishlists' },
-		{ value: 'trips', label: 'Trips', manual: true },
 		{ value: 'listings', label: 'Listings' },
 		{ value: 'reviews', label: 'Reviews' }
 	];
@@ -138,10 +137,6 @@
 			document.getElementById('profile-panel')?.scrollIntoView({ block: 'start' });
 		});
 	});
-
-	function openTab(tab: string) {
-		if (tab === 'trips') void goto(tripsHref());
-	}
 
 	function retryListings() {
 		listingsFailure = null;
@@ -278,7 +273,6 @@
 						<Segmented
 							options={PUBLIC_TABS}
 							bind:value={publicTab}
-							onchange={openTab}
 							label="Profile sections"
 							fullWidth={false}
 						/>
