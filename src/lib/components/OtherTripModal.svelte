@@ -39,19 +39,18 @@
 		<p>You can hold one trip at a time. Cancel this one to book the new dates?</p>
 		<p>{choice.outcome}</p>
 		{#if error}<p class="error" role="alert">{error}</p>{/if}
-		{#if choice.canCancel}
-			<Button variant="danger" fullWidth loading={busy} onclick={oncancel}>
-				Cancel that trip and continue
-			</Button>
-		{/if}
 		<Button
-			variant="secondary"
 			fullWidth
 			disabled={busy}
 			onclick={() => {
 				open = false;
 			}}>Keep that trip</Button
 		>
+		{#if choice.canCancel}
+			<Button variant="secondary" fullWidth loading={busy} onclick={oncancel}>
+				Cancel that trip and continue
+			</Button>
+		{/if}
 	</div>
 </Modal>
 

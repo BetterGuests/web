@@ -41,6 +41,7 @@
 	import ReportDialog from '#lib/components/ReportDialog.svelte';
 	import { signedInToReport } from '#lib/reports/startReport.ts';
 	import { SHOWN, nextScrollTuck } from '#lib/ui/scrollTuck.ts';
+	import { backdropDrift } from '#lib/ui/parallax.ts';
 	import { recordCityVisit } from '#lib/stays/cityVisits.ts';
 	import { recordViewedStay } from '#lib/stays/viewedStays.svelte.ts';
 	import { dragScroll } from '#lib/dragScroll.ts';
@@ -105,8 +106,13 @@
 	);
 	let barScroll = $state.raw(SHOWN);
 
+	let galleryHeight = $state(0);
+	let scrolled = $state.raw(0);
+	const galleryDrift = $derived(backdropDrift(scrolled, galleryHeight));
+
 	function trackScroll() {
 		barScroll = nextScrollTuck(barScroll, window.scrollY);
+		scrolled = window.scrollY;
 	}
 
 	let bedroomRow = $state<HTMLElement>();
@@ -258,6 +264,7 @@
 
 	onMount(() => {
 		interactive = true;
+		scrolled = window.scrollY;
 	});
 
 	async function reserve(event?: Event) {
@@ -411,7 +418,13 @@
 			</div>
 		</div>
 
-		<section id="photos" class="gallery-wrap" aria-label="Photos">
+		<section
+			id="photos"
+			class="gallery-wrap"
+			aria-label="Photos"
+			bind:clientHeight={galleryHeight}
+			style:--gallery-drift="{galleryDrift}px"
+		>
 			<div class="gallery" onscroll={trackSlide}>
 				{#each stay.photos as photo, index (photo)}
 					<button
@@ -567,7 +580,6 @@
 					{#if stay.earnsMoneyBack}
 						<MoneyBackCard offer={stay.cashBack} limit={backLimit} cleaningFee={stay.cleaningFee} />
 					{/if}
-					{#if !myTrip}<div class="phone-only">{@render cancellationNote()}</div>{/if}
 					<div class="phone-rules">{@render houseRulesCard()}</div>
 				</section>
 				<hr />
@@ -886,6 +898,11 @@
 			</div>
 			<Button href={myTrip.href} variant="accent" size="md">{myTrip.action}</Button>
 		{:else}
+			{#if cancellation}
+				<p class="bar-cancel">
+					{cancellation.lead} <strong>{cancellation.strong}</strong>
+				</p>
+			{/if}
 			<button type="button" class="reserve-text" onclick={() => (datesOpen = true)}>
 				{#if nights}
 					<span>
@@ -1693,7 +1710,15 @@
 		text-align: center;
 		text-wrap: balance;
 	}
-	.free-cancel strong {
+	.bar-cancel {
+		flex-basis: 100%;
+		margin: 0;
+		font-size: 13px;
+		line-height: 1.4;
+		text-align: center;
+	}
+	.free-cancel strong,
+	.bar-cancel strong {
 		font-weight: 600;
 		white-space: nowrap;
 	}
@@ -1867,9 +1892,11 @@
 
 	@media (max-width: 900px) {
 		.main {
-			padding-bottom: 120px;
+			padding-bottom: 152px;
 		}
 		.reserve-bar {
+			flex-wrap: wrap;
+			row-gap: 8px;
 			position: fixed;
 			right: 0;
 			bottom: 0;
@@ -1884,6 +1911,8 @@
 			background: var(--bg-ground);
 		}
 		.reserve-text {
+			flex: 1 1 0;
+			min-width: 0;
 			display: flex;
 			flex-direction: column;
 			align-items: flex-start;
@@ -2069,10 +2098,11 @@
 		.main {
 			gap: 16px;
 			padding-top: 0;
-			padding-bottom: 120px;
+			padding-bottom: 152px;
 		}
 		.gallery-wrap {
 			margin: 0 calc(-1 * var(--bg-page-x));
+			overflow: clip;
 		}
 		.gallery {
 			display: flex;
@@ -2081,6 +2111,11 @@
 			border-radius: 0;
 			scroll-snap-type: x mandatory;
 			scrollbar-width: none;
+		}
+		@media (prefers-reduced-motion: no-preference) {
+			.gallery {
+				translate: 0 var(--gallery-drift);
+			}
 		}
 		.photo-btn,
 		.photo-btn:nth-child(n + 6) {
@@ -2120,12 +2155,14 @@
 			display: flex;
 			align-items: center;
 			justify-content: space-between;
-			gap: 16px;
+			gap: 8px 16px;
 			padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
 			border-top: 1px solid var(--bg-hairline);
 			background: var(--bg-ground);
 		}
 		.reserve-text {
+			flex: 1 1 0;
+			min-width: 0;
 			display: flex;
 			flex-direction: column;
 			align-items: flex-start;

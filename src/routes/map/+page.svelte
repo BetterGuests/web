@@ -149,10 +149,7 @@
 	const TRAY_STAGES = ['closed', 'half', 'full'] as const;
 	type TrayStage = (typeof TRAY_STAGES)[number];
 	const TRAY_FULL_TOP = SITE_BAR_HEIGHT + 8;
-	const CHIPS_TOP_OFFSET = 12;
-	const CHIPS_HEIGHT = 44;
-	const CHIPS_GAP = 12;
-	const TRAY_FULL_TOP_NARROW = SITE_BAR_HEIGHT + CHIPS_TOP_OFFSET + CHIPS_HEIGHT + CHIPS_GAP;
+	const TRAY_FULL_TOP_NARROW = SITE_BAR_HEIGHT;
 	const HALF_RATIO = 0.5;
 	const SWIPE_THRESHOLD = 40;
 	let trayStage = $state<TrayStage>('half');
@@ -190,7 +187,7 @@
 			if (Math.abs(delta) < DRAG_START_DISTANCE) return;
 			const inHeader = event.target instanceof Element && !!event.target.closest('.tray-head');
 			const listAtTop = (resultsEl?.scrollTop ?? 0) <= 0;
-			const canDrag = inHeader || (delta > 0 && listAtTop);
+			const canDrag = inHeader || trayStage !== 'full' || (delta > 0 && listAtTop);
 			if (!canDrag) return;
 			dragTop = trayTop;
 			event.currentTarget.setPointerCapture(event.pointerId);
@@ -1451,6 +1448,10 @@
 		.tray-title {
 			display: block;
 		}
+		.tray .results {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 20px 16px;
+		}
 	}
 	@media (max-width: 899px) {
 		.controls {
@@ -1495,6 +1496,28 @@
 	}
 	.results li {
 		min-width: 0;
+	}
+	.results :global(.bg-listing-card .favorite) {
+		top: 8px;
+		right: 8px;
+	}
+	.results :global(.bg-listing-card .media .chip) {
+		top: 8px;
+		left: 8px;
+		max-width: calc(100% - 52px);
+	}
+	@media (max-width: 899px) {
+		.page .tray .results {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 20px;
+		}
+		.page .tray:not(.full) .results {
+			overflow-y: hidden;
+			touch-action: pan-x;
+		}
+		.page:has(.tray.full) .controls {
+			visibility: hidden;
+		}
 	}
 	.map-failed {
 		grid-column: 1 / -1;

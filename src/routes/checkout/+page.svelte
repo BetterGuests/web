@@ -221,7 +221,7 @@
 	function keepOtherTrip() {
 		if (!otherTrip) return;
 		otherTrip = null;
-		void leaveToStay();
+		void goto(resolve('/'), { replace: true });
 	}
 
 	async function begin() {
