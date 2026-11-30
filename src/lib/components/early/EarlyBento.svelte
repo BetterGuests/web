@@ -45,8 +45,8 @@
 		<article class="tile cashback">
 			<h3>Cash back for checking out well</h3>
 			<p>
-				Do a few small jobs, snap a photo, and earn up to ${MAX_BACK} per stay. Never more than 25% of
-				what you paid.
+				Do a few small jobs, snap a photo, and earn up to ${MAX_BACK} per stay, never more than 25% of
+				what you pay. If a stay has a cleaning fee, the photos earn that fee back instead.
 			</p>
 			<ul>
 				{#each bundles as bundle (bundle.name)}

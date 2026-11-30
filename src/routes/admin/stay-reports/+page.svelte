@@ -199,6 +199,13 @@
 					You are the guest or host on this stay, so another admin has to decide it.
 				</p>
 			{:else}
+				{#if selected.cleaningFeeCents > 0}
+					<p class="meta">
+						This includes a {formatMoney(selected.cleaningFeeCents, 'usd')} cleaning fee. If the stay
+						did not happen, refund the full amount. A smaller refund comes off the nights first, and the
+						guest can still earn the rest of the fee back with chore photos.
+					</p>
+				{/if}
 				<TextField label="Refund in dollars" inputmode="decimal" bind:value={refund} required />
 				<TextField label="Note to guest and host (optional)" bind:value={note} maxlength={1000} />
 				<Button type="submit" fullWidth loading={busy}>Save decision</Button>

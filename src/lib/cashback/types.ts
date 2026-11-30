@@ -14,6 +14,7 @@ export interface CashbackTask {
 	readonly note?: string;
 	readonly photoUrl?: string;
 	readonly submissionId?: string;
+	readonly share?: number;
 }
 
 export interface CashbackBundle {
@@ -28,6 +29,7 @@ export interface CashbackMoney {
 	readonly earned: number;
 	readonly expected: number;
 	readonly cap: number;
+	readonly cleaningFee?: number;
 	readonly photosOpenAt: string;
 	readonly photosCloseAt: string;
 	readonly settlesAt: string;

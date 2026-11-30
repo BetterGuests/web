@@ -24,7 +24,7 @@
 	];
 	const LINE_LABELS: Record<RevenueView, string> = {
 		gross: 'Line of gross revenue each month.',
-		net: 'Line of net revenue each month, after the fee and cash back.'
+		net: 'Line of net revenue each month, after the fee and money back to guests.'
 	};
 
 	let picked = $state('gross');
@@ -61,7 +61,7 @@
 					<dd>{taken(total.feeCents)}</dd>
 				</div>
 				<div class="part">
-					<dt>Cash back to guests</dt>
+					<dt>Money back to guests</dt>
 					<dd>{taken(total.cashbackCents)}</dd>
 				</div>
 				<div class="part total">
@@ -86,7 +86,7 @@
 							<th scope="col">Month</th>
 							<th scope="col">Gross</th>
 							<th scope="col">Fee</th>
-							<th scope="col">Cash back</th>
+							<th scope="col">Money back</th>
 							<th scope="col">Net</th>
 						</tr>
 					</thead>
@@ -107,8 +107,9 @@
 
 		<p class="note">
 			Gross is what guests paid for their stays, after refunds. Net is what is left after our fee
-			and cash back. Stays count in the month the guest checked out. Stays not yet sent are
-			estimates, and stays on hold are left out.
+			and money back to guests, which covers cash back and returned cleaning fees. Stays count in
+			the month the guest checked out. Stays not yet sent are estimates, and stays on hold are left
+			out.
 		</p>
 	{:else}
 		<p class="note">Your chart starts with your first finished stay.</p>

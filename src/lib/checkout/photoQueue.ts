@@ -37,6 +37,11 @@ export function photosSent(bundles: readonly CashbackBundle[]): { sent: number; 
 
 function bundleOnTrackCents(bundle: CashbackBundle): number {
 	if (!bundle.tasks.length) return 0;
+	if (bundle.tasks.every((task) => task.share !== undefined)) {
+		return bundle.tasks
+			.filter(isTaskOnTrack)
+			.reduce((sum, task) => sum + Math.round((task.share ?? 0) * CENTS_PER_DOLLAR), 0);
+	}
 	const cents = Math.round(bundle.amount * CENTS_PER_DOLLAR);
 	return Math.floor((cents * bundle.tasks.filter(isTaskOnTrack).length) / bundle.tasks.length);
 }

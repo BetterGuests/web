@@ -16,6 +16,7 @@
 	import { reviewSubmission } from '#lib/cashback/cashback.ts';
 	import { stayPhotos } from '#lib/cashback/reviewQueue.ts';
 	import { describeError } from '#lib/cashback/cashbackErrors.ts';
+	import { moneyBackName } from '#lib/stays/cleaningFee.ts';
 
 	let { data }: PageProps = $props();
 
@@ -39,6 +40,8 @@
 	);
 
 	const reviewOpen = $derived(trip ? isReviewOpen(trip) : false);
+	const charged = $derived((trip?.cleaningFee ?? 0) > 0);
+	const backName = $derived(moneyBackName(trip?.cleaningFee ?? 0));
 
 	let busyKey = $state<string | null>(null);
 	let noteKey = $state<string | null>(null);
@@ -66,7 +69,12 @@
 			await reviewSubmission(t.submissionId, decision, text);
 			result = {
 				label: t.label,
-				text: decision === 'reject' ? 'Rejected. This photo will not pay cash back.' : 'Accepted.'
+				text:
+					decision !== 'reject'
+						? 'Accepted.'
+						: charged
+							? 'Rejected. You keep this share of the cleaning fee.'
+							: 'Rejected. This photo will not pay cash back.'
 			};
 			noteKey = null;
 			note = '';
@@ -118,7 +126,9 @@
 								Review closed on {formatWhen(trip.settlesAt)}.
 							{:else if waiting.length}
 								Reject anything not done by {formatWhen(trip.settlesAt)}. After that, every photo
-								you have not rejected counts and its cash back comes out of your payout.
+								you have not rejected counts and its {charged
+									? 'share of the cleaning fee goes back to your guest.'
+									: 'cash back comes out of your payout.'}
 							{:else if stayPhotos(trip.bundles) === 'reviewed'}
 								Photos already reviewed.
 							{:else}
@@ -206,10 +216,10 @@
 						<p class="row">
 							<span>
 								{trip.settlement !== 'settled'
-									? 'Cash back on track'
+									? `${backName} on track`
 									: cashbackUndelivered(trip)
-										? 'Cash back not yet delivered'
-										: 'Cash back returned'}
+										? `${backName} not yet delivered`
+										: `${backName} returned`}
 							</span>
 							<span>
 								{formatMoney(

@@ -46,6 +46,7 @@ export interface ListingSetup {
 	readonly ruleOptions: readonly RuleOption[];
 	readonly status: string;
 	readonly nightlyCents: number;
+	readonly cleaningFeeCents: number;
 	readonly photos: readonly SetupPhoto[];
 }
 
@@ -86,6 +87,7 @@ function parseSetup(raw: unknown): ListingSetup {
 		ruleOptions: readArray(raw, 'rule_options').map(parseRuleOption),
 		status: readString(raw, 'status'),
 		nightlyCents: readNumber(raw, 'nightly_price_cents'),
+		cleaningFeeCents: readNumber(raw, 'cleaning_fee_cents'),
 		photos: readArray(raw, 'photos').map((photo) => ({
 			id: readString(photo, 'id'),
 			url: readOptionalString(photo, 'url') ?? '',
@@ -112,6 +114,15 @@ export async function setHouseRules(id: string, rules: readonly string[]): Promi
 export async function setNightlyPrice(id: string, cents: number): Promise<ListingSetup> {
 	return parseSetup(
 		await api(`${listingPath(id)}/price`, { method: 'PUT', body: { nightly_cents: cents } })
+	);
+}
+
+export async function setCleaningFee(id: string, cents: number): Promise<ListingSetup> {
+	return parseSetup(
+		await api(`${listingPath(id)}/cleaning-fee`, {
+			method: 'PUT',
+			body: { cleaning_fee_cents: cents }
+		})
 	);
 }
 

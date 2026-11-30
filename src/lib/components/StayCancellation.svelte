@@ -140,6 +140,9 @@
 						options.amountCents
 					)}.
 				</p>
+				{#if options.cleaningFeeCents}
+					<p>That includes your whole {money(options.cleaningFeeCents)} cleaning fee.</p>
+				{/if}
 				{#if options.freeUntil}
 					<p>Full refund until {formatMoment(options.freeUntil, timeZone)}.</p>
 				{/if}

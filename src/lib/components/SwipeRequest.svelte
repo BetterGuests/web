@@ -115,6 +115,12 @@
 			request.currency
 		)}
 	</p>
+	{#if request.cleaningFeeCents > 0}
+		<p class="meta">
+			Includes a {formatMoney(request.cleaningFeeCents, request.currency)} cleaning fee, refunded for
+			chore photos you do not reject.
+		</p>
+	{/if}
 	{#if error}<p class="error" role="alert">{error}</p>{/if}
 
 	{#if rejecting}

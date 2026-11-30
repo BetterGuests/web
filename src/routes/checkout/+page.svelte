@@ -18,7 +18,7 @@
 	import { idCheckPath } from '#lib/auth/hostGate.ts';
 	import { Button, Skeleton } from '#lib/brand/index.ts';
 	import { formatMoney } from '#lib/cashback/bundles.ts';
-	import { maxBackFor, offeredBack } from '#lib/cashback/constants.ts';
+	import { earnableBack, offeredBack } from '#lib/cashback/constants.ts';
 	import { nightlyPrice } from '#lib/stays/stayPricing.ts';
 	import { describeApiError, describeCardError, formatCents } from '#lib/checkout/errors.ts';
 	import { findOverlapping, findSameStay, isPaidTrip } from '#lib/checkout/otherTrip.ts';
@@ -49,6 +49,7 @@
 
 	interface Hold {
 		amount_cents: number;
+		cleaning_fee_cents: number;
 		client_secret: string;
 		currency: string;
 	}
@@ -80,20 +81,31 @@
 	let elements: StripeElements | null = null;
 	let paymentElement: StripePaymentElement | null = null;
 
+	const cleaningFee = $derived(hold ? hold.cleaning_fee_cents / 100 : data.stay.cleaningFee);
 	const maxBack = $derived(
-		maxBackFor(
+		earnableBack(
 			hold ? hold.amount_cents / 100 : nightlyPrice(data.stay) * nights,
-			offeredBack(data.stay.cashBack)
+			offeredBack(data.stay.cashBack),
+			cleaningFee
 		)
+	);
+	const nightsTotal = $derived(
+		hold ? formatCents(hold.amount_cents - hold.cleaning_fee_cents, hold.currency) : ''
 	);
 	const total = $derived(hold ? formatCents(hold.amount_cents, hold.currency) : '');
 	const perNight = $derived(
-		hold && nights > 0 ? formatCents(Math.round(hold.amount_cents / nights), hold.currency) : ''
+		hold && nights > 0
+			? formatCents(
+					Math.round((hold.amount_cents - hold.cleaning_fee_cents) / nights),
+					hold.currency
+				)
+			: ''
 	);
 
 	function parseHold(json: unknown): Hold {
 		return {
 			amount_cents: readNumber(json, 'amount_cents'),
+			cleaning_fee_cents: readNumber(json, 'cleaning_fee_cents'),
 			client_secret: readString(json, 'client_secret'),
 			currency: readString(json, 'currency')
 		};
@@ -454,7 +466,11 @@
 				{#if stay.earnsMoneyBack}
 					<p class="bonus">
 						<img src="/icons/deal-tag.webp" alt="" width="40" height="51" draggable="false" />
-						<span>Get up to {formatMoney(maxBack)} back</span>
+						<span>
+							{cleaningFee > 0
+								? `Get your ${formatMoney(maxBack)} cleaning fee back`
+								: `Get up to ${formatMoney(maxBack)} back`}
+						</span>
 					</p>
 				{/if}
 				<section class="card">
@@ -474,8 +490,9 @@
 						<h3>Cancellation</h3>
 						<p class="muted">
 							Your host has 12 hours to answer. Full refund if you cancel within 4 hours of
-							approval, or 5 or more days before check-in. After that you get half back. No
-							automatic refund after check-in.
+							approval, or 5 or more days before check-in. After that you get half
+							{cleaningFee > 0 ? 'of the nightly price back, plus the whole cleaning fee' : 'back'}.
+							No automatic refund after check-in.
 						</p>
 					</div>
 					<div class="block">
@@ -492,13 +509,26 @@
 							<dl>
 								<div>
 									<dt>{nights} {nights === 1 ? 'night' : 'nights'} × {perNight}</dt>
-									<dd>{total}</dd>
+									<dd>{nightsTotal}</dd>
 								</div>
+								{#if hold.cleaning_fee_cents > 0}
+									<div>
+										<dt>Cleaning fee</dt>
+										<dd>{formatCents(hold.cleaning_fee_cents, hold.currency)}</dd>
+									</div>
+								{/if}
 								<div class="sum">
 									<dt>Total USD</dt>
 									<dd>{total}</dd>
 								</div>
 							</dl>
+							{#if hold.cleaning_fee_cents > 0}
+								<p class="muted">
+									Send a photo of each chore from checkout day, within 24 hours of checkout, to get
+									the cleaning fee back. It counts unless your host rejects it. Your host keeps the
+									share for a chore with no photo or a rejected one.
+								</p>
+							{/if}
 						{:else if phase === 'error'}
 							<p class="muted">Your total will show here.</p>
 						{:else}

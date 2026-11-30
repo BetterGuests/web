@@ -72,6 +72,7 @@ export function toStay(listing: unknown): Stay {
 	const price = readField(listing, 'price');
 	const nightly = isRecord(price) ? readNumber(price, 'nightly_cents') / CENTS_PER_DOLLAR : null;
 	const cashBack = readCashBack(listing);
+	const cleaningFee = readNumber(price, 'cleaning_fee_cents') / CENTS_PER_DOLLAR;
 	const hostName = readString(listing, 'host_name') || 'Host';
 	const beds = readNumber(listing, 'beds');
 	const bedsLabel = `${beds} ${beds === 1 ? 'bed' : 'beds'}`;
@@ -108,6 +109,7 @@ export function toStay(listing: unknown): Stay {
 		publishedAt: readOptionalString(listing, 'published_at') ?? '',
 		total: nightly === null ? null : nightly * SAMPLE_NIGHTS,
 		totalWas: null,
+		cleaningFee,
 		lat: latitude,
 		lon: longitude,
 		host: {
