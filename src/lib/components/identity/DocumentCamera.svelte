@@ -1,78 +1,142 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import { Button } from '#lib/brand/index.ts';
+	import Icon from '#lib/components/Icon.svelte';
 	import type { Side } from '#lib/identity/types.ts';
 	import { SIDE_PROMPTS } from '#lib/identity/flow.ts';
+	import { aspectFor, cropRect, guideRect, type Rect } from '#lib/identity/framing.ts';
 
 	interface Props {
 		side: Side;
-		busy?: boolean;
-		onphoto: (photo: Blob) => void;
+		immersive?: boolean;
+		sending?: boolean;
+		onsend: (photo: Blob) => Promise<string[]>;
+		ondone: () => void;
+		onclose?: () => void;
 	}
 
-	let { side, busy = false, onphoto }: Props = $props();
+	let {
+		side,
+		immersive = false,
+		sending = $bindable(false),
+		onsend,
+		ondone,
+		onclose
+	}: Props = $props();
 
-	// Card IDs are 85.6 × 54 mm; a passport data page is about 125 × 88 mm.
-	const ASPECT = $derived(side === 'passport' ? 125 / 88 : 85.6 / 54);
-	// About 1 MB: sharp enough for the barcode and a reviewer, and small
-	// enough to upload within the API's 15-second read limit on a weak connection.
+	type Phase = 'ready' | 'live' | 'review' | 'tips';
+
 	const MAX_SIDE = 2400;
 	const JPEG_QUALITY = 0.85;
 
+	let phase = $state<Phase>('ready');
 	let video = $state<HTMLVideoElement | null>(null);
 	let fileInput = $state<HTMLInputElement | null>(null);
+	let stageWidth = $state(0);
+	let stageHeight = $state(0);
+	let problem = $state('');
+	let tips = $state<string[]>([]);
+	let photo = $state.raw<Blob | null>(null);
+	let preview = $state('');
+	let fromCamera = false;
 	let stream: MediaStream | null = null;
-	let cameraOn = $state(false);
-	let cameraProblem = $state('');
+	let attempt = 0;
+
 	const prompt = $derived(SIDE_PROMPTS[side]);
+	const stage = $derived({ width: stageWidth, height: stageHeight });
+	const guide = $derived(guideRect(stage, aspectFor(side)));
 
 	function releaseCamera() {
+		attempt += 1;
 		stream?.getTracks().forEach((track) => {
 			track.stop();
 		});
 		stream = null;
-		cameraOn = false;
 		if (video) video.srcObject = null;
 	}
 
-	onDestroy(releaseCamera);
+	function forgetPhoto() {
+		if (preview) URL.revokeObjectURL(preview);
+		preview = '';
+		photo = null;
+		tips = [];
+	}
 
-	// The camera starts only when the person taps, never in the background.
+	function turnOff() {
+		releaseCamera();
+		phase = 'ready';
+	}
+
+	function pauseWhenHidden() {
+		if (document.hidden && phase === 'live') turnOff();
+	}
+
+	onMount(() => {
+		if (immersive) void openCamera();
+	});
+
+	onDestroy(() => {
+		releaseCamera();
+		forgetPhoto();
+	});
+
 	async function openCamera() {
-		cameraProblem = '';
+		releaseCamera();
+		forgetPhoto();
+		problem = '';
 		if (!('mediaDevices' in navigator)) {
-			cameraProblem = 'This browser can’t open the camera. Choose a photo instead.';
+			phase = 'ready';
+			problem = 'This browser can’t open the camera. Choose a photo instead.';
 			return;
 		}
+		const mine = attempt;
+		phase = 'live';
 		try {
-			stream = await navigator.mediaDevices.getUserMedia({
+			const opened = await navigator.mediaDevices.getUserMedia({
 				video: {
 					facingMode: { ideal: 'environment' },
-					width: { ideal: 1920 },
-					height: { ideal: 1080 }
+					width: { ideal: 3840 },
+					height: { ideal: 2160 }
 				},
 				audio: false
 			});
-			cameraOn = true;
+			if (mine !== attempt) {
+				opened.getTracks().forEach((track) => {
+					track.stop();
+				});
+				return;
+			}
+			stream = opened;
 			if (video) {
-				video.srcObject = stream;
+				video.srcObject = opened;
 				await video.play();
 			}
 		} catch {
-			releaseCamera();
-			cameraProblem =
+			if (mine !== attempt) return;
+			turnOff();
+			problem =
 				'We couldn’t use the camera. You can allow it in your browser settings, or choose a photo instead.';
 		}
 	}
 
-	function toJpeg(source: CanvasImageSource, width: number, height: number): Promise<Blob> {
-		const scale = Math.min(1, MAX_SIDE / Math.max(width, height));
+	function toJpeg(source: CanvasImageSource, area: Rect): Promise<Blob> {
+		const scale = Math.min(1, MAX_SIDE / Math.max(area.width, area.height));
 		const canvas = document.createElement('canvas');
-		canvas.width = Math.round(width * scale);
-		canvas.height = Math.round(height * scale);
+		canvas.width = Math.round(area.width * scale);
+		canvas.height = Math.round(area.height * scale);
 		const context = canvas.getContext('2d');
 		if (!context) return Promise.reject(new Error('no canvas'));
-		context.drawImage(source, 0, 0, canvas.width, canvas.height);
+		context.drawImage(
+			source,
+			area.x,
+			area.y,
+			area.width,
+			area.height,
+			0,
+			0,
+			canvas.width,
+			canvas.height
+		);
 		return new Promise((done, fail) => {
 			canvas.toBlob(
 				(blob) => {
@@ -85,70 +149,170 @@
 		});
 	}
 
+	function review(taken: Blob, camera: boolean) {
+		releaseCamera();
+		forgetPhoto();
+		problem = '';
+		fromCamera = camera;
+		photo = taken;
+		preview = URL.createObjectURL(taken);
+		phase = 'review';
+	}
+
 	async function capture() {
-		if (!video || !cameraOn) return;
-		if (video.videoWidth === 0 || video.videoHeight === 0) {
-			cameraProblem = 'The camera is still starting. Try again in a moment.';
+		if (!video || !stream) return;
+		const size = { width: video.videoWidth, height: video.videoHeight };
+		if (size.width === 0 || size.height === 0) {
+			problem = 'The camera is still starting. Try again in a moment.';
 			return;
 		}
 		try {
-			const photo = await toJpeg(video, video.videoWidth, video.videoHeight);
-			releaseCamera();
-			onphoto(photo);
+			review(await toJpeg(video, cropRect(size, stage, guide)), true);
 		} catch {
-			cameraProblem = 'We couldn’t take that photo. Try again, or choose a photo instead.';
+			problem = 'We couldn’t take that photo. Try again, or choose a photo instead.';
 		}
 	}
 
-	// Photos chosen from the library are redrawn as JPEG on the device, which
-	// also drops their location and camera metadata before upload.
-	async function chosen(event: Event) {
-		const file = (event.currentTarget as HTMLInputElement).files?.[0];
-		(event.currentTarget as HTMLInputElement).value = '';
-		if (!file) return;
+	async function open(file: File) {
 		try {
 			const bitmap = await createImageBitmap(file);
-			const photo = await toJpeg(bitmap, bitmap.width, bitmap.height);
+			const area = { x: 0, y: 0, width: bitmap.width, height: bitmap.height };
+			const redrawn = await toJpeg(bitmap, area);
 			bitmap.close();
-			onphoto(photo);
+			review(redrawn, false);
 		} catch {
-			cameraProblem = 'We couldn’t open that file. Choose a JPEG or PNG photo.';
+			problem = 'We couldn’t open that file. Choose a JPEG or PNG photo.';
 		}
+	}
+
+	function chosen(event: Event) {
+		const input = event.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		input.value = '';
+		if (file) void open(file);
+	}
+
+	function dropped(event: DragEvent) {
+		event.preventDefault();
+		const file = event.dataTransfer?.files[0];
+		if (file && !sending) void open(file);
+	}
+
+	async function use() {
+		if (!photo || sending) return;
+		sending = true;
+		problem = '';
+		try {
+			const found = await onsend(photo);
+			if (found.length === 0) {
+				ondone();
+				return;
+			}
+			tips = found;
+			phase = 'tips';
+		} catch (error) {
+			problem = error instanceof Error ? error.message : 'We couldn’t send that photo. Try again.';
+		} finally {
+			sending = false;
+		}
+	}
+
+	function retake() {
+		if (fromCamera) {
+			void openCamera();
+			return;
+		}
+		forgetPhoto();
+		problem = '';
+		phase = 'ready';
 	}
 </script>
 
-<section class="capture" aria-labelledby="capture-title">
-	<h2 id="capture-title" class="title">{prompt.title}</h2>
-	<p class="hint">{prompt.hint}</p>
+<svelte:document onvisibilitychange={pauseWhenHidden} />
 
-	<div class="viewport" style:aspect-ratio={ASPECT}>
-		<video bind:this={video} playsinline muted class:on={cameraOn} aria-hidden="true"></video>
-		<div class="frame" aria-hidden="true"></div>
-		{#if !cameraOn}
-			<div class="placeholder">
-				<Button variant="primary" onclick={openCamera} disabled={busy}>Open camera</Button>
-			</div>
+<section class="capture" class:immersive aria-labelledby="capture-title">
+	<header class="head">
+		<div>
+			<h2 id="capture-title">{prompt.title}</h2>
+			<p class="hint">
+				{phase === 'review' ? 'Is every detail sharp and easy to read?' : prompt.hint}
+			</p>
+		</div>
+		{#if onclose}
+			<button type="button" class="close" aria-label="Close camera" onclick={onclose}>
+				<Icon name="close" size={18} />
+			</button>
+		{/if}
+	</header>
+
+	<div
+		class="stage"
+		role="group"
+		aria-label="Photo area"
+		style:aspect-ratio={immersive ? undefined : '16 / 10'}
+		bind:clientWidth={stageWidth}
+		bind:clientHeight={stageHeight}
+		ondragover={(event) => {
+			event.preventDefault();
+		}}
+		ondrop={dropped}
+	>
+		<video bind:this={video} playsinline muted class:on={phase === 'live'} aria-hidden="true"
+		></video>
+		{#if preview}
+			<img src={preview} alt="Check before sending" />
+		{:else}
+			<div
+				class="frame"
+				style:left="{guide.x}px"
+				style:top="{guide.y}px"
+				style:width="{guide.width}px"
+				style:height="{guide.height}px"
+				aria-hidden="true"
+			></div>
+		{/if}
+		{#if phase === 'ready' && !immersive}
+			<p class="drop">Drag a photo here</p>
 		{/if}
 	</div>
 
-	{#if cameraProblem}
-		<p class="problem" role="alert">{cameraProblem}</p>
-	{/if}
-
-	<div class="actions">
-		{#if cameraOn}
-			<Button variant="accent" fullWidth onclick={capture} loading={busy}>Take photo</Button>
-			<Button variant="ghost" fullWidth onclick={releaseCamera}>Turn camera off</Button>
+	<div class="controls">
+		{#if problem}
+			<p class="problem" role="alert">{problem}</p>
 		{/if}
-		<Button variant="secondary" fullWidth disabled={busy} onclick={() => fileInput?.click()}>
-			Choose a photo instead
-		</Button>
+		{#each tips as tip (tip)}
+			<p class="tip" role="status">{tip}</p>
+		{/each}
+
+		{#if phase === 'live'}
+			<Button variant="accent" fullWidth onclick={capture}>Take photo</Button>
+			{#if !immersive}
+				<Button variant="ghost" fullWidth onclick={turnOff}>Turn camera off</Button>
+			{/if}
+		{:else if phase === 'review'}
+			<Button variant="accent" fullWidth loading={sending} onclick={use}>Use this photo</Button>
+			<Button variant="secondary" fullWidth disabled={sending} onclick={retake}>Retake</Button>
+		{:else if phase === 'tips'}
+			<Button variant="accent" fullWidth onclick={retake}>Retake</Button>
+			<Button variant="secondary" fullWidth onclick={ondone}>Keep this photo</Button>
+		{:else if immersive}
+			<Button variant="accent" fullWidth onclick={openCamera}>Open camera</Button>
+		{:else}
+			<Button variant="accent" fullWidth onclick={() => fileInput?.click()}>Choose a photo</Button>
+			<Button variant="secondary" fullWidth onclick={openCamera}>Use this computer’s camera</Button>
+		{/if}
+		{#if phase === 'live' || (phase === 'ready' && immersive)}
+			<Button variant="ghost" fullWidth onclick={() => fileInput?.click()}>
+				Choose a photo instead
+			</Button>
+		{/if}
 		<input
 			bind:this={fileInput}
 			class="file"
 			type="file"
 			accept="image/jpeg,image/png,image/heic,image/heif"
-			aria-label="Choose a photo of your {prompt.title.toLowerCase()}"
+			aria-label="Choose a photo: {prompt.title.toLowerCase()}"
+			tabindex="-1"
 			onchange={chosen}
 		/>
 	</div>
@@ -159,52 +323,108 @@
 		display: grid;
 		gap: 12px;
 	}
-	.title {
+	.immersive {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto minmax(0, 1fr) auto;
+		grid-template-areas: 'head' 'stage' 'controls';
+		box-sizing: border-box;
+		height: 100%;
+		padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+			max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+	}
+	.immersive .head {
+		grid-area: head;
+	}
+	.immersive .stage {
+		grid-area: stage;
+	}
+	.immersive .controls {
+		grid-area: controls;
+		align-content: end;
+	}
+	.head {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 12px;
+	}
+	h2 {
 		margin: 0;
 		font-size: 1.25rem;
 	}
 	.hint {
-		margin: 0;
-		color: var(--bg-sand-ink);
+		margin: 4px 0 0;
+		color: var(--bg-ink-2);
 	}
-	.viewport {
+	.close {
+		display: grid;
+		flex: 0 0 44px;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		border: 0;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-sunken);
+		color: var(--bg-ink);
+		cursor: pointer;
+	}
+	.close:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
+	}
+	.stage {
 		position: relative;
 		width: 100%;
+		min-height: 0;
 		overflow: hidden;
 		border-radius: 16px;
-		background: var(--bg-ink);
+		background: #15120f;
 	}
-	video {
+	video,
+	img {
 		position: absolute;
 		inset: 0;
 		width: 100%;
 		height: 100%;
+	}
+	video {
 		object-fit: cover;
 		opacity: 0;
 	}
 	video.on {
 		opacity: 1;
 	}
+	img {
+		object-fit: contain;
+	}
 	.frame {
 		position: absolute;
-		inset: 8%;
-		border: 3px solid var(--bg-on-primary);
+		box-sizing: border-box;
+		border: 3px solid #fff;
 		border-radius: 12px;
-		box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.35);
+		box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.4);
+		pointer-events: none;
 	}
-	.placeholder {
+	.drop {
 		position: absolute;
 		inset: 0;
 		display: grid;
 		place-items: center;
-	}
-	.problem {
 		margin: 0;
-		color: var(--bg-error);
+		color: #fff;
+		pointer-events: none;
 	}
-	.actions {
+	.controls {
 		display: grid;
 		gap: 8px;
+	}
+	.problem,
+	.tip {
+		margin: 0;
+	}
+	.problem {
+		color: var(--bg-error);
 	}
 	.file {
 		position: absolute;
@@ -212,6 +432,17 @@
 		height: 1px;
 		opacity: 0;
 		pointer-events: none;
+	}
+	@media (orientation: landscape) {
+		.immersive {
+			grid-template-columns: minmax(0, 1fr) minmax(200px, 280px);
+			grid-template-rows: auto minmax(0, 1fr);
+			grid-template-areas: 'stage head' 'stage controls';
+			column-gap: 16px;
+		}
+		.immersive .controls {
+			overflow-y: auto;
+		}
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		video {

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+	codeExpired,
 	desktopStep,
 	handoffLink,
 	photoTips,
@@ -82,4 +83,11 @@ void test('the stashed token is read once and then forgotten', () => {
 	assert.equal(takeHandoffToken(scope, ''), 'abcDEF123_-abcDEF123_-xyz');
 	assert.equal(scope.__bgIdHandoff, undefined);
 	assert.equal(takeHandoffToken(scope, ''), null);
+});
+
+void test('the code only expires while no phone has used it', () => {
+	assert.equal(codeExpired(base, 1000, 999), false);
+	assert.equal(codeExpired(base, 1000, 1000), true);
+	assert.equal(codeExpired({ ...base, phoneConnected: true }, 1000, 5000), false);
+	assert.equal(codeExpired({ ...base, state: 'document_received' }, 1000, 5000), false);
 });

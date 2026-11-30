@@ -3,21 +3,22 @@
 	import { page } from '$app/state';
 	import { safeNextPath } from '#lib/auth/paths.ts';
 	import { BrandLoader, Button, Checkbox, TopBar } from '#lib/brand/index.ts';
-	import SandQr from '#lib/components/SandQr.svelte';
 	import IdCapture from '#lib/components/identity/IdCapture.svelte';
+	import IdHandoff from '#lib/components/identity/IdHandoff.svelte';
 	import IdResult from '#lib/components/identity/IdResult.svelte';
 	import { failureOf } from '#lib/api/api.ts';
 	import { latestStatus, sessionStatus, startSession } from '#lib/identity/api.ts';
+	import { currentDevice, type Device } from '#lib/identity/device.ts';
 	import { CONSENT_LABEL, DISCLOSURE } from '#lib/identity/disclosure.ts';
-	import { desktopStep, handoffLink, stopsPolling, type DesktopStep } from '#lib/identity/flow.ts';
+	import { codeExpired, handoffLink, stopsPolling } from '#lib/identity/flow.ts';
 	import type { IdSession } from '#lib/identity/types.ts';
 
 	const POLL_MS = 3000;
-	const DESKTOP_QUERY = '(pointer: fine) and (min-width: 768px)';
 
 	type View = 'loading' | 'disclosure' | 'handoff' | 'capture' | 'result';
 
 	let view = $state<View>('loading');
+	let device = $state<Device>('phone');
 	let consented = $state(false);
 	let starting = $state(false);
 	let message = $state('');
@@ -25,23 +26,13 @@
 	let link = $state('');
 	let linkExpiresAt = 0;
 	let linkExpired = $state(false);
-	let copied = $state(false);
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let stopped = false;
 
-	const STEP_COPY: Record<DesktopStep, string> = {
-		waiting: 'Waiting for your phone…',
-		connected: 'Phone connected. Take the photos on your phone.',
-		capturing: 'Taking photos…',
-		processing: 'Checking your document…',
-		review: 'Sent for review.',
-		verified: 'Done.',
-		unsuccessful: 'Not accepted.',
-		expired: 'This check has ended.'
-	};
-	const step = $derived(session ? desktopStep(session) : 'waiting');
-	// Where to go after a pass, e.g. back to publishing a listing.
 	const next = $derived(safeNextPath(page.url.searchParams.get('next')) ?? '/');
+	const roomy = $derived(
+		view === 'disclosure' || view === 'handoff' || (view === 'capture' && device !== 'phone')
+	);
 
 	onDestroy(() => {
 		stopped = true;
@@ -49,6 +40,7 @@
 	});
 
 	onMount(async () => {
+		device = currentDevice();
 		try {
 			const latest = await latestStatus();
 			if (['verified', 'manual_review', 'processing'].includes(latest.state)) {
@@ -57,7 +49,7 @@
 				return;
 			}
 		} catch {
-			// No status yet: show the disclosure.
+			session = null;
 		}
 		view = 'disclosure';
 	});
@@ -69,14 +61,17 @@
 		}, POLL_MS);
 	}
 
+	function isShowingCodeFor(id: string): boolean {
+		return !stopped && view === 'handoff' && session?.id === id;
+	}
+
 	async function refresh() {
-		if (stopped || !session) return;
-		linkExpired = Date.now() >= linkExpiresAt;
-		try {
-			session = await sessionStatus(session.id);
-		} catch {
-			// Keep polling; the status route may blip.
-		}
+		const watched = session;
+		if (!watched || !isShowingCodeFor(watched.id)) return;
+		const latest = await sessionStatus(watched.id).catch(() => watched);
+		if (!isShowingCodeFor(watched.id)) return;
+		session = latest;
+		linkExpired = codeExpired(session, linkExpiresAt, Date.now());
 		if (stopsPolling(session.state) || session.state === 'manual_review') {
 			view = 'result';
 			return;
@@ -84,7 +79,7 @@
 		poll();
 	}
 
-	async function start() {
+	async function start(target: 'handoff' | 'capture') {
 		if (!consented || starting) return;
 		starting = true;
 		message = '';
@@ -93,23 +88,13 @@
 			session = started.session;
 			linkExpiresAt = Date.parse(started.handoffExpiresAt);
 			linkExpired = false;
-			// The token lives only in memory and in the QR code's URL fragment.
 			link = handoffLink(location.origin, started.handoffToken);
-			view = window.matchMedia(DESKTOP_QUERY).matches ? 'handoff' : 'capture';
-			if (view === 'handoff') poll();
+			view = target;
+			if (target === 'handoff') poll();
 		} catch (error) {
 			message = failureOf(error).message || 'We couldn’t start the check. Try again.';
 		} finally {
 			starting = false;
-		}
-	}
-
-	async function copyLink() {
-		try {
-			await navigator.clipboard.writeText(link);
-			copied = true;
-		} catch {
-			copied = false;
 		}
 	}
 
@@ -136,56 +121,54 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<TopBar title="Verify your ID" backHref={next} />
+<main class="page" class:roomy>
+	<TopBar title="Verify your ID" backHref={next} />
 
-<main class="page">
 	{#if view === 'loading'}
 		<BrandLoader />
 	{:else if view === 'disclosure'}
 		<h1>Before you start</h1>
 		<dl class="disclosure">
 			{#each DISCLOSURE as item (item.heading)}
-				<dt>{item.heading}</dt>
-				<dd>{item.body}</dd>
+				<div>
+					<dt>{item.heading}</dt>
+					<dd>{item.body}</dd>
+				</div>
 			{/each}
 		</dl>
-		<Checkbox checked={consented} onchange={(value: boolean) => (consented = value)}
-			>{CONSENT_LABEL}</Checkbox
-		>
-		{#if message}<p class="problem" role="alert">{message}</p>{/if}
-		<Button variant="accent" fullWidth disabled={!consented} loading={starting} onclick={start}>
-			Continue
-		</Button>
-		<p class="small">
-			Agreeing here is separate from our Terms. You can cancel at any time before sending.
-		</p>
-	{:else if view === 'handoff' && session}
-		<h1>Scan with your phone</h1>
-		<p>Open your phone’s camera and scan this code. Sign in with the same account on your phone.</p>
-		<div class="qr">
-			{#if linkExpired}
-				<p>This code has expired.</p>
-				<Button variant="primary" onclick={start} loading={starting}>Get a new code</Button>
-			{:else}
-				<SandQr {link} />
-			{/if}
-		</div>
-		<p class="status" role="status" aria-live="polite">{STEP_COPY[step]}</p>
-		<details class="alternatives">
-			<summary>Can’t scan the code?</summary>
-			<p>
-				Copy the link and open it on your phone, signed in to the same account. It works once and
-				expires in 10 minutes.
-			</p>
-			<Button variant="secondary" size="sm" onclick={copyLink}
-				>{copied ? 'Copied' : 'Copy link'}</Button
+		<div class="agree">
+			<Checkbox checked={consented} onchange={(value: boolean) => (consented = value)}
+				>{CONSENT_LABEL}</Checkbox
 			>
-			<p>Or take or choose the photos on this computer.</p>
-			<Button variant="secondary" size="sm" onclick={useThisDevice}>Use this device</Button>
-		</details>
+			{#if message}<p class="problem" role="alert">{message}</p>{/if}
+			<Button
+				variant="accent"
+				fullWidth
+				disabled={!consented}
+				loading={starting}
+				onclick={() => start(device === 'desktop' ? 'handoff' : 'capture')}
+			>
+				Continue
+			</Button>
+			<p class="small">
+				Agreeing here is separate from our Terms. You can cancel at any time before sending.
+			</p>
+		</div>
+	{:else if view === 'handoff' && session}
+		{#if message}<p class="problem" role="alert">{message}</p>{/if}
+		<IdHandoff
+			{session}
+			{device}
+			{link}
+			expired={linkExpired}
+			renewing={starting}
+			onrenew={() => start('handoff')}
+			onhere={useThisDevice}
+		/>
 	{:else if view === 'capture' && session}
 		<h1>Add your ID</h1>
-		<IdCapture {session} onsession={updated} />
+		{#if message}<p class="problem" role="alert">{message}</p>{/if}
+		<IdCapture {session} {device} onsession={updated} onswitch={() => start('handoff')} />
 	{:else if view === 'result' && session}
 		<IdResult {session} onretry={retry} doneHref={next} />
 	{/if}
@@ -195,46 +178,54 @@
 	.page {
 		display: grid;
 		gap: 16px;
+		align-content: start;
 		max-width: 560px;
 		margin: 0 auto;
-		padding: 16px;
+		padding: 16px 16px max(32px, env(safe-area-inset-bottom));
 	}
-	h1 {
+	h1,
+	p {
 		margin: 0;
 	}
 	.disclosure {
 		display: grid;
-		gap: 4px 0;
+		gap: 12px;
 		margin: 0;
 	}
 	.disclosure dt {
-		margin-top: 8px;
 		font-weight: 600;
 	}
 	.disclosure dd {
-		margin: 0;
+		margin: 4px 0 0;
 	}
-	.qr {
+	.agree {
 		display: grid;
-		place-items: center;
-		width: min(320px, 100%);
-		margin: 8px auto;
-	}
-	.status {
-		text-align: center;
-		font-weight: 600;
-	}
-	.alternatives {
-		display: grid;
-		gap: 8px;
+		gap: 12px;
 	}
 	.problem {
-		margin: 0;
 		color: var(--bg-error);
 	}
 	.small {
-		margin: 0;
+		color: var(--bg-ink-2);
 		font-size: 0.875rem;
-		color: var(--bg-sand-ink);
+	}
+	@media (min-width: 720px) {
+		.page.roomy {
+			max-width: 880px;
+		}
+		.disclosure div {
+			display: grid;
+			grid-template-columns: 220px 1fr;
+			gap: 16px;
+			padding-bottom: 12px;
+			border-bottom: 1px solid var(--bg-hairline);
+		}
+		.disclosure dd {
+			margin: 0;
+		}
+		.agree {
+			justify-self: center;
+			width: min(100%, 480px);
+		}
 	}
 </style>

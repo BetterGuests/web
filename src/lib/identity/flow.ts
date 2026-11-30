@@ -3,25 +3,16 @@ import type { DocumentType, IdSession, SessionState, Side } from '#lib/identity/
 export const CONTINUE_PATH = '/verify/continue';
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{20,128}$/;
 
-/**
- * The phone link. The token goes in the URL fragment (after #), which
- * browsers never send to a server, so it can't end up in logs or analytics.
- */
 export function handoffLink(origin: string, token: string): string {
 	return `${origin}${CONTINUE_PATH}#t=${encodeURIComponent(token)}`;
 }
 
-/**
- * The token app.html moved off the address bar before any script ran, or
- * the current fragment as a fallback. It's removed once read.
- */
 export function takeHandoffToken(scope: { __bgIdHandoff?: string }, hash: string): string | null {
 	const stashed = scope.__bgIdHandoff;
 	delete scope.__bgIdHandoff;
 	return tokenFromFragment(stashed ?? hash);
 }
 
-/** Reads the token from location.hash, or null if it isn't well formed. */
 export function tokenFromFragment(hash: string): string | null {
 	const params = new URLSearchParams(hash.startsWith('#') ? hash.slice(1) : hash);
 	const token = params.get('t');
@@ -38,6 +29,12 @@ export function sidesFor(kind: DocumentType): Side[] {
 	return kind === 'passport' ? ['passport'] : ['front', 'back'];
 }
 
+export const SIDE_NAMES: Record<Side, string> = {
+	front: 'Front',
+	back: 'Back',
+	passport: 'Photo page'
+};
+
 export const SIDE_PROMPTS: Record<Side, { title: string; hint: string }> = {
 	front: { title: 'Front of your ID', hint: 'Fit the whole card inside the frame.' },
 	back: { title: 'Back of your ID', hint: 'Make sure the barcode is sharp and not shiny.' },
@@ -53,7 +50,6 @@ const PROBLEM_TIPS: Record<string, string> = {
 	too_dark: 'It’s a bit dark. Try somewhere brighter.'
 };
 
-/** Capture hints. They never block sending: a person reviews every photo. */
 export function photoTips(problems: readonly string[]): string[] {
 	return problems.map((problem) => PROBLEM_TIPS[problem]).filter((tip): tip is string => !!tip);
 }
@@ -73,7 +69,6 @@ export type DesktopStep =
 	| 'unsuccessful'
 	| 'expired';
 
-/** What the desktop shows while the phone does the work. */
 export function desktopStep(session: IdSession): DesktopStep {
 	switch (session.state) {
 		case 'awaiting_document':
@@ -102,6 +97,10 @@ const FINISHED: readonly SessionState[] = [
 	'cancelled',
 	'revoked'
 ];
+
+export function codeExpired(session: IdSession, expiresAt: number, now: number): boolean {
+	return session.state === 'awaiting_document' && !session.phoneConnected && now >= expiresAt;
+}
 
 export function stopsPolling(state: SessionState): boolean {
 	return FINISHED.includes(state) && state !== 'manual_review';

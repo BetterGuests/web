@@ -1,58 +1,106 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import { Button, Segmented } from '#lib/brand/index.ts';
+	import { Button } from '#lib/brand/index.ts';
+	import ChoiceTiles from '#lib/components/ChoiceTiles.svelte';
 	import DocumentCamera from '#lib/components/identity/DocumentCamera.svelte';
 	import { failureOf } from '#lib/api/api.ts';
 	import { cancelSession, sessionStatus, submitSession, uploadSide } from '#lib/identity/api.ts';
-	import { DOCUMENT_LABELS, photoTips, readyToSend, sidesFor } from '#lib/identity/flow.ts';
+	import type { Device } from '#lib/identity/device.ts';
+	import {
+		DOCUMENT_LABELS,
+		SIDE_NAMES,
+		photoTips,
+		readyToSend,
+		sidesFor
+	} from '#lib/identity/flow.ts';
 	import type { DocumentType, IdSession, Side } from '#lib/identity/types.ts';
 
 	interface Props {
 		session: IdSession;
+		device: Device;
 		onsession: (session: IdSession) => void;
+		onswitch?: () => void;
 	}
 
-	let { session, onsession }: Props = $props();
+	let { session, device, onsession, onswitch }: Props = $props();
 
 	const KINDS: DocumentType[] = ['drivers_license', 'state_id', 'passport'];
-	let chosenKind = $state<DocumentType>('drivers_license');
-	// Once a photo is in, the server fixes the document type for this check.
-	const kind = $derived(session.documentType ?? chosenKind);
-	let retaking = $state<Side | null>(null);
+	const KIND_OPTIONS = KINDS.map((value) => ({ value, label: DOCUMENT_LABELS[value] }));
+
+	let chosenKind = $state<string>('drivers_license');
+	let pinned = $state<Side | null>(null);
+	let shooting = $state(false);
+	let sending = $state(false);
 	let busy = $state(false);
 	let message = $state('');
-	let tips = $state<Record<string, string[]>>({});
 	let previews = $state<Record<string, string>>({});
+	let tips = $state<Record<string, string[]>>({});
+	let cameraDialog = $state<HTMLDialogElement | null>(null);
 
+	const handheld = $derived(device !== 'desktop');
+	const kind = $derived(session.documentType ?? (chosenKind as DocumentType));
 	const locked = $derived(session.documentType !== null);
 	const sides = $derived(sidesFor(kind));
-	const nextSide = $derived(
-		retaking ?? sides.find((side) => !session.sidesUploaded.includes(side)) ?? null
-	);
-	const ready = $derived(readyToSend(session) && retaking === null);
+	const missing = $derived(sides.find((side) => !session.sidesUploaded.includes(side)) ?? null);
+	const current = $derived(pinned && sides.includes(pinned) ? pinned : missing);
+	const ready = $derived(readyToSend(session) && pinned === null);
+
+	$effect(() => {
+		if (!cameraDialog) return;
+		if (shooting && !cameraDialog.open) cameraDialog.showModal();
+		if (!shooting && cameraDialog.open) cameraDialog.close();
+	});
 
 	function forgetPreviews() {
 		for (const url of Object.values(previews)) URL.revokeObjectURL(url);
 		previews = {};
 	}
 
-	// Previews exist only in this tab's memory and are dropped when it closes.
 	onDestroy(forgetPreviews);
 
-	async function sendPhoto(side: Side, photo: Blob) {
-		busy = true;
+	function shoot(side: Side | null) {
+		pinned = side;
+		shooting = handheld;
+	}
+
+	function closeCamera() {
+		shooting = false;
+		pinned = null;
+	}
+
+	function finishedSide() {
+		pinned = null;
+		if (missing === null) shooting = false;
+	}
+
+	function keepCameraWhileSending(event: Event) {
+		if (sending) event.preventDefault();
+	}
+
+	async function sendPhoto(side: Side, photo: Blob): Promise<string[]> {
+		pinned = side;
 		message = '';
 		try {
 			const result = await uploadSide(session.id, kind, side, photo);
 			if (previews[side]) URL.revokeObjectURL(previews[side]);
 			previews = { ...previews, [side]: URL.createObjectURL(photo) };
-			tips = { ...tips, [side]: photoTips(result.quality.problems) };
-			retaking = null;
+			const found = photoTips(result.quality.problems);
+			tips = { ...tips, [side]: found };
 			onsession(result.session);
+			return found;
 		} catch (error) {
-			message = failureOf(error).message || 'We couldn’t send that photo. Try again.';
-		} finally {
-			busy = false;
+			throw new Error(failureOf(error).message || 'We couldn’t send that photo. Try again.', {
+				cause: error
+			});
+		}
+	}
+
+	async function sentAlready(): Promise<IdSession | null> {
+		try {
+			const found = await sessionStatus(session.id);
+			return found.state === 'processing' || found.state === 'manual_review' ? found : null;
+		} catch {
+			return null;
 		}
 	}
 
@@ -64,18 +112,11 @@
 			forgetPreviews();
 			onsession(result);
 		} catch (error) {
-			// The response may have been lost after the server accepted it.
-			// Check before showing an error, so nobody is told it failed when
-			// it's actually in review.
-			try {
-				const current = await sessionStatus(session.id);
-				if (current.state === 'processing' || current.state === 'manual_review') {
-					forgetPreviews();
-					onsession(current);
-					return;
-				}
-			} catch {
-				// Fall through to the original error.
+			const accepted = await sentAlready();
+			if (accepted) {
+				forgetPreviews();
+				onsession(accepted);
+				return;
 			}
 			message = failureOf(error).message || 'We couldn’t send your ID. Try again.';
 		} finally {
@@ -96,122 +137,226 @@
 	}
 </script>
 
-<div class="flow">
-	{#if !locked}
-		<Segmented
-			label="Which ID are you using?"
-			mode="radio"
-			fullWidth
-			value={kind}
-			options={KINDS.map((value) => ({ value, label: DOCUMENT_LABELS[value] }))}
-			onchange={(value) => (chosenKind = value as DocumentType)}
-		/>
-	{:else}
-		<p class="using">Using your {DOCUMENT_LABELS[kind].toLowerCase()}</p>
-	{/if}
-
-	<ol class="steps" aria-label="Photos needed">
-		{#each sides as side (side)}
-			<li class:done={session.sidesUploaded.includes(side)}>
-				<span>{side === 'passport' ? 'Photo page' : side === 'front' ? 'Front' : 'Back'}</span>
-				{#if session.sidesUploaded.includes(side)}
-					<span class="sr-only">added</span>
-				{/if}
-			</li>
-		{/each}
-	</ol>
-
-	{#if nextSide}
-		{#key nextSide}
-			<DocumentCamera
-				side={nextSide}
-				{busy}
-				onphoto={(photo: Blob) => sendPhoto(nextSide, photo)}
-			/>
-		{/key}
-	{/if}
-
-	{#each sides as side (side)}
-		{#if previews[side] && retaking !== side}
-			<figure class="preview">
-				<img
-					src={previews[side]}
-					alt="Your {side === 'passport' ? 'passport page' : side + ' of the ID'} photo"
+<div class="capture-flow">
+	<div class="flow" class:split={!handheld && current !== null}>
+		<div class="pick">
+			{#if !locked}
+				<ChoiceTiles
+					legend="Which ID are you using?"
+					name="id-kind"
+					options={KIND_OPTIONS}
+					bind:value={chosenKind}
 				/>
-				<figcaption>
-					{#each tips[side] ?? [] as tip (tip)}
-						<p class="tip">{tip}</p>
-					{/each}
-					<Button variant="link" size="sm" onclick={() => (retaking = side)} disabled={busy}
-						>Retake</Button
-					>
-				</figcaption>
-			</figure>
+			{:else}
+				<p class="using">Using your {DOCUMENT_LABELS[kind].toLowerCase()}</p>
+			{/if}
+
+			<ol class="sides" class:wide={device === 'tablet'} aria-label="Photos needed">
+				{#each sides as side (side)}
+					{@const added = session.sidesUploaded.includes(side)}
+					<li class:added>
+						{#if previews[side]}
+							<img src={previews[side]} alt="" />
+						{/if}
+						<div class="about">
+							<span class="name">{SIDE_NAMES[side]}</span>
+							<span class="state">{added ? 'Added' : 'Needed'}</span>
+							{#each tips[side] ?? [] as tip (tip)}
+								<span class="tip">{tip}</span>
+							{/each}
+						</div>
+						{#if added}
+							<Button
+								variant="ghost"
+								size="sm"
+								disabled={busy || sending}
+								onclick={() => {
+									shoot(side);
+								}}
+							>
+								Retake<span class="sr-only"> {SIDE_NAMES[side].toLowerCase()}</span>
+							</Button>
+						{/if}
+					</li>
+				{/each}
+			</ol>
+		</div>
+
+		{#if handheld}
+			{#if missing}
+				<Button
+					variant="accent"
+					fullWidth
+					onclick={() => {
+						shoot(null);
+					}}
+				>
+					Take photo: {SIDE_NAMES[missing].toLowerCase()}
+				</Button>
+			{/if}
+			<dialog
+				bind:this={cameraDialog}
+				class="camera"
+				aria-label="Camera"
+				oncancel={keepCameraWhileSending}
+				onclose={closeCamera}
+			>
+				{#if shooting && current}
+					{#key current}
+						<DocumentCamera
+							immersive
+							side={current}
+							bind:sending
+							onsend={(photo: Blob) => sendPhoto(current, photo)}
+							ondone={finishedSide}
+							onclose={sending ? undefined : closeCamera}
+						/>
+					{/key}
+				{/if}
+			</dialog>
+		{:else if current}
+			<div class="viewfinder">
+				{#key current}
+					<DocumentCamera
+						side={current}
+						bind:sending
+						onsend={(photo: Blob) => sendPhoto(current, photo)}
+						ondone={finishedSide}
+					/>
+				{/key}
+			</div>
 		{/if}
-	{/each}
 
-	{#if message}
-		<p class="problem" role="alert">{message}</p>
-	{/if}
+		<div class="actions">
+			{#if message}
+				<p class="problem" role="alert">{message}</p>
+			{/if}
 
-	{#if ready}
-		<Button variant="accent" fullWidth loading={busy} onclick={send}>Send for review</Button>
-	{/if}
-	<Button variant="ghost" fullWidth disabled={busy} onclick={cancel}
-		>Cancel and delete photos</Button
-	>
+			{#if ready}
+				<Button variant="accent" fullWidth loading={busy} onclick={send}>Send for review</Button>
+			{/if}
+			{#if onswitch}
+				<Button variant="secondary" fullWidth disabled={busy || sending} onclick={onswitch}>
+					Continue on another device
+				</Button>
+				{#if locked}
+					<p class="small">Switching deletes the photos you added, and you take them again.</p>
+				{/if}
+			{/if}
+			<Button variant="ghost" fullWidth disabled={busy || sending} onclick={cancel}>
+				Cancel and delete photos
+			</Button>
+		</div>
+	</div>
 </div>
 
 <style>
-	.flow {
+	.capture-flow {
+		container-type: inline-size;
+	}
+	.flow,
+	.pick,
+	.actions {
 		display: grid;
 		gap: 16px;
+		align-content: start;
+		min-width: 0;
+	}
+	@container (min-width: 720px) {
+		.flow.split {
+			grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+			grid-template-rows: auto 1fr;
+			grid-template-areas: 'pick camera' 'actions camera';
+			column-gap: 32px;
+		}
+		.split .pick {
+			grid-area: pick;
+		}
+		.split .viewfinder {
+			grid-area: camera;
+		}
+		.split .actions {
+			grid-area: actions;
+		}
+	}
+	.using,
+	.problem,
+	.small {
+		margin: 0;
 	}
 	.using {
-		margin: 0;
 		font-weight: 600;
 	}
-	.steps {
-		display: flex;
+	.problem {
+		color: var(--bg-error);
+	}
+	.small {
+		color: var(--bg-ink-2);
+		font-size: 0.875rem;
+		text-align: center;
+	}
+	.sides {
+		display: grid;
 		gap: 8px;
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
-	.steps li {
-		flex: 1;
-		padding: 8px 12px;
-		border-radius: 999px;
-		background: var(--bg-sunken);
-		text-align: center;
+	.sides.wide {
+		grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
 	}
-	.steps li.done {
-		background: var(--bg-verified-bg);
-		color: var(--bg-verified-ink);
-	}
-	.preview {
-		display: grid;
-		grid-template-columns: 96px 1fr;
-		gap: 12px;
+	.sides li {
+		display: flex;
 		align-items: center;
-		margin: 0;
+		gap: 12px;
+		min-height: 72px;
+		padding: 12px 16px;
+		border-radius: 16px;
+		box-shadow: inset 0 0 0 1px var(--bg-hairline);
 	}
-	.preview img {
-		width: 96px;
+	.sides li.added {
+		background: var(--bg-sunken);
+	}
+	.sides img {
+		width: 72px;
 		border-radius: 8px;
 	}
-	.tip,
-	.problem {
-		margin: 0 0 4px;
+	.about {
+		display: grid;
+		flex: 1;
+		min-width: 0;
 	}
-	.problem {
-		color: var(--bg-error);
+	.name {
+		font-weight: 600;
+	}
+	.state,
+	.tip {
+		color: var(--bg-ink-2);
+		font-size: 0.875rem;
+	}
+	.camera {
+		position: fixed;
+		inset: 0;
+		box-sizing: border-box;
+		width: 100%;
+		max-width: none;
+		height: 100%;
+		height: 100dvh;
+		max-height: none;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: var(--bg-card);
+		color: var(--bg-ink);
+	}
+	:global(body:has(dialog.camera[open])) {
+		overflow: hidden;
 	}
 	.sr-only {
 		position: absolute;
 		width: 1px;
 		height: 1px;
 		overflow: hidden;
-		clip: rect(0 0 0 0);
+		clip-path: inset(50%);
 	}
 </style>

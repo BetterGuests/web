@@ -1,0 +1,54 @@
+import type { Side } from '#lib/identity/types.ts';
+
+export interface Size {
+	readonly width: number;
+	readonly height: number;
+}
+
+export interface Rect extends Size {
+	readonly x: number;
+	readonly y: number;
+}
+
+const CARD_ASPECT = 85.6 / 54;
+const PASSPORT_ASPECT = 125 / 88;
+const GUIDE_MAX_WIDTH = 0.92;
+const GUIDE_MAX_HEIGHT = 0.86;
+const CROP_MARGIN = 0.08;
+export const MIN_PHOTO_SHORT_SIDE = 600;
+
+export function aspectFor(side: Side): number {
+	return side === 'passport' ? PASSPORT_ASPECT : CARD_ASPECT;
+}
+
+export function guideRect(stage: Size, aspect: number): Rect {
+	const width = Math.min(stage.width * GUIDE_MAX_WIDTH, stage.height * GUIDE_MAX_HEIGHT * aspect);
+	const height = width / aspect;
+	return { x: (stage.width - width) / 2, y: (stage.height - height) / 2, width, height };
+}
+
+export function cropRect(video: Size, stage: Size, guide: Rect): Rect {
+	const scale = Math.max(stage.width / video.width, stage.height / video.height);
+	if (!Number.isFinite(scale) || scale <= 0) return { x: 0, y: 0, ...video };
+	const hiddenX = (video.width * scale - stage.width) / 2;
+	const hiddenY = (video.height * scale - stage.height) / 2;
+	const centerX = (guide.x + guide.width / 2 + hiddenX) / scale;
+	const centerY = (guide.y + guide.height / 2 + hiddenY) / scale;
+	const grow = 1 + CROP_MARGIN * 2;
+	const width = fit((guide.width * grow) / scale, video.width);
+	const height = fit((guide.height * grow) / scale, video.height);
+	return {
+		x: within(centerX - width / 2, video.width - width),
+		y: within(centerY - height / 2, video.height - height),
+		width,
+		height
+	};
+}
+
+function fit(wanted: number, available: number): number {
+	return Math.round(Math.min(available, Math.max(wanted, MIN_PHOTO_SHORT_SIDE)));
+}
+
+function within(start: number, limit: number): number {
+	return Math.round(Math.min(Math.max(start, 0), limit));
+}
