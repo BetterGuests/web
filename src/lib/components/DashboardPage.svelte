@@ -1,7 +1,9 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { page } from '$app/state';
 	import DashboardTabs from '#lib/components/DashboardTabs.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
+	import { activeTab } from '#lib/content/activeTab.ts';
 	import { HOST_TABS, type DashboardTab } from '#lib/content/dashboardTabs.ts';
 
 	interface Props {
@@ -19,6 +21,8 @@
 		fullBleed = false,
 		children
 	}: Props = $props();
+
+	const sections = $derived(activeTab(tabs, page.url.pathname)?.sections);
 </script>
 
 <svelte:head>
@@ -34,6 +38,9 @@
 	</SiteBar>
 	<main class="body">
 		<h1 class="heading">{title}</h1>
+		{#if sections}
+			<DashboardTabs tabs={sections} label="{area} sections" />
+		{/if}
 		{@render children()}
 	</main>
 </div>

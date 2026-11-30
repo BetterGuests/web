@@ -96,9 +96,9 @@
 
 	const ADMIN_GROUP: Item[] = [
 		{
-			label: 'Verify homeowners',
-			sub: 'Review proof of ownership',
-			href: resolve('/admin/property-proofs'),
+			label: 'Admin',
+			sub: 'Reports, listings and payouts',
+			href: resolve('/admin'),
 			icon: 'shield',
 			style: 'icon'
 		}

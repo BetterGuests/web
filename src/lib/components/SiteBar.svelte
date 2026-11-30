@@ -100,7 +100,7 @@
 		{ label: 'Help center', href: resolve('/help') }
 	];
 	const DASHBOARD_LINK = { label: 'Dashboard', href: resolve('/hosting') };
-	const REPORTS_LINK = { label: 'Guest reports', href: resolve('/admin/stay-reports') };
+	const ADMIN_LINK = { label: 'Admin', href: resolve('/admin') };
 
 	let mobile = $state(false);
 	let startButton = $state<HTMLButtonElement>();
@@ -124,7 +124,7 @@
 		{ title: 'Main', links: MAIN_LINKS },
 		{ title: 'Account', links: ACCOUNT_LINKS },
 		...(hostState.hosting ? [{ title: 'Hosting', links: [DASHBOARD_LINK] }] : []),
-		...(adminState.admin ? [{ title: 'Team', links: [REPORTS_LINK] }] : [])
+		...(adminState.admin ? [{ title: 'Team', links: [ADMIN_LINK] }] : [])
 	]);
 	const menuSections = $derived(
 		!gate && signedIn ? signedInSections : [{ title: '', links: gate ? gate.links : MENU_LINKS }]

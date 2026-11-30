@@ -4,7 +4,7 @@
 	import { page } from '$app/state';
 	import { Segmented } from '#lib/brand/index.ts';
 	import { notificationState } from '#lib/notifications/notificationState.svelte.ts';
-	import type { DashboardTab } from '#lib/content/dashboardTabs.ts';
+	import { activeTab, type DashboardTab } from '#lib/content/activeTab.ts';
 	import { isHostingInbox } from '#lib/messages/inboxRoutes.ts';
 
 	let { tabs, label }: { tabs: readonly DashboardTab[]; label: string } = $props();
@@ -17,7 +17,7 @@
 		}))
 	);
 	const current = $derived(
-		tabs.find((tab) => tab.href === page.url.pathname)?.href ??
+		activeTab(tabs, page.url.pathname)?.href ??
 			(isHostingInbox(page.url.pathname) ? resolve('/hosting/messages') : '')
 	);
 
