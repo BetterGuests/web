@@ -15,6 +15,7 @@
 		sidesFor
 	} from '#lib/identity/flow.ts';
 	import type { DocumentType, IdSession, Side } from '#lib/identity/types.ts';
+	import { ISSUERS, needsIssuer } from '#lib/identity/issuers.ts';
 
 	interface Props {
 		session: IdSession;
@@ -44,6 +45,8 @@
 	const sides = $derived(sidesFor(kind, session.selfieRequired));
 	const missing = $derived(sides.find((side) => !session.sidesUploaded.includes(side)) ?? null);
 	const current = $derived(pinned && sides.includes(pinned) ? pinned : missing);
+	let issuer = $state('');
+	const askIssuer = $derived(needsIssuer(kind));
 	const ready = $derived(readyToSend(session) && pinned === null);
 
 	$effect(() => {
@@ -109,7 +112,7 @@
 		busy = true;
 		message = '';
 		try {
-			const result = await submitSession(session.id);
+			const result = await submitSession(session.id, askIssuer ? issuer : '');
 			forgetPreviews();
 			onsession(result);
 		} catch (error) {
@@ -236,7 +239,22 @@
 			{/if}
 
 			{#if ready}
-				<Button variant="accent" fullWidth loading={busy} onclick={send}>Send for review</Button>
+				{#if askIssuer}
+					<label class="issuer">
+						<span>Which state issued this ID?</span>
+						<select bind:value={issuer} disabled={busy}>
+							<option value="">Choose</option>
+							{#each ISSUERS as [code, name] (code)}<option value={code}>{name}</option>{/each}
+						</select>
+					</label>
+				{/if}
+				<Button
+					variant="accent"
+					fullWidth
+					loading={busy}
+					disabled={askIssuer && issuer === ''}
+					onclick={send}>Send for review</Button
+				>
 			{/if}
 			{#if onswitch}
 				<Button variant="secondary" fullWidth disabled={busy || sending} onclick={onswitch}>
@@ -297,6 +315,20 @@
 		color: var(--bg-ink-2);
 		font-size: 0.875rem;
 		text-align: center;
+	}
+	.issuer {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		font-size: 14px;
+	}
+	.issuer select {
+		padding: 10px;
+		border-radius: 10px;
+		border: 1px solid var(--bg-hairline);
+		background: transparent;
+		color: inherit;
+		font: inherit;
 	}
 	.sides {
 		display: grid;
