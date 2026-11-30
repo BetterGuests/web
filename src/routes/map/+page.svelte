@@ -159,8 +159,12 @@
 	let dragTop = $state<number | null>(null);
 	let dragStartY = 0;
 	let dragStartTop = 0;
+	const BAR_RETURN_SCROLL = 8;
+	let scrolledPastBar = $state(false);
+	const barTucked = $derived(narrow && trayStage === 'full' && scrolledPastBar && !filtersOpen);
+	const narrowFullTop = $derived(barTucked ? 0 : TRAY_FULL_TOP_NARROW);
 	const stageTops = $derived({
-		full: narrow ? TRAY_FULL_TOP_NARROW : TRAY_FULL_TOP,
+		full: narrow ? narrowFullTop : TRAY_FULL_TOP,
 		half: viewportHeight * HALF_RATIO,
 		closed: viewportHeight
 	});
@@ -173,6 +177,14 @@
 	const DRAG_START_DISTANCE = 6;
 	let pressed = false;
 	let resultsEl = $state<HTMLElement>();
+
+	function onResultsScroll(event: Event & { currentTarget: HTMLElement }) {
+		const { scrollTop, scrollHeight, clientHeight } = event.currentTarget;
+		if (scrollTop <= BAR_RETURN_SCROLL) scrolledPastBar = false;
+		else if (scrollTop > SITE_BAR_HEIGHT && scrollHeight - clientHeight > SITE_BAR_HEIGHT * 2) {
+			scrolledPastBar = true;
+		}
+	}
 
 	function onTrayPointerDown(event: PointerEvent) {
 		if (!narrow) return;
@@ -725,6 +737,7 @@
 	<SiteBar
 		{search}
 		placement="fixed"
+		tucked={barTucked}
 		back
 		mobileQuery={NARROW_QUERY}
 		onsearch={onSearchSubmit}
@@ -774,6 +787,7 @@
 		class="tray"
 		class:open={trayOpen}
 		class:full={trayStage === 'full'}
+		class:tucked={barTucked}
 		ondragstart={(event) => {
 			event.preventDefault();
 		}}
@@ -808,7 +822,7 @@
 				</button>
 			</div>
 		</div>
-		<ul class="results" bind:this={resultsEl} aria-busy={!resultsReady}>
+		<ul class="results" bind:this={resultsEl} onscroll={onResultsScroll} aria-busy={!resultsReady}>
 			{#if mapFailed}
 				<li class="map-failed">
 					<Banner tone="error" title="The map did not load">You can still browse stays here.</Banner
@@ -1517,6 +1531,18 @@
 		}
 		.page:has(.tray.full) .controls {
 			visibility: hidden;
+		}
+		.page .tray.tucked {
+			border-radius: 0;
+		}
+		.page .tray.tucked .tray-head {
+			padding-top: calc(22px + env(safe-area-inset-top));
+		}
+	}
+	@media (min-width: 600px) and (max-width: 899px) {
+		.page .tray .results {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 20px 16px;
 		}
 	}
 	.map-failed {

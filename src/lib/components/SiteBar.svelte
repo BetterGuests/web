@@ -31,6 +31,7 @@
 		search?: Search | null;
 		placement?: 'sticky' | 'fixed';
 		hidden?: boolean;
+		tucked?: boolean;
 		searchHidden?: boolean;
 		hideOnMobile?: boolean;
 		overlay?: boolean;
@@ -59,6 +60,7 @@
 		search = null,
 		placement = 'sticky',
 		hidden = false,
+		tucked = false,
 		searchHidden = false,
 		hideOnMobile = false,
 		overlay = false,
@@ -108,7 +110,7 @@
 	let menuOpen = $state(false);
 	let flipping = $state(false);
 	const open = $derived(search?.state.open ?? null);
-	const barHidden = $derived(hidden && !mobile);
+	const barHidden = $derived(tucked || (hidden && !mobile));
 	const expanded = $derived(!barHidden && !searchHidden && !mobile && open !== null);
 	const sheetOpen = $derived(mobile && open !== null);
 	const menuVisible = $derived(mobile && menuOpen);
