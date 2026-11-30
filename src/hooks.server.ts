@@ -5,7 +5,12 @@ import type { Handle } from '@sveltejs/kit/hooks';
 type Resolve = Parameters<Handle>[0]['resolve'];
 import { dev } from '$app/env';
 import { SITE_GATE, SITE_PASSWORD } from '$app/env/private';
-import { EARLY_ACCESS_PATH, isGateOn, isOpenWhileLocked } from '#lib/gate/gate.ts';
+import {
+	EARLY_ACCESS_PATH,
+	isGateOn,
+	isOpenWhileLocked,
+	isShareableWhileLocked
+} from '#lib/gate/gate.ts';
 import { COUNTRY_HEADER, WAITLIST_PATH, isOpenAbroad, visitorFrom } from '#lib/region/region.ts';
 import { API_BASE_URL } from '$app/env/public';
 import {
@@ -57,8 +62,10 @@ const route: Handle = async ({ event, resolve }) => {
 
 	if (waitlisted) {
 		if (!isOpenAbroad(event.url.pathname)) redirect(307, WAITLIST_PATH);
-	} else if (event.locals.locked && !isOpenWhileLocked(event.url.pathname)) {
-		redirect(307, EARLY_ACCESS_PATH);
+	} else if (event.locals.locked) {
+		const { pathname } = event.url;
+		if (!isOpenWhileLocked(pathname) && !isShareableWhileLocked(pathname))
+			redirect(307, EARLY_ACCESS_PATH);
 	}
 	if (isAdminPath(event.url.pathname) || isAdminRoute(event.route.id))
 		return guardAdmin(event, resolve);

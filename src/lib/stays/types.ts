@@ -261,3 +261,16 @@ export interface Search {
 	pickPlace: (place: string) => void;
 	clearAll: () => void;
 }
+
+export type ShareableStay = Pick<
+	Stay,
+	'id' | 'title' | 'location' | 'quickTake' | 'photos' | 'photoAlts'
+>;
+
+export interface ShareCard {
+	title: string;
+	description: string;
+	url: string;
+	image: string;
+	imageAlt: string;
+}

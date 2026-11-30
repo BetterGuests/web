@@ -18,6 +18,7 @@
 	import CookieNotice from '#lib/components/CookieNotice.svelte';
 	import EarlyAccess from '#lib/components/EarlyAccess.svelte';
 	import FeedbackDialog from '#lib/components/FeedbackDialog.svelte';
+	import ListingShareTags from '#lib/components/ListingShareTags.svelte';
 	import GuideOverlay from '#lib/components/GuideOverlay.svelte';
 	import NotificationBanners from '#lib/components/NotificationBanners.svelte';
 	import NotificationCenter from '#lib/components/NotificationCenter.svelte';
@@ -35,8 +36,13 @@
 	import { isSignedIn } from '#lib/api/api.ts';
 	import { submitPendingAge } from '#lib/content/ageConfirmation.ts';
 	import { pageTransition } from '#lib/ui/pageTransition.ts';
+	import type { ShareableStay } from '#lib/stays/types.ts';
 
 	let { children, data }: { children: Snippet; data: LayoutData } = $props();
+
+	const sharedStay = $derived(
+		page.route.id === '/stays/[id]' ? (page.data.stay as ShareableStay | undefined) : undefined
+	);
 
 	signInStartup.start();
 	onNavigate(pageTransition);
@@ -61,6 +67,10 @@
 		href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,300..500&family=Geist:wght@300;400;500;600&display=swap"
 	/>
 </svelte:head>
+
+{#if sharedStay}
+	<ListingShareTags stay={sharedStay} apiBaseUrl={data.apiBaseUrl} />
+{/if}
 
 <ClerkProvider publishableKey={data.clerkPublishableKey}>
 	{#if data.locked && !data.visitor.waitlisted}
