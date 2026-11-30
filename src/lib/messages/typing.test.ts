@@ -1,13 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import {
-	DRAFT_INTERVAL_MS,
-	DRAFT_REFRESH_MS,
-	DraftStreamer,
-	LIVE_DRAFT_VISIBLE_MS,
-	TYPING_VISIBLE_MS,
-	TypingWatch
-} from './typing.ts';
+import { TYPING_PING_MS, TYPING_VISIBLE_MS, TypingPinger, TypingWatch } from './typing.ts';
 
 void test('the indicator shows after a ping and hides when pings stop', () => {
 	const watch = new TypingWatch();
@@ -32,57 +25,47 @@ void test('their message arriving hides the indicator immediately', () => {
 	assert.equal(watch.isTyping(1), false);
 });
 
-void test('the first letter of a live draft goes out at once', () => {
-	const streamer = new DraftStreamer();
-	assert.deepEqual(streamer.next('H', 0), { send: true, retryIn: DRAFT_REFRESH_MS });
+void test('the first letter pings at once', () => {
+	const pinger = new TypingPinger();
+	assert.equal(pinger.next('H', 0), 'typing');
 });
 
-void test('fast typing is batched and the latest text follows when the gap is up', () => {
-	const streamer = new DraftStreamer();
-	streamer.next('H', 0);
-	assert.deepEqual(streamer.next('He', 40), { send: false, retryIn: DRAFT_INTERVAL_MS - 40 });
-	assert.deepEqual(streamer.next('Hey', DRAFT_INTERVAL_MS), {
-		send: true,
-		retryIn: DRAFT_REFRESH_MS
-	});
+void test('fast typing pings only once per interval', () => {
+	const pinger = new TypingPinger();
+	pinger.next('H', 0);
+	assert.equal(pinger.next('He', TYPING_PING_MS - 1), null);
+	assert.equal(pinger.next('Hey', TYPING_PING_MS), 'typing');
 });
 
-void test('an unchanged draft is not repeated before the refresh is due', () => {
-	const streamer = new DraftStreamer();
-	streamer.next('Hey', 0);
-	assert.deepEqual(streamer.next('Hey', 1000), { send: false, retryIn: DRAFT_REFRESH_MS - 1000 });
-});
-
-void test('text left in the box is repeated so their bubble stays up', () => {
-	const streamer = new DraftStreamer();
-	streamer.next('Hey', 0);
-	assert.deepEqual(streamer.next('Hey', DRAFT_REFRESH_MS), {
-		send: true,
-		retryIn: DRAFT_REFRESH_MS
-	});
-});
-
-void test('an empty box is never repeated', () => {
-	const streamer = new DraftStreamer();
-	assert.deepEqual(streamer.next('', DRAFT_REFRESH_MS), { send: false, retryIn: 0 });
-});
-
-void test('a bubble outlasts a background tab that only wakes once a minute', () => {
+void test('steady typing keeps their dots up without a gap', () => {
+	const pinger = new TypingPinger();
 	const watch = new TypingWatch();
-	watch.heard(0, LIVE_DRAFT_VISIBLE_MS);
-	assert.equal(watch.isTyping(60_000), true);
+	for (let now = 0; now <= 20_000; now += 700) {
+		if (pinger.next('Hey', now) === 'typing') watch.heard(now);
+		assert.equal(watch.isTyping(now), true);
+	}
 });
 
-void test('clearing the box is sent straight away so their bubble disappears', () => {
-	const streamer = new DraftStreamer();
-	streamer.next('Hey', 0);
-	assert.equal(streamer.showing, true);
-	assert.deepEqual(streamer.next('', 10), { send: true, retryIn: 0 });
-	assert.equal(streamer.showing, false);
+void test('clearing the box says so straight away', () => {
+	const pinger = new TypingPinger();
+	pinger.next('Hey', 0);
+	assert.equal(pinger.next('', 10), 'idle');
+	assert.equal(pinger.next('', 20), null);
 });
 
-void test('a live draft stays on screen longer than a plain typing ping', () => {
-	const watch = new TypingWatch();
-	watch.heard(0, 20_000);
-	assert.equal(watch.isTyping(TYPING_VISIBLE_MS + 1), true);
+void test('a box of only spaces never pings', () => {
+	const pinger = new TypingPinger();
+	assert.equal(pinger.next('   ', 0), null);
+});
+
+void test('leaving without having typed sends nothing', () => {
+	const pinger = new TypingPinger();
+	assert.equal(pinger.stop(), null);
+});
+
+void test('typing again after a reset pings at once', () => {
+	const pinger = new TypingPinger();
+	pinger.next('Hey', 0);
+	pinger.reset();
+	assert.equal(pinger.next('Hey!', 10), 'typing');
 });

@@ -59,22 +59,14 @@
 		withoutMessage,
 		type ThreadMessage
 	} from '#lib/messages/thread.ts';
-	import {
-		DraftStreamer,
-		LIVE_DRAFT_VISIBLE_MS,
-		TYPING_VISIBLE_MS,
-		TypingWatch
-	} from '#lib/messages/typing.ts';
+	import { TypingPinger, TypingWatch, type TypingSignal } from '#lib/messages/typing.ts';
 	import { refreshMessages } from '#lib/notifications/notificationState.svelte.ts';
 	import { showToast } from '#lib/ui/toast.svelte.ts';
 	import { clockTime, dayLabel, sameDay } from '../../routes/messages/messageTime.ts';
 	import { endsRun } from '../../routes/messages/messageRuns.ts';
 
 	type Phase = 'loading' | 'ready' | 'error';
-	type Arrival =
-		| { kind: 'sent'; from: ComposerSnapshot }
-		| { kind: 'morph'; from: ComposerSnapshot }
-		| { kind: 'received' };
+	type Arrival = { kind: 'sent'; from: ComposerSnapshot } | { kind: 'received' };
 
 	interface MenuTarget {
 		readonly id: string;
@@ -115,9 +107,7 @@
 	let replyingTo = $state<ThreadMessage | null>(null);
 	let menu = $state<MenuTarget | null>(null);
 	let theyAreTyping = $state(false);
-	let theirDraft = $state('');
 	let theyAreHere = false;
-	let liveBubble = $state<HTMLElement>();
 	let scroller = $state<HTMLDivElement>();
 	let threadList = $state<HTMLOListElement>();
 	let field = $state<HTMLTextAreaElement>();
@@ -126,8 +116,7 @@
 	const bubbles = new Map<string, HTMLElement>();
 	const outbox = new SvelteMap<string, OutgoingMessage>();
 	const vanishing = new SvelteSet<string>();
-	const streamer = new DraftStreamer();
-	let draftTimer: ReturnType<typeof setTimeout> | undefined;
+	const pinger = new TypingPinger();
 	const watch = new TypingWatch();
 	let typingTimer: ReturnType<typeof setTimeout> | undefined;
 	let pressTimer: ReturnType<typeof setTimeout> | undefined;
@@ -335,7 +324,7 @@
 		outbox.set(outgoing.id, outgoing);
 		draft = '';
 		replyingTo = null;
-		resetSharing();
+		pinger.reset();
 		forgetDraft();
 		await appendLive([pending], from ? { kind: 'sent', from } : { kind: 'received' });
 		void deliver(outgoing);
@@ -516,40 +505,19 @@
 	function onPresence(data: unknown) {
 		if (readString(data, 'role') === conversation?.role) return;
 		theyAreHere = readBoolean(data, 'here');
-		resetSharing();
-		if (theyAreHere) {
-			shareTyping();
-			return;
-		}
+		pinger.reset();
+		if (theyAreHere) return;
 		watch.stopped();
 		refreshTyping();
 	}
 
-	function emitTyping(update: { draft?: string; idle?: boolean }): boolean {
-		return sendRealtime('typing', { conversation_id: conversationId, ...update });
+	function emitTyping(signal: TypingSignal | null) {
+		if (!signal) return;
+		sendRealtime('typing', { conversation_id: conversationId, idle: signal === 'idle' });
 	}
 
 	function shareTyping() {
-		clearTimeout(draftTimer);
-		draftTimer = undefined;
-		const text = draft.trim() ? draft : '';
-		if (!theyAreHere) return;
-		const step = streamer.next(text, Date.now());
-		if (step.retryIn > 0) draftTimer = setTimeout(shareTyping, step.retryIn);
-		if (!step.send) return;
-		emitTyping(text ? { draft: text } : { idle: true });
-	}
-
-	function resetSharing() {
-		clearTimeout(draftTimer);
-		draftTimer = undefined;
-		streamer.reset();
-	}
-
-	function stopSharing() {
-		const wasShowing = streamer.showing;
-		resetSharing();
-		if (wasShowing) emitTyping({ idle: true });
+		if (theyAreHere) emitTyping(pinger.next(draft, Date.now()));
 	}
 
 	function onInput() {
@@ -574,7 +542,6 @@
 		const now = Date.now();
 		theyAreTyping = watch.isTyping(now);
 		if (theyAreTyping) typingTimer = setTimeout(refreshTyping, watch.remaining(now));
-		else theirDraft = '';
 	}
 
 	async function heardTyping(data: unknown) {
@@ -583,14 +550,10 @@
 			refreshTyping();
 			return;
 		}
-		const stick = nearBottom();
-		const wasTyping = theyAreTyping;
-		const text = readString(data, 'draft');
-		const grew = text !== theirDraft;
-		theirDraft = text;
-		watch.heard(Date.now(), text ? LIVE_DRAFT_VISIBLE_MS : TYPING_VISIBLE_MS);
+		const appearing = !theyAreTyping && nearBottom();
+		watch.heard(Date.now());
 		refreshTyping();
-		if (stick && (!wasTyping || grew)) await scrollToBottom();
+		if (appearing) await scrollToBottom();
 	}
 
 	function onDeleted(messageId: string) {
@@ -603,7 +566,7 @@
 	async function onFrame(type: string, data: unknown) {
 		if (type === 'ready') {
 			theyAreHere = false;
-			resetSharing();
+			pinger.reset();
 			if (stillInChat()) announcePresence(true);
 			await catchUp();
 			return;
@@ -636,22 +599,18 @@
 			return;
 		}
 		const fromThem = incoming.senderRole !== 'system' && incoming.senderRole !== conversation?.role;
-		const liveFrom = fromThem && theirDraft && liveBubble ? snapshotComposer(liveBubble) : null;
 		if (fromThem) {
 			watch.stopped();
 			refreshTyping();
 		}
-		await appendLive(
-			[incoming],
-			liveFrom ? { kind: 'morph', from: liveFrom } : { kind: 'received' }
-		);
+		await appendLive([incoming], { kind: 'received' });
 		if (fromThem) void acknowledge();
 		if (incoming.private) await catchUp();
 	}
 
 	function onVisible() {
 		if (!stillInChat()) {
-			stopSharing();
+			emitTyping(pinger.stop());
 			announcePresence(false);
 			return;
 		}
@@ -674,7 +633,7 @@
 		const disarmSand = armSandSound();
 		return () => {
 			lifecycle.ended = true;
-			stopSharing();
+			emitTyping(pinger.stop());
 			announcePresence(false);
 			unsubscribe();
 			clearTimeout(typingTimer);
@@ -906,26 +865,12 @@
 										size="sm"
 									/>
 								</span>
-								{#if theirDraft}
-									<div
-										class="bubble live tail"
-										bind:this={liveBubble}
-										in:scale={{
-											start: 0.85,
-											duration: reducedMotion() ? 0 : 200,
-											easing: cubicOut
-										}}
-									>
-										<p>{theirDraft}<span class="caret"></span></p>
-									</div>
-								{:else}
-									<div
-										class="bubble dots tail"
-										in:scale={{ start: 0.7, duration: reducedMotion() ? 0 : 220, easing: cubicOut }}
-									>
-										<span></span><span></span><span></span>
-									</div>
-								{/if}
+								<div
+									class="bubble dots tail"
+									in:scale={{ start: 0.7, duration: reducedMotion() ? 0 : 220, easing: cubicOut }}
+								>
+									<span></span><span></span><span></span>
+								</div>
 							</li>
 						{/if}
 					</ol>
@@ -1382,18 +1327,6 @@
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}
-	.live {
-		color: var(--bg-ink-2);
-	}
-	.caret {
-		display: inline-block;
-		width: 2px;
-		height: 1.05em;
-		margin-left: 2px;
-		vertical-align: text-bottom;
-		background: currentColor;
-		animation: blink 1s steps(1) infinite;
-	}
 	.sr-only {
 		position: absolute;
 		width: 1px;
@@ -1541,11 +1474,6 @@
 			transform: translateY(-4px);
 		}
 	}
-	@keyframes blink {
-		50% {
-			opacity: 0;
-		}
-	}
 	@keyframes glow {
 		0%,
 		60%,
@@ -1585,8 +1513,7 @@
 		.empty img,
 		.empty p,
 		.pulse::after,
-		.sending,
-		.caret {
+		.sending {
 			animation: none;
 		}
 		.dots span {
