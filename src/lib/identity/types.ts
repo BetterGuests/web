@@ -1,5 +1,5 @@
 export type DocumentType = 'drivers_license' | 'state_id' | 'passport';
-export type Side = 'front' | 'back' | 'passport';
+export type Side = 'front' | 'back' | 'passport' | 'selfie';
 export type SessionState =
 	| 'not_started'
 	| 'awaiting_document'
@@ -12,7 +12,6 @@ export type SessionState =
 	| 'cancelled'
 	| 'revoked';
 
-/** A session as the server reports it. It never contains document details. */
 export interface IdSession {
 	readonly id: string;
 	readonly state: SessionState;
@@ -27,6 +26,7 @@ export interface IdSession {
 	readonly issuingCountry: string;
 	readonly issuingRegion: string;
 	readonly documentExpiresMonth: string;
+	readonly selfieRequired: boolean;
 }
 
 export interface Started {
@@ -51,4 +51,20 @@ export interface ReviewDocument {
 export interface ReviewItem {
 	readonly session: IdSession;
 	readonly documents: readonly ReviewDocument[];
+	readonly faceMatch: FaceMatch | null;
+}
+
+export type FaceMatchStatus =
+	'compared' | 'no_face_on_document' | 'no_face_in_selfie' | 'unavailable';
+
+export interface FaceMatch {
+	readonly status: FaceMatchStatus;
+	readonly score: number | null;
+	readonly suggestedThreshold: number | null;
+	readonly severalFacesInSelfie: boolean;
+}
+
+export interface Requirements {
+	readonly policyVersion: string;
+	readonly selfieRequired: boolean;
 }

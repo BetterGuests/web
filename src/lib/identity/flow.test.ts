@@ -27,7 +27,8 @@ const base: IdSession = {
 	documentsDeleted: false,
 	issuingCountry: '',
 	issuingRegion: '',
-	documentExpiresMonth: ''
+	documentExpiresMonth: '',
+	selfieRequired: false
 };
 
 void test('the phone link keeps the token in the fragment, out of server logs', () => {
@@ -90,4 +91,16 @@ void test('the code only expires while no phone has used it', () => {
 	assert.equal(codeExpired(base, 1000, 1000), true);
 	assert.equal(codeExpired({ ...base, phoneConnected: true }, 1000, 5000), false);
 	assert.equal(codeExpired({ ...base, state: 'document_received' }, 1000, 5000), false);
+});
+
+void test('a check that requires a selfie cannot be sent without one', () => {
+	const session = {
+		...base,
+		documentType: 'passport' as const,
+		selfieRequired: true,
+		sidesUploaded: ['passport' as const]
+	};
+	assert.deepEqual(sidesFor('passport', true), ['passport', 'selfie']);
+	assert.equal(readyToSend(session), false);
+	assert.equal(readyToSend({ ...session, sidesUploaded: ['passport', 'selfie'] }), true);
 });

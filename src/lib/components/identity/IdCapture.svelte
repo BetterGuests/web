@@ -40,7 +40,7 @@
 	const handheld = $derived(device !== 'desktop');
 	const kind = $derived(session.documentType ?? (chosenKind as DocumentType));
 	const locked = $derived(session.documentType !== null);
-	const sides = $derived(sidesFor(kind));
+	const sides = $derived(sidesFor(kind, session.selfieRequired));
 	const missing = $derived(sides.find((side) => !session.sidesUploaded.includes(side)) ?? null);
 	const current = $derived(pinned && sides.includes(pinned) ? pinned : missing);
 	const ready = $derived(readyToSend(session) && pinned === null);
@@ -84,7 +84,7 @@
 			const result = await uploadSide(session.id, kind, side, photo);
 			if (previews[side]) URL.revokeObjectURL(previews[side]);
 			previews = { ...previews, [side]: URL.createObjectURL(photo) };
-			const found = photoTips(result.quality.problems);
+			const found = photoTips(result.quality.problems, side);
 			tips = { ...tips, [side]: found };
 			onsession(result.session);
 			return found;
@@ -191,7 +191,9 @@
 						shoot(null);
 					}}
 				>
-					Take photo: {SIDE_NAMES[missing].toLowerCase()}
+					{missing === 'selfie'
+						? 'Take selfie'
+						: `Take photo: ${SIDE_NAMES[missing].toLowerCase()}`}
 				</Button>
 			{/if}
 			<dialog
