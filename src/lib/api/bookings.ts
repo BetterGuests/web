@@ -23,6 +23,7 @@ export interface BookingDetail {
 	readonly endsOn: string;
 	readonly nights: number;
 	readonly nightlyPriceCents: number;
+	readonly stayCents: number;
 	readonly cleaningFeeCents: number;
 	readonly totalCents: number;
 	readonly currency: string;
@@ -68,6 +69,11 @@ export function parseBooking(raw: unknown): BookingDetail {
 		endsOn: dateOnly(readString(raw, 'ends_on')),
 		nights: readNumber(raw, 'nights'),
 		nightlyPriceCents: readNumber(raw, 'nightly_price_cents'),
+		stayCents: readNumber(
+			raw,
+			'stay_cents',
+			readNumber(raw, 'nights') * readNumber(raw, 'nightly_price_cents')
+		),
 		cleaningFeeCents: readNumber(raw, 'cleaning_fee_cents'),
 		totalCents: readNumber(raw, 'total_cents'),
 		currency: readString(raw, 'currency', 'USD'),

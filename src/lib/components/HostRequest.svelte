@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { stayLine } from '#lib/stays/quote.ts';
 	import type { Snippet } from 'svelte';
 	import { formatDay, formatMoney, type BookingDetail } from '#lib/api/bookings.ts';
 	import { Avatar, Button } from '#lib/brand/index.ts';
@@ -38,7 +39,6 @@
 
 	const written = $derived(reason.trim());
 	const approvable = $derived(model.action === 'approve');
-	const nightsLabel = $derived(`${booking.nights} night${booking.nights === 1 ? '' : 's'}`);
 	const money = (cents: number) => formatMoney(cents, booking.currency);
 	const moments = $derived([
 		{ label: 'Check-in', day: booking.startsOn, at: stay?.checkInAt },
@@ -89,8 +89,8 @@
 
 	<dl class="part money">
 		<div>
-			<dt>{money(booking.nightlyPriceCents)} × {nightsLabel}</dt>
-			<dd>{money(booking.nightlyPriceCents * booking.nights)}</dd>
+			<dt>{stayLine(booking.nightlyPriceCents, booking.stayCents, booking.nights, money)}</dt>
+			<dd>{money(booking.stayCents)}</dd>
 		</div>
 		{#if booking.cleaningFeeCents > 0}
 			<div>

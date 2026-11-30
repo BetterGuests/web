@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { stayLine } from '#lib/stays/quote.ts';
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { formatDay, formatMoney, type BookingDetail } from '#lib/api/bookings.ts';
@@ -43,7 +44,6 @@
 	const arrival = $derived(
 		booking.status === 'confirmed' && stay?.phase !== 'checked_out' ? stay?.arrival : undefined
 	);
-	const nightsLabel = $derived(`${booking.nights} night${booking.nights === 1 ? '' : 's'}`);
 	let confirming = $state(false);
 </script>
 
@@ -144,8 +144,12 @@
 			</div>
 		{/if}
 		<div>
-			<dt>{formatMoney(booking.nightlyPriceCents, booking.currency)} × {nightsLabel}</dt>
-			<dd>{formatMoney(booking.nightlyPriceCents * booking.nights, booking.currency)}</dd>
+			<dt>
+				{stayLine(booking.nightlyPriceCents, booking.stayCents, booking.nights, (cents) =>
+					formatMoney(cents, booking.currency)
+				)}
+			</dt>
+			<dd>{formatMoney(booking.stayCents, booking.currency)}</dd>
 		</div>
 		{#if booking.cleaningFeeCents > 0}
 			<div>

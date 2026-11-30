@@ -145,6 +145,7 @@
 			endsOn: '2026-11-26',
 			nights: 3,
 			nightlyPriceCents: 21_400,
+			stayCents: 64_200,
 			cleaningFeeCents: 0,
 			totalCents: 64_200,
 			currency: 'USD',

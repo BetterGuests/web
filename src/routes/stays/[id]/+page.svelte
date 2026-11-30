@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { loadQuote } from '#lib/api/pricing.ts';
+	import { nightsCount, quotedLine, tooShortFor, type Quote } from '#lib/stays/quote.ts';
 	import { onMount, untrack } from 'svelte';
 	import type { PageProps } from './$types';
 	import { useClerkContext } from 'svelte-clerk';
@@ -247,9 +249,37 @@
 	const was = $derived(nightlyWas(stay));
 	const hasPrice = $derived(stay.total !== null);
 	const hasRating = $derived(stay.rating !== null && stay.reviewCount > 0);
-	const subtotal = $derived(exactNightly(stay) * nights);
-	const charge = $derived(stayCharge(stay, nights));
-	const backLimit = $derived(earnableBack(subtotal, offeredBack(stay.cashBack), stay.cleaningFee));
+	let quote = $state<Quote | null>(null);
+
+	$effect(() => {
+		const listingId = stay.id;
+		const from = start;
+		const to = end;
+		let stale = false;
+		quote = null;
+		if (!from || !to || nights < 1) return;
+		loadQuote(listingId, isoDay(from), isoDay(to))
+			.then((found) => {
+				if (!stale) quote = found;
+			})
+			.catch((failure: unknown) => {
+				console.warn('Could not load the quote', failure);
+			});
+		return () => {
+			stale = true;
+		};
+	});
+
+	const subtotal = $derived(quote ? quote.stayCents / 100 : exactNightly(stay) * nights);
+	const charge = $derived(quote ? quote.totalCents / 100 : stayCharge(stay, nights));
+	const cleaningFee = $derived(quote ? quote.cleaningFeeCents / 100 : stay.cleaningFee);
+	const nightsLine = $derived(
+		quote
+			? quotedLine(quote, (cents) => formatMoney(cents / 100))
+			: `${formatMoney(exactNightly(stay))} × ${nightsCount(nights)}`
+	);
+	const tooShort = $derived(tooShortFor(quote, nights));
+	const backLimit = $derived(earnableBack(subtotal, offeredBack(stay.cashBack), cleaningFee));
 	const memberSavings = $derived(was > 0 ? (was - nightly) * nights : 0);
 	const listingTrip = useListingTrip(
 		() => stay.id,
@@ -275,6 +305,11 @@
 
 	async function reserve(event?: Event) {
 		event?.preventDefault();
+		if (tooShort) {
+			reserveHint = tooShort;
+			if (window.matchMedia(PHONE_QUERY).matches) datesOpen = true;
+			return;
+		}
 		if (!start || !end) {
 			reserveHint = 'Add your dates to continue.';
 			if (window.matchMedia(PHONE_QUERY).matches) datesOpen = true;
@@ -798,6 +833,7 @@
 				<aside id="booking" class="booking" aria-label="Book this stay">
 					{#if hasPrice}
 						<div class="price-row">
+							<span class="muted-line">From</span>
 							<span class="serif price">{formatUsd(nightly)}</span>
 							<span class="muted-line">
 								night{#if was > 0}
@@ -837,21 +873,21 @@
 								fullWidth
 								loading={!interactive}>Request to book</Button
 							>
-							{#if reserveHint}<p class="reserve-hint" role="alert">{reserveHint}</p>{/if}
+							{#if reserveHint || tooShort}
+								<p class="reserve-hint" role="alert">{reserveHint || tooShort}</p>
+							{/if}
 						</form>
 
 						{#if nights}
 							<dl class="breakdown">
 								<div>
-									<dt>
-										{formatMoney(exactNightly(stay))} × {nights} night{nights === 1 ? '' : 's'}
-									</dt>
+									<dt>{nightsLine}</dt>
 									<dd>{formatMoney(subtotal)}</dd>
 								</div>
-								{#if stay.cleaningFee > 0}
+								{#if cleaningFee > 0}
 									<div>
 										<dt>Cleaning fee</dt>
-										<dd>{formatMoney(stay.cleaningFee)}</dd>
+										<dd>{formatMoney(cleaningFee)}</dd>
 									</div>
 								{/if}
 								{#if memberSavings > 0}
@@ -924,7 +960,7 @@
 					</span>
 				{:else}
 					<span>
-						<strong>{formatUsd(nightly)}</strong> night{#if stay.cleaningFee > 0}
+						From <strong>{formatUsd(nightly)}</strong> night{#if stay.cleaningFee > 0}
 							+ {formatMoney(stay.cleaningFee)} cleaning{/if}
 					</span>
 					<span class="muted-line">{dateSummary}</span>

@@ -20,6 +20,8 @@
 	import { formatMoney } from '#lib/cashback/bundles.ts';
 	import { earnableBack, offeredBack } from '#lib/cashback/constants.ts';
 	import { nightlyPrice } from '#lib/stays/stayPricing.ts';
+	import { loadQuote } from '#lib/api/pricing.ts';
+	import { samePriceEachNight, tooShortFor, type Quote } from '#lib/stays/quote.ts';
 	import { describeApiError, describeCardError, formatCents } from '#lib/checkout/errors.ts';
 	import { findOverlapping, findSameStay, isPaidTrip } from '#lib/checkout/otherTrip.ts';
 	import { guestsLabel, nightsBetween } from '#lib/checkout/nights.ts';
@@ -62,6 +64,7 @@
 	}
 
 	const TRIP_OVERLAP = 'trip_overlap';
+	const PRICE_CHANGED = 'price_changed';
 
 	let { data }: PageProps = $props();
 
@@ -80,6 +83,7 @@
 	let cancelling = $state(false);
 	let cancelError = $state('');
 	let hold = $state<Hold | null>(null);
+	let quote = $state<Quote | null>(null);
 	let result = $state<PaymentResult | null>(null);
 	let resultDetail = $state('');
 	const paying = $derived(result === 'processing');
@@ -98,10 +102,18 @@
 	const draftProblem = $derived(datesProblem(draftStart, draftEnd, data.stay.minimumNights));
 	const changeLocked = $derived(phase === 'preparing' || result !== null);
 
-	const cleaningFee = $derived(hold ? hold.cleaning_fee_cents / 100 : data.stay.cleaningFee);
+	const cleaningFee = $derived(
+		hold
+			? hold.cleaning_fee_cents / 100
+			: quote
+				? quote.cleaningFeeCents / 100
+				: data.stay.cleaningFee
+	);
+	const quotedNights = $derived(quote ? quote.stayCents / 100 : nightlyPrice(data.stay) * nights);
+	const evenNights = $derived(!quote || samePriceEachNight(quote));
 	const maxBack = $derived(
 		earnableBack(
-			hold ? hold.amount_cents / 100 : nightlyPrice(data.stay) * nights,
+			hold ? hold.amount_cents / 100 : quotedNights,
 			offeredBack(data.stay.cashBack),
 			cleaningFee
 		)
@@ -232,6 +244,7 @@
 		paymentElement?.destroy();
 		paymentElement = null;
 		hold = null;
+		quote = null;
 		problem = null;
 		otherTrip = null;
 		otherOpen = false;
@@ -252,10 +265,25 @@
 			return [];
 		});
 
+		quote = await loadQuote(stay.id, data.start, data.end).catch((failure: unknown) => {
+			console.warn('Could not load the quote', failure);
+			return null;
+		});
+		const tooShort = tooShortFor(quote, nights);
+		if (tooShort) {
+			fail({ title: 'Those dates are too short.', body: tooShort, canRetry: false });
+			return;
+		}
+
 		try {
 			const booking = await api('/api/v1/bookings', {
 				method: 'POST',
-				body: { listing_id: stay.id, starts_on: data.start, ends_on: data.end }
+				body: {
+					listing_id: stay.id,
+					starts_on: data.start,
+					ends_on: data.end,
+					expected_total_cents: quote?.totalCents
+				}
 			});
 			bookingId = readString(booking, 'id');
 			sessionStorage.setItem(PENDING_BOOKING_KEY, bookingId);
@@ -272,6 +300,14 @@
 			}
 			if (error instanceof ApiError && error.code === TRIP_OVERLAP) {
 				await pauseForOtherTrip(error);
+				return;
+			}
+			if (error instanceof ApiError && error.code === PRICE_CHANGED) {
+				fail({
+					title: 'The price changed.',
+					body: 'Try again to see the new total.',
+					canRetry: true
+				});
 				return;
 			}
 			if (error instanceof ApiError && error.status === 409 && !bookingId) {
@@ -624,7 +660,10 @@
 						{#if hold}
 							<dl>
 								<div>
-									<dt>{nights} {nights === 1 ? 'night' : 'nights'} × {perNight}</dt>
+									<dt>
+										{nights}
+										{nights === 1 ? 'night' : 'nights'}{evenNights ? ` × ${perNight}` : ''}
+									</dt>
 									<dd>{nightsTotal}</dd>
 								</div>
 								{#if hold.cleaning_fee_cents > 0}
