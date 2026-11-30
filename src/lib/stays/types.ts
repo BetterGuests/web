@@ -248,6 +248,7 @@ export interface MonthGrid {
 export interface MonthTile {
 	readonly label: string;
 	readonly index: number;
+	readonly year: number;
 }
 
 export interface Search {

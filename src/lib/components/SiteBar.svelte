@@ -23,7 +23,9 @@
 	import NotificationBadge from '#lib/components/NotificationBadge.svelte';
 	import { hostState } from '#lib/stays/hostState.svelte.ts';
 	import SearchBar from '#lib/components/SearchBar.svelte';
+	import SearchGoo from '#lib/components/SearchGoo.svelte';
 	import SearchSheet from '#lib/components/SearchSheet.svelte';
+	import { morph } from '#lib/ui/morph.ts';
 	import Stamp from '#lib/components/Stamp.svelte';
 	import Wordmark from '#lib/components/Wordmark.svelte';
 
@@ -54,6 +56,8 @@
 	}
 
 	const SCROLL_SOLID_PX = 24;
+	const DROP_RADIUS_PX = 28;
+	const SCRIM_DELAY_MS = 220;
 	const LOGO_DRAW_PACE = 1.5;
 
 	let {
@@ -106,6 +110,8 @@
 
 	let mobile = $state(false);
 	let startButton = $state<HTMLButtonElement>();
+	let miniSearch = $state<HTMLDivElement>();
+	let flowing = $state(false);
 	let scrolled = $state(false);
 	let menuOpen = $state(false);
 	let flipping = $state(false);
@@ -132,7 +138,7 @@
 		!gate && signedIn ? signedInSections : [{ title: '', links: gate ? gate.links : MENU_LINKS }]
 	);
 	const menuSignedIn = $derived(gate ? gate.signedIn : signedIn);
-	const overPhoto = $derived(overlay && !scrolled && !menuOpen && !expanded);
+	const overPhoto = $derived(overlay && !scrolled && !menuOpen);
 	const hasSearch = $derived(
 		Boolean(search && (search.state.where || search.whenText || search.whoText))
 	);
@@ -233,13 +239,14 @@
 <svelte:window onpointerdown={closeOnOutsideClick} onkeydown={closeOnEscape} />
 
 {#if search && mobile}
-	<SearchSheet {search} open={sheetOpen} from={() => startButton?.getBoundingClientRect()} />
+	<SearchSheet {search} open={sheetOpen} from={() => startButton} />
 {/if}
 {#if expanded}
 	<div
 		class="scrim"
 		aria-hidden="true"
-		transition:fade={{ duration: motionMs(260), easing: cubicOut }}
+		in:fade={{ delay: motionMs(SCRIM_DELAY_MS), duration: motionMs(260), easing: cubicOut }}
+		out:fade={{ duration: motionMs(160), easing: cubicOut }}
 	></div>
 {/if}
 
@@ -281,25 +288,15 @@
 					<Icon name="search" size="lh" />
 					<span>{startLabel}</span>
 				</button>
-			{:else if expanded}
-				<div
-					class="xhost"
-					role="presentation"
-					onsubmit={onsearch}
-					in:fade={{ duration: motionMs(200) }}
-					out:fade={{ duration: motionMs(140) }}
-				>
-					<SearchBar {search} />
-				</div>
 			{:else}
 				<div
 					class="mini-search"
+					bind:this={miniSearch}
 					class:away={searchHidden}
 					role="group"
 					aria-label="Edit search"
 					data-search-host
-					inert={searchHidden}
-					in:fade={{ duration: motionMs(260), delay: motionMs(80), easing: cubicOut }}
+					inert={searchHidden || expanded}
 				>
 					{#if onfilters}
 						{@render filterButton()}
@@ -346,6 +343,26 @@
 						<Icon name="search" size="lh" />Search
 					</a>
 				</div>
+				{#if expanded}
+					<div
+						class="search-drop morph"
+						role="presentation"
+						data-search-host
+						onsubmit={onsearch}
+						transition:morph={{
+							from: () => miniSearch,
+							radius: DROP_RADIUS_PX
+						}}
+						onintrostart={() => (flowing = true)}
+						onintroend={() => (flowing = false)}
+						onoutrostart={() => (flowing = true)}
+					>
+						<SearchGoo {flowing} />
+						<div class="morph-body">
+							<SearchBar {search} />
+						</div>
+					</div>
+				{/if}
 			{/if}
 		{/if}
 		{#if center}
@@ -451,7 +468,8 @@
 		position: fixed;
 		inset: 0;
 		z-index: 19;
-		background: rgba(31, 27, 22, 0.4);
+		-webkit-backdrop-filter: blur(10px);
+		backdrop-filter: blur(10px);
 	}
 	.site-bar {
 		position: sticky;
@@ -483,11 +501,8 @@
 	.site-bar.flat:not(.expanded) {
 		box-shadow: 0 1px 0 transparent;
 	}
-	.site-bar.expanded {
-		padding-block: 16px;
-		box-shadow: 0 12px 32px -12px rgba(31, 27, 22, 0.3);
-	}
 	.site-row {
+		position: relative;
 		min-height: 56px;
 		display: grid;
 		grid-template-columns: 1fr auto 1fr;
@@ -985,9 +1000,14 @@
 		white-space: nowrap;
 		outline-offset: -4px;
 	}
-	.xhost {
-		grid-column: 2;
-		width: min(760px, 56vw);
+	.search-drop {
+		--search-gap: 12px;
+		position: absolute;
+		top: 0;
+		left: 50%;
+		z-index: 1;
+		width: min(640px, 100vw - 32px);
+		translate: -50% 0;
 	}
 
 	@media (hover: hover) {
@@ -1000,10 +1020,6 @@
 		}
 	}
 	@media (prefers-reduced-motion: no-preference) {
-		.xhost {
-			transform-origin: 50% 0;
-			animation: bg-panel-in var(--spring-smooth-time) var(--spring-smooth) both;
-		}
 		.sign-in {
 			transition:
 				transform var(--spring-bouncy-time) var(--spring-bouncy),

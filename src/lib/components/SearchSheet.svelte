@@ -1,15 +1,18 @@
 <script lang="ts">
+	import { fade } from 'svelte/transition';
+	import CloseButton from '#lib/brand/components/CloseButton.svelte';
 	import { shareInterest } from '#lib/api/emailPreferences.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import SearchPanel from '#lib/components/SearchPanel.svelte';
 	import { recordSearch } from '#lib/stays/recentSearches.ts';
 	import type { Search, SearchPanel as PanelName } from '#lib/stays/types.ts';
-	import { unfoldIn, unfoldOut, type Box } from '#lib/ui/unfold.ts';
+	import { morph } from '#lib/ui/morph.ts';
+	import { motionMs } from '#lib/ui/motion.ts';
 
 	interface Props {
 		search: Search;
 		open: boolean;
-		from: () => Box | undefined;
+		from: () => HTMLElement | undefined;
 	}
 
 	interface Section {
@@ -18,9 +21,14 @@
 		title: string;
 	}
 
+	const CARD_RADIUS_PX = 20;
+	const SETTLE_DELAY_MS = 260;
+	const SETTLE_MS = 240;
+	const LEAVE_MS = 140;
+
 	let { search, open, from }: Props = $props();
 
-	const SECTIONS: Section[] = [
+	const SECTIONS: [Section, ...Section[]] = [
 		{ key: 'where', label: 'Where', title: 'Where?' },
 		{ key: 'when', label: 'When', title: 'When’s your trip?' },
 		{ key: 'who', label: 'Who', title: 'Who’s coming?' }
@@ -32,7 +40,7 @@
 		if (criteria.open) lastPanel = criteria.open;
 		return lastPanel;
 	});
-	const active = $derived(SECTIONS.find((section) => section.key === panel));
+	const active = $derived(SECTIONS.find((section) => section.key === panel) ?? SECTIONS[0]);
 
 	let tabNodes = $state<Partial<Record<PanelName, HTMLButtonElement>>>({});
 	let slider = $state({ left: 0, width: 0, visible: false, travel: false });
@@ -58,7 +66,7 @@
 	}
 
 	$effect(() => {
-		dependOn(criteria.open, criteria.where, criteria.dateMode);
+		dependOn(criteria.open, criteria.where);
 		const frame = requestAnimationFrame(measureScroll);
 		return () => {
 			cancelAnimationFrame(frame);
@@ -102,13 +110,26 @@
 		action="/map"
 		data-search-host
 		onsubmit={rememberSearch}
-		in:unfoldIn={{ from }}
-		out:unfoldOut={{ from }}
 	>
+		<span
+			class="veil"
+			aria-hidden="true"
+			in:fade|global={{ delay: motionMs(SETTLE_DELAY_MS), duration: motionMs(SETTLE_MS) }}
+			out:fade|global={{ duration: motionMs(LEAVE_MS) }}
+		></span>
+		{#if active.key !== 'where'}
+			<input type="hidden" name="where" value={criteria.where} />
+		{/if}
 		<input type="hidden" name="dates" value={search.whenText} />
 		<input type="hidden" name="guests" value={search.whoText} />
 
-		<div class="tabs" role="tablist" aria-label="Search sections">
+		<div
+			class="tabs"
+			role="tablist"
+			aria-label="Search sections"
+			in:fade|global={{ delay: motionMs(SETTLE_DELAY_MS), duration: motionMs(SETTLE_MS) }}
+			out:fade|global={{ duration: motionMs(LEAVE_MS) }}
+		>
 			<span
 				class="slider"
 				class:visible={slider.visible}
@@ -129,14 +150,19 @@
 						search.openPanel(section.key);
 					}}
 				>
-					{#if panel === section.key}<Icon name="search" size={20} />{/if}
+					{#if panel === section.key}<Icon name="search" size={14} />{/if}
 					{section.label}
 				</button>
 			{/each}
 		</div>
 
-		{#if active}
-			<section class="card" aria-label={active.title}>
+		<section
+			class="card morph"
+			aria-label={active.title}
+			transition:morph|global={{ from, radius: CARD_RADIUS_PX }}
+		>
+			<span class="morph-skin" aria-hidden="true"></span>
+			<div class="morph-body">
 				<header class="card-head">
 					{#if active.key === 'where'}
 						<input
@@ -151,29 +177,16 @@
 					{:else}
 						<h2>{active.title}</h2>
 					{/if}
-					<button
-						type="button"
-						class="close"
-						aria-label="Close search"
+					<CloseButton
+						label="Close search"
 						onclick={() => {
 							search.closePanel();
 						}}
-					>
-						<svg
-							width="18"
-							height="18"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2"
-							stroke-linecap="round"
-							aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg
-						>
-					</button>
+					/>
 				</header>
 				<div
 					class="scroll"
-					class:fixed={active.key === 'when' && criteria.dateMode === 'dates'}
+					class:fixed={active.key === 'when'}
 					bind:this={scroller}
 					onscroll={measureScroll}
 				>
@@ -182,8 +195,8 @@
 				{#if canScrollMore}
 					<button type="button" class="more" aria-label="Show more" onclick={scrollMore}>
 						<svg
-							width="18"
-							height="18"
+							width="14"
+							height="14"
 							viewBox="0 0 24 24"
 							fill="none"
 							stroke="currentColor"
@@ -194,10 +207,14 @@
 						>
 					</button>
 				{/if}
-			</section>
-		{/if}
+			</div>
+		</section>
 
-		<footer class="foot">
+		<footer
+			class="foot"
+			in:fade|global={{ delay: motionMs(SETTLE_DELAY_MS), duration: motionMs(SETTLE_MS) }}
+			out:fade|global={{ duration: motionMs(LEAVE_MS) }}
+		>
 			<button
 				type="button"
 				class="clear"
@@ -221,35 +238,45 @@
 		display: flex;
 		flex-direction: column;
 		box-sizing: border-box;
+		color: var(--bg-ink);
+	}
+	.veil {
+		position: absolute;
+		inset: 0;
 		background: color-mix(in srgb, var(--bg-ground) 68%, transparent);
 		-webkit-backdrop-filter: blur(28px) saturate(1.4);
 		backdrop-filter: blur(28px) saturate(1.4);
-		color: var(--bg-ink);
 	}
 	.tabs {
 		position: relative;
 		display: flex;
 		flex: none;
 		align-items: center;
-		margin: 16px 16px 12px;
-		padding: 4px;
+		margin: calc(env(safe-area-inset-top) + 24px) 12px 12px;
+		padding: 3px;
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-ground);
 		box-shadow: inset 0 0 0 1px var(--bg-hairline);
+	}
+	.tabs,
+	.card,
+	.foot {
+		position: relative;
+		z-index: 1;
 	}
 	.tab {
 		display: flex;
 		flex: 1 1 0;
 		align-items: center;
 		justify-content: center;
-		gap: 10px;
-		height: 52px;
+		gap: 6px;
+		height: 36px;
 		border: 0;
 		border-radius: var(--bg-radius-pill);
 		background: transparent;
 		color: var(--bg-ink-2);
 		font: inherit;
-		font-size: 17px;
+		font-size: 13px;
 		font-weight: 500;
 		cursor: pointer;
 	}
@@ -262,8 +289,8 @@
 	}
 	.slider {
 		position: absolute;
-		top: 4px;
-		bottom: 4px;
+		top: 3px;
+		bottom: 3px;
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-raised);
@@ -282,28 +309,33 @@
 		flex-direction: column;
 		box-sizing: border-box;
 		min-height: 0;
-		margin: 0 16px;
-		overflow: hidden;
-		border-radius: 28px;
-		background: var(--bg-card);
+		margin: 0 12px;
+		--morph-rest-radius: 20px;
+		--morph-surface: var(--bg-card);
+	}
+	.card .morph-skin {
 		box-shadow: var(--bg-shadow-raised);
+	}
+	.card .morph-body {
+		flex: 1 1 auto;
+		min-height: 0;
 	}
 	.card-head {
 		display: flex;
 		flex: none;
 		align-items: center;
-		gap: 12px;
-		min-height: 80px;
+		gap: 8px;
+		min-height: 52px;
 		box-sizing: border-box;
-		padding: 0 20px 0 24px;
-		border-bottom: 1px solid var(--bg-hairline);
+		padding: 8px 12px 0 20px;
 	}
 	.card-head h2 {
 		flex: 1;
 		margin: 0;
-		font-size: 24px;
-		font-weight: 600;
-		letter-spacing: -0.01em;
+		font-size: 16px;
+		font-weight: 500;
+		line-height: 1.3;
+		letter-spacing: -0.03em;
 	}
 	.where-input {
 		flex: 1;
@@ -313,29 +345,15 @@
 		background: transparent;
 		color: var(--bg-ink);
 		font: inherit;
-		font-size: 24px;
+		font-size: 16px;
 		outline: 0;
 	}
 	.where-input::placeholder {
 		color: var(--bg-ink-3);
 	}
-	.close {
-		display: flex;
-		flex: none;
-		align-items: center;
-		justify-content: center;
-		width: 48px;
-		height: 48px;
-		padding: 0;
-		border: 0;
-		border-radius: 50%;
-		background: var(--bg-sunken);
-		color: var(--bg-ink);
-		cursor: pointer;
-	}
 	.scroll {
 		flex: 1 1 auto;
-		padding: 8px 16px;
+		padding: 8px 12px;
 		min-height: 0;
 		overflow-y: auto;
 		overscroll-behavior: contain;
@@ -354,8 +372,8 @@
 		flex: none;
 		align-items: center;
 		justify-content: center;
-		height: 44px;
-		margin: 0 -8px -4px;
+		height: 32px;
+		margin: 0;
 		border: 0;
 		border-top: 1px solid var(--bg-hairline);
 		background: transparent;
@@ -367,24 +385,24 @@
 		flex: none;
 		align-items: center;
 		justify-content: space-between;
-		padding: 16px 24px calc(16px + env(safe-area-inset-bottom));
+		padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
 	}
 	.clear {
-		height: 48px;
+		height: 40px;
 		padding: 0;
 		border: 0;
 		background: transparent;
 		color: var(--bg-ink);
 		font: inherit;
-		font-size: 17px;
+		font-size: 14px;
 		font-weight: 500;
 		cursor: pointer;
 	}
 	.leather.go {
-		height: 56px;
-		padding: 0 28px;
+		height: 40px;
+		padding: 0 18px;
 		color: #ffffff;
-		font-size: 17px;
+		font-size: 14px;
 	}
 	button:focus-visible {
 		outline: 2px solid var(--bg-focus);
@@ -392,20 +410,6 @@
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
-		.tabs,
-		.card,
-		.foot {
-			opacity: var(--unfold, 1);
-		}
-		.tabs {
-			translate: 0 calc((1 - var(--unfold, 1)) * -12px);
-		}
-		.card {
-			translate: 0 calc((1 - var(--unfold, 1)) * -32px);
-		}
-		.foot {
-			translate: 0 calc((1 - var(--unfold, 1)) * 24px);
-		}
 		.slider {
 			transition:
 				opacity 200ms var(--ease-out),

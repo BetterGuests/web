@@ -191,6 +191,35 @@
 	}
 }
 
+.morph {
+	isolation: isolate;
+}
+
+.morph-skin {
+	position: absolute;
+	top: var(--morph-top, 0px);
+	right: var(--morph-right, 0px);
+	bottom: var(--morph-bottom, 0px);
+	left: var(--morph-left, 0px);
+	z-index: -1;
+	border-radius: var(--morph-radius, var(--morph-rest-radius, 0px));
+	background: color-mix(
+		in srgb,
+		var(--morph-surface) calc(var(--morph, 1) * 100%),
+		var(--morph-fill, var(--morph-surface))
+	);
+}
+
+.morph-body {
+	display: flex;
+	flex-direction: column;
+	opacity: calc((var(--morph, 1) - 0.6) / 0.4);
+}
+
+.morph > .morph-label {
+	opacity: calc(1 - var(--morph, 1) * 3);
+}
+
 @keyframes bg-row-in {
 	from {
 		opacity: 0;

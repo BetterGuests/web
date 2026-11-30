@@ -30,7 +30,13 @@ export function buildMonth(year: number, month: number): MonthGrid {
 	};
 }
 
-export const MONTH_TILES: readonly MonthTile[] = MONTH_NAMES.map((label, index) => ({
-	label,
-	index
-}));
+export function upcomingMonthTiles(from: Date): readonly MonthTile[] {
+	return MONTH_NAMES.map((_, offset) => {
+		const first = new SvelteDate(from.getFullYear(), from.getMonth() + offset, 1);
+		return {
+			index: first.getMonth(),
+			label: first.toLocaleDateString('en-US', { month: 'long' }),
+			year: first.getFullYear()
+		};
+	});
+}
