@@ -174,7 +174,7 @@
 	}
 	@media (max-width: 720px) {
 		.inbox {
-			padding-bottom: calc(104px + env(safe-area-inset-bottom));
+			padding-bottom: calc(92px + env(safe-area-inset-bottom));
 		}
 		.reading .panes {
 			padding-inline: 0;

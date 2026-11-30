@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, moneyRain, moneyRainInside, prefersReducedMotion } from '#lib/brand/index.ts';
+	import { Button, moneyRainInside, prefersReducedMotion } from '#lib/brand/index.ts';
 	import ChoreTicks from '#lib/components/ChoreTicks.svelte';
 	import GuideArt from '#lib/components/GuideArt.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -10,7 +10,6 @@
 
 	const SWIPE_PX = 40;
 	const RAIN_DELAY_MS = 250;
-	const PAGE_RAIN = { bills: 90, coins: 44 };
 
 	const guide = $derived(GUIDES[howItWorks.guide]);
 	const steps = $derived(guide.steps);
@@ -62,17 +61,9 @@
 		goTo(current + (delta < 0 ? 1 : -1));
 	}
 
-	function finish() {
-		const earns = howItWorks.guide === 'cashback';
-		closeHowItWorks();
-		if (!earns || prefersReducedMotion()) return;
-		void playCashSound();
-		void moneyRain(PAGE_RAIN);
-	}
-
 	function advance() {
 		if (howItWorks.guide === 'cashback') readyCashSound();
-		if (current === last) finish();
+		if (current === last) closeHowItWorks();
 		else goTo(current + 1);
 	}
 

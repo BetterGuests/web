@@ -1,16 +1,17 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { failureOf } from '#lib/api/api.ts';
 	import { finishPmsSignIn } from '#lib/api/pms.ts';
 	import { BrandLoader } from '#lib/brand/index.ts';
 	import DashboardPage from '#lib/components/DashboardPage.svelte';
-	import PmsImportOverlay from '#lib/components/PmsImportOverlay.svelte';
-	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import { PMS_PROVIDERS } from '#lib/content/pmsProviders.ts';
+	import { holdPmsPass } from '#lib/stays/pmsHandoff.ts';
 	import { asSentence } from '#lib/stays/pmsImport.ts';
 	import { takePmsReturn } from '#lib/stays/pmsReturn.ts';
+	import { showToast } from '#lib/ui/toast.svelte.ts';
 
 	const NOT_FINISHED = 'The sign in did not finish. Connect again from your listings.';
 
@@ -18,48 +19,36 @@
 		PMS_PROVIDERS.find((system) => system.signIn && system.id === page.params.provider) ?? null
 	);
 
-	let connecting = $state(true);
-	let pass = $state('');
-	let open = $state(false);
-	let failure = $state('');
+	let left = false;
 
-	async function finish() {
+	async function signInProblem(): Promise<string> {
 		const returned = takePmsReturn(sessionStorage, page.url.pathname);
-		if (!provider || !returned) {
-			failure = NOT_FINISHED;
-			connecting = false;
-			return;
-		}
+		if (!provider || !returned) return NOT_FINISHED;
 		try {
-			pass = await finishPmsSignIn(provider.id, returned.code, returned.state);
-			open = true;
+			const pass = await finishPmsSignIn(provider.id, returned.code, returned.state);
+			if (!left) holdPmsPass({ provider, pass });
+			return '';
 		} catch (error) {
 			const reason = failureOf(error).message;
-			failure = reason ? asSentence(reason) : NOT_FINISHED;
-		} finally {
-			connecting = false;
+			return reason ? asSentence(reason) : NOT_FINISHED;
 		}
+	}
+
+	async function finish() {
+		const problem = await signInProblem();
+		if (left) return;
+		if (problem) showToast(problem);
+		await goto(resolve('/hosting/listings'), { replace: true });
 	}
 
 	onMount(() => {
 		void finish();
+		return () => {
+			left = true;
+		};
 	});
 </script>
 
 <DashboardPage title={provider?.name ?? 'Property system'}>
-	{#if connecting}
-		<div class="bg-state-fill" aria-busy="true"><BrandLoader /></div>
-	{:else}
-		<ProfileEmpty
-			image="/icons/house.webp"
-			title={failure ? 'Not connected' : `${provider?.name ?? ''} is connected`}
-			message={failure || 'Your imported places are saved as drafts in your listings.'}
-			actionLabel="Back to listings"
-			href="{resolve('/account')}#listings"
-		/>
-	{/if}
+	<div class="bg-state-fill" aria-busy="true"><BrandLoader /></div>
 </DashboardPage>
-
-{#if pass}
-	<PmsImportOverlay bind:open start={provider} {pass} />
-{/if}

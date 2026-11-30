@@ -10,7 +10,7 @@
 	<ul class="row">
 		{#each stays as stay (stay.id)}
 			<li>
-				<a class="card" href={resolve('/hosting/reservations/[bookingId]', { bookingId: stay.id })}>
+				<a class="stay" href={resolve('/hosting/reservations/[bookingId]', { bookingId: stay.id })}>
 					<span class="name">{stay.guestName}</span>
 					<span>{formatRange(stay.startsOn, stay.endsOn)}</span>
 					<span class="meta">{stay.listingTitle}</span>
@@ -49,20 +49,18 @@
 	.row li {
 		scroll-snap-align: start;
 	}
-	.card {
+	.stay {
 		display: flex;
 		flex-direction: column;
 		gap: 4px;
 		height: 100%;
 		box-sizing: border-box;
-		padding: 18px;
-		border-radius: 22px;
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-rest);
+		padding-left: 14px;
+		border-left: 2px solid var(--bg-hairline);
 		color: inherit;
 		text-decoration: none;
 	}
-	.card:focus-visible {
+	.stay:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}

@@ -67,9 +67,9 @@
 	}
 	.standalone {
 		min-height: 100dvh;
-		max-width: 560px;
+		max-width: calc(var(--bg-detail-max) + 2 * var(--bg-page-x));
 		margin: 0 auto;
-		padding: 8px 20px max(24px, env(safe-area-inset-bottom));
+		padding: 8px var(--bg-page-x) max(24px, env(safe-area-inset-bottom));
 	}
 	.middle {
 		display: flex;

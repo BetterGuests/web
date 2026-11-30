@@ -35,7 +35,8 @@ export function describeApiError(error: unknown): ErrorMessage {
 			return {
 				title: 'Verify your ID to book.',
 				body: 'We need a current ID check before we can hold your dates.',
-				canRetry: error.code === 'verification_required'
+				canRetry: false,
+				needsIdCheck: error.code === 'verification_required'
 			};
 		case 404:
 			return {

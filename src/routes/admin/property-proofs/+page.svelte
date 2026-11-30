@@ -19,11 +19,10 @@
 	import DashboardPage from '#lib/components/DashboardPage.svelte';
 	import { ADMIN_TABS } from '#lib/content/dashboardTabs.ts';
 
-	type Phase = 'loading' | 'auth' | 'forbidden' | 'ready' | 'error';
+	type Phase = 'loading' | 'auth' | 'ready' | 'error';
 	type View = 'waiting' | 'approved' | 'rejected';
 	type RejectedDraft = 'none' | 'overturn' | 'erase';
 
-	const FORBIDDEN = 403;
 	const REASON_LIMIT = 500;
 	const NOTE_LIMIT = 1000;
 	const LOADING_ROWS = [1, 2, 3, 4];
@@ -108,7 +107,7 @@
 			phase = 'ready';
 		} catch (problem) {
 			failure = problem;
-			phase = failureOf(problem).status === FORBIDDEN ? 'forbidden' : 'error';
+			phase = 'error';
 		}
 	}
 
@@ -283,8 +282,6 @@
 		{:else if phase === 'auth'}
 			<p class="lede">Log in to review documents.</p>
 			<Button onclick={load}>Log in or sign up</Button>
-		{:else if phase === 'forbidden'}
-			<p class="lede" role="alert">This page is only for the Better Guests team.</p>
 		{:else if phase === 'error'}
 			<ProblemScreen error={failure} onretry={load} />
 		{:else}

@@ -1,21 +1,24 @@
 <script lang="ts">
 	import { formatMoney } from '#lib/api/bookings.ts';
-	import type { MonthSent } from '#lib/payouts/activity.ts';
 	import {
 		axisMoney,
 		buildChart,
 		longMonth,
 		nearestIndex,
 		shortMonth,
-		showsMonthLabel
+		showsMonthLabel,
+		type MonthValue
 	} from '#lib/payouts/chart.ts';
 
 	interface Props {
-		months: readonly MonthSent[];
+		months: readonly MonthValue[];
 		currency: string;
+		label: string;
 	}
 
-	let { months, currency }: Props = $props();
+	let { months, currency, label }: Props = $props();
+
+	const gradient = $props.id();
 
 	const HEIGHT = 220;
 	const MARGIN = { left: 48, right: 14, top: 16, bottom: 28 };
@@ -58,7 +61,7 @@
 			{width}
 			height={HEIGHT}
 			role="img"
-			aria-label="Line of money sent to your bank each month. Use the arrow keys to read each month."
+			aria-label="{label} Use the arrow keys to read each month."
 			tabindex="0"
 			onpointermove={point}
 			onpointerdown={point}
@@ -67,6 +70,19 @@
 			onblur={() => (picked = null)}
 			onkeydown={step}
 		>
+			<defs>
+				<linearGradient
+					id={gradient}
+					gradientUnits="userSpaceOnUse"
+					x1="0"
+					x2="0"
+					y1={MARGIN.top}
+					y2={HEIGHT - MARGIN.bottom}
+				>
+					<stop class="fade-from" offset="0" />
+					<stop class="fade-to" offset="1" />
+				</linearGradient>
+			</defs>
 			{#each chart.ticks as tick (tick.cents)}
 				<line class="grid" x1={MARGIN.left} x2={width - MARGIN.right} y1={tick.y} y2={tick.y} />
 				<text class="axis" x={MARGIN.left - LABEL_OFFSET} y={tick.y + 4} text-anchor="end"
@@ -80,7 +96,7 @@
 					>
 				{/if}
 			{/each}
-			<path class="area" d={chart.area} />
+			<path class="area" d={chart.area} fill="url(#{gradient})" />
 			<path class="line" d={chart.line} pathLength="1" />
 			{#if active}
 				<line
@@ -97,29 +113,12 @@
 		</svg>
 		{#if active}
 			<p class="tooltip" style:left="{tooltipLeft}px" aria-live="polite">
-				<strong>{formatMoney(active.sentCents, currency)}</strong>
+				<strong>{formatMoney(active.cents, currency)}</strong>
 				<span>{longMonth(active.month)}</span>
 			</p>
 		{/if}
 	{/if}
 </div>
-
-<details class="table">
-	<summary>See each month as a table</summary>
-	<table>
-		<thead>
-			<tr><th scope="col">Month</th><th scope="col">Sent to your bank</th></tr>
-		</thead>
-		<tbody>
-			{#each months as month (month.month)}
-				<tr>
-					<th scope="row">{longMonth(month.month)}</th>
-					<td>{formatMoney(month.sentCents, currency)}</td>
-				</tr>
-			{/each}
-		</tbody>
-	</table>
-</details>
 
 <style>
 	.chart {
@@ -147,9 +146,13 @@
 		font-size: 12px;
 		font-variant-numeric: tabular-nums;
 	}
-	.area {
-		fill: var(--bg-accent);
-		opacity: 0.1;
+	.fade-from {
+		stop-color: var(--bg-accent);
+		stop-opacity: 0.35;
+	}
+	.fade-to {
+		stop-color: var(--bg-accent);
+		stop-opacity: 0;
 	}
 	.line {
 		fill: none;
@@ -164,7 +167,7 @@
 	}
 	.dot {
 		fill: var(--bg-accent);
-		stroke: var(--bg-card);
+		stroke: var(--bg-ground);
 		stroke-width: 2;
 	}
 	.tooltip {
@@ -185,33 +188,6 @@
 	}
 	.tooltip span {
 		color: var(--bg-ink-2);
-	}
-	.table {
-		font-size: 14px;
-	}
-	summary {
-		padding: 8px 0;
-		color: var(--bg-ink-2);
-		cursor: pointer;
-	}
-	table {
-		width: 100%;
-		border-collapse: collapse;
-		font-variant-numeric: tabular-nums;
-	}
-	th,
-	td {
-		padding: 8px 0;
-		border-bottom: 1px solid var(--bg-hairline);
-		font-weight: 400;
-		text-align: left;
-	}
-	thead th {
-		color: var(--bg-ink-3);
-	}
-	td,
-	thead th:last-child {
-		text-align: right;
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.line {

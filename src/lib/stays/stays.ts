@@ -8,6 +8,7 @@ import {
 	readOptionalString,
 	readString
 } from '#lib/api/json.ts';
+import { guestFavoriteBadge } from '#lib/stays/badges.ts';
 import { readListingPhotos } from '#lib/stays/listingPhotos.ts';
 import { SAMPLE_NIGHTS } from '#lib/stays/stayPricing.ts';
 import type {
@@ -79,6 +80,10 @@ export function toStay(listing: unknown): Stay {
 	const summary = readString(listing, 'summary');
 	const photos = readListingPhotos(listing);
 	const rating = readField(listing, 'rating');
+	const average = isRecord(rating) ? readNumber(rating, 'average') : null;
+	const reviewCount = isRecord(rating) ? readNumber(rating, 'count') : 0;
+	const badge = guestFavoriteBadge(average, reviewCount);
+	const topPercent = readField(listing, 'top_percent');
 	const latitude = readNumber(place, 'latitude');
 	const longitude = readNumber(place, 'longitude');
 	return {
@@ -96,8 +101,10 @@ export function toStay(listing: unknown): Stay {
 		openToUnverified: true,
 		meta: `${city} · ${bedsLabel}`,
 		bedsLabel,
-		rating: isRecord(rating) ? readNumber(rating, 'average') : null,
-		reviewCount: isRecord(rating) ? readNumber(rating, 'count') : 0,
+		rating: average,
+		reviewCount,
+		...(badge ? { badge } : {}),
+		...(typeof topPercent === 'number' ? { topPercent } : {}),
 		publishedAt: readOptionalString(listing, 'published_at') ?? '',
 		total: nightly === null ? null : nightly * SAMPLE_NIGHTS,
 		totalWas: null,

@@ -8,24 +8,20 @@
 	import SelectionControls from '#lib/components/SelectionControls.svelte';
 	import SelectMark from '#lib/components/SelectMark.svelte';
 	import ManagedPlaceCard from '#lib/components/ManagedPlaceCard.svelte';
-	import {
-		forgetHostListing,
-		rememberHostListing,
-		type HostListing
-	} from '#lib/stays/hostListings.ts';
+	import { forgetHostListing, type HostListing } from '#lib/stays/hostListings.ts';
 	import { DELETE_WARNING, removeEach } from '#lib/stays/listingRemoval.ts';
 	import { toggleAll, toggleOne } from '#lib/ui/selection.ts';
 	import { showToast } from '#lib/ui/toast.svelte.ts';
 
 	interface Props {
 		listings: readonly HostListing[];
+		ondeleted: (ids: readonly string[]) => void;
 	}
 
-	let { listings }: Props = $props();
+	let { listings, ondeleted }: Props = $props();
 
 	const ctx = useClerkContext();
 
-	let removed = $state<string[]>([]);
 	let selecting = $state(false);
 	let selected = $state<string[]>([]);
 	let doomed = $state<string[]>([]);
@@ -33,8 +29,7 @@
 	let deleting = $state(false);
 	let failure = $state('');
 
-	const shown = $derived(listings.filter((listing) => !removed.includes(listing.id)));
-	const ids = $derived(shown.map((listing) => listing.id));
+	const ids = $derived(listings.map((listing) => listing.id));
 	const doomedTitle = $derived(doomed.length === 1 ? 'Delete listing' : 'Delete listings');
 
 	function ask(targets: string[]) {
@@ -48,34 +43,11 @@
 		selected = [];
 	}
 
-	function drop(listingId: string) {
+	function drop(gone: readonly string[]) {
 		const userId = ctx.auth.userId;
-		if (userId) forgetHostListing(userId, listingId);
-		removed = [...removed, listingId];
-		selected = selected.filter((entry) => entry !== listingId);
-	}
-
-	function restore(dropped: readonly HostListing[]) {
-		const userId = ctx.auth.userId;
-		if (userId) for (const listing of [...dropped].reverse()) rememberHostListing(userId, listing);
-		const ids = new Set(dropped.map((listing) => listing.id));
-		removed = removed.filter((listingId) => !ids.has(listingId));
-	}
-
-	function removeFromDevice() {
-		const count = doomed.length;
-		const dropped = listings.filter((listing) => doomed.includes(listing.id));
-		for (const listingId of doomed) drop(listingId);
-		showToast(count === 1 ? 'Removed from this device' : `${count} removed from this device`, {
-			tone: 'info',
-			undo: () => {
-				restore(dropped);
-			}
-		});
-		doomed = [];
-		failure = '';
-		confirming = false;
-		selecting = false;
+		if (userId) for (const listingId of gone) forgetHostListing(userId, listingId);
+		selected = selected.filter((entry) => !gone.includes(entry));
+		ondeleted(gone);
 	}
 
 	async function destroy() {
@@ -83,7 +55,7 @@
 		deleting = true;
 		failure = '';
 		const { gone, kept, reason } = await removeEach(doomed, deleteListing, failureOf);
-		for (const listingId of gone) drop(listingId);
+		drop(gone);
 		const count = gone.length;
 		deleting = false;
 		doomed = kept;
@@ -102,11 +74,11 @@
 	<header class="head">
 		<h2 id="host-listings-title" class="title">Your places</h2>
 		<div class="tools">
-			{#if shown.length}
+			{#if listings.length}
 				<SelectionControls
 					active={selecting}
 					count={selected.length}
-					total={shown.length}
+					total={listings.length}
 					ontoggle={toggleSelecting}
 					onall={() => (selected = toggleAll(selected, ids))}
 					ondelete={() => {
@@ -117,7 +89,7 @@
 		</div>
 	</header>
 	<ul class="places">
-		{#each shown as listing (listing.id)}
+		{#each listings as listing (listing.id)}
 			<li class="card">
 				<ManagedPlaceCard
 					{listing}
@@ -148,8 +120,6 @@
 	busy={deleting}
 	error={failure}
 	onconfirm={destroy}
-	fallbackLabel="Remove from this device only"
-	onfallback={removeFromDevice}
 />
 
 <style>

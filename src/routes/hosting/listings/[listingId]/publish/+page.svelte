@@ -5,7 +5,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { useClerkContext } from 'svelte-clerk/client';
-	import { isSignedIn, failureOf } from '#lib/api/api.ts';
+	import { failureOf } from '#lib/api/api.ts';
 	import {
 		fetchListingSetup,
 		removeListingPhoto,
@@ -15,7 +15,6 @@
 	import { fetchChorePlan } from '#lib/api/chores.ts';
 	import { publishListing } from '#lib/api/listings.ts';
 	import { trackConversion } from '#lib/analytics/conversions.ts';
-	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
 	import { idCheckPath, needsIdCheck } from '#lib/auth/hostGate.ts';
 	import { getVerificationStatus } from '#lib/auth/persona.ts';
 	import { BrandLoader, Button } from '#lib/brand/index.ts';
@@ -33,7 +32,7 @@
 	import { publishBlocker, refusedPhotos } from '#lib/stays/listingMedia.ts';
 	import { LIVE_HEADLINE, publishedHeadline } from '#lib/stays/publishedHeadline.ts';
 
-	type Phase = 'loading' | 'auth' | 'id' | 'ready' | 'error';
+	type Phase = 'loading' | 'id' | 'ready' | 'error';
 
 	const FIREWORK_COLORS = ['#EA580C', '#F59E0B', '#FDBA74', '#EADFCB'];
 
@@ -54,6 +53,7 @@
 	let photoProblem = $state('');
 
 	let failure = $state<unknown>(null);
+	let left = false;
 
 	function keepSetup(saved: ListingSetup) {
 		setup = saved;
@@ -64,23 +64,18 @@
 	}
 
 	async function load() {
-		if (!(await isSignedIn()) && !(await requestSignIn())) {
-			phase = 'auth';
-			return;
-		}
 		try {
 			if (needsIdCheck(await getVerificationStatus())) {
 				phase = 'id';
 				return;
 			}
 			setup = await fetchListingSetup(listingId);
-			published = setup.status === 'published';
-			if (published) {
+			if (setup.status === 'published') {
 				rememberPublished();
-				await chooseHeadline();
-			} else {
-				chorePlan = await fetchChorePlan(listingId).catch(() => null);
+				if (!left) await goto(resolve('/stays/[id]', { id: listingId }), { replace: true });
+				return;
 			}
+			chorePlan = await fetchChorePlan(listingId).catch(() => null);
 			phase = 'ready';
 		} catch (error) {
 			failure = error;
@@ -142,6 +137,9 @@
 
 	onMount(() => {
 		void load();
+		return () => {
+			left = true;
+		};
 	});
 </script>
 
@@ -155,10 +153,6 @@
 	<main class="content">
 		{#if phase === 'loading'}
 			<BrandLoader />
-		{:else if phase === 'auth'}
-			<h1>Publish your listing</h1>
-			<p class="lede">Log in to publish.</p>
-			<Button onclick={load}>Log in or sign up</Button>
 		{:else if phase === 'id'}
 			<h1>First, verify your ID</h1>
 			<p class="lede">

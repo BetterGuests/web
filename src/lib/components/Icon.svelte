@@ -244,7 +244,12 @@
 			{ t: 'path', d: 'M11.5 7H20M11.5 17H20' }
 		],
 		checkin: [{ t: 'path', d: 'M14 4h6v16h-6M3 12h11M10 8l4 4-4 4' }],
-		checkout: [{ t: 'path', d: 'M10 4H4v16h6M21 12H10M17 8l4 4-4 4' }]
+		checkout: [{ t: 'path', d: 'M10 4H4v16h6M21 12H10M17 8l4 4-4 4' }],
+		trophy: [
+			{ t: 'path', d: 'M7.5 4h9v6a4.5 4.5 0 0 1-9 0z', m: true },
+			{ t: 'path', d: 'M7.5 6H4.5v1.5a3 3 0 0 0 3 3M16.5 6h3v1.5a3 3 0 0 1-3 3' },
+			{ t: 'path', d: 'M12 14.5V20M8.5 20h7' }
+		]
 	};
 
 	let { name, size = 20, filled = false }: Props = $props();

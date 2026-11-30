@@ -8,6 +8,7 @@
 	import ReviewSteps from '#lib/components/ReviewSteps.svelte';
 	import TaskGhost from '#lib/components/TaskGhost.svelte';
 	import { formatMoney } from '#lib/cashback/bundles.ts';
+	import { cashbackDeliveryNote, cashbackUndelivered } from '#lib/cashback/refunds.ts';
 	import { describeError } from '#lib/cashback/cashbackErrors.ts';
 	import type { CashbackTrip } from '#lib/cashback/types.ts';
 	import { dockBannersAtBottom } from '#lib/notifications/banners.svelte.ts';
@@ -20,6 +21,7 @@
 		type QueuedPhoto
 	} from '#lib/checkout/photoQueue.ts';
 	import { openingStep } from '#lib/checkout/openingStep.ts';
+	import { cashbackHeadline } from '#lib/trips/cashbackHeadline.ts';
 	import { checkoutWindow, timeUntil } from '#lib/trips/checkoutWindow.ts';
 	import { checkoutChecklist } from '#lib/trips/journey.ts';
 	import { CHECKED_OUT } from '#lib/trips/notices.ts';
@@ -111,6 +113,17 @@
 	);
 	const onTrack = $derived(onTrackAmount(bundles, cashback?.cap ?? 0));
 	const approved = $derived(isOnTrackApproved(bundles));
+	const earned = $derived(cashback?.earned ?? 0);
+	const undelivered = $derived(cashback ? cashbackUndelivered(cashback) : false);
+	const refundFailed = $derived(cashback?.cashbackRefund === 'failed');
+	const paidOut = $derived(!undelivered && (earned > 0 || cashback?.settlement === 'settled'));
+	const finalAmount = $derived(paidOut ? earned : onTrack);
+	const deliveryLine = $derived.by(() => {
+		const note = cashback ? cashbackDeliveryNote(cashback) : '';
+		if (note) return note;
+		if (paidOut) return 'It was sent to your card.';
+		return "It goes back to your card once your host's 72 hours to check the photos end.";
+	});
 	const sent = $derived(photosSent(bundles));
 	const todo = $derived(photoQueue(bundles));
 	const canOffer = $derived(
@@ -217,7 +230,9 @@
 	});
 
 	$effect(() => {
-		if (step === 'done' && onTrack > 0 && !prefersReducedMotion()) void moneyRain();
+		if (step === 'done' && finalAmount > 0 && !refundFailed && !prefersReducedMotion()) {
+			void moneyRain();
+		}
 	});
 
 	onMount(dockBannersAtBottom);
@@ -259,7 +274,7 @@
 			<div class="hero">
 				<p class="eyebrow">Checkout</p>
 				<h1 id="step-heading" tabindex="-1">
-					Opens in <em>{timeUntil(stay.checkOutOpensAt, now)}</em>
+					Opens in {timeUntil(stay.checkOutOpensAt, now)}
 				</h1>
 				<p class="lede">
 					Your checkout steps unlock {formatMoment(stay.checkOutOpensAt, stay.timeZone)}, three
@@ -278,7 +293,7 @@
 			</div>
 			<div class="dock"><Button fullWidth href={tripHref}>Back to your trip</Button></div>
 		{:else if step === 'items'}
-			<h1 id="step-heading" tabindex="-1">Before you <em>go.</em></h1>
+			<h1 id="step-heading" tabindex="-1">Before you go.</h1>
 			<p class="lede">From your host. Tap each one as you do it.</p>
 			<ul class="card checklist">
 				{#each checklist as item, i (i)}
@@ -317,7 +332,7 @@
 			</div>
 		{:else if step === 'offer' && cashback}
 			<p class="eyebrow">Optional</p>
-			<h1 id="step-heading" tabindex="-1">Get up to <em>{formatMoney(maxBack)}</em> back?</h1>
+			<h1 id="step-heading" tabindex="-1">Get up to {formatMoney(maxBack)} back?</h1>
 			<p class="lede">
 				Snap {todo.length} quick photos of a few chores. About five minutes. Your host checks them, then
 				the money goes back to your card.
@@ -349,7 +364,7 @@
 				>
 			</div>
 		{:else if step === 'coach'}
-			<h1 id="step-heading" tabindex="-1">Three <em>tips.</em></h1>
+			<h1 id="step-heading" tabindex="-1">Three tips.</h1>
 			<ol class="tips">
 				{#each COACH_TIPS as tip (tip.key)}
 					<li class="card tip">
@@ -388,7 +403,7 @@
 				onskip={advancePhoto}
 			/>
 		{:else if step === 'leave' || step === 'photos' || step === 'offer'}
-			<h1 id="step-heading" tabindex="-1">Ready to <em>check out?</em></h1>
+			<h1 id="step-heading" tabindex="-1">Ready to check out?</h1>
 			<p class="lede">Your host is told you have left.</p>
 			<div class="card rows">
 				<div class="row">
@@ -433,7 +448,7 @@
 					>
 				</div>
 			{:else if reviewsFailed}
-				<h1 id="step-heading" tabindex="-1">Your review <em>didn’t load.</em></h1>
+				<h1 id="step-heading" tabindex="-1">Your review didn’t load.</h1>
 				<p class="lede">Check your connection and try again.</p>
 				<div class="dock">
 					<Button fullWidth onclick={retryReviews}>Try again</Button>
@@ -446,7 +461,7 @@
 					>
 				</div>
 			{:else if reviewing === 'closed'}
-				<h1 id="step-heading" tabindex="-1">Reviews are <em>closed.</em></h1>
+				<h1 id="step-heading" tabindex="-1">Reviews are closed.</h1>
 				<p class="lede">The 14 days to review this stay have passed.</p>
 				<div class="dock">
 					<Button
@@ -457,7 +472,7 @@
 					>
 				</div>
 			{:else if reviews}
-				<h1 id="step-heading" tabindex="-1">Your review <em>opens soon.</em></h1>
+				<h1 id="step-heading" tabindex="-1">Your review opens soon.</h1>
 				<p class="lede">
 					We are closing out your stay. You can leave a review from your trip for 14 days.
 				</p>
@@ -491,19 +506,17 @@
 						d="M12 2.5l2.4 1.7 2.9-.2.9 2.8 2.4 1.7-.9 2.8.9 2.8-2.4 1.7-.9 2.8-2.9-.2L12 21.5l-2.4-1.7-2.9.2-.9-2.8-2.4-1.7.9-2.8-.9-2.8 2.4-1.7.9-2.8 2.9.2z"
 					/><path d="M8.6 12.2l2.3 2.3 4.6-4.7" /></svg
 				>
-				{#if onTrack > 0}
+				{#if finalAmount > 0}
 					<h1 id="step-heading" tabindex="-1">
-						{#if approved}
-							<em>{formatMoney(onTrack)}</em> on the way.
-						{:else}
-							<em>Money back</em> is being sent.
-						{/if}
+						{cashbackHeadline(formatMoney(finalAmount), {
+							refund: cashback?.cashbackRefund,
+							paidOut,
+							approved
+						})}
 					</h1>
-					<p class="lede">
-						It goes back to your card once your host's 72 hours to check the photos end.
-					</p>
+					<p class="lede">{deliveryLine}</p>
 				{:else}
-					<h1 id="step-heading" tabindex="-1">All <em>checked out.</em></h1>
+					<h1 id="step-heading" tabindex="-1">All checked out.</h1>
 					<p class="lede">Thanks for staying with Better Guests. Safe travels.</p>
 				{/if}
 			</div>
@@ -561,10 +574,6 @@
 	}
 	h1:focus {
 		outline: none;
-	}
-	em {
-		font-style: italic;
-		color: var(--bg-accent);
 	}
 	.eyebrow {
 		margin: 8px 0 -8px;

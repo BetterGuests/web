@@ -25,6 +25,8 @@ export const MAX_SEND_ATTEMPTS = 4;
 const TOO_MANY_REQUESTS = 429;
 const REQUEST_TIMEOUT = 408;
 const SERVER_ERROR = 500;
+const BAD_REQUEST = 400;
+const NOT_FOUND = 404;
 
 function isPending(message: ThreadMessage): boolean {
 	return message.status !== undefined;
@@ -136,6 +138,10 @@ export function isRetryable(status: number): boolean {
 		status === TOO_MANY_REQUESTS ||
 		status >= SERVER_ERROR
 	);
+}
+
+export function isMissingConversation(status: number): boolean {
+	return status === BAD_REQUEST || status === NOT_FOUND;
 }
 
 export function retryDelay(attempt: number): number {

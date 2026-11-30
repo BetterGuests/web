@@ -144,7 +144,7 @@
 			</div>
 		{/if}
 
-		<div class="card">
+		<div class="step">
 			<h3>1. Give this link to your other sites</h3>
 			<p>Anyone with the link can see which dates are booked. Guest names are not in it.</p>
 			{#if copyFailed}
@@ -172,7 +172,7 @@
 			</div>
 		</div>
 
-		<div class="card">
+		<div class="step">
 			<h3>2. Add their calendar links here</h3>
 			<p>We block those dates and check each calendar about every 15 minutes.</p>
 			{#if overview.feeds.length > 0}
@@ -249,7 +249,7 @@
 
 <style>
 	.sync,
-	.card,
+	.step,
 	form,
 	header {
 		display: flex;
@@ -283,11 +283,9 @@
 		line-height: 1.45;
 		text-wrap: pretty;
 	}
-	.card {
-		padding: 20px;
-		border-radius: 22px;
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-rest);
+	.step {
+		padding-top: 24px;
+		border-top: 1px solid var(--bg-hairline);
 	}
 	form {
 		align-items: stretch;

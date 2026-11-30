@@ -1,4 +1,7 @@
-import type { MonthSent } from './activity.ts';
+export interface MonthValue {
+	readonly month: string;
+	readonly cents: number;
+}
 
 export interface ChartFrame {
 	readonly width: number;
@@ -9,11 +12,9 @@ export interface ChartFrame {
 	readonly bottom: number;
 }
 
-export interface ChartPoint {
+export interface ChartPoint extends MonthValue {
 	readonly x: number;
 	readonly y: number;
-	readonly month: string;
-	readonly sentCents: number;
 }
 
 export interface ChartTick {
@@ -40,8 +41,8 @@ export function niceCeiling(cents: number): number {
 	return step * magnitude;
 }
 
-export function buildChart(months: readonly MonthSent[], frame: ChartFrame): Chart {
-	const values = months.map((month) => month.sentCents);
+export function buildChart(months: readonly MonthValue[], frame: ChartFrame): Chart {
+	const values = months.map((month) => month.cents);
 	const ceiling = niceCeiling(Math.max(0, ...values));
 	const lowest = Math.min(0, ...values);
 	const floor = lowest < 0 ? -niceCeiling(-lowest) : 0;
@@ -53,9 +54,9 @@ export function buildChart(months: readonly MonthSent[], frame: ChartFrame): Cha
 
 	const points = months.map((month, index) => ({
 		x: across(index),
-		y: down(month.sentCents),
+		y: down(month.cents),
 		month: month.month,
-		sentCents: month.sentCents
+		cents: month.cents
 	}));
 	const ticks = Array.from({ length: GRID_STEPS + 1 }, (_, step) => {
 		const cents = floor + ((ceiling - floor) * step) / GRID_STEPS;

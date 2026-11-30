@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { onMount } from 'svelte';
 	import type { BookingDetail } from '#lib/api/bookings.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import TimelineStay from '#lib/components/TimelineStay.svelte';
 	import type { BlockedDates } from '#lib/stays/calendarSync.ts';
-	import { spanOf, timelineDays, type Timeline } from '#lib/stays/timeline.ts';
+	import { daysBetween, spanOf, timelineDays, type Timeline } from '#lib/stays/timeline.ts';
 
 	interface Props {
 		timeline: Timeline<BookingDetail>;
@@ -18,19 +19,26 @@
 
 	const days = $derived(timelineDays(timeline.firstDay, timeline.dayCount, today));
 
+	const todayIndex = $derived(daysBetween(timeline.firstDay, today));
+
 	let scroller = $state<HTMLElement>();
 
 	const behavior = (): ScrollBehavior =>
 		window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 
+	const dayWidth = () => scroller?.querySelector<HTMLElement>('.date')?.offsetWidth ?? 0;
+
 	function step(direction: -1 | 1) {
-		const dayWidth = scroller?.querySelector<HTMLElement>('.date')?.offsetWidth ?? 0;
-		scroller?.scrollBy({ left: direction * DAYS_PER_STEP * dayWidth, behavior: behavior() });
+		scroller?.scrollBy({ left: direction * DAYS_PER_STEP * dayWidth(), behavior: behavior() });
 	}
 
-	function showToday() {
-		scroller?.scrollTo({ left: 0, behavior: behavior() });
+	function showToday(motion: ScrollBehavior) {
+		scroller?.scrollTo({ left: (todayIndex - 1) * dayWidth(), behavior: motion });
 	}
+
+	onMount(() => {
+		showToday('instant');
+	});
 
 	const blockedSpans = (listingId: string) =>
 		(blocks[listingId] ?? []).flatMap((block) => {
@@ -51,7 +59,15 @@
 		>
 			<Icon name="back" size={18} />
 		</button>
-		<button type="button" class="control" onclick={showToday}>Today</button>
+		<button
+			type="button"
+			class="control"
+			onclick={() => {
+				showToday(behavior());
+			}}
+		>
+			Today
+		</button>
 		<button
 			type="button"
 			class="control"
@@ -72,6 +88,7 @@
 		role="group"
 		aria-label="Dates, scrolls sideways"
 		style:--days={timeline.dayCount}
+		style:--today={todayIndex}
 	>
 		<div class="board">
 			<div class="line dates" aria-hidden="true">
@@ -166,9 +183,7 @@
 		--track-pad: 11px;
 		overflow-x: auto;
 		overscroll-behavior-x: contain;
-		border-radius: 22px;
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-rest);
+		border-block: 1px solid var(--bg-hairline);
 		scrollbar-width: thin;
 		scrollbar-color: var(--bg-clear) transparent;
 		font-variant-numeric: tabular-nums;
@@ -204,9 +219,9 @@
 		align-items: center;
 		box-sizing: border-box;
 		min-width: 0;
-		padding: 10px 14px;
+		padding: 10px 14px 10px 0;
 		border-right: 1px solid var(--bg-hairline);
-		background: var(--bg-card);
+		background: var(--bg-ground);
 	}
 	.dates .label {
 		color: var(--bg-ink-2);
@@ -275,7 +290,7 @@
 		position: absolute;
 		top: 58px;
 		bottom: 0;
-		left: calc(var(--label) + 1.5 * var(--day) - 1px);
+		left: calc(var(--label) + (var(--today) + 0.5) * var(--day) - 1px);
 		width: 2px;
 		background: var(--bg-accent);
 		pointer-events: none;

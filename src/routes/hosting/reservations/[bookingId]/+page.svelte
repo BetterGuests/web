@@ -2,6 +2,7 @@
 	import { cashbackUndelivered } from '#lib/cashback/refunds.ts';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import ReviewSummary from '#lib/components/ReviewSummary.svelte';
+	import StayPayoutCard from '#lib/components/StayPayoutCard.svelte';
 	import type { PageProps } from './$types';
 	import type { ReviewDecision } from '#lib/cashback/types.ts';
 	import { refreshAll } from '$app/navigation';
@@ -13,6 +14,7 @@
 	import PageShell from '#lib/components/PageShell.svelte';
 	import { formatMoney, formatWhen, isReviewOpen } from '#lib/cashback/bundles.ts';
 	import { reviewSubmission } from '#lib/cashback/cashback.ts';
+	import { stayPhotos } from '#lib/cashback/reviewQueue.ts';
 	import { describeError } from '#lib/cashback/cashbackErrors.ts';
 
 	let { data }: PageProps = $props();
@@ -117,19 +119,21 @@
 							{:else if waiting.length}
 								Reject anything not done by {formatWhen(trip.settlesAt)}. After that, every photo
 								you have not rejected counts and its cash back comes out of your payout.
+							{:else if stayPhotos(trip.bundles) === 'reviewed'}
+								Photos already reviewed.
 							{:else}
-								Nothing is waiting for you.
+								No photos sent yet.
 							{/if}
 						</p>
 						{#if result}
-							<section class="card notice" role="status">
+							<section class="notice" role="status">
 								<p class="lede"><b>{result.label}.</b> {result.text}</p>
 								<Button variant="ghost" size="sm" onclick={() => (result = null)}>Dismiss</Button>
 							</section>
 						{/if}
 
 						{#each reviewOpen ? waiting : [] as t (t.key)}
-							<section class="card item" aria-label={t.label}>
+							<section class="item" aria-label={t.label}>
 								<div class="frame">
 									{#if t.photoUrl && !brokenPhotos[t.photoUrl]}
 										<img
@@ -215,10 +219,21 @@
 								)} of {formatMoney(trip.cap)}
 							</span>
 						</p>
-						<Button variant="secondary" size="md" href={resolve('/hosting/payouts')}>
-							Payouts
-						</Button>
+						{#if !data.payout}
+							<Button variant="secondary" size="md" href={resolve('/hosting/payouts')}>
+								Payouts
+							</Button>
+						{/if}
 					</section>
+				{/if}
+
+				{#if data.payout}
+					<StayPayoutCard payout={data.payout} />
+				{:else if data.payout === undefined}
+					<div class="payout-problem" role="alert">
+						<p class="lede">We could not get your payout for this stay just now.</p>
+						<Button variant="secondary" size="md" onclick={() => refreshAll()}>Try again</Button>
+					</div>
 				{/if}
 			</div>
 		</div>
@@ -247,7 +262,8 @@
 		min-width: 0;
 	}
 	.guest,
-	.photos {
+	.photos,
+	.payout-problem {
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
@@ -292,27 +308,24 @@
 		font-size: 14px;
 		line-height: 1.45;
 	}
-	.card {
+	.notice,
+	.item {
 		width: 100%;
 		max-width: 480px;
-		overflow: hidden;
-		border-radius: 22px;
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-rest);
 	}
 	.notice {
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
 		gap: 8px;
-		box-sizing: border-box;
-		padding: 16px;
 	}
 	.item .frame {
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		aspect-ratio: 4 / 3;
+		overflow: hidden;
+		border-radius: var(--bg-radius-photo);
 		background: var(--bg-sunken);
 	}
 	.frame img {
@@ -324,7 +337,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 10px;
-		padding: 16px;
+		padding-top: 14px;
 	}
 	.actions {
 		display: flex;

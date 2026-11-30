@@ -65,7 +65,7 @@
 		padding-inline: 20px;
 	}
 	main.split {
-		max-width: calc(1120px + 2 * var(--bg-page-x));
+		max-width: calc(var(--bg-detail-max) + 2 * var(--bg-page-x));
 		margin: 0 auto;
 	}
 	@media (max-width: 900px) {

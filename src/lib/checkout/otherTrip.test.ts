@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CancellationOptions } from '#lib/trips/types.ts';
-import { cancelChoice, findOverlapping } from './otherTrip.ts';
+import { cancelChoice, findOverlapping, findSameStay } from './otherTrip.ts';
 
 const trip = {
 	status: 'requested' as const,
@@ -40,6 +40,20 @@ void test('a dead trip or a stay you are hosting is ignored', () => {
 		{ ...trip, role: 'host' as const }
 	];
 	assert.equal(findOverlapping(others, '2026-12-18', '2026-12-21'), undefined);
+});
+
+void test('only the same home on the same dates is the trip already asked for', () => {
+	const asked = { ...trip, listingId: 'cabin' };
+	const same = (listingId: string, start: string, end: string) =>
+		findSameStay([asked], listingId, start, end);
+	assert.equal(same('cabin', '2026-12-18', '2026-12-21'), asked);
+	assert.equal(same('loft', '2026-12-18', '2026-12-21'), undefined);
+	assert.equal(same('cabin', '2026-12-18', '2026-12-22'), undefined);
+});
+
+void test('a cancelled request does not count as already asked for', () => {
+	const gone = { ...trip, listingId: 'cabin', status: 'cancelled' as const };
+	assert.equal(findSameStay([gone], 'cabin', '2026-12-18', '2026-12-21'), undefined);
 });
 
 void test('an unpaid trip says nothing was charged', () => {

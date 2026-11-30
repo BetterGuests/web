@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { formatDay, formatMoney } from '#lib/api/bookings.ts';
-	import PayoutLine from '#lib/components/PayoutLine.svelte';
+	import PayoutEarnings from '#lib/components/PayoutEarnings.svelte';
+	import PayoutSent from '#lib/components/PayoutSent.svelte';
 	import { pendingCents, type PayoutActivity } from '#lib/payouts/activity.ts';
 	import { arrivalWords, latestFailed, statusLabel, stayWords } from '#lib/payouts/words.ts';
 
@@ -31,7 +32,7 @@
 	</p>
 {/if}
 
-<section class="card" aria-labelledby="pending-title">
+<section class="block" aria-labelledby="pending-title">
 	<h2 id="pending-title">Pending</h2>
 	<p class="total">{money(pendingCents(activity))}</p>
 	<p class="note">Money that has not reached your bank yet.</p>
@@ -63,12 +64,19 @@
 	{/if}
 </section>
 
+{#if activity.earnings.length}
+	<section class="block" aria-labelledby="revenue-title">
+		<h2 id="revenue-title">Revenue</h2>
+		<PayoutEarnings months={activity.earnings} currency={activity.currency} />
+	</section>
+{/if}
+
 {#if activity.hasAccount}
-	<section class="card" aria-labelledby="sent-title">
+	<section class="block" aria-labelledby="sent-title">
 		<h2 id="sent-title">Sent to your bank</h2>
 		<p class="figure">{money(activity.sentCents)} <span>in the last 12 months</span></p>
 		{#if anythingSent}
-			<PayoutLine months={activity.months} currency={activity.currency} />
+			<PayoutSent months={activity.months} currency={activity.currency} />
 		{:else}
 			<p class="note">Your line starts with the first payout that reaches your bank.</p>
 		{/if}
@@ -76,7 +84,7 @@
 {/if}
 
 {#if activity.recent.length}
-	<section class="card" aria-labelledby="recent-title">
+	<section class="block" aria-labelledby="recent-title">
 		<h2 id="recent-title">Recent bank payouts</h2>
 		<ul>
 			{#each activity.recent as payout (payout.id)}
@@ -93,15 +101,15 @@
 {/if}
 
 <style>
-	.card {
+	.block {
 		display: flex;
 		flex-direction: column;
 		gap: 10px;
 		min-width: 0;
-		padding: var(--bg-space-card);
-		border-radius: var(--bg-radius-photo);
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-rest);
+	}
+	.block ~ .block {
+		padding-top: 32px;
+		border-top: 1px solid var(--bg-hairline);
 	}
 	h2 {
 		margin: 0;

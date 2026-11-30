@@ -139,8 +139,8 @@ function parseReviewItem(raw: unknown): ReviewItem {
 	};
 }
 
-export async function fetchIsAdmin(): Promise<boolean> {
-	return readBoolean(await api('/api/v1/admin/me'), 'admin');
+export async function fetchIsAdmin(fetchImpl?: typeof fetch): Promise<boolean> {
+	return readBoolean(await api('/api/v1/admin/me', { fetch: fetchImpl }), 'admin');
 }
 
 export async function listSubmittedProofs(): Promise<ReviewItem[]> {

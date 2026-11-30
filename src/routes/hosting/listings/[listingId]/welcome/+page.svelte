@@ -3,7 +3,6 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { isSignedIn } from '#lib/api/api.ts';
 	import {
 		deleteAutoMessage,
 		getAutoMessages,
@@ -12,7 +11,6 @@
 	} from '#lib/api/autoMessages.ts';
 	import { fetchListingSetup, type ListingSetup } from '#lib/api/listingMedia.ts';
 	import { getArrivalGuide } from '#lib/api/stays.ts';
-	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
 	import { BrandLoader, Button } from '#lib/brand/index.ts';
 	import AutoMessageOverlay from '#lib/components/AutoMessageOverlay.svelte';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
@@ -20,6 +18,7 @@
 	import ListingTopBar from '#lib/components/ListingTopBar.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import SummaryCard from '#lib/components/SummaryCard.svelte';
+	import { overviewAfter, withSaved, withoutMessage } from '#lib/stays/autoMessageOverview.ts';
 	import { fillIn, triggerLabel, type AutoMessageDraft } from '#lib/stays/autoMessages.ts';
 	import { mediaFills } from '#lib/stays/listingBar.ts';
 	import {
@@ -32,7 +31,7 @@
 	import type { ArrivalGuide } from '#lib/trips/types.ts';
 	import { toastMessage } from '#lib/ui/toast.svelte.ts';
 
-	type Phase = 'loading' | 'auth' | 'ready' | 'error';
+	type Phase = 'loading' | 'ready' | 'error';
 
 	interface Editing {
 		key: StayMoment['key'];
@@ -70,10 +69,6 @@
 	});
 
 	async function load() {
-		if (!(await isSignedIn()) && !(await requestSignIn())) {
-			phase = 'auth';
-			return;
-		}
 		try {
 			[setup, overview, guide] = await Promise.all([
 				fetchListingSetup(listingId),
@@ -96,13 +91,18 @@
 			: { key: moment.key, draft: startingDraft(moment, overview.suggestions) };
 	}
 
+	async function apply(change: Parameters<typeof overviewAfter>[1]) {
+		if (!overview) return;
+		overview = await overviewAfter(overview, change, () => getAutoMessages(listingId));
+	}
+
 	async function save() {
 		if (!editing || saving) return;
 		saving = true;
 		saveProblem = '';
 		try {
-			await saveAutoMessage(listingId, editing.draft, editing.id);
-			overview = await getAutoMessages(listingId);
+			const saved = await saveAutoMessage(listingId, editing.draft, editing.id);
+			await apply(withSaved(saved));
 			editing = null;
 		} catch (error) {
 			saveProblem = toastMessage(error);
@@ -112,14 +112,15 @@
 	}
 
 	async function remove() {
-		if (!editing?.id) return;
+		const messageId = editing?.id;
+		if (!messageId) return;
 		deleting = true;
 		deleteError = '';
 		try {
-			await deleteAutoMessage(listingId, editing.id);
+			await deleteAutoMessage(listingId, messageId);
 			confirming = false;
 			editing = null;
-			overview = await getAutoMessages(listingId);
+			await apply(withoutMessage(messageId));
 		} catch (error) {
 			deleteError = toastMessage(error);
 		} finally {
@@ -146,9 +147,6 @@
 	<main class="content">
 		{#if phase === 'loading'}
 			<BrandLoader />
-		{:else if phase === 'auth'}
-			<p class="lede">Log in to edit your listing.</p>
-			<Button onclick={load}>Log in or sign up</Button>
 		{:else if phase === 'error' || !overview || !guide}
 			<ProblemScreen error={failure} onretry={load} />
 		{:else}

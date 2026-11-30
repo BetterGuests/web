@@ -1,11 +1,11 @@
 :root {
-	--stay-line: 20px;
-	--stay-line-gap: 4px;
-	--stay-text-gap: 12px;
+	--stay-line: 18px;
+	--stay-line-gap: 2px;
+	--stay-text-gap: 8px;
 	--stay-arrow-size: 36px;
 	--stay-row-gap: 16px;
-	--stay-column: clamp(240px, 24vw, 300px);
-	--stay-column-gap: 20px;
+	--stay-column: clamp(144px, 38vw, 200px);
+	--stay-column-gap: 12px;
 	--stay-focus-room: 6px;
 }
 
@@ -58,10 +58,37 @@
 
 .bg-stay-media {
 	position: relative;
-	aspect-ratio: 1;
+	aspect-ratio: 20 / 19;
 	overflow: hidden;
 	border-radius: var(--bg-radius-photo);
 	background: var(--bg-sunken);
+}
+
+.bg-stay-tile .bg-stay-media .chip {
+	top: 8px;
+	left: 8px;
+	gap: 3px;
+	height: 24px;
+	padding: 0 8px 0 6px;
+	font-size: 11px;
+}
+
+.bg-stay-tile .bg-stay-media .chip svg {
+	width: 12px;
+	height: 12px;
+}
+
+.bg-stay-tile .bg-stay-media .arrow {
+	width: 28px;
+	height: 28px;
+}
+
+.bg-stay-tile .bg-stay-media .prev {
+	left: 8px;
+}
+
+.bg-stay-tile .bg-stay-media .next {
+	right: 8px;
 }
 
 .bg-stay-body {

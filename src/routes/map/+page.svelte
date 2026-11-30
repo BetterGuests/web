@@ -5,13 +5,14 @@
 	import { onMount, untrack } from 'svelte';
 	import type { COETMap } from '@coet/map';
 	import { findPlace, type FoundPlace } from '#lib/stays/reverseAddress.ts';
+	import { macroRegionNamed, placeAround, staysInMacroRegion } from '#lib/stays/macroRegions.ts';
 	import { fade, fly, scale } from 'svelte/transition';
 	import { cubicOut, cubicInOut } from 'svelte/easing';
 	import { goto, refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { SvelteSet, SvelteURLSearchParams } from 'svelte/reactivity';
-	import { Button, ListingCard } from '#lib/brand/index.ts';
+	import { Banner, Button, ListingCard, ListingCardSkeleton } from '#lib/brand/index.ts';
 	import { toggleSavedStay } from '#lib/stays/saveToWishlist.svelte.ts';
 	import { isSaved } from '#lib/stays/wishlists.svelte.ts';
 	import BaseMap from '#lib/components/BaseMap.svelte';
@@ -58,12 +59,12 @@
 	const TRAY_SLIDE_MS = 320;
 	const SITE_BAR_HEIGHT = 81;
 	const TRAY_DESKTOP_TOP = 96;
-	const SKELETON_CARDS = [1, 2, 3, 4];
+	const SKELETON_CARDS = [1, 2, 3, 4, 5, 6];
 	const RESULTS_PAGE_SIZE = 12;
 	const RESULTS_PREFETCH_MARGIN = '600px';
 	const MAX_CARD_PHOTOS = 8;
-	const PREVIEW_WIDTH = 300;
-	const PREVIEW_ROOM_ABOVE = 360;
+	const PREVIEW_WIDTH = 220;
+	const PREVIEW_ROOM_ABOVE = 300;
 	const PREVIEW_GAP = 12;
 	const PREVIEW_EDGE = 12;
 	const PREVIEW_HIDE_DELAY_MS = 120;
@@ -75,9 +76,16 @@
 	const rawWhere = $derived((page.url.searchParams.get('where') ?? '').trim());
 	const where = $derived(rawWhere.toLowerCase());
 	let narrow = $state(false);
+	let mapFailed = $state<boolean>(false);
 	let placeFound = $state(false);
-	const matchesWhere = (stay: { location: string }) =>
-		!where || placeFound || stay.location.toLowerCase().includes(where);
+	const macroRegion = $derived(macroRegionNamed(rawWhere));
+	const regionIds = $derived(
+		macroRegion ? new Set(staysInMacroRegion(stays, macroRegion).map((stay) => stay.id)) : null
+	);
+	const matchesWhere = (stay: { id: string; location: string }) =>
+		regionIds
+			? regionIds.has(stay.id)
+			: !where || placeFound || stay.location.toLowerCase().includes(where);
 	const visible = $derived(
 		stays.filter((stay) => matchesWhere(stay) && matchesFilters(stay, filters))
 	);
@@ -305,6 +313,18 @@
 
 	let coetMap = $state<COETMap>();
 	let spin: GlobeSpin | undefined;
+	const resultsReady = $derived(Boolean(coetMap) || mapFailed);
+
+	$effect(() => {
+		if (!mapFailed) return;
+		untrack(() => {
+			setStage('full');
+		});
+	});
+
+	function reloadPage() {
+		window.location.reload();
+	}
 
 	let clusteredIds = $state(new Set<string>());
 	let clusterMarkers: ClusterEntry[] = [];
@@ -619,6 +639,16 @@
 		const query = rawWhere;
 		placeFound = false;
 		if (!map || !query) return;
+		const region = macroRegion;
+		if (region) {
+			const framed = placeAround(staysInMacroRegion(stays, region));
+			if (framed) {
+				untrack(() => {
+					flyToPlace(map, framed);
+				});
+			}
+			return;
+		}
 		const lookup = new AbortController();
 		findPlace(query, lookup.signal)
 			.then((place) => {
@@ -683,10 +713,11 @@
 			camera={globeCamera()}
 			zoomRange={[Math.min(MAP_MIN_ZOOM, globeFitZoom(mapPadding())), MAP_MAX_ZOOM]}
 			label="Map of stays"
+			bind:failed={mapFailed}
 			onready={setUpMap}
 		/>
 	</div>
-	{#if !coetMap}
+	{#if !resultsReady}
 		<div class="map-skeleton" aria-hidden="true"></div>
 	{/if}
 
@@ -720,9 +751,11 @@
 				<Icon name="cube" size={18} />
 			</button>
 		{/if}
-		<button type="button" class="round recenter" aria-label="Recenter map" onclick={recenter}>
-			<Icon name="locate" size={18} />
-		</button>
+		{#if !mapFailed}
+			<button type="button" class="round recenter" aria-label="Recenter map" onclick={recenter}>
+				<Icon name="locate" size={18} />
+			</button>
+		{/if}
 		<button
 			type="button"
 			class="round filter-icon"
@@ -774,19 +807,22 @@
 				</button>
 			</div>
 		</div>
-		<ul class="results" bind:this={resultsEl} aria-busy={!coetMap}>
-			{#if !coetMap}
+		<ul class="results" bind:this={resultsEl} aria-busy={!resultsReady}>
+			{#if mapFailed}
+				<li class="map-failed">
+					<Banner tone="error" title="The map did not load">You can still browse stays here.</Banner
+					>
+					<Button variant="secondary" size="sm" onclick={reloadPage}>Try again</Button>
+				</li>
+			{/if}
+			{#if !resultsReady}
 				{#each SKELETON_CARDS as n (n)}
-					<li class="skeleton-card" aria-hidden="true">
-						<span class="skeleton-photo"></span>
-						<span class="skeleton-line w1"></span>
-						<span class="skeleton-line w2"></span>
-						<span class="skeleton-line w3"></span>
-						<span class="skeleton-line w4"></span>
+					<li aria-hidden="true">
+						<ListingCardSkeleton />
 					</li>
 				{/each}
 			{/if}
-			{#each coetMap ? shownResults : [] as stay, index (stay.id)}
+			{#each resultsReady ? shownResults : [] as stay, index (stay.id)}
 				<li
 					id="stay-{stay.id}"
 					class="result"
@@ -800,10 +836,10 @@
 					{@render stayCard(stay)}
 				</li>
 			{/each}
-			{#if coetMap && hasMoreResults}
+			{#if resultsReady && hasMoreResults}
 				<li class="more-sentinel" bind:this={moreSentinel} aria-hidden="true"></li>
 			{/if}
-			{#if coetMap && listed.length === 0}
+			{#if resultsReady && listed.length === 0}
 				<li class="empty">
 					<StateScreen
 						fill={false}
@@ -860,7 +896,7 @@
 					onaction={() => {
 						void refreshAll();
 					}}
-					href="/host"
+					href={resolve('/hosting/new')}
 					hrefLabel="List your place"
 				/>
 			{/if}
@@ -922,37 +958,6 @@
 		position: absolute;
 		inset: 0;
 		background: var(--bg-sunken);
-	}
-	.skeleton-card {
-		display: flex;
-		flex-direction: column;
-		gap: 10px;
-		pointer-events: none;
-	}
-	.skeleton-photo {
-		display: block;
-		aspect-ratio: 1;
-		border-radius: var(--bg-radius-photo);
-		background: var(--bg-sunken);
-	}
-	.skeleton-line {
-		display: block;
-		height: 12px;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-sunken);
-	}
-	.skeleton-line.w1 {
-		width: 72%;
-		margin-top: 8px;
-	}
-	.skeleton-line.w2 {
-		width: 56%;
-	}
-	.skeleton-line.w3 {
-		width: 64%;
-	}
-	.skeleton-line.w4 {
-		width: 80%;
 	}
 	.controls {
 		position: absolute;
@@ -1201,9 +1206,9 @@
 	}
 	.results {
 		display: grid;
-		grid-template-columns: 1fr;
+		grid-template-columns: repeat(auto-fill, minmax(clamp(136px, 38vw, 180px), 1fr));
 		align-content: start;
-		gap: 20px;
+		gap: 12px;
 		margin: 0;
 		padding: 8px 16px calc(64px + env(safe-area-inset-bottom));
 		overflow-y: auto;
@@ -1244,9 +1249,6 @@
 		background: var(--bg-clear-hover);
 	}
 	@media (min-width: 900px) {
-		.results {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
 		.tray {
 			top: var(--tray-desktop-top);
 		}
@@ -1388,9 +1390,9 @@
 	}
 	.results {
 		display: grid;
-		grid-template-columns: 1fr;
+		grid-template-columns: repeat(auto-fill, minmax(clamp(136px, 38vw, 180px), 1fr));
 		align-content: start;
-		gap: 20px;
+		gap: 12px;
 		margin: 0;
 		padding: 8px 16px calc(64px + env(safe-area-inset-bottom));
 		overflow-y: auto;
@@ -1415,9 +1417,6 @@
 		background: var(--bg-clear-hover);
 	}
 	@media (min-width: 900px) {
-		.results {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
 		.tray {
 			top: var(--tray-desktop-top);
 		}
@@ -1493,8 +1492,12 @@
 	.results li {
 		min-width: 0;
 	}
-	.results li.selected :global(.bg-listing-card) {
-		box-shadow: var(--bg-shadow-floating);
+	.map-failed {
+		grid-column: 1 / -1;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 12px;
 	}
 	.empty {
 		grid-column: 1 / -1;
@@ -1513,6 +1516,10 @@
 		z-index: 30;
 	}
 	.preview {
+		box-sizing: border-box;
+		padding: 8px;
+		border-radius: calc(var(--bg-radius-photo) + 8px);
+		background: var(--bg-card);
 		transform-origin: 50% 100%;
 	}
 	.preview.below {

@@ -2,6 +2,7 @@
 
 :root {
 	--bg-page-x: 16px;
+	--bg-detail-max: 1120px;
 	--bg-state-min-height: max(360px, calc(100dvh - 240px));
 }
 @media (min-width: 900px) {

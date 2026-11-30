@@ -1,19 +1,21 @@
 <script lang="ts">
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import PhotoReviewCard from '#lib/components/PhotoReviewCard.svelte';
+	import QueuePage from '#lib/components/QueuePage.svelte';
 	import { photoMeta } from '#lib/cashback/photoMeta.ts';
+	import { reviewOutcome, reviewQueue } from '#lib/cashback/reviewQueue.ts';
 	import type { PageProps } from './$types';
 	import type { PendingSubmission, ReviewDecision } from '#lib/cashback/types.ts';
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Button, TopBar } from '#lib/brand/index.ts';
+	import { Button } from '#lib/brand/index.ts';
 
 	let { data }: PageProps = $props();
 
 	let reviewedIds = $state<string[]>([]);
-	let lastDecision = $state<{ label: string; decision: ReviewDecision } | null>(null);
+	let outcome = $state('');
 
-	const items = $derived(data.items.filter((item) => !reviewedIds.includes(item.id)));
+	const queue = $derived(reviewQueue(data.items, reviewedIds));
 
 	function when(iso: string) {
 		const date = new Date(iso);
@@ -29,42 +31,25 @@
 
 	function reviewed(item: PendingSubmission, decision: ReviewDecision) {
 		reviewedIds = [...reviewedIds, item.id];
-		lastDecision = { label: item.taskLabel, decision };
+		outcome = reviewOutcome(item.taskLabel, decision);
 	}
 </script>
-
-<svelte:head>
-	<title>Photos waiting · BetterGuests</title>
-</svelte:head>
 
 {#if data.error}
 	<ProblemScreen
 		error={data.error}
 		onretry={refreshAll}
 		backHref="/hosting"
-		barTitle="Photos waiting"
+		barTitle="Task photos"
 	/>
 {:else}
-	<div class="screen">
-		<TopBar backHref="/hosting" title="Photos waiting" />
-
-		<main class="content">
-			<h1 class="serif">Photos <em>waiting.</em></h1>
-			<p class="status" role="status">
-				{#if lastDecision}
-					{lastDecision.label}: {lastDecision.decision === 'approve'
-						? 'approved. Your guest earns cash back for it.'
-						: 'rejected. Your guest will see your note.'}
-				{/if}
-			</p>
-			{#if items.length}
-				<p class="lede">
-					{items.length}
-					{items.length === 1 ? 'photo is' : 'photos are'} waiting. Approve the ones that look done so
-					your guest gets their cash back.
-				</p>
-				{#each items as item (item.id)}
-					<div class="entry">
+	<QueuePage title={queue.title} backHref="/hosting">
+		<p class="status" role="status">{outcome}</p>
+		{#if queue.state === 'waiting'}
+			<p class="lede">{queue.summary}</p>
+			<ul class="row">
+				{#each queue.items as item (item.id)}
+					<li class="entry">
 						<PhotoReviewCard
 							submissionId={item.id}
 							label={item.taskLabel}
@@ -79,51 +64,19 @@
 							href={resolve('/hosting/reservations/[bookingId]', { bookingId: item.bookingId })}
 							>See the whole stay</a
 						>
-					</div>
+					</li>
 				{/each}
-			{:else}
-				<p class="lede">Nothing is waiting for you. Nice and tidy.</p>
-			{/if}
+			</ul>
+		{:else}
+			<p class="lede">No photos are waiting for you.</p>
+		{/if}
+		<div class="next">
 			<Button variant="secondary" size="md" href={resolve('/hosting/payouts')}>Payouts</Button>
-		</main>
-	</div>
+		</div>
+	</QueuePage>
 {/if}
 
 <style>
-	:global(body) {
-		margin: 0;
-		background: var(--bg-ground);
-		color: var(--bg-ink);
-		font-family: var(--bg-sans);
-		-webkit-font-smoothing: antialiased;
-	}
-	.serif {
-		font-family: var(--bg-sans);
-		font-weight: 500;
-		font-optical-sizing: auto;
-		letter-spacing: -0.06em;
-	}
-	em {
-		font-style: italic;
-		color: var(--bg-accent);
-	}
-	.screen {
-		max-width: 560px;
-		min-height: 100dvh;
-		margin: 0 auto;
-		padding: 8px 20px max(24px, env(safe-area-inset-bottom));
-		box-sizing: border-box;
-	}
-	.content {
-		display: flex;
-		flex-direction: column;
-		gap: 14px;
-	}
-	h1 {
-		margin: 4px 0 0;
-		font-size: 36px;
-		line-height: 1;
-	}
 	.lede {
 		margin: 0;
 		color: var(--bg-ink-2);
@@ -138,10 +91,23 @@
 	.status:empty {
 		display: none;
 	}
+	.row {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: min(360px, 85%);
+		align-items: start;
+		gap: 16px;
+		margin: 0;
+		padding: 4px 0 12px;
+		overflow-x: auto;
+		list-style: none;
+		scrollbar-width: none;
+	}
 	.entry {
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
+		min-width: 0;
 	}
 	.stay-link {
 		align-self: flex-start;
@@ -157,5 +123,8 @@
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 		border-radius: 4px;
+	}
+	.next {
+		align-self: flex-start;
 	}
 </style>

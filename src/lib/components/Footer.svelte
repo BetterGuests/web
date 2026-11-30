@@ -294,8 +294,8 @@
 		.footer {
 			width: calc(100% + 2 * var(--footer-bleed, 0px));
 			margin: 0 calc(var(--footer-bleed, 0px) * -1) var(--footer-bleed-bottom, 0px);
-			--stitch-bottom: calc(104px + env(safe-area-inset-bottom) + 12px);
-			padding-bottom: calc(104px + env(safe-area-inset-bottom));
+			--stitch-bottom: calc(92px + env(safe-area-inset-bottom) + 12px);
+			padding-bottom: calc(92px + env(safe-area-inset-bottom));
 			border-radius: 28px 28px 0 0;
 		}
 		.footer-top {

@@ -1,3 +1,5 @@
+import { readField } from '../api/json.ts';
+
 export const ADMIN_PATH = '/admin';
 export const SESSION_CHECK_PATH = '/session-check';
 export const RECHECKED_PARAM = 'rechecked';
@@ -31,6 +33,15 @@ export type AdminVerdict = 'admin' | 'recheck' | 'hidden';
 
 const SESSION_COOKIE = '__session';
 const EXPIRED_TOKEN = 401;
+const NOT_ALLOWED = 403;
+
+export async function isHiddenFromViewer(askIsAdmin: () => Promise<boolean>): Promise<boolean> {
+	try {
+		return !(await askIsAdmin());
+	} catch (error) {
+		return readField(error, 'status') === NOT_ALLOWED;
+	}
+}
 
 export function sessionTokenFrom(
 	cookies: readonly { name: string; value: string }[]

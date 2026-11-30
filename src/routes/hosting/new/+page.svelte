@@ -43,16 +43,20 @@
 	const NEW_LISTING_PATH = '/hosting/new';
 	const COORDINATE_DECIMALS = 6;
 
-	type IdGate = 'checking' | 'needed' | 'passed' | 'error';
+	type IdGate = 'checking' | 'passed' | 'error';
 
 	const ctx = useClerkContext();
 	let idGate = $state<IdGate>('checking');
 	let idFailure = $state<unknown>(null);
+	let left = false;
 
 	async function checkId() {
 		idGate = 'checking';
 		try {
-			idGate = needsIdCheck(await getVerificationStatus()) ? 'needed' : 'passed';
+			const needed = needsIdCheck(await getVerificationStatus());
+			if (left) return;
+			if (needed) await goto(resolve(idCheckPath(NEW_LISTING_PATH)), { replace: true });
+			else idGate = 'passed';
 		} catch (error) {
 			idFailure = error;
 			idGate = 'error';
@@ -61,6 +65,9 @@
 
 	onMount(() => {
 		void checkId();
+		return () => {
+			left = true;
+		};
 	});
 	const formStorageKey = newListingFormKey(ctx.auth.userId ?? '');
 
@@ -257,15 +264,6 @@
 		<main class="content gate"><BrandLoader /></main>
 	{:else if idGate === 'error'}
 		<main class="content gate"><ProblemScreen error={idFailure} onretry={checkId} /></main>
-	{:else if idGate === 'needed'}
-		<main class="content gate">
-			<h1>First, verify your ID</h1>
-			<p class="lede">
-				We check who is listing every home, so a current ID check comes before your listing. It
-				takes a few minutes and lasts a year.
-			</p>
-			<Button href={resolve(idCheckPath(NEW_LISTING_PATH))}>Verify my ID</Button>
-		</main>
 	{:else}
 		<main class="content">
 			<header class="intro" class:wide={current.id === 'address'}>
@@ -449,9 +447,6 @@
 		gap: 16px;
 		padding: 24px;
 		text-align: center;
-	}
-	.gate .lede {
-		max-width: 44ch;
 	}
 	:global(body) {
 		margin: 0;

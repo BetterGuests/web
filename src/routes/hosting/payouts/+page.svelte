@@ -28,12 +28,7 @@
 </script>
 
 {#if !payouts}
-	<ProblemScreen
-		error={data.error}
-		onretry={refreshAll}
-		backHref="/hosting/reviews-waiting"
-		barTitle="Payouts"
-	/>
+	<ProblemScreen error={data.error} onretry={refreshAll} backHref="/hosting" barTitle="Payouts" />
 {:else}
 	<DashboardPage title="Payouts">
 		<div class="layout">
@@ -55,7 +50,7 @@
 						{#if activity}
 							<PayoutMoney {activity} ready={payouts.ready} />
 						{:else}
-							<section class="card" role="alert">
+							<section class="block" role="alert">
 								<p>We could not get your money from Stripe just now.</p>
 								<Button variant="secondary" size="md" onclick={() => refreshAll()}>Try again</Button
 								>
@@ -71,7 +66,7 @@
 {/if}
 
 {#snippet account(status: PayoutStatus)}
-	<section class="card account" aria-labelledby="account-title">
+	<section class="block account" aria-labelledby="account-title">
 		<h2 id="account-title">
 			{#if status.ready}Payouts are on{:else}Get paid{/if}
 		</h2>
@@ -104,7 +99,7 @@
 	.layout {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		gap: 16px;
+		gap: 32px;
 		width: 100%;
 		max-width: 1120px;
 	}
@@ -114,18 +109,14 @@
 	.money {
 		display: flex;
 		flex-direction: column;
-		gap: 16px;
+		gap: 32px;
 		min-width: 0;
 	}
-	.card {
+	.block {
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
 		gap: 10px;
-		padding: var(--bg-space-card);
-		border-radius: var(--bg-radius-photo);
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-rest);
 	}
 	h2 {
 		margin: 0;
@@ -142,6 +133,11 @@
 	.error {
 		color: var(--bg-error);
 	}
+	.money ~ .account,
+	.steps {
+		padding-top: 32px;
+		border-top: 1px solid var(--bg-hairline);
+	}
 	.hidden {
 		position: absolute;
 		width: 1px;
@@ -154,6 +150,7 @@
 			grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
 			grid-template-rows: auto 1fr;
 			grid-template-areas: 'money account' 'money steps';
+			column-gap: 64px;
 			align-items: start;
 		}
 		.layout:has(.money) .money {
@@ -161,6 +158,8 @@
 		}
 		.layout:has(.money) .account {
 			grid-area: account;
+			padding-top: 0;
+			border-top: 0;
 		}
 		.layout:has(.money) .steps {
 			grid-area: steps;

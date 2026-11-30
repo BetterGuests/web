@@ -34,7 +34,7 @@
 	]);
 </script>
 
-<section class="card" aria-labelledby="steps-title">
+<section class="block" aria-labelledby="steps-title">
 	<h2 id="steps-title">How your money gets sent</h2>
 	<ol>
 		{#each steps as step (step.title)}
@@ -54,14 +54,10 @@
 </section>
 
 <style>
-	.card {
+	.block {
 		display: flex;
 		flex-direction: column;
 		gap: 14px;
-		padding: var(--bg-space-card);
-		border-radius: var(--bg-radius-photo);
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-rest);
 	}
 	h2 {
 		margin: 0;

@@ -46,19 +46,15 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 12px 16px;
-		box-sizing: border-box;
 		width: 100%;
-		padding: 16px;
-		border-radius: 22px;
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-rest);
+		max-width: 720px;
 		text-align: left;
 	}
 	.marks {
 		display: flex;
 	}
 	.marks img {
-		border: 2px solid var(--bg-card);
+		border: 2px solid var(--bg-ground);
 		border-radius: 10px;
 		object-fit: contain;
 	}

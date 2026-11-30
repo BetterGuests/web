@@ -34,9 +34,9 @@
 
 <div class="hero">
 	<div class="crest">
-		<Laurel size={112} />
+		<Laurel side="left" size={112} />
 		<span class="score">{score}</span>
-		<Laurel size={112} mirrored />
+		<Laurel side="right" size={112} />
 	</div>
 	<strong class="title">{badge ?? 'Guest rating'}</strong>
 	<span class="note">Average from {count} {count === 1 ? 'review' : 'reviews'}</span>

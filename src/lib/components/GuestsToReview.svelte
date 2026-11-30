@@ -3,10 +3,13 @@
 	import { resolve } from '$app/paths';
 	import { listPendingReviews } from '#lib/api/reviews.ts';
 	import type { PendingReview } from '#lib/trips/types.ts';
+	import RetryCard from '#lib/components/RetryCard.svelte';
 
 	const DAY_MS = 24 * 60 * 60 * 1000;
 
 	let guests = $state<PendingReview[]>([]);
+	let failed = $state(false);
+	let loading = $state(false);
 
 	function daysLeft(iso: string): string {
 		const days = Math.ceil((Date.parse(iso) - Date.now()) / DAY_MS);
@@ -14,15 +17,27 @@
 		return `${days} days left`;
 	}
 
+	async function load() {
+		loading = true;
+		try {
+			guests = (await listPendingReviews()).filter((item) => item.role === 'host');
+			failed = false;
+		} catch {
+			failed = true;
+		} finally {
+			loading = false;
+		}
+	}
+
 	onMount(() => {
-		listPendingReviews()
-			.then((items) => (guests = items.filter((item) => item.role === 'host')))
-			.catch(() => (guests = []));
+		void load();
 	});
 </script>
 
-{#if guests.length}
-	<section class="card" aria-labelledby="guests-to-review">
+{#if failed}
+	<RetryCard message="We could not check for guests to review." busy={loading} onretry={load} />
+{:else if guests.length}
+	<section class="guests" aria-labelledby="guests-to-review">
 		<h2 id="guests-to-review">Review your guests</h2>
 		<p class="sub">Three quick taps each. It helps other hosts say yes.</p>
 		<ul>
@@ -53,14 +68,11 @@
 {/if}
 
 <style>
-	.card {
+	.guests {
 		display: flex;
 		flex-direction: column;
 		gap: 4px;
-		padding: 18px 18px 6px;
-		border-radius: 22px;
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-rest);
+		max-width: 720px;
 	}
 	h2 {
 		margin: 0;

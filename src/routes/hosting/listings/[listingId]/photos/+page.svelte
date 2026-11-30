@@ -4,7 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { isSignedIn, failureOf } from '#lib/api/api.ts';
+	import { failureOf } from '#lib/api/api.ts';
 	import {
 		fetchListingSetup,
 		removeListingPhoto,
@@ -12,7 +12,6 @@
 		uploadListingPhoto,
 		type ListingSetup
 	} from '#lib/api/listingMedia.ts';
-	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
 	import { BrandLoader, Button } from '#lib/brand/index.ts';
 	import ListingStepBar from '#lib/components/ListingStepBar.svelte';
 	import ListingTopBar from '#lib/components/ListingTopBar.svelte';
@@ -31,7 +30,7 @@
 		photoChoiceProblem
 	} from '#lib/stays/listingMedia.ts';
 
-	type Phase = 'loading' | 'auth' | 'ready' | 'error';
+	type Phase = 'loading' | 'ready' | 'error';
 
 	const listingId = $derived(page.params.listingId ?? '');
 
@@ -76,10 +75,6 @@
 	let failure = $state<unknown>(null);
 
 	async function load() {
-		if (!(await isSignedIn()) && !(await requestSignIn())) {
-			phase = 'auth';
-			return;
-		}
 		try {
 			setup = await fetchListingSetup(listingId);
 			phase = 'ready';
@@ -241,9 +236,6 @@
 
 		{#if phase === 'loading'}
 			<BrandLoader />
-		{:else if phase === 'auth'}
-			<p class="lede">Log in to edit your listing.</p>
-			<Button onclick={load}>Log in or sign up</Button>
 		{:else if phase === 'error' || !setup}
 			<ProblemScreen error={failure} onretry={load} />
 		{:else}

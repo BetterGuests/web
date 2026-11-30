@@ -23,6 +23,7 @@
 	let reporting = $state(false);
 	let details = $state('');
 	let busy = $state(false);
+	let failed = $state(false);
 
 	const money = (cents: number) => formatMoney(cents, options?.currency ?? 'usd');
 	const isGuest = $derived(options?.role === 'guest');
@@ -30,8 +31,10 @@
 	async function load(id: string, _seenPhase: StayPhase) {
 		try {
 			options = await getCancellationOptions(id);
-		} catch {
-			options = null;
+			failed = false;
+		} catch (error) {
+			console.warn('Could not load the cancellation details', error);
+			failed = true;
 		}
 	}
 
@@ -66,6 +69,13 @@
 		}
 	}
 </script>
+
+{#if failed}
+	<section class="card">
+		<p role="alert">We could not load cancel and refund details.</p>
+		<Button variant="secondary" fullWidth onclick={() => load(bookingId, phase)}>Try again</Button>
+	</section>
+{/if}
 
 {#if options?.cancellation}
 	<section class="card">

@@ -64,12 +64,7 @@
 	</div>
 
 	{#if onfavoritetoggle}
-		<FavoriteButton
-			{title}
-			{favorite}
-			ontoggle={onfavoritetoggle}
-			inset="calc(var(--card-padding) + 12px)"
-		/>
+		<FavoriteButton {title} {favorite} ontoggle={onfavoritetoggle} inset="6px" />
 	{/if}
 
 	<div class="body">
@@ -95,34 +90,54 @@
 
 <style>
 	.bg-listing-card {
-		--card-radius: var(--bg-radius-card);
-		--card-padding: 16px;
-		--media-radius: calc(var(--card-radius) - var(--card-padding));
 		position: relative;
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: 8px;
 		min-width: 0;
-		padding: var(--card-padding) var(--card-padding) 20px;
-		border-radius: var(--card-radius);
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-raised);
 		font-family: var(--bg-sans);
 		color: var(--bg-ink);
 	}
 
 	.media {
 		position: relative;
-		aspect-ratio: 7 / 6;
+		aspect-ratio: 20 / 19;
 		overflow: hidden;
-		border-radius: var(--media-radius);
+		border-radius: var(--bg-radius-photo);
 		background: var(--bg-sunken);
+	}
+	.media :global(.chip) {
+		top: 6px;
+		left: 6px;
+		box-sizing: border-box;
+		max-width: calc(100% - 40px);
+		overflow: hidden;
+		gap: 3px;
+		height: 24px;
+		padding: 0 8px 0 6px;
+		font-size: 11px;
+	}
+	.media :global(.chip svg) {
+		flex-shrink: 0;
+		width: 12px;
+		height: 12px;
+	}
+	.media :global(.arrow) {
+		width: 28px;
+		height: 28px;
+	}
+	.media :global(.prev) {
+		left: 8px;
+	}
+	.media :global(.next) {
+		right: 8px;
 	}
 	.body {
 		display: flex;
 		flex-direction: column;
-		gap: 3px;
+		gap: 2px;
 		min-width: 0;
+		line-height: 18px;
 	}
 	.title-row {
 		display: flex;
@@ -135,11 +150,9 @@
 		min-width: 0;
 		overflow: hidden;
 		font-family: var(--bg-sans);
-		font-size: 24px;
+		font-size: 14px;
 		font-weight: 500;
-		font-optical-sizing: auto;
-		letter-spacing: -0.06em;
-		line-height: 1.1;
+		line-height: 18px;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
@@ -151,7 +164,7 @@
 		content: '';
 		position: absolute;
 		inset: 0;
-		border-radius: var(--card-radius);
+		border-radius: var(--bg-radius-photo);
 	}
 	.link:focus-visible {
 		outline: none;
@@ -163,7 +176,7 @@
 
 	.rating {
 		flex-shrink: 0;
-		font-size: 13px;
+		font-size: 12px;
 		white-space: nowrap;
 		font-variant-numeric: tabular-nums;
 	}
@@ -171,13 +184,13 @@
 		margin: 0;
 		overflow: hidden;
 		color: var(--bg-ink-2);
-		font-size: 13px;
+		font-size: 12px;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 	.price {
 		margin: 0;
-		font-size: 14px;
+		font-size: 13px;
 		font-variant-numeric: tabular-nums;
 	}
 	.price strong {
@@ -188,7 +201,7 @@
 	}
 	.saving {
 		color: var(--bg-verified-ink);
-		font-size: 12px;
+		font-size: 11px;
 		font-weight: 500;
 	}
 

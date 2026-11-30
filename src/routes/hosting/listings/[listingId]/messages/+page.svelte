@@ -19,6 +19,7 @@
 	import PageShell from '#lib/components/PageShell.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { dragScroll } from '#lib/dragScroll.ts';
+	import { overviewAfter, withSaved, withoutMessage } from '#lib/stays/autoMessageOverview.ts';
 	import {
 		MAX_AUTO_MESSAGES,
 		type AutoMessageDraft,
@@ -103,8 +104,9 @@
 		});
 	}
 
-	async function refresh() {
-		overview = await getAutoMessages(listingId);
+	async function apply(change: Parameters<typeof overviewAfter>[1]) {
+		if (!overview) return;
+		overview = await overviewAfter(overview, change, () => getAutoMessages(listingId));
 	}
 
 	async function focusCard(messageId: string) {
@@ -118,7 +120,7 @@
 		saveProblem = '';
 		try {
 			const saved = await saveAutoMessage(listingId, editing.draft, editing.id);
-			await refresh();
+			await apply(withSaved(saved));
 			editing = null;
 			showToast('Message saved.', { tone: 'info' });
 			await focusCard(saved.id);
@@ -135,14 +137,15 @@
 	}
 
 	async function remove() {
-		if (!editing?.id) return;
+		const messageId = editing?.id;
+		if (!messageId) return;
 		deleting = true;
 		deleteError = '';
 		try {
-			await deleteAutoMessage(listingId, editing.id);
+			await deleteAutoMessage(listingId, messageId);
 			confirming = false;
 			editing = null;
-			await refresh();
+			await apply(withoutMessage(messageId));
 			await tick();
 			list?.querySelector<HTMLElement>('button')?.focus();
 		} catch (error) {
@@ -254,6 +257,8 @@
 		font-weight: 600;
 	}
 	.bg-stay-list {
+		--stay-column: clamp(240px, 24vw, 300px);
+		--stay-column-gap: 20px;
 		margin-block: calc(-1 * var(--stay-focus-room));
 		margin-inline: 0;
 		padding-inline: 0;

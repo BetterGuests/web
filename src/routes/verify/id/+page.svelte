@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { safeNextPath } from '#lib/auth/paths.ts';
 	import { BrandLoader, Button, Checkbox, TopBar } from '#lib/brand/index.ts';
@@ -12,6 +14,7 @@
 	import { CONSENT_LABEL, DISCLOSURE } from '#lib/identity/disclosure.ts';
 	import { codeExpired, handoffLink, stopsPolling } from '#lib/identity/flow.ts';
 	import type { IdSession } from '#lib/identity/types.ts';
+	import { leaveIdCheckTo } from '#lib/trips/pageAccess.ts';
 
 	const POLL_MS = 3000;
 
@@ -29,7 +32,9 @@
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let stopped = false;
 
-	const next = $derived(safeNextPath(page.url.searchParams.get('next')) ?? '/');
+	const asked = $derived(safeNextPath(page.url.searchParams.get('next')));
+	const next = $derived(asked ?? '/');
+	const onward = $derived(leaveIdCheckTo(asked));
 	const roomy = $derived(
 		view === 'disclosure' || view === 'handoff' || (view === 'capture' && device !== 'phone')
 	);
@@ -43,6 +48,11 @@
 		device = currentDevice();
 		try {
 			const latest = await latestStatus();
+			if (stopped) return;
+			if (latest.state === 'verified' && onward) {
+				await leave(onward);
+				return;
+			}
 			if (['verified', 'manual_review', 'processing'].includes(latest.state)) {
 				session = latest;
 				view = 'result';
@@ -104,9 +114,18 @@
 		view = 'capture';
 	}
 
-	function updated(next: IdSession) {
-		session = next;
-		if (!['awaiting_document', 'document_received'].includes(next.state)) view = 'result';
+	async function leave(path: string) {
+		await goto(resolve(path as '/'), { replace: true });
+	}
+
+	function updated(changed: IdSession) {
+		session = changed;
+		if (changed.state === 'cancelled' && onward) {
+			view = 'loading';
+			void leave(onward);
+			return;
+		}
+		if (!['awaiting_document', 'document_received'].includes(changed.state)) view = 'result';
 	}
 
 	function retry() {

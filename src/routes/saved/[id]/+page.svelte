@@ -1,14 +1,16 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import type { Stay } from '#lib/stays/types.ts';
-	import { goto } from '$app/navigation';
+	import { goto, refreshAll } from '$app/navigation';
 	import { useClerkContext } from 'svelte-clerk/client';
-	import { Button, StayTile, TextField } from '#lib/brand/index.ts';
+	import { Button, ListingCardSkeleton, StayTile, TextField } from '#lib/brand/index.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
+	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
 	import { tileFields } from '#lib/stays/stayPricing.ts';
 	import { wishlistsHref } from '#lib/stays/wishlistRoutes.ts';
+	import { wishlistView, type WishlistStaysPhase } from '#lib/stays/wishlistView.ts';
 	import { showToast } from '#lib/ui/toast.svelte.ts';
 	import {
 		WISHLIST_NAME_MAX,
@@ -27,10 +29,20 @@
 
 	const list = $derived(wishlists.items.find((item) => item.id === data.id));
 	let loadedStays = $state<Stay[]>([]);
-	let staysReady = $state(false);
+	let phase = $state<WishlistStaysPhase>('loading');
+	let failure = $state.raw<unknown>(null);
+	let deleted = false;
 	const staysById = $derived(Object.fromEntries(loadedStays.map((stay) => [stay.id, stay])));
 	const stays = $derived(
 		(list?.stayIds ?? []).map((id) => staysById[id]).filter((stay) => stay !== undefined)
+	);
+	const view = $derived(
+		wishlistView({
+			known: signedIn && wishlists.loaded,
+			savedCount: list?.stayIds.length,
+			phase,
+			shownCount: stays.length
+		})
 	);
 
 	let settingsOpen = $state(false);
@@ -46,15 +58,26 @@
 
 	$effect(() => {
 		let current = true;
-		staysReady = false;
-		void data.stays.then((loaded) => {
-			if (!current) return;
-			loadedStays = loaded;
-			staysReady = true;
-		});
+		phase = 'loading';
+		data.stays.then(
+			(loaded) => {
+				if (!current) return;
+				loadedStays = loaded;
+				phase = 'ready';
+			},
+			(error: unknown) => {
+				if (!current) return;
+				failure = error;
+				phase = 'failed';
+			}
+		);
 		return () => {
 			current = false;
 		};
+	});
+
+	$effect(() => {
+		if (view === 'missing' && !deleted) void goto(wishlistsHref(), { replace: true });
 	});
 
 	function goBack() {
@@ -84,6 +107,7 @@
 		if (!list) return;
 		const removed = list.name;
 		const image = list.stayIds.map((id) => staysById[id]?.cardPhotos[0]).find(Boolean);
+		deleted = true;
 		const undo = deleteWishlist(list.id);
 		deleteOpen = false;
 		showToast(`Deleted ${removed}`, { tone: 'info', image, undo });
@@ -125,18 +149,12 @@
 	<SiteBar hideOnMobile />
 
 	<main class="main">
-		{#if !signedIn || !wishlists.loaded}
+		{#if !signedIn || !wishlists.loaded || !list}
 			<div class="grid bg-state-fill" aria-busy="true">
 				{#each [0, 1] as placeholder (placeholder)}
-					<div class="skeleton" aria-hidden="true"></div>
+					<ListingCardSkeleton />
 				{/each}
 			</div>
-		{:else if !list}
-			<section class="missing bg-state-fill">
-				<h1 class="serif">We couldn’t find that wishlist</h1>
-				<p>It may have been deleted.</p>
-				<Button href={wishlistsHref()}>Back to wishlists</Button>
-			</section>
 		{:else}
 			<div class="bar">
 				<button type="button" class="round" aria-label="Back" onclick={goBack}>
@@ -161,13 +179,15 @@
 				<h1 class="serif">{list.name}</h1>
 			</header>
 
-			{#if !staysReady}
+			{#if view === 'loading'}
 				<div class="grid bg-state-fill" aria-busy="true">
 					{#each list.stayIds.slice(0, 4) as pending (pending)}
-						<div class="skeleton" aria-hidden="true"></div>
+						<ListingCardSkeleton />
 					{/each}
 				</div>
-			{:else if stays.length === 0}
+			{:else if view === 'failed'}
+				<ProblemScreen error={failure} onretry={refreshAll} />
+			{:else if view === 'empty'}
 				<section class="missing bg-state-fill">
 					<h2>Nothing saved here yet</h2>
 					<p>Tap the bookmark on any stay to add it to this wishlist.</p>
@@ -324,8 +344,8 @@
 	}
 	.grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
-		gap: 32px 20px;
+		grid-template-columns: repeat(auto-fill, minmax(var(--stay-column), 1fr));
+		gap: 24px var(--stay-column-gap);
 		margin: 24px 0 0;
 		padding: 0;
 		list-style: none;
@@ -404,10 +424,5 @@
 		display: flex;
 		justify-content: space-between;
 		gap: 12px;
-	}
-	.skeleton {
-		aspect-ratio: 1;
-		border-radius: var(--bg-radius-photo);
-		background: var(--bg-sunken);
 	}
 </style>

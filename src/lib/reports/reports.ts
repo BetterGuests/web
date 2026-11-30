@@ -4,6 +4,7 @@ export type ReportTarget = 'listing' | 'host' | 'guest';
 
 export type ReportReason =
 	| 'inaccurate'
+	| 'not_real'
 	| 'scam'
 	| 'unsafe'
 	| 'offensive'
@@ -28,7 +29,8 @@ export interface ReportDraft {
 export const MAX_REPORT_DETAILS = 4000;
 
 const REASON_LABELS: Readonly<Record<ReportReason, string>> = {
-	inaccurate: 'It is not as described',
+	inaccurate: 'It’s inaccurate or incorrect',
+	not_real: 'It’s not a real place to stay',
 	scam: 'Scam or fraud',
 	unsafe: 'Safety concern',
 	offensive: 'Offensive content',
@@ -40,7 +42,7 @@ const REASON_LABELS: Readonly<Record<ReportReason, string>> = {
 };
 
 const REASONS_BY_TARGET: Readonly<Record<ReportTarget, readonly ReportReason[]>> = {
-	listing: ['inaccurate', 'scam', 'unsafe', 'offensive', 'other'],
+	listing: ['inaccurate', 'not_real', 'scam', 'other'],
 	host: ['scam', 'off_platform_payment', 'harassment', 'discrimination', 'unsafe', 'other'],
 	guest: [
 		'property_damage',
@@ -53,13 +55,21 @@ const REASONS_BY_TARGET: Readonly<Record<ReportTarget, readonly ReportReason[]>>
 	]
 };
 
+const LISTING_LABELS: Readonly<Partial<Record<ReportReason, string>>> = {
+	scam: 'It’s a scam',
+	other: 'It’s something else'
+};
+
 export function reasonsFor(
 	target: ReportTarget,
 	stayStarted = false
 ): { value: ReportReason; label: string }[] {
 	return REASONS_BY_TARGET[target]
 		.filter((value) => stayStarted || value !== 'property_damage')
-		.map((value) => ({ value, label: REASON_LABELS[value] }));
+		.map((value) => ({
+			value,
+			label: (target === 'listing' ? LISTING_LABELS[value] : undefined) ?? REASON_LABELS[value]
+		}));
 }
 
 export function stayHasStarted(

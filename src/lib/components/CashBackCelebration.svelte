@@ -88,7 +88,7 @@
 			</span>
 			<p class="eyebrow">Congratulations</p>
 			<h2 id="cash-back-heading" class="amount" tabindex="-1" bind:this={heading}>
-				{current.amount || 'Cash'} <em>back.</em>
+				{current.amount || 'Cash'} back.
 			</h2>
 			<p id="cash-back-body" class="lede">
 				Your host checked your photos and your cash back is on its way to your card. It can take 5
@@ -169,10 +169,6 @@
 		line-height: 1;
 		letter-spacing: -0.06em;
 		outline: none;
-	}
-	.amount em {
-		font-style: italic;
-		color: var(--bg-accent);
 	}
 	.lede {
 		margin: 0;

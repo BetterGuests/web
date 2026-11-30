@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
 	groupReactions,
+	isMissingConversation,
 	isRetryable,
 	mergeMessages,
 	reconcileLatest,
@@ -138,4 +139,15 @@ void test('a message the other person deleted leaves a note with none of its tex
 	assert.equal(note.body, '');
 	assert.deepEqual(note.reactions, []);
 	assert.equal(kept.removed, undefined);
+});
+
+void test('a conversation that is gone or has a bad id is missing', () => {
+	assert.equal(isMissingConversation(404), true);
+	assert.equal(isMissingConversation(400), true);
+});
+
+void test('a conversation that failed to load is not missing', () => {
+	for (const status of [0, 401, 403, 429, 500, 503]) {
+		assert.equal(isMissingConversation(status), false, String(status));
+	}
 });

@@ -39,9 +39,10 @@ export interface TimelineDay {
 
 const SHOWN: readonly BookingStatus[] = ['requested', 'pending', 'confirmed', 'completed'];
 const DAY_MS = 86_400_000;
-const DAYS_BEFORE_TODAY = 1;
-const MIN_DAYS = 28;
-const MAX_DAYS = 366;
+const MIN_PAST_DAYS = 28;
+const MAX_PAST_DAYS = 366;
+const MIN_DAYS_FROM_YESTERDAY = 28;
+const MAX_DAYS_FROM_YESTERDAY = 366;
 const MIDDAY = 0.5;
 
 const timeOf = (date: string) => Date.parse(`${date}T00:00:00Z`);
@@ -68,12 +69,20 @@ export function spanOf(
 	return to > from ? { from, to } : null;
 }
 
-function windowLength(stays: readonly Stay[], firstDay: string): number {
-	const lastCheckout = stays.reduce(
-		(latest, stay) => Math.max(latest, daysBetween(firstDay, stay.endsOn) + 1),
-		MIN_DAYS
+function pastDayCount(stays: readonly Stay[], today: string): number {
+	const earliestArrival = stays.reduce(
+		(most, stay) => Math.max(most, daysBetween(stay.startsOn, today)),
+		MIN_PAST_DAYS
 	);
-	return Math.min(MAX_DAYS, lastCheckout);
+	return Math.min(MAX_PAST_DAYS, earliestArrival);
+}
+
+function daysFromYesterday(stays: readonly Stay[], yesterday: string): number {
+	const lastCheckout = stays.reduce(
+		(latest, stay) => Math.max(latest, daysBetween(yesterday, stay.endsOn) + 1),
+		MIN_DAYS_FROM_YESTERDAY
+	);
+	return Math.min(MAX_DAYS_FROM_YESTERDAY, lastCheckout);
 }
 
 function packLanes<T extends Stay>(
@@ -94,9 +103,12 @@ function packLanes<T extends Stay>(
 		});
 }
 
-const nextArrival = <T extends Stay>(row: TimelineRow<T>, today: string) =>
-	row.bars.find((bar) => bar.stay.startsOn >= today)?.stay.startsOn ??
-	(row.bars.length > 0 ? today : '');
+function nextArrival<T extends Stay>(row: TimelineRow<T>, today: string): string {
+	const yesterday = addDays(today, -1);
+	const current = row.bars.filter((bar) => bar.stay.endsOn >= yesterday);
+	const upcoming = current.find((bar) => bar.stay.startsOn >= today);
+	return upcoming?.stay.startsOn ?? (current.length > 0 ? today : '');
+}
 
 function soonestFirst<T extends Stay>(rows: TimelineRow<T>[], today: string): TimelineRow<T>[] {
 	return rows.sort((a, b) => {
@@ -113,16 +125,19 @@ export function hostTimeline<T extends Stay>(
 	bookings: readonly T[],
 	today: string
 ): Timeline<T> {
-	const firstDay = addDays(today, -DAYS_BEFORE_TODAY);
-	const current = bookings.filter((stay) => SHOWN.includes(stay.status) && stay.endsOn >= firstDay);
-	const dayCount = windowLength(current, firstDay);
+	const yesterday = addDays(today, -1);
+	const shown = bookings.filter((stay) => SHOWN.includes(stay.status));
+	const current = shown.filter((stay) => stay.endsOn >= yesterday);
+	const pastDays = pastDayCount(shown, today);
+	const firstDay = addDays(today, -pastDays);
+	const dayCount = pastDays - 1 + daysFromYesterday(current, yesterday);
 	const titles = new Map(current.map((stay) => [stay.listingId, stay.listingTitle]));
 	for (const listing of listings) {
 		if (listing.published || titles.has(listing.id)) titles.set(listing.id, listing.title);
 	}
 	const rows = [...titles].map(([listingId, title]) => {
 		const bars = packLanes(
-			current.filter((stay) => stay.listingId === listingId),
+			shown.filter((stay) => stay.listingId === listingId),
 			firstDay,
 			dayCount
 		);
@@ -132,6 +147,7 @@ export function hostTimeline<T extends Stay>(
 }
 
 export function timelineDays(firstDay: string, dayCount: number, today: string): TimelineDay[] {
+	const yesterday = addDays(today, -1);
 	return Array.from({ length: dayCount }, (_, offset) => {
 		const date = addDays(firstDay, offset);
 		const day = new Date(timeOf(date)).getUTCDate();
@@ -139,7 +155,7 @@ export function timelineDays(firstDay: string, dayCount: number, today: string):
 			date,
 			day,
 			weekday: named(date, { weekday: 'short' }),
-			month: offset === 0 || day === 1 ? named(date, { month: 'short' }) : '',
+			month: offset === 0 || day === 1 || date === yesterday ? named(date, { month: 'short' }) : '',
 			today: date === today
 		};
 	});

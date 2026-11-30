@@ -9,7 +9,7 @@
 		count?: number;
 	}
 
-	let { header = true, count = 5 }: Props = $props();
+	let { header = true, count = 8 }: Props = $props();
 </script>
 
 {#snippet list()}

@@ -28,6 +28,7 @@
 	import { finishPlan, notCheckedOutLine } from '#lib/checkout/finishTasks.ts';
 	import { isOnTrackApproved, photoQueue } from '#lib/checkout/photoQueue.ts';
 	import { dockBannersAtBottom } from '#lib/notifications/banners.svelte.ts';
+	import { cashbackHeadline } from '#lib/trips/cashbackHeadline.ts';
 	import type { TripStay } from '#lib/trips/types.ts';
 	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
 	import { onMount, tick } from 'svelte';
@@ -64,6 +65,7 @@
 	const expected = $derived(trip?.expected ?? 0);
 	const undelivered = $derived(trip ? cashbackUndelivered(trip) : false);
 	const paidOut = $derived(!undelivered && (earned > 0 || trip?.settlement === 'settled'));
+	const refundFailed = $derived(trip?.cashbackRefund === 'failed');
 	const shown = $derived(paidOut ? earned : expected);
 	const approved = $derived(isOnTrackApproved(bundles));
 	const photosLeft = $derived(photoQueue(bundles).length > 0);
@@ -223,8 +225,8 @@
 		await tick();
 		window.scrollTo({ top: 0 });
 		document.getElementById('done-heading')?.focus();
-		if (shown > 0) void moneyRain();
-		if (waitingCount > 0 && !paidOut) hostReviewOpen = true;
+		if (shown > 0 && !refundFailed) void moneyRain();
+		if (waitingCount > 0 && !paidOut && !undelivered) hostReviewOpen = true;
 	}
 
 	const reduced = prefersReducedMotion();
@@ -257,7 +259,7 @@
 		<TopBar backHref="/trips/{trip.id}" actionLabel="Optional" />
 
 		<main class="content">
-			<h1 class="serif">Leave it lovely.<br /><em>Get rewarded.</em></h1>
+			<h1 class="serif">Leave it lovely.<br />Get rewarded.</h1>
 
 			{#if !trip.verified}
 				<section class="card notice" aria-label="Verify your ID">
@@ -346,16 +348,16 @@
 
 			{#if shown > 0}
 				<h1 id="done-heading" class="serif figure-lg" tabindex="-1">
-					{#if paidOut || approved}
-						{formatMoney(shown)} <em>{paidOut ? 'back.' : 'on the way.'}</em>
-					{:else}
-						Money back <em>is being sent.</em>
-					{/if}
+					{cashbackHeadline(formatMoney(shown), {
+						refund: trip.cashbackRefund,
+						paidOut,
+						approved
+					})}
 				</h1>
 				<p class="lede">{payoutLine}</p>
 			{:else}
 				<h1 id="done-heading" class="serif figure-lg" tabindex="-1">
-					{#if checkedOut}All <em>checked out.</em>{:else}Saved <em>for now.</em>{/if}
+					{#if checkedOut}All checked out.{:else}Saved for now.{/if}
 				</h1>
 				<p class="lede">
 					{timing === 'open' ? 'No cash back yet. You can still add photos.' : 'No cash back yet.'}
@@ -367,7 +369,11 @@
 
 			<section class="card rows" aria-label="Your cash back">
 				<Row
-					label={paidOut ? 'Cash back sent' : 'Cash back on track'}
+					label={paidOut
+						? 'Cash back sent'
+						: refundFailed
+							? 'Cash back owed'
+							: 'Cash back on track'}
 					value={formatMoney(shown)}
 					tone="green"
 					divider={false}
@@ -396,7 +402,7 @@
 <Modal bind:open={hostReviewOpen} narrow small title="Sent to your host">
 	<div class="host-review">
 		<img src="/icons/cash-stack.webp" alt="" width="72" height="72" />
-		<h2 class="serif host-review-title">Your host will <em>review it.</em></h2>
+		<h2 class="serif host-review-title">Your host will review it.</h2>
 		<p class="lede">
 			{waitingCount === 1 ? 'Your photos are' : `Photos for ${waitingCount} bundles are`} with your host
 			now. They have until {formatWhen(trip?.settlesAt ?? '')} to look.
@@ -516,7 +522,7 @@
 			</div>
 
 			{#if drafting}
-				<h2 id="sheet-title" class="serif sheet-title">Send this <em>photo?</em></h2>
+				<h2 id="sheet-title" class="serif sheet-title">Send this photo?</h2>
 				<p class="lede">{task.hint}</p>
 				{@render howTo(task)}
 				{#if sendError}<p class="error" role="alert">{sendError}</p>{/if}
@@ -528,7 +534,7 @@
 				</div>
 			{:else if bundleDone}
 				<h2 id="sheet-title" class="serif sheet-title">
-					{bundle.label} done. <em>+{formatMoney(bundle.amount)}</em>
+					{bundle.label} done. +{formatMoney(bundle.amount)}
 				</h2>
 				<p class="lede">
 					{nextBundle ? `Next up: ${nextBundle.label.toLowerCase()}.` : 'That was the last bundle.'}
@@ -539,7 +545,7 @@
 					>
 				</div>
 			{:else if task.status === 'rejected'}
-				<h2 id="sheet-title" class="serif sheet-title">Not <em>accepted.</em></h2>
+				<h2 id="sheet-title" class="serif sheet-title">Not accepted.</h2>
 				<p class="lede">
 					{task.note ? `Your host said: ${task.note}` : 'Your host did not accept this photo.'}
 				</p>
@@ -552,7 +558,7 @@
 					{/if}
 				</div>
 			{:else if task.status === 'approved'}
-				<h2 id="sheet-title" class="serif sheet-title">Looks <em>good.</em></h2>
+				<h2 id="sheet-title" class="serif sheet-title">Looks good.</h2>
 				<p class="lede">
 					{nextInBundle
 						? `Next: ${nextInBundle.label.toLowerCase()}.`
@@ -562,7 +568,7 @@
 					<Button fullWidth onclick={goNextStep} disabled={!nextInBundle}>Next step</Button>
 				</div>
 			{:else if task.status === 'checking'}
-				<h2 id="sheet-title" class="serif sheet-title">Photo <em>sent.</em></h2>
+				<h2 id="sheet-title" class="serif sheet-title">Photo sent.</h2>
 				<p class="lede">
 					It counts unless your host rejects it before {formatWhen(trip?.settlesAt ?? '')}.
 				</p>
@@ -633,11 +639,6 @@
 		font-optical-sizing: auto;
 		letter-spacing: -0.06em;
 	}
-	em {
-		font-style: italic;
-		color: var(--bg-accent);
-	}
-
 	.screen {
 		display: flex;
 		flex-direction: column;

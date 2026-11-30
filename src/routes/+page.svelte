@@ -2,6 +2,7 @@
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { Button, RowSkeleton, StayRow, StayTile } from '#lib/brand/index.ts';
 	import { refreshAll } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import type { PageProps } from './$types';
 	import type { Stay } from '#lib/stays/types.ts';
@@ -150,7 +151,7 @@
 				></video>
 			</div>
 			<div class="headline">
-				<h1 class="serif">Better guests<br /> Get <em>rewarded</em> here</h1>
+				<h1 class="serif">Better guests<br /> Get rewarded here</h1>
 			</div>
 		</header>
 	</div>
@@ -171,7 +172,7 @@
 				message="There are no listings to show right now. Check back soon, or list your own place."
 				actionLabel="Check again"
 				onaction={() => refreshAll()}
-				href="/host"
+				href={resolve('/hosting/new')}
 				hrefLabel="List your place"
 			/>
 		{:else}
@@ -378,10 +379,6 @@
 		line-height: 0.95;
 		text-align: center;
 	}
-	h1 em {
-		font-style: italic;
-	}
-
 	.sections {
 		--section-gap: 48px;
 		display: flex;

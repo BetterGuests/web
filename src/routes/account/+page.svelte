@@ -1,39 +1,42 @@
 <script lang="ts">
-	import { tick } from 'svelte';
-	import { resolve } from '$app/paths';
+	import { tick, untrack } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { PageProps } from './$types';
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { readProfileDetails } from '#lib/auth/profileDetails.ts';
 	import { loadVerificationFor, verification } from '#lib/auth/verificationState.svelte.ts';
-	import { Avatar, Segmented } from '#lib/brand/index.ts';
+	import { listHostListings } from '#lib/api/hosting.ts';
+	import { Avatar, Segmented, Skeleton } from '#lib/brand/index.ts';
 	import BannerCropper from '#lib/components/BannerCropper.svelte';
 	import HostDashboardWidget from '#lib/components/HostDashboardWidget.svelte';
 	import HostListingsGrid from '#lib/components/HostListingsGrid.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import PmsPrompt from '#lib/components/PmsPrompt.svelte';
+	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import ProfileReviews from '#lib/components/ProfileReviews.svelte';
 	import ProfileStaysRow from '#lib/components/ProfileStaysRow.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
 	import WishlistGrid from '#lib/components/WishlistGrid.svelte';
 	import Stamp from '#lib/components/Stamp.svelte';
-	import { readHostListings } from '#lib/stays/hostListings.ts';
+	import type { HostListing } from '#lib/stays/hostListings.ts';
 	import { notePmsImport, pmsImports } from '#lib/stays/pmsImports.svelte.ts';
 	import type { Stay } from '#lib/stays/types.ts';
 	import { loadViewedStays, viewedStays } from '#lib/stays/viewedStays.svelte.ts';
+	import { tripsHref } from '#lib/stays/wishlistRoutes.ts';
 	import { loadWishlists } from '#lib/stays/wishlists.svelte.ts';
 	import { banner, clearBanner, loadBanner, saveBanner } from '#lib/ui/banner.svelte.ts';
 	import { dependOn } from '#lib/ui/dependOn.ts';
+	import { profileAnchor } from '#lib/ui/profileAnchor.ts';
 	import { openSettings } from '#lib/ui/settingsOverlay.svelte.ts';
 
 	const PUBLIC_TABS = [
 		{ value: 'wishlists', label: 'Wishlists' },
-		{ value: 'trips', label: 'Trips' },
+		{ value: 'trips', label: 'Trips', manual: true },
 		{ value: 'listings', label: 'Listings' },
 		{ value: 'reviews', label: 'Reviews' }
 	];
-	const WISHLIST_ANCHORS = ['saved', 'viewed', 'wishlists'];
 	const COPIED_NOTICE_MS = 2000;
 	const HINT_KEY = 'bg.hint.profile-details';
 
@@ -63,10 +66,9 @@
 	);
 	const details = $derived(readProfileDetails(user?.unsafeMetadata));
 	const verified = $derived(verification.phase === 'verified');
-	const hostListings = $derived.by(() => {
-		dependOn(pmsImports.count);
-		return ctx.auth.userId ? readHostListings(ctx.auth.userId) : [];
-	});
+	let hostListings = $state.raw<HostListing[] | null>(null);
+	let listingsFailure = $state.raw<unknown>(null);
+	let listingsAttempt = $state(0);
 	const staysById = $derived(new Map(stays.map((stay) => [stay.id, stay])));
 	const viewedList = $derived(viewedStays.ids.flatMap((id) => staysById.get(id) ?? []));
 	const hasAbout = $derived(details.bio !== '' || details.work !== '' || details.lives !== '');
@@ -106,19 +108,49 @@
 	});
 
 	$effect(() => {
-		const anchor = page.url.hash.slice(1);
-		if (anchor === 'trips') {
-			publicTab = 'trips';
-		} else if (WISHLIST_ANCHORS.includes(anchor)) {
-			publicTab = 'wishlists';
-		} else if (anchor === 'listings' || anchor === 'reviews') {
-			publicTab = anchor;
+		if (!ctx.auth.userId || publicTab !== 'listings') return;
+		dependOn(pmsImports.count);
+		dependOn(listingsAttempt);
+		let current = true;
+		listHostListings().then(
+			(loaded) => {
+				if (current) hostListings = loaded;
+			},
+			(error: unknown) => {
+				if (current) listingsFailure = error;
+			}
+		);
+		return () => {
+			current = false;
+		};
+	});
+
+	$effect(() => {
+		const hash = page.url.hash;
+		const anchor = profileAnchor(hash);
+		if (anchor?.go === 'trips') {
+			untrack(() => void goto(tripsHref(), { replace: true }));
+			return;
 		}
-		if (!ready || !anchor) return;
+		if (anchor) publicTab = anchor.tab;
+		if (!ready || !hash) return;
 		void tick().then(() => {
 			document.getElementById('profile-panel')?.scrollIntoView({ block: 'start' });
 		});
 	});
+
+	function openTab(tab: string) {
+		if (tab === 'trips') void goto(tripsHref());
+	}
+
+	function retryListings() {
+		listingsFailure = null;
+		listingsAttempt += 1;
+	}
+
+	function dropListings(ids: readonly string[]) {
+		hostListings = hostListings?.filter((listing) => !ids.includes(listing.id)) ?? null;
+	}
 
 	function dismissHint() {
 		hintDismissed = true;
@@ -246,6 +278,7 @@
 						<Segmented
 							options={PUBLIC_TABS}
 							bind:value={publicTab}
+							onchange={openTab}
 							label="Profile sections"
 							fullWidth={false}
 						/>
@@ -280,12 +313,18 @@
 				aria-label={PUBLIC_TABS.find((tab) => tab.value === publicTab)?.label}
 			>
 				{#if publicTab === 'listings'}
-					<div class={hostListings.length > 0 ? 'hosting' : 'first-listing'}>
+					<div class={hostListings?.length ? 'hosting' : 'first-listing'}>
 						<div class="pms">
 							<PmsPrompt onimported={notePmsImport} />
 						</div>
-						{#if hostListings.length > 0}
-							<HostListingsGrid listings={hostListings} />
+						{#if hostListings === null && listingsFailure}
+							<ProblemScreen error={listingsFailure} onretry={retryListings} />
+						{:else if hostListings === null}
+							<div role="status" aria-label="Loading your places">
+								<Skeleton height="220px" radius="22px" />
+							</div>
+						{:else if hostListings.length > 0}
+							<HostListingsGrid listings={hostListings} ondeleted={dropListings} />
 							<HostDashboardWidget listings={hostListings} />
 						{:else}
 							<ProfileEmpty
@@ -306,14 +345,6 @@
 							<ProfileStaysRow id="viewed" title="Recently viewed" stays={viewedList} />
 						{/if}
 					</div>
-				{:else}
-					<ProfileEmpty
-						image="/icons/leather-suitcase.png"
-						title="No upcoming trips"
-						message="When you book a stay, your dates, door code and host live here."
-						actionLabel="See all trips"
-						href={resolve('/trips')}
-					/>
 				{/if}
 			</div>
 		{/if}

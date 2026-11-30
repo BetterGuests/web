@@ -15,12 +15,13 @@
 	import { readNumber, readString } from '#lib/api/json.ts';
 	import { getStripe } from '#lib/api/stripe.ts';
 	import { requireAccount } from '#lib/auth/authOverlay.svelte.ts';
+	import { idCheckPath } from '#lib/auth/hostGate.ts';
 	import { Button, Skeleton } from '#lib/brand/index.ts';
 	import { formatMoney } from '#lib/cashback/bundles.ts';
 	import { maxBackFor, offeredBack } from '#lib/cashback/constants.ts';
 	import { nightlyPrice } from '#lib/stays/stayPricing.ts';
 	import { describeApiError, describeCardError, formatCents } from '#lib/checkout/errors.ts';
-	import { findOverlapping, isPaidTrip } from '#lib/checkout/otherTrip.ts';
+	import { findOverlapping, findSameStay, isPaidTrip } from '#lib/checkout/otherTrip.ts';
 	import { guestsLabel, nightsBetween } from '#lib/checkout/nights.ts';
 	import { brandAppearance } from '#lib/checkout/stripeAppearance.ts';
 	import { PAYMENT_ELEMENT_OPTIONS } from '#lib/checkout/paymentElement.ts';
@@ -141,7 +142,13 @@
 
 	async function pauseForOtherTrip(error: ApiError) {
 		try {
-			const found = findOverlapping(await listMyBookings(), data.start, data.end);
+			const bookings = await listMyBookings();
+			const asked = findSameStay(bookings, stay.id, data.start, data.end);
+			if (asked) {
+				await goto(resolve(tripCardPath(asked) as '/'), { replace: true });
+				return;
+			}
+			const found = findOverlapping(bookings, data.start, data.end);
 			if (!found) {
 				fail(describeApiError(error));
 				return;
@@ -301,7 +308,7 @@
 
 	async function onResultPrimary() {
 		if (result === 'success' || result === 'delayed') {
-			await goto(resolve(tripCardPath({ id: bookingId }) as '/'));
+			await goto(resolve(tripCardPath({ id: bookingId }) as '/'), { replace: true });
 			return;
 		}
 		result = null;
@@ -372,7 +379,14 @@
 						<h2>{problem.title}</h2>
 						<p class="muted">{problem.body}</p>
 						<div class="actions">
-							{#if problem.canRetry}
+							{#if problem.needsIdCheck}
+								<Button
+									fullWidth
+									href={resolve(idCheckPath(`${page.url.pathname}${page.url.search}`) as '/')}
+								>
+									Verify my ID
+								</Button>
+							{:else if problem.canRetry}
 								<Button
 									onclick={() => {
 										void begin();

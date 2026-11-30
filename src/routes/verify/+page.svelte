@@ -14,6 +14,7 @@
 	import { isHostingReturn, verifyBackLink } from '#lib/auth/hostGate.ts';
 	import { getVerificationStatus, startHandoff, startInquiry } from '#lib/auth/persona.ts';
 	import { claimReturnUrl, leaveForIdCheck, returnedInquiryId } from '#lib/auth/hostedFlow.ts';
+	import { verifiedReturnPath } from '#lib/trips/pageAccess.ts';
 	import SandQr from '#lib/components/SandQr.svelte';
 	import IdOnboarding from '#lib/components/IdOnboarding.svelte';
 	import TestIdSkip from '#lib/components/TestIdSkip.svelte';
@@ -163,6 +164,12 @@
 		message = '';
 		try {
 			const { status, verified } = await getVerificationStatus();
+			if (stopped) return;
+			const onward = verifiedReturnPath({ verified, status }, next);
+			if (onward) {
+				await goto(resolve(onward as '/'), { replace: true });
+				return;
+			}
 			if (verified && status !== 'needs_review') phase = 'verified';
 			else if (!applyStatus(status)) phase = 'idle';
 		} catch (error) {
@@ -255,14 +262,14 @@
 
 	<main class="content">
 		{#if !environmentId}
-			<h1 class="serif">Verification is <em>not set up yet.</em></h1>
+			<h1 class="serif">Verification is not set up yet.</h1>
 			<p class="lede">Please try again later. We are still getting this ready.</p>
 		{:else if phase === 'loading'}
 			<BrandLoader />
 		{:else if phase === 'loaderror'}
 			<ProblemScreen error={failure} onretry={loadStatus} />
 		{:else if phase === 'phonedone'}
-			<h1 class="serif">Go back to <em>your computer.</em></h1>
+			<h1 class="serif">Go back to your computer.</h1>
 			<p class="lede" role="status">Your result will show there. You can close this page.</p>
 		{:else if phase === 'verified'}
 			<svg
@@ -280,19 +287,19 @@
 					d="M12 2.5l2.4 1.7 2.9-.2.9 2.8 2.4 1.7-.9 2.8.9 2.8-2.4 1.7-.9 2.8-2.9-.2L12 21.5l-2.4-1.7-2.9.2-.9-2.8-2.4-1.7.9-2.8-.9-2.8 2.4-1.7.9-2.8 2.9.2z"
 				/><path d="M8.6 12.2l2.3 2.3 4.6-4.7" /></svg
 			>
-			<h1 class="serif" tabindex="-1">You are <em>verified.</em></h1>
+			<h1 class="serif" tabindex="-1">You are verified.</h1>
 			<p class="lede">
 				{isHostingReturn(next)
 					? 'Next, show us the home is yours.'
 					: 'You can now earn cash back on your stays.'}
 			</p>
 		{:else if phase === 'handoff' && linkExpired}
-			<h1 class="serif">That code <em>ran out.</em></h1>
+			<h1 class="serif">That code ran out.</h1>
 			<p class="lede" role="status">
 				Get a new code to start again. If you already finished on your phone, this page will update.
 			</p>
 		{:else if phase === 'handoff'}
-			<h1 class="serif">Scan with <em>your phone.</em></h1>
+			<h1 class="serif">Scan with your phone.</h1>
 			<p class="lede" role="status">
 				Point your phone camera at this code. Finish the steps there. This page updates when you are
 				done.
@@ -306,20 +313,20 @@
 				}}
 			/>
 		{:else if phase === 'checking'}
-			<h1 class="serif">We are <em>checking your ID.</em></h1>
+			<h1 class="serif">We are checking your ID.</h1>
 			<p class="lede" role="status">This usually takes a few minutes. You can stay here.</p>
 		{:else if phase === 'slow'}
-			<h1 class="serif">Still <em>checking.</em></h1>
+			<h1 class="serif">Still checking.</h1>
 			<p class="lede" role="status">
 				This is taking longer than usual. You can come back later. We will keep checking.
 			</p>
 		{:else if phase === 'review'}
-			<h1 class="serif">We need a <em>closer look.</em></h1>
+			<h1 class="serif">We need a closer look.</h1>
 			<p class="lede">
 				Our team will look at your ID. This can take a day or so. You do not need to do anything.
 			</p>
 		{:else if phase === 'failed'}
-			<h1 class="serif">That did not <em>work.</em></h1>
+			<h1 class="serif">That did not work.</h1>
 			<p class="lede" role="alert">{message || 'We could not check your ID this time.'}</p>
 			<p class="lede">Use a clear photo in good light. Then try again.</p>
 		{:else}
@@ -404,10 +411,6 @@
 		font-weight: 500;
 		font-optical-sizing: auto;
 		letter-spacing: -0.06em;
-	}
-	em {
-		font-style: italic;
-		color: var(--bg-accent);
 	}
 	.screen {
 		display: flex;

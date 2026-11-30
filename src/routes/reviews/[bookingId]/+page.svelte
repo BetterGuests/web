@@ -1,13 +1,17 @@
 <script lang="ts">
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { getBooking } from '#lib/api/bookings.ts';
 	import { createReview, getBookingReviews } from '#lib/api/reviews.ts';
 	import { Button, Skeleton } from '#lib/brand/index.ts';
 	import PageShell from '#lib/components/PageShell.svelte';
 	import ReviewCard from '#lib/components/ReviewCard.svelte';
 	import ReviewSteps from '#lib/components/ReviewSteps.svelte';
-	import { waitingForOtherReview } from '#lib/trips/reviewState.ts';
+	import { isCalledOff } from '#lib/trips/pageAccess.ts';
+	import { reviewState, waitingForOtherReview } from '#lib/trips/reviewState.ts';
 	import type { BookingReviews, ReviewInput } from '#lib/trips/types.ts';
 
 	const bookingId = $derived(page.params.bookingId ?? '');
@@ -26,10 +30,24 @@
 
 	let failure = $state<unknown>(null);
 
+	async function wasCalledOff(id: string) {
+		try {
+			return isCalledOff((await getBooking(id)).status);
+		} catch (error) {
+			console.warn('Could not check the booking', error);
+			return false;
+		}
+	}
+
 	async function load() {
 		failed = false;
 		try {
-			reviews = await getBookingReviews(bookingId);
+			const found = await getBookingReviews(bookingId);
+			if (reviewState(found) === 'not_yet' && (await wasCalledOff(bookingId))) {
+				await goto(resolve('/trips/[id]', { id: bookingId }), { replace: true });
+				return;
+			}
+			reviews = found;
 		} catch (error) {
 			failure = error;
 			failed = true;

@@ -19,6 +19,19 @@ export function findOverlapping<T extends TripDates>(
 	);
 }
 
+export function findSameStay<T extends TripDates & Pick<BookingDetail, 'listingId'>>(
+	bookings: readonly T[],
+	listingId: string,
+	start: string,
+	end: string
+): T | undefined {
+	const asked = bookings.filter(
+		(booking) =>
+			booking.listingId === listingId && booking.startsOn === start && booking.endsOn === end
+	);
+	return findOverlapping(asked, start, end);
+}
+
 export function isPaidTrip(status: BookingStatus): boolean {
 	return status === 'confirmed';
 }

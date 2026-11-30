@@ -29,12 +29,11 @@
 	import { ADMIN_TABS } from '#lib/content/dashboardTabs.ts';
 	import IdPreview from './IdPreview.svelte';
 
-	type Phase = 'loading' | 'auth' | 'forbidden' | 'ready' | 'error';
+	type Phase = 'loading' | 'auth' | 'ready' | 'error';
 	type View = 'waiting' | 'persona' | 'rejected';
 	type Action = 'approve' | 'reject' | 'overturn' | 'erase';
 	type Draft = 'none' | 'overturn' | 'erase';
 
-	const FORBIDDEN = 403;
 	const NOTE_LIMIT = 1000;
 	const LOADING_ROWS = [1, 2, 3, 4];
 	const ACCOUNT_ID_PREVIEW = 8;
@@ -98,7 +97,7 @@
 			phase = 'ready';
 		} catch (problem) {
 			failure = problem;
-			phase = failureOf(problem).status === FORBIDDEN ? 'forbidden' : 'error';
+			phase = 'error';
 		}
 	}
 
@@ -301,8 +300,6 @@
 		{:else if phase === 'auth'}
 			<p class="lede">Log in to review ID checks.</p>
 			<Button onclick={load}>Log in or sign up</Button>
-		{:else if phase === 'forbidden'}
-			<p class="lede" role="alert">This page is only for the Better Guests team.</p>
 		{:else if phase === 'error'}
 			<ProblemScreen error={failure} onretry={load} />
 		{:else}

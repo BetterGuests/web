@@ -4,6 +4,7 @@ import type { BookingDetail } from '#lib/api/bookings.ts';
 import { subscribeRealtime } from '#lib/api/realtime.svelte.ts';
 import { getBookingReviews } from '#lib/api/reviews.ts';
 import { getStay } from '#lib/api/stays.ts';
+import { readTripReviews } from '#lib/trips/reviewRead.ts';
 import type { BookingReviews, TripStay } from '#lib/trips/types.ts';
 
 const REFRESH_MS = 60_000;
@@ -28,12 +29,12 @@ export function useTripDetails(booking: () => BookingDetail, onrefresh: () => vo
 		}
 		try {
 			const found = await getStay(id);
-			const written =
-				found.phase === 'completed' ? await getBookingReviews(id).catch(() => null) : null;
+			const known = stay?.bookingId === id ? reviews : null;
+			const read = await readTripReviews(found.phase, () => getBookingReviews(id), known);
 			if (attempt !== latest) return;
 			stay = found;
-			reviews = written;
-			failed = false;
+			reviews = read.reviews;
+			failed = read.failed;
 		} catch (error) {
 			if (attempt !== latest) return;
 			console.warn('Could not load the stay details', error);

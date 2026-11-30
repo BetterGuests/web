@@ -8,6 +8,7 @@
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { cubicOut } from 'svelte/easing';
 	import { scale, slide } from 'svelte/transition';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { failureOf } from '#lib/api/api.ts';
@@ -45,6 +46,7 @@
 	import {
 		MAX_SEND_ATTEMPTS,
 		groupReactions,
+		isMissingConversation,
 		isRetryable,
 		mergeMessages,
 		reconcileLatest,
@@ -227,9 +229,18 @@
 			await scrollToBottom();
 			void acknowledge();
 		} catch (error) {
+			if (isMissingConversation(failureOf(error).status)) {
+				if (!hasEnded()) await leaveMissingConversation();
+				return;
+			}
 			failure = error;
 			phase = 'error';
 		}
+	}
+
+	async function leaveMissingConversation() {
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		await goto(inboxHref(page.url.pathname), { replace: true });
 	}
 
 	async function catchUp() {

@@ -57,7 +57,7 @@
 <style>
 	.toast {
 		position: fixed;
-		bottom: calc(104px + env(safe-area-inset-bottom));
+		bottom: calc(92px + env(safe-area-inset-bottom));
 		left: 50%;
 		z-index: 90;
 		box-sizing: border-box;

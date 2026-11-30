@@ -48,6 +48,7 @@ export interface Stay {
 	lat: number;
 	lon: number;
 	badge?: string;
+	topPercent?: number;
 	host: StayHost;
 	guests: number;
 	bedrooms: number;

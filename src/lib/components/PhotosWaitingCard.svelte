@@ -3,21 +3,36 @@
 	import { resolve } from '$app/paths';
 	import { getPendingSubmissions } from '#lib/cashback/cashback.ts';
 	import type { PendingSubmission } from '#lib/cashback/types.ts';
+	import RetryCard from '#lib/components/RetryCard.svelte';
 
 	const PREVIEWS = 3;
 
 	let photos = $state<readonly PendingSubmission[]>([]);
+	let failed = $state(false);
+	let loading = $state(false);
 	const guests = $derived(new Set(photos.map((photo) => photo.bookingId)).size);
 
+	async function load() {
+		loading = true;
+		try {
+			photos = await getPendingSubmissions();
+			failed = false;
+		} catch {
+			failed = true;
+		} finally {
+			loading = false;
+		}
+	}
+
 	onMount(() => {
-		getPendingSubmissions()
-			.then((items) => (photos = items))
-			.catch(() => (photos = []));
+		void load();
 	});
 </script>
 
-{#if photos.length}
-	<a class="card" href={resolve('/hosting/reviews-waiting')} aria-labelledby="photos-waiting">
+{#if failed}
+	<RetryCard message="We could not check for photos to review." busy={loading} onretry={load} />
+{:else if photos.length}
+	<a class="waiting" href={resolve('/hosting/reviews-waiting')} aria-labelledby="photos-waiting">
 		<span class="stack" aria-hidden="true">
 			{#each photos.slice(0, PREVIEWS) as photo (photo.id)}
 				<span class="thumb">
@@ -50,18 +65,16 @@
 {/if}
 
 <style>
-	.card {
+	.waiting {
 		display: flex;
 		align-items: center;
 		gap: 14px;
-		padding: 16px 18px;
-		border-radius: 22px;
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-rest);
+		max-width: 720px;
+		border-radius: 12px;
 		color: var(--bg-ink);
 		text-decoration: none;
 	}
-	.card:focus-visible {
+	.waiting:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}
@@ -73,7 +86,7 @@
 		width: 44px;
 		height: 44px;
 		overflow: hidden;
-		border: 2px solid var(--bg-card);
+		border: 2px solid var(--bg-ground);
 		border-radius: 12px;
 		background: var(--bg-sunken);
 	}

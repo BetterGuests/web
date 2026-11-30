@@ -12,10 +12,12 @@
 	import CreateCard from '#lib/components/CreateCard.svelte';
 	import DashboardPage from '#lib/components/DashboardPage.svelte';
 	import ManagedPlaceCard from '#lib/components/ManagedPlaceCard.svelte';
+	import PmsImportOverlay from '#lib/components/PmsImportOverlay.svelte';
 	import PmsPrompt from '#lib/components/PmsPrompt.svelte';
 	import { dragScroll } from '#lib/dragScroll.ts';
 	import { forgetHostListing, type HostListing } from '#lib/stays/hostListings.ts';
 	import { DELETE_WARNING, removeEach } from '#lib/stays/listingRemoval.ts';
+	import { takePmsPass } from '#lib/stays/pmsHandoff.ts';
 	import { notePmsImport, pmsImports } from '#lib/stays/pmsImports.svelte.ts';
 	import { showToast } from '#lib/ui/toast.svelte.ts';
 
@@ -27,6 +29,9 @@
 	let failure = $state<unknown>(null);
 
 	const ctx = useClerkContext();
+
+	const signedIn = takePmsPass();
+	let importing = $state(signedIn !== null);
 
 	let doomed = $state('');
 	let confirming = $state(false);
@@ -110,6 +115,15 @@
 		</ul>
 	{/if}
 </DashboardPage>
+
+{#if signedIn}
+	<PmsImportOverlay
+		bind:open={importing}
+		start={signedIn.provider}
+		pass={signedIn.pass}
+		onimported={notePmsImport}
+	/>
+{/if}
 
 <ConfirmDelete
 	bind:open={confirming}

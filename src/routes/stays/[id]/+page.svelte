@@ -16,7 +16,11 @@
 	import Modal from '#lib/components/Modal.svelte';
 	import Laurel from '#lib/components/Laurel.svelte';
 	import RatingSummary from '#lib/components/RatingSummary.svelte';
+	import RareGem from '#lib/components/RareGem.svelte';
 	import { amenityHighlights } from '#lib/stays/stayHighlights.ts';
+	import { isRareFind, reviewHighlights } from '#lib/stays/badges.ts';
+	import { freeCancellationNote } from '#lib/stays/freeCancellation.ts';
+	import { safetyFacts } from '#lib/stays/safety.ts';
 	import ReviewCard from '#lib/components/ReviewCard.svelte';
 	import ReviewGrid from '#lib/components/ReviewGrid.svelte';
 	import ReviewSummary from '#lib/components/ReviewSummary.svelte';
@@ -82,6 +86,8 @@
 	const hostHref = $derived(resolve('/users/[id]', { id: stay.host.id }));
 	const typeLabel = $derived(`Entire ${stay.type.toLowerCase()}`);
 	const highlightedAmenities = $derived(amenityHighlights(stay.amenities));
+	const praised = $derived(reviewHighlights(data.reviews));
+	const safety = $derived(safetyFacts(stay.amenities));
 	const petsAllowed = $derived(
 		stay.amenities.some((item) => item.toLowerCase().includes('pet')) ||
 			stay.rules.includes(PETS_ALLOWED_RULE)
@@ -89,7 +95,6 @@
 	const bedroomCards = $derived(
 		Array.from({ length: stay.bedrooms }, (_, index) => ({
 			name: `Bedroom ${index + 1}`,
-			beds: index === 0 ? '1 king bed' : '1 queen bed',
 			photoIndex: bedroomPhotoIndex(stay.photoAlts ?? [], index + 1)
 		}))
 	);
@@ -153,6 +158,8 @@
 	let guests = $state({ adults: 1, children: 0, infants: 0, pets: 0 });
 	let booked = $state<BookedRange[]>([]);
 	let datesOpen = $state(false);
+	const rareFind = $derived(isRareFind(booked, new Date()));
+	const cancellation = $derived(start ? freeCancellationNote(start, new Date()) : undefined);
 
 	function showBooked(ranges: BookedRange[]) {
 		booked = ranges;
@@ -454,9 +461,9 @@
 					{#if hasRating}
 						<a class="favorite" href="#reviews">
 							<span class="fav-crest">
-								<Laurel />
+								<Laurel side="left" />
 								<strong>{stay.badge ?? 'Guest rated'}</strong>
-								<Laurel mirrored />
+								<Laurel side="right" />
 							</span>
 							<span class="fav-label">
 								{stay.badge
@@ -478,7 +485,27 @@
 				</section>
 				<hr />
 
+				<div class="phone-only">{@render rareFindCard()}</div>
+
 				<ul class="highlights">
+					{#if stay.topPercent}
+						<li>
+							<span class="hl-icon"><Icon name="trophy" size={26} /></span>
+							<span class="hl-text">
+								<strong>Top {stay.topPercent}% of stays</strong>
+								<span class="muted-line">Ranked by guest ratings on Better Guests.</span>
+							</span>
+						</li>
+					{/if}
+					{#each praised as praise (praise.key)}
+						<li>
+							<span class="hl-icon"><Icon name={praise.icon} size={26} /></span>
+							<span class="hl-text">
+								<strong>{praise.title}</strong>
+								<span class="muted-line">{praise.detail}</span>
+							</span>
+						</li>
+					{/each}
 					<li>
 						<span class="hl-icon"><Stamp size={26} color="var(--bg-verified-ink)" /></span>
 						<span class="hl-text">
@@ -520,6 +547,7 @@
 
 				<section class="priority" aria-label="Money back and house rules">
 					{#if stay.earnsMoneyBack}<MoneyBackCard offer={stay.cashBack} limit={backLimit} />{/if}
+					{#if !myTrip}<div class="phone-only">{@render cancellationNote()}</div>{/if}
 					<div class="phone-rules">{@render houseRulesCard()}</div>
 				</section>
 				<hr />
@@ -536,6 +564,7 @@
 
 				<section class="block" aria-labelledby="sleep-title">
 					<h2 id="sleep-title" class="serif">Where you’ll sleep</h2>
+					<p class="muted-line">{stay.bedsLabel}</p>
 					<div class="bedrooms-frame">
 						<ul
 							class="bedrooms"
@@ -548,14 +577,13 @@
 									<button
 										type="button"
 										class="bedroom"
-										aria-label="{room.name}, {room.beds}. View photos"
+										aria-label="{room.name}. View photos"
 										onclick={() => {
 											openBedroom(room.photoIndex);
 										}}
 									>
 										<Icon name="bed" size={26} />
 										<span class="bedroom-name">{room.name}</span>
-										<span class="muted-line">{room.beds}</span>
 									</button>
 								</li>
 							{/each}
@@ -679,9 +707,10 @@
 						<div class="know-col">
 							<strong>Safety and access</strong>
 							<ul>
-								<li><Icon name="key" size={20} />Self check-in with a code</li>
 								<li><Icon name="idscan" size={20} />ID required for guests</li>
-								<li><Icon name="check" size={20} />Smoke alarm</li>
+								{#each safety as fact (fact)}
+									<li><Icon name="check" size={20} />{fact}</li>
+								{/each}
 							</ul>
 						</div>
 						{#if stay.earnsMoneyBack}
@@ -716,6 +745,7 @@
 			</div>
 
 			<div class="sidebar" class:bar-tucked={barScroll.tucked}>
+				{@render rareFindCard()}
 				<aside id="booking" class="booking" aria-label="Book this stay">
 					{#if hasPrice}
 						<div class="price-row">
@@ -746,6 +776,7 @@
 								{petsAllowed}
 								{booked}
 							/>
+							{@render cancellationNote()}
 							<Button
 								type={interactive ? 'submit' : 'button'}
 								variant="accent"
@@ -824,6 +855,25 @@
 		{/if}
 	</div>
 </div>
+
+{#snippet rareFindCard()}
+	{#if rareFind && !myTrip && !ownership.owned}
+		<p class="rare-find">
+			<RareGem />
+			<span>
+				<strong>Rare find!</strong> Most nights in the next two months are taken
+			</span>
+		</p>
+	{/if}
+{/snippet}
+
+{#snippet cancellationNote()}
+	{#if cancellation}
+		<p class="free-cancel">
+			{cancellation.lead} <strong>{cancellation.strong}</strong>
+		</p>
+	{/if}
+{/snippet}
 
 {#snippet houseRulesCard()}
 	<article class="pcard">
@@ -952,7 +1002,7 @@
 	}
 
 	.main {
-		--listing-max: 1120px;
+		--listing-max: var(--bg-detail-max);
 		display: flex;
 		flex-direction: column;
 		gap: 32px;
@@ -1501,7 +1551,8 @@
 	.pcard :global(.bg-button) {
 		align-self: flex-start;
 	}
-	.phone-rules {
+	.phone-rules,
+	.phone-only {
 		display: none;
 	}
 	.know {
@@ -1552,6 +1603,19 @@
 			transition: top 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
 		}
 	}
+	.rare-find {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 16px;
+		margin: 0;
+		padding: 14px 20px;
+		border-radius: var(--bg-radius-card);
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-raised);
+		font-size: 15px;
+		line-height: 1.4;
+	}
 	.booking {
 		display: flex;
 		flex-direction: column;
@@ -1579,6 +1643,20 @@
 		color: var(--bg-verified-ink);
 		font-size: 13px;
 		font-weight: 500;
+	}
+	.free-cancel {
+		margin: 0;
+		padding: 14px 16px;
+		border-radius: var(--bg-radius-photo);
+		background: var(--bg-sunken);
+		font-size: 14px;
+		line-height: 1.4;
+		text-align: center;
+		text-wrap: balance;
+	}
+	.free-cancel strong {
+		font-weight: 600;
+		white-space: nowrap;
 	}
 	.reserve-hint {
 		margin: 0;
@@ -1648,7 +1726,7 @@
 		align-items: center;
 		gap: 24px;
 		margin-top: 16px;
-		padding: 20px 28px;
+		padding: 12px 28px;
 		border: 1px solid var(--bg-secondary-border);
 		border-radius: var(--bg-radius-card);
 		text-decoration: none;
@@ -1831,8 +1909,12 @@
 		.sidebar {
 			display: none;
 		}
-		.phone-rules {
+		.phone-rules,
+		.phone-only {
 			display: block;
+		}
+		.phone-only:empty {
+			display: none;
 		}
 		.pcard :global(.bg-button) {
 			align-self: stretch;

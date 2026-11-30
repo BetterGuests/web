@@ -27,10 +27,15 @@ function firstBar(...board: Parameters<typeof hostTimeline>) {
 	return bar;
 }
 
-void test('starts the window the day before today and covers at least four weeks', () => {
+void test('opens four weeks of history and covers four weeks from yesterday', () => {
 	const timeline = hostTimeline([place('cabin')], [], TODAY);
-	assert.equal(timeline.firstDay, '2026-11-27');
-	assert.equal(timeline.dayCount, 28);
+	assert.equal(timeline.firstDay, '2026-10-31');
+	assert.equal(addDays(timeline.firstDay, timeline.dayCount - 1), '2026-12-24');
+});
+
+void test('stretches the history back to the earliest arrival', () => {
+	const timeline = hostTimeline([place('cabin')], [stay('a', '2026-08-01', '2026-08-04')], TODAY);
+	assert.equal(timeline.firstDay, '2026-08-01');
 });
 
 void test('stretches the window to show the last booked checkout', () => {
@@ -38,9 +43,9 @@ void test('stretches the window to show the last booked checkout', () => {
 	assert.equal(addDays(timeline.firstDay, timeline.dayCount - 1), '2027-02-04');
 });
 
-void test('stops the window at one year', () => {
+void test('stops the window one year ahead', () => {
 	const timeline = hostTimeline([place('cabin')], [stay('a', '2029-01-01', '2029-01-04')], TODAY);
-	assert.equal(timeline.dayCount, 366);
+	assert.equal(addDays(timeline.firstDay, timeline.dayCount - 1), '2027-11-27');
 	assert.deepEqual(
 		timeline.rows.flatMap((row) => row.bars),
 		[]
@@ -49,18 +54,18 @@ void test('stops the window at one year', () => {
 
 void test('draws a stay from the middle of check-in day to the middle of checkout day', () => {
 	const bar = firstBar([place('cabin')], [stay('a', TODAY, '2026-11-30')], TODAY);
-	assert.equal(bar.from, 1.5);
-	assert.equal(bar.to, 3.5);
+	assert.equal(bar.from, 28.5);
+	assert.equal(bar.to, 30.5);
 	assert.equal(bar.lane, 0);
 });
 
-void test('clips a stay that began before the window', () => {
-	const bar = firstBar([place('cabin')], [stay('a', '2026-11-20', TODAY)], TODAY);
+void test('clips a stay that began more than a year ago', () => {
+	const bar = firstBar([place('cabin')], [stay('a', '2025-01-01', TODAY)], TODAY);
 	assert.equal(bar.from, 0);
-	assert.equal(bar.to, 1.5);
+	assert.equal(bar.to, 366.5);
 });
 
-void test('leaves out cancelled, declined and finished stays', () => {
+void test('keeps finished stays and leaves out cancelled and declined ones', () => {
 	const timeline = hostTimeline(
 		[place('cabin')],
 		[
@@ -71,8 +76,23 @@ void test('leaves out cancelled, declined and finished stays', () => {
 		TODAY
 	);
 	assert.deepEqual(
-		timeline.rows.flatMap((row) => row.bars),
-		[]
+		timeline.rows.flatMap((row) => row.bars.map((bar) => bar.stay.id)),
+		['c']
+	);
+});
+
+void test('sorts a listing with only finished stays as quiet', () => {
+	const timeline = hostTimeline(
+		[place('past'), place('soon')],
+		[
+			stay('a', '2026-11-01', '2026-11-04', 'completed', 'past'),
+			stay('b', '2026-12-01', '2026-12-03', 'confirmed', 'soon')
+		],
+		TODAY
+	);
+	assert.deepEqual(
+		timeline.rows.map((row) => row.listingId),
+		['soon', 'past']
 	);
 });
 
@@ -159,4 +179,9 @@ void test('says when the guest arrives or leaves', () => {
 	assert.equal(note('2026-11-25', '2026-11-30'), 'Leaves Mon, Nov 30');
 	assert.equal(note('2026-11-29', '2026-12-01', 'requested'), 'Waiting for your answer');
 	assert.equal(note('2026-11-29', '2026-12-01', 'pending'), 'Waiting for payment');
+});
+
+void test('names the month on yesterday, where the dashboard opens', () => {
+	const days = timelineDays('2026-11-01', 28, TODAY);
+	assert.equal(days.find((day) => day.date === '2026-11-27')?.month, 'Nov');
 });

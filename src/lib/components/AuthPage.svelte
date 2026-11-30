@@ -17,7 +17,7 @@
 <div class="screen">
 	<TopBar backHref="/" />
 	<main class="content">
-		<h1 class="serif">Log in or <em>sign up.</em></h1>
+		<h1 class="serif">Log in or sign up.</h1>
 		<p class="lead">Use your email, Google or Facebook. The steps are the same.</p>
 		{#if !authOverlay.isOpen}
 			<Button fullWidth onclick={reopen}>Continue</Button>
@@ -54,10 +54,6 @@
 		font-weight: 500;
 		line-height: 1;
 		letter-spacing: -0.06em;
-	}
-	em {
-		color: var(--bg-accent);
-		font-style: italic;
 	}
 	.lead {
 		margin: 0 0 8px;

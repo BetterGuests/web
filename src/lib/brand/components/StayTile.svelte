@@ -60,14 +60,14 @@
 		{/if}
 	</div>
 	{#if onfavoritetoggle}
-		<FavoriteButton {title} {favorite} ontoggle={onfavoritetoggle} />
+		<FavoriteButton {title} {favorite} ontoggle={onfavoritetoggle} inset="6px" />
 	{/if}
 	<div class="bg-stay-body">
 		<div class="bg-stay-line">
 			<h4 class="title"><a class="link" href={resolve(href)}>{title}</a></h4>
 			{#if ratingText}
 				<span class="rating">
-					<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">
+					<svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true">
 						<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" />
 					</svg>
 					<span aria-hidden="true">{ratingText}</span>
@@ -77,8 +77,8 @@
 		</div>
 		{#if !!meta || !!price}
 			<p class="bg-stay-line meta">
-				{meta}{metaSeparator}{#if was}<s class="was"><span class="sr-only">Was </span>{was}</s>{/if}
-				{#if price}<strong>{price}</strong>{/if}
+				{#if was}<s class="was"><span class="sr-only">Was </span>{was}</s>{/if}
+				{#if price}<strong>{price}</strong>{/if}{metaSeparator}{meta}
 			</p>
 		{/if}
 		{#if saving}
@@ -94,7 +94,7 @@
 		min-width: 0;
 		margin: 0;
 		overflow: hidden;
-		font-size: 15px;
+		font-size: 14px;
 		font-weight: 500;
 		line-height: var(--stay-line);
 		text-overflow: ellipsis;
@@ -122,8 +122,8 @@
 		display: inline-flex;
 		flex-shrink: 0;
 		align-items: center;
-		gap: 4px;
-		font-size: 14px;
+		gap: 3px;
+		font-size: 13px;
 		white-space: nowrap;
 		font-variant-numeric: tabular-nums;
 	}
@@ -133,10 +133,10 @@
 
 	.meta,
 	.note {
+		display: block;
 		margin: 0;
-		justify-content: flex-start;
 		overflow: hidden;
-		font-size: 14px;
+		font-size: 13px;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 		font-variant-numeric: tabular-nums;

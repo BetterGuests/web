@@ -4,12 +4,27 @@ import {
 	adminVerdict,
 	isAdminPath,
 	isAdminRoute,
+	isHiddenFromViewer,
 	safeAdminReturn,
 	sessionTokenFrom
 } from './gate.ts';
 
 const reply = (status: number, body: unknown) => () =>
 	Promise.resolve(new Response(JSON.stringify(body), { status }));
+
+const refused = (status: number) => () =>
+	Promise.reject(Object.assign(new Error('refused'), { status }));
+
+void test('hides an in-app admin page from anyone the server says is not an admin', async () => {
+	assert.equal(await isHiddenFromViewer(() => Promise.resolve(false)), true);
+	assert.equal(await isHiddenFromViewer(refused(403)), true);
+	assert.equal(await isHiddenFromViewer(() => Promise.resolve(true)), false);
+});
+
+void test('an outage or expired session does not turn an admin page into a 404', async () => {
+	for (const status of [0, 401, 500])
+		assert.equal(await isHiddenFromViewer(refused(status)), false);
+});
 
 void test('hides the page from visitors with no session', async () => {
 	assert.equal(await adminVerdict(null, reply(200, { admin: true })), 'hidden');

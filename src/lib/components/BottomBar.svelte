@@ -81,7 +81,7 @@
 			pointer-events: none;
 		}
 		:global(body:has(.dock)) {
-			padding-bottom: calc(104px + env(safe-area-inset-bottom));
+			padding-bottom: calc(92px + env(safe-area-inset-bottom));
 		}
 	}
 
@@ -131,7 +131,7 @@
 		justify-content: center;
 		gap: 2px;
 		box-sizing: border-box;
-		height: 64px;
+		height: 52px;
 		padding: 0 8px;
 		border-radius: calc(var(--dock-radius) - var(--dock-pad));
 		color: var(--bg-ink);

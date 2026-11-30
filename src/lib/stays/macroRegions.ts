@@ -1,4 +1,5 @@
 import { regionOf } from '#lib/stays/cities.ts';
+import type { FoundPlace } from '#lib/stays/reverseAddress.ts';
 import type { LocatedItem, MacroRegionGroup } from '#lib/stays/types.ts';
 
 type StatePair = readonly [string, string];
@@ -94,7 +95,35 @@ export function groupByMacroRegion<T extends LocatedItem>(
 		.map(({ name, title }) => ({
 			name,
 			title,
-			items: items.filter((item) => macroRegionNameOf(item.location) === name)
+			items: staysInMacroRegion(items, name)
 		}))
 		.filter((group) => group.items.length > 0);
+}
+
+export function macroRegionNamed(query: string): string | null {
+	const wanted = query.trim().toLowerCase();
+	const match = [...MACRO_REGIONS, OTHER_REGION].find(({ name }) => name.toLowerCase() === wanted);
+	return match?.name ?? null;
+}
+
+export function staysInMacroRegion<T extends LocatedItem>(
+	items: readonly T[],
+	region: string
+): T[] {
+	return items.filter((item) => macroRegionNameOf(item.location) === region);
+}
+
+export function placeAround(
+	items: readonly { coords: { lat: number; lon: number } }[]
+): FoundPlace | null {
+	if (items.length === 0) return null;
+	const lats = items.map((item) => item.coords.lat);
+	const lons = items.map((item) => item.coords.lon);
+	const [west, south, east, north] = [
+		Math.min(...lons),
+		Math.min(...lats),
+		Math.max(...lons),
+		Math.max(...lats)
+	];
+	return { lat: (south + north) / 2, lon: (west + east) / 2, bounds: [west, south, east, north] };
 }

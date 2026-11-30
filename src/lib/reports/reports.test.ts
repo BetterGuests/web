@@ -22,7 +22,7 @@ const values = (target: 'listing' | 'host' | 'guest', stayStarted = true) =>
 	reasonsFor(target, stayStarted).map((reason) => reason.value);
 
 void test('each target offers the reasons the server accepts for it', () => {
-	assert.deepEqual(values('listing'), ['inaccurate', 'scam', 'unsafe', 'offensive', 'other']);
+	assert.deepEqual(values('listing'), ['inaccurate', 'not_real', 'scam', 'other']);
 	assert.deepEqual(values('host'), [
 		'scam',
 		'off_platform_payment',
@@ -40,6 +40,23 @@ void test('each target offers the reasons the server accepts for it', () => {
 		'unsafe',
 		'other'
 	]);
+});
+
+void test('a listing report words its reasons about the listing', () => {
+	assert.deepEqual(
+		reasonsFor('listing').map((reason) => reason.label),
+		[
+			'It’s inaccurate or incorrect',
+			'It’s not a real place to stay',
+			'It’s a scam',
+			'It’s something else'
+		]
+	);
+});
+
+void test('retired listing reasons still read as words on old reports', () => {
+	assert.equal(reasonLabel('offensive'), 'Offensive content');
+	assert.equal(reasonLabel('unsafe'), 'Safety concern');
 });
 
 void test('damage is not offered before the guest has started a stay', () => {

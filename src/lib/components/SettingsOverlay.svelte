@@ -26,7 +26,11 @@
 		readProfileDetails
 	} from '#lib/auth/profileDetails.ts';
 	import type { Provider } from '#lib/auth/types.ts';
-	import { loadVerification, verification } from '#lib/auth/verificationState.svelte.ts';
+	import {
+		loadVerification,
+		loadVerificationFor,
+		verification
+	} from '#lib/auth/verificationState.svelte.ts';
 	import { keepsAnotherWayIn } from '#lib/auth/signInMethods.ts';
 	import AddEmailModal from '#lib/components/AddEmailModal.svelte';
 	import IdCheck from '#lib/components/IdCheck.svelte';
@@ -186,6 +190,11 @@
 			dialog.showModal();
 		}
 		if (!settingsOverlay.open && dialog.open) dialog.close();
+	});
+
+	$effect(() => {
+		const userId = ctx.auth.userId;
+		if (userId && settingsOverlay.open) loadVerificationFor(userId);
 	});
 
 	beforeNavigate(closeSettings);

@@ -4,6 +4,7 @@
 
 	interface Props {
 		title?: string;
+		heading?: boolean;
 		backHref?: string;
 		close?: boolean;
 		actionLabel?: string;
@@ -14,6 +15,7 @@
 
 	let {
 		title = '',
+		heading = false,
 		backHref,
 		close = false,
 		actionLabel,
@@ -43,7 +45,9 @@
 		<div class="middle">{@render children()}</div>
 		<span class="balance" aria-hidden="true"></span>
 	{:else}
-		<span class="title">{title}</span>
+		<svelte:element this={heading ? 'h1' : 'span'} class="title" class:heading>
+			{title}
+		</svelte:element>
 	{/if}
 	{#if actionLabel}
 		{#if actionHref}
@@ -106,6 +110,14 @@
 		letter-spacing: -0.06em;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	.title.heading {
+		overflow: visible;
+		margin: 0;
+		padding: 7px 0;
+		font-size: clamp(24px, 3vw, 32px);
+		line-height: 30px;
+		white-space: normal;
 	}
 	.action {
 		display: inline-flex;

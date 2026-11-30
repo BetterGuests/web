@@ -76,13 +76,13 @@
 	<TopBar backHref="/" />
 	<main class="content">
 		{#if underage}
-			<h1 class="serif">You must be <em>{MINIMUM_AGE} or older.</em></h1>
+			<h1 class="serif">You must be {MINIMUM_AGE} or older.</h1>
 			<p class="lede">
 				Better Guests is for adults. We cannot create an account for you, and we have not saved your
 				date of birth.
 			</p>
 		{:else}
-			<h1 class="serif">When is your <em>birthday?</em></h1>
+			<h1 class="serif">When is your birthday?</h1>
 			<p class="lede">
 				You must be {MINIMUM_AGE} or older to book or host. We use this only to check your age.
 			</p>
@@ -174,9 +174,6 @@
 		margin: 4px 0;
 		font-size: 36px;
 		line-height: 1;
-	}
-	h1 em {
-		font-style: italic;
 	}
 	.lede {
 		margin: 0;

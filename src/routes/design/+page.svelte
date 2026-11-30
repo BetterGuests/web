@@ -287,7 +287,7 @@
 	</header>
 
 	<section class="hero">
-		<h1 class="serif">Components, <em>quietly</em> made.</h1>
+		<h1 class="serif">Components, quietly made.</h1>
 		<p class="lede">
 			The shared web components, built from the Better Guests design system. Tokens, buttons,
 			fields, listing cards and the few moments that get a celebration.
@@ -621,7 +621,7 @@
 				</ul>
 				<p class="earned" aria-live="polite">
 					{#if allDone}
-						<span class="serif earned-figure">{fmt(earned)} <em>back.</em></span>
+						<span class="serif earned-figure">{fmt(earned)} back.</span>
 					{:else}
 						<span class="meta">{fmt(earned)} of {fmt(total)} approved</span>
 					{/if}
@@ -723,11 +723,6 @@
 		font-optical-sizing: auto;
 		letter-spacing: -0.06em;
 	}
-	em {
-		font-style: italic;
-		color: var(--bg-accent);
-	}
-
 	.page {
 		max-width: 1200px;
 		margin: 0 auto;
