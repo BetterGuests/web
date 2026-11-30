@@ -10,6 +10,7 @@
 		MAX_CHORE_LABEL,
 		MAX_CHORE_NOTE,
 		amountCents,
+		choreCount,
 		copyPlan,
 		newChore,
 		offeredGroups,
@@ -18,16 +19,18 @@
 		type Chore,
 		type ChoreGroup
 	} from '#lib/stays/chorePlan.ts';
+	import { shareWords } from '#lib/stays/cleaningFee.ts';
 	import { PHOTO_ACCEPT, photoChoiceProblem } from '#lib/stays/listingMedia.ts';
 	import { toastMessage } from '#lib/ui/toast.svelte.ts';
 
 	interface Props {
 		listingId: string;
 		plan: ChoreGroup[];
+		cleaningFeeCents?: number;
 		onsaved: (plan: ChoreGroup[]) => void;
 	}
 
-	let { listingId, plan, onsaved }: Props = $props();
+	let { listingId, plan, cleaningFeeCents = 0, onsaved }: Props = $props();
 
 	let open = $state(false);
 	let drafts = $state<ChoreGroup[]>([]);
@@ -35,7 +38,8 @@
 	let uploading = $state<Chore | null>(null);
 	let problem = $state('');
 
-	const offered = $derived(offeredGroups(plan));
+	const offered = $derived(offeredGroups(plan, cleaningFeeCents));
+	const charging = $derived(cleaningFeeCents > 0);
 	const total = $derived(totalCents(plan));
 	const draftTotal = $derived(totalCents(drafts));
 
@@ -72,7 +76,7 @@
 	async function save(event: SubmitEvent) {
 		event.preventDefault();
 		if (saving || uploading) return;
-		problem = planProblem(drafts);
+		problem = planProblem(drafts, cleaningFeeCents);
 		if (problem) return;
 		saving = true;
 		try {
@@ -87,8 +91,12 @@
 </script>
 
 <SummaryCard
-	title="Chores and cash back"
-	note={total ? `Guests can earn up to ${dollars(total)}` : 'No cash back offered'}
+	title={charging ? 'Chores and cleaning fee' : 'Chores and cash back'}
+	note={charging
+		? `Guests earn back the ${dollars(cleaningFeeCents)} cleaning fee`
+		: total
+			? `Guests can earn up to ${dollars(total)}`
+			: 'No cash back offered'}
 	action="Edit"
 	onedit={edit}
 >
@@ -96,26 +104,33 @@
 		<div class="group">
 			<p class="group-head">
 				<strong>{group.label}</strong>
-				<span>{dollars(amountCents(group.amount) ?? 0)}</span>
+				{#if !charging}<span>{dollars(amountCents(group.amount) ?? 0)}</span>{/if}
 			</p>
 			<p class="names">{group.chores.map((chore) => chore.label).join(', ')}</p>
 		</div>
 	{/each}
 	<p class="names">
-		Cash back comes out of your payout and is never more than 25% of what the guest paid. Changes
-		apply to new bookings.
+		{#if charging}
+			The fee is split evenly, {shareWords(cleaningFeeCents, choreCount(plan))}. You keep the share
+			for a chore with no photo or a photo you reject. Changes apply to new bookings.
+		{:else}
+			Cash back comes out of your payout and is never more than 25% of what the guest paid. Changes
+			apply to new bookings.
+		{/if}
 	</p>
 </SummaryCard>
 
-<Modal bind:open title="Chores and cash back">
+<Modal bind:open title={charging ? 'Chores and cleaning fee' : 'Chores and cash back'}>
 	<form onsubmit={save} novalidate>
 		{#each drafts as group (group.key)}
 			<fieldset>
 				<legend>{group.label}</legend>
-				<label class="amount">
-					<span>Cash back in dollars</span>
-					<input type="text" inputmode="decimal" autocomplete="off" bind:value={group.amount} />
-				</label>
+				{#if !charging}
+					<label class="amount">
+						<span>Cash back in dollars</span>
+						<input type="text" inputmode="decimal" autocomplete="off" bind:value={group.amount} />
+					</label>
+				{/if}
 				{#each group.chores as chore, index (chore)}
 					<div class="chore">
 						<input
@@ -179,7 +194,13 @@
 			</fieldset>
 		{/each}
 		<p class="names">
-			Up to {dollars(draftTotal)} per stay, never more than 25% of what the guest paid.
+			{#if charging}
+				Your {dollars(cleaningFeeCents)} cleaning fee splits across these chores{choreCount(drafts)
+					? `, ${shareWords(cleaningFeeCents, choreCount(drafts))}`
+					: ''}.
+			{:else}
+				Up to {dollars(draftTotal)} per stay, never more than 25% of what the guest paid.
+			{/if}
 		</p>
 		{#if problem}<p class="error" role="alert">{problem}</p>{/if}
 		<Button type="submit" size="md" loading={saving} disabled={uploading !== null}

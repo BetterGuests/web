@@ -34,19 +34,28 @@ export function amountInput(cents: number): string {
 	return Number.isInteger(dollars) ? String(dollars) : dollars.toFixed(2);
 }
 
-export function offeredGroups(groups: readonly ChoreGroup[]): ChoreGroup[] {
-	return groups.filter((group) => (amountCents(group.amount) ?? 0) > 0 && group.chores.length > 0);
+export function offeredGroups(groups: readonly ChoreGroup[], cleaningFeeCents = 0): ChoreGroup[] {
+	return groups.filter(
+		(group) =>
+			(cleaningFeeCents > 0 || (amountCents(group.amount) ?? 0) > 0) && group.chores.length > 0
+	);
+}
+
+export function choreCount(groups: readonly ChoreGroup[]): number {
+	return groups.reduce((count, group) => count + group.chores.length, 0);
 }
 
 export function totalCents(groups: readonly ChoreGroup[]): number {
 	return offeredGroups(groups).reduce((sum, group) => sum + (amountCents(group.amount) ?? 0), 0);
 }
 
-export function planProblem(groups: readonly ChoreGroup[]): string {
+export function planProblem(groups: readonly ChoreGroup[], cleaningFeeCents = 0): string {
+	if (cleaningFeeCents > 0 && choreCount(groups) === 0)
+		return 'Keep at least one chore, or remove the cleaning fee first.';
 	for (const group of groups) {
 		const cents = amountCents(group.amount);
 		if (cents === null) return `${group.label}: enter cash back from $0 to $10,000.`;
-		if (cents > 0 && group.chores.length === 0)
+		if (cleaningFeeCents === 0 && cents > 0 && group.chores.length === 0)
 			return `${group.label}: add a chore or set its cash back to $0.`;
 		if (group.chores.some((chore) => chore.label.trim() === ''))
 			return `${group.label}: name every chore.`;

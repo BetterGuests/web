@@ -21,7 +21,7 @@
 		},
 		{
 			title: 'We send your payout to Stripe',
-			detail: `It is what the guest paid, minus our ${payouts.feePercent}% + ${payouts.feeFixedCents}¢ fee and any cash back they earned. Guests pay no service fee.`
+			detail: `It is what the guest paid, minus any cash back or cleaning fee they earned back and our ${payouts.feePercent}% + ${payouts.feeFixedCents}¢ fee. Guests pay no service fee.`
 		},
 		{
 			title: 'Stripe clears the money',
@@ -48,8 +48,10 @@
 		<p>There is nothing to press. Payouts go out on their own.</p>
 	{/if}
 	<p>
-		You set cash back for each listing. It is never more than 25% of what the guest paid. Questions
-		about a payout? Email <a href="mailto:{CONTACT_SUPPORT}">{CONTACT_SUPPORT}</a>.
+		You set cash back or a cleaning fee for each listing. Cash back is never more than 25% of what
+		the guest paid, and our fee is worked out before it. A cleaning fee goes back to the guest for
+		each chore photo you do not reject, and our fee applies only to what you keep. Questions about a
+		payout? Email <a href="mailto:{CONTACT_SUPPORT}">{CONTACT_SUPPORT}</a>.
 	</p>
 </section>
 

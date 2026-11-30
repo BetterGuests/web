@@ -54,3 +54,21 @@ void test('money is only promised once the host approved everything on track', (
 	assert.equal(isOnTrackApproved([bundle('a', 'approved'), bundle('b', 'checking')]), false);
 	assert.equal(isOnTrackApproved([bundle('a', 'rejected')]), false);
 });
+
+void test('cleaning fee shares are added exactly, not averaged across the bundle', () => {
+	const task = (share: number, status: 'checking' | 'todo') => ({
+		key: `${share}-${status}`,
+		label: 'Chore',
+		hint: '',
+		status,
+		share
+	});
+	const bundle = {
+		key: 'kitchen',
+		label: 'Kitchen',
+		amount: 17.15,
+		status: 'checking' as const,
+		tasks: [task(8.57, 'todo'), task(8.58, 'checking')]
+	};
+	assert.equal(onTrackAmount([bundle], 60), 8.58);
+});

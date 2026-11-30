@@ -1,3 +1,4 @@
+import { formatMoney } from '#lib/cashback/bundles.ts';
 import { isNewListing } from '#lib/stays/newListing.ts';
 import type { PhotoTourSection, Stay, StayTileFields } from '#lib/stays/types.ts';
 
@@ -5,6 +6,7 @@ export const SAMPLE_NIGHTS = 3;
 
 const MEMBER_SAVING_SENTENCE = 'as a member';
 const MAX_TILE_PHOTOS = 8;
+const CENTS_PER_DOLLAR = 100;
 
 export function formatUsd(amount: number): string {
 	return `$${Math.round(amount).toLocaleString('en-US')}`;
@@ -16,6 +18,17 @@ export function nightlyPrice(stay: Stay): number {
 
 export function nightlyWas(stay: Stay): number {
 	return stay.totalWas === null ? 0 : Math.round(stay.totalWas / SAMPLE_NIGHTS);
+}
+
+export function exactNightly(stay: Stay): number {
+	if (stay.total === null) return 0;
+	return Math.round((stay.total / SAMPLE_NIGHTS) * CENTS_PER_DOLLAR) / CENTS_PER_DOLLAR;
+}
+
+export function stayCharge(stay: Stay, nights: number): number {
+	if (nights < 1) return 0;
+	const nightsCents = Math.round(exactNightly(stay) * CENTS_PER_DOLLAR) * nights;
+	return (nightsCents + Math.round(stay.cleaningFee * CENTS_PER_DOLLAR)) / CENTS_PER_DOLLAR;
 }
 
 export function savingPercent(stay: Stay): number {
@@ -35,12 +48,19 @@ export function photoTour(stay: Stay): PhotoTourSection[] {
 export function tileFields(stay: Stay): StayTileFields {
 	const percent = savingPercent(stay);
 	const discounted = stay.total !== null && stay.totalWas !== null && stay.totalWas > stay.total;
+	const feeNote = stay.cleaningFee > 0 ? ' with cleaning fee' : '';
 	return {
 		imageUrl: stay.cardPhotos[0],
 		images: stay.cardPhotos.slice(0, MAX_TILE_PHOTOS),
 		meta: stay.bedsLabel,
-		price: stay.total === null ? undefined : `${formatUsd(stay.total)} for ${SAMPLE_NIGHTS} nights`,
-		was: discounted && stay.totalWas !== null ? formatUsd(stay.totalWas) : undefined,
+		price:
+			stay.total === null
+				? undefined
+				: `${formatMoney(stayCharge(stay, SAMPLE_NIGHTS))} for ${SAMPLE_NIGHTS} nights${feeNote}`,
+		was:
+			discounted && stay.totalWas !== null
+				? formatMoney(stay.totalWas + stay.cleaningFee)
+				: undefined,
 		saving: percent > 0 ? `Get up to ${percent}% off` : undefined,
 		rating: stay.rating,
 		reviewCount: stay.reviewCount,

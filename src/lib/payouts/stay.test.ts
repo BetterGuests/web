@@ -9,6 +9,7 @@ const payout = (changes: Partial<StayPayout> = {}): StayPayout => ({
 	state: 'sent',
 	reviewEndsOn: '2026-12-01',
 	stayCents: 20000,
+	cleaningFeeCents: 0,
 	refundedCents: 0,
 	feeCents: 1630,
 	cashbackCents: 5000,
@@ -48,6 +49,15 @@ void test('the fee and cash back are subtracted from the stay price', () => {
 void test('a refund is subtracted only when there is one', () => {
 	const lines = payoutLines(payout({ refundedCents: 4000 }), money);
 	assert.deepEqual(lines[1], { label: 'Refunded to your guest', amount: '−4000 cents' });
+});
+
+void test('a cleaning fee stay names the fee that goes back to the guest', () => {
+	const charged = payout({ cleaningFeeCents: 6000, state: 'upcoming' });
+	assert.deepEqual(
+		payoutLines(charged, money).map((line) => line.label),
+		['Stay price with cleaning fee', 'Better Guests fee', 'Cleaning fee back to your guest']
+	);
+	assert.match(payoutWords(charged, 'Tue, Dec 1'), /Chore photos can still change the amount/);
 });
 
 void test('nothing to subtract shows zero without a minus sign', () => {

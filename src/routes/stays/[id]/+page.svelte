@@ -22,7 +22,7 @@
 	import ReviewSummary from '#lib/components/ReviewSummary.svelte';
 	import { formatClock } from '#lib/trips/trips.ts';
 	import { formatMoney } from '#lib/cashback/bundles.ts';
-	import { maxBackFor, offeredBack } from '#lib/cashback/constants.ts';
+	import { earnableBack, offeredBack } from '#lib/cashback/constants.ts';
 	import { PETS_ALLOWED_RULE, hostRules } from '#lib/stays/houseRules.ts';
 	import MoneyBackCard from '#lib/components/MoneyBackCard.svelte';
 	import PhotoTour from '#lib/components/PhotoTour.svelte';
@@ -45,10 +45,12 @@
 	import { listingTripStatus } from '#lib/trips/listingTrip.ts';
 	import { useListingTrip } from '#lib/trips/listingTrip.svelte.ts';
 	import {
+		exactNightly,
 		formatUsd,
 		nightlyPrice,
 		nightlyWas,
 		savingLabel,
+		stayCharge,
 		photoTour
 	} from '#lib/stays/stayPricing.ts';
 
@@ -212,8 +214,9 @@
 	const was = $derived(nightlyWas(stay));
 	const hasPrice = $derived(stay.total !== null);
 	const hasRating = $derived(stay.rating !== null && stay.reviewCount > 0);
-	const subtotal = $derived(nightly * nights);
-	const backLimit = $derived(maxBackFor(subtotal, offeredBack(stay.cashBack)));
+	const subtotal = $derived(exactNightly(stay) * nights);
+	const charge = $derived(stayCharge(stay, nights));
+	const backLimit = $derived(earnableBack(subtotal, offeredBack(stay.cashBack), stay.cleaningFee));
 	const memberSavings = $derived(was > 0 ? (was - nightly) * nights : 0);
 	const isoDay = (day: Date) =>
 		`${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
@@ -519,7 +522,9 @@
 				<hr />
 
 				<section class="priority" aria-label="Money back and house rules">
-					{#if stay.earnsMoneyBack}<MoneyBackCard offer={stay.cashBack} limit={backLimit} />{/if}
+					{#if stay.earnsMoneyBack}
+						<MoneyBackCard offer={stay.cashBack} limit={backLimit} cleaningFee={stay.cleaningFee} />
+					{/if}
 					<div class="phone-rules">{@render houseRulesCard()}</div>
 				</section>
 				<hr />
@@ -689,9 +694,15 @@
 								<strong>Money back</strong>
 								<ul>
 									<li class="earn">
-										<Icon name="coin" size={20} />Get up to {formatMoney(backLimit)} back
+										<Icon name="coin" size={20} />{stay.cleaningFee > 0
+											? `Get your ${formatMoney(backLimit)} cleaning fee back`
+											: `Get up to ${formatMoney(backLimit)} back`}
 									</li>
-									<li><Icon name="check" size={20} />Optional, no penalty</li>
+									<li>
+										<Icon name="check" size={20} />{stay.cleaningFee > 0
+											? 'Your host keeps the share for a missed chore'
+											: 'Optional, no penalty'}
+									</li>
 									<li><Icon name="cal" size={20} />Send photos within 24 hours of checkout</li>
 								</ul>
 								<Button href={resolve('/[slug]', { slug: 'task-policy' })} variant="link" size="md">
@@ -722,7 +733,8 @@
 							<span class="serif price">{formatUsd(nightly)}</span>
 							<span class="muted-line">
 								night{#if was > 0}
-									· <s>{formatUsd(was)}</s>{/if}
+									· <s>{formatUsd(was)}</s>{/if}{#if stay.cleaningFee > 0}
+									+ {formatMoney(stay.cleaningFee)} cleaning fee{/if}
 							</span>
 						</div>
 						{#if savingLabel(stay)}
@@ -758,9 +770,17 @@
 						{#if nights}
 							<dl class="breakdown">
 								<div>
-									<dt>{formatUsd(nightly)} × {nights} night{nights === 1 ? '' : 's'}</dt>
-									<dd>{formatUsd(subtotal)}</dd>
+									<dt>
+										{formatMoney(exactNightly(stay))} × {nights} night{nights === 1 ? '' : 's'}
+									</dt>
+									<dd>{formatMoney(subtotal)}</dd>
 								</div>
+								{#if stay.cleaningFee > 0}
+									<div>
+										<dt>Cleaning fee</dt>
+										<dd>{formatMoney(stay.cleaningFee)}</dd>
+									</div>
+								{/if}
 								{#if memberSavings > 0}
 									<div class="save-row">
 										<dt>Member savings</dt>
@@ -769,9 +789,15 @@
 								{/if}
 								<div class="total">
 									<dt>Total</dt>
-									<dd>{formatUsd(subtotal)}</dd>
+									<dd>{formatMoney(charge)}</dd>
 								</div>
 							</dl>
+							{#if stay.cleaningFee > 0}
+								<p class="center muted-line">
+									Get the cleaning fee back by sending a photo of each chore from checkout day. Your
+									host keeps the share for a chore with no photo or a rejected one.
+								</p>
+							{/if}
 						{/if}
 					{/if}
 
@@ -810,13 +836,21 @@
 			<button type="button" class="reserve-text" onclick={() => (datesOpen = true)}>
 				{#if nights}
 					<span>
-						{#if was > 0}<s class="was-total">{formatUsd(was * nights)}</s>{/if}
-						<strong>{formatUsd(subtotal)}</strong>
+						{#if was > 0}
+							<s class="was-total">{formatMoney(was * nights + stay.cleaningFee)}</s>
+						{/if}
+						<strong>{formatMoney(charge)}</strong>
 					</span>
-					<span class="muted-line">for {nights} night{nights === 1 ? '' : 's'} · {dateSummary}</span
-					>
+					<span class="muted-line">
+						for {nights} night{nights === 1 ? '' : 's'}{stay.cleaningFee > 0
+							? ' with cleaning fee'
+							: ''} · {dateSummary}
+					</span>
 				{:else}
-					<span><strong>{formatUsd(nightly)}</strong> night</span>
+					<span>
+						<strong>{formatUsd(nightly)}</strong> night{#if stay.cleaningFee > 0}
+							+ {formatMoney(stay.cleaningFee)} cleaning{/if}
+					</span>
 					<span class="muted-line">{dateSummary}</span>
 				{/if}
 			</button>

@@ -22,6 +22,7 @@
 	import { leaveStay } from '#lib/api/stays.ts';
 	import { submitTaskPhoto } from '#lib/cashback/cashback.ts';
 	import { capNote } from '#lib/cashback/constants.ts';
+	import { moneyBackName } from '#lib/stays/cleaningFee.ts';
 	import { describeError } from '#lib/cashback/cashbackErrors.ts';
 	import { canPreviewPhoto, photoProblem } from '#lib/cashback/photos.ts';
 	import type { CashbackBundle, CashbackTask } from '#lib/cashback/types.ts';
@@ -61,6 +62,8 @@
 	const offered = $derived(bundles.reduce((sum, b) => sum + b.amount, 0));
 	const limitNote = $derived(capNote(offered, maxBack));
 	const earned = $derived(trip?.earned ?? 0);
+	const cleaningFee = $derived(trip?.cleaningFee ?? 0);
+	const backName = $derived(moneyBackName(cleaningFee));
 	const expected = $derived(trip?.expected ?? 0);
 	const undelivered = $derived(trip ? cashbackUndelivered(trip) : false);
 	const paidOut = $derived(!undelivered && (earned > 0 || trip?.settlement === 'settled'));
@@ -245,7 +248,7 @@
 </script>
 
 <svelte:head>
-	<title>{view === 'done' ? 'Cash back' : 'Checkout'} · BetterGuests</title>
+	<title>{view === 'done' ? backName : 'Checkout'} · BetterGuests</title>
 </svelte:head>
 
 <svelte:document onvisibilitychange={refreshCashback} />
@@ -274,7 +277,7 @@
 				</section>
 			{/if}
 
-			<section class="card progress" aria-label="Cash back so far">
+			<section class="card progress" aria-label="{backName} so far">
 				<div class="progress-top">
 					<span class="serif figure">{formatMoney(shown)}</span>
 					<span class="meta">of {formatMoney(maxBack)} · {paidOut ? 'sent' : 'on track'}</span>
@@ -282,7 +285,7 @@
 				<div
 					class="bar"
 					role="progressbar"
-					aria-label="Cash back"
+					aria-label={backName}
 					aria-valuenow={progress}
 					aria-valuemin="0"
 					aria-valuemax="100"
@@ -308,10 +311,16 @@
 			</section>
 
 			<p class="meta fine">
-				Each photo you send earns its share of the bundle unless your host rejects it. Up to {formatMoney(
-					maxBack
-				)} for this stay. {windowNotice}
-				{payoutLine} All optional. {limitNote}
+				{#if cleaningFee > 0}
+					Each photo you send gets back its share of your {formatMoney(cleaningFee)} cleaning fee unless
+					your host rejects it. Your host keeps the share for a chore with no photo.
+				{:else}
+					Each photo you send earns its share of the bundle unless your host rejects it.
+				{/if}
+				Up to {formatMoney(maxBack)} for this stay. {windowNotice}
+				{payoutLine}
+				{#if !cleaningFee}All optional.{/if}
+				{limitNote}
 				<a href={resolve('/[slug]', { slug: 'task-policy' })}>Task policy</a>
 			</p>
 		</main>
@@ -358,16 +367,18 @@
 					{#if checkedOut}All <em>checked out.</em>{:else}Saved <em>for now.</em>{/if}
 				</h1>
 				<p class="lede">
-					{timing === 'open' ? 'No cash back yet. You can still add photos.' : 'No cash back yet.'}
+					{timing === 'open'
+						? `No ${backName.toLowerCase()} yet. You can still add photos.`
+						: `No ${backName.toLowerCase()} yet.`}
 				</p>
 			{/if}
 			{#if !checkedOut}
 				<p class="lede">{notCheckedOutLine(stay)}</p>
 			{/if}
 
-			<section class="card rows" aria-label="Your cash back">
+			<section class="card rows" aria-label="Your {backName.toLowerCase()}">
 				<Row
-					label={paidOut ? 'Cash back sent' : 'Cash back on track'}
+					label={paidOut ? `${backName} sent` : `${backName} on track`}
 					value={formatMoney(shown)}
 					tone="green"
 					divider={false}
@@ -402,7 +413,8 @@
 			now. They have until {formatWhen(trip?.settlesAt ?? '')} to look.
 		</p>
 		<p class="lede">
-			Hosts can take a little while. We will tell you the moment your cash back is on its way.
+			Hosts can take a little while. We will tell you the moment your {backName.toLowerCase()} is on its
+			way.
 		</p>
 		<Button fullWidth onclick={() => (hostReviewOpen = false)}>Got it</Button>
 	</div>

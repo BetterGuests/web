@@ -44,6 +44,7 @@ function mapMoney(raw: unknown): CashbackMoney {
 		earned: readNumber(raw, 'earned_cents') / CENTS_PER_DOLLAR,
 		expected: readNumber(raw, 'expected_cents') / CENTS_PER_DOLLAR,
 		cap: readNumber(raw, 'cap_cents') / CENTS_PER_DOLLAR,
+		cleaningFee: readNumber(raw, 'cleaning_fee_cents') / CENTS_PER_DOLLAR,
 		photosOpenAt: readString(raw, 'photos_open_at'),
 		photosCloseAt: readString(raw, 'photos_close_at'),
 		settlesAt: readString(raw, 'settles_at'),
@@ -55,7 +56,9 @@ function mapMoney(raw: unknown): CashbackMoney {
 }
 
 function mapTask(raw: unknown): CashbackTask {
+	const shareCents = readNumber(raw, 'share_cents');
 	return {
+		share: shareCents > 0 ? shareCents / CENTS_PER_DOLLAR : undefined,
 		key: readString(raw, 'key'),
 		label: readString(raw, 'label'),
 		hint: readString(raw, 'hint'),

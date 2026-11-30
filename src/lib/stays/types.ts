@@ -45,6 +45,7 @@ export interface Stay {
 	publishedAt: string;
 	total: number | null;
 	totalWas: number | null;
+	cleaningFee: number;
 	lat: number;
 	lon: number;
 	badge?: string;

@@ -1,7 +1,7 @@
 import type { CashbackBundle, CashbackMoney, TaskStatus } from '#lib/cashback/types.ts';
 
 export function formatMoney(amount: number): string {
-	const whole = Number.isInteger(amount);
+	const whole = Number.isInteger(Math.round(amount * 100) / 100);
 	return amount.toLocaleString('en-US', {
 		style: 'currency',
 		currency: 'USD',

@@ -13,7 +13,13 @@
 	const STEP_MS = 240;
 	const REPLAY_REST_MS = 2000;
 
-	let { offer, limit }: { offer?: readonly CashBackGroup[]; limit?: number } = $props();
+	interface Props {
+		offer?: readonly CashBackGroup[];
+		limit?: number;
+		cleaningFee?: number;
+	}
+
+	let { offer, limit, cleaningFee = 0 }: Props = $props();
 
 	const rooms = $derived(previewRooms(offer));
 	const steps = $derived(rooms.flatMap((room) => room.tasks).length);
@@ -89,11 +95,19 @@
 </script>
 
 <article class="money" {@attach playOnIntent}>
-	<h2>Earn up to <span class="total">{formatMoney(total)}</span> back</h2>
-	<p class="copy">
-		Optional tasks during your stay. Take a photo of each task, and money goes back to your card for
-		every finished bundle. Never more than 25% of what you pay.
-	</p>
+	{#if cleaningFee > 0}
+		<h2>Get your <span class="total">{formatMoney(total)}</span> cleaning fee back</h2>
+		<p class="copy">
+			It is part of your price. Take a photo of each chore, and its share goes back to your card.
+			Your host keeps the share for a chore with no photo or a photo they reject.
+		</p>
+	{:else}
+		<h2>Earn up to <span class="total">{formatMoney(total)}</span> back</h2>
+		<p class="copy">
+			Optional tasks during your stay. Take a photo of each task, and money goes back to your card
+			for every finished bundle. Never more than 25% of what you pay.
+		</p>
+	{/if}
 	{#if note}
 		<p class="copy">{note}</p>
 	{/if}
@@ -157,8 +171,13 @@
 <Modal bind:open={explainerOpen} title="How money back works">
 	<div class="explainer">
 		<p class="copy">
-			Do a bundle, snap a photo of each task, and its amount goes back to your card. Every task is
-			optional. Your host has 72 hours after checkout to reject a photo.
+			{#if cleaningFee > 0}
+				Snap a photo of each chore, and its share of your cleaning fee goes back to your card. Your
+				host has 72 hours after checkout to reject a photo.
+			{:else}
+				Do a bundle, snap a photo of each task, and its amount goes back to your card. Every task is
+				optional. Your host has 72 hours after checkout to reject a photo.
+			{/if}
 		</p>
 		{#each rooms as room (room.name)}
 			<section aria-label={room.name}>

@@ -21,6 +21,11 @@ export const FAQ_TOPICS: readonly FaqTopic[] = [
 				answer: 'No. Guests pay no platform fee.'
 			},
 			{
+				question: 'Is there a cleaning fee?',
+				answer:
+					'Some hosts charge one. You see it in your price before you book, and you get it back by sending a photo of each chore. Your host keeps the share for a chore with no photo or a photo they reject.'
+			},
+			{
 				question: 'Where do I find my booking?',
 				answer: 'Sign in and open Trips.'
 			}
@@ -38,7 +43,7 @@ export const FAQ_TOPICS: readonly FaqTopic[] = [
 			{
 				question: 'How much do I get back if I cancel?',
 				answer:
-					'You get a full refund within 4 hours of approval, or 5 or more days before check-in. After that you get half back. There is no automatic refund after check-in.'
+					'You get a full refund within 4 hours of approval, or 5 or more days before check-in. After that you get half back. A cleaning fee is always refunded in full when you cancel. There is no automatic refund after check-in.'
 			},
 			{
 				question: 'What if my host cancels?',
@@ -57,7 +62,7 @@ export const FAQ_TOPICS: readonly FaqTopic[] = [
 		questions: [
 			{
 				question: 'How do I earn money back?',
-				answer: `Verified guests can do optional checkout tasks and send a photo of each one. Hosts set the chores and amounts, and each listing shows them. The standard is $${BUNDLE_AMOUNT} for each finished bundle, up to $${MAX_BACK} per stay. It is never more than 25% of what you paid.`
+				answer: `Verified guests can do optional checkout tasks and send a photo of each one. Hosts set the chores and amounts, and each listing shows them. The standard is $${BUNDLE_AMOUNT} for each finished bundle, up to $${MAX_BACK} per stay. It is never more than 25% of what you paid. If you paid a cleaning fee, the chores earn back that fee instead, split evenly between them, with no 25% limit.`
 			},
 			{
 				question: 'When are task photos due?',
@@ -71,7 +76,8 @@ export const FAQ_TOPICS: readonly FaqTopic[] = [
 			},
 			{
 				question: 'Do I have to do the tasks?',
-				answer: 'No. Skipping them costs you nothing.'
+				answer:
+					'No. Without a cleaning fee, skipping them costs you nothing. With a cleaning fee, your host keeps the share for each chore you skip.'
 			}
 		]
 	},
@@ -105,12 +111,13 @@ export const FAQ_TOPICS: readonly FaqTopic[] = [
 		questions: [
 			{
 				question: 'What does hosting cost?',
-				answer: 'We take 8% plus 30¢ from the host payout.'
+				answer:
+					'We take 8% plus 30¢ from the host payout. On a stay with a cleaning fee, it applies to what you keep after the fee share goes back to your guest.'
 			},
 			{
 				question: 'When am I paid?',
 				answer:
-					'You are paid after review closes, 72 hours after checkout. Your payout is what the guest paid, minus our fee and any cash back. Set up payouts from your hosting dashboard.'
+					'You are paid after review closes, 72 hours after checkout. Your payout is what the guest paid, minus our fee and any cash back or returned cleaning fee. Set up payouts from your hosting dashboard.'
 			},
 			{
 				question: 'What happens if I cancel a booking?',

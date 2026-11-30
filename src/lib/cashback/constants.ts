@@ -6,7 +6,9 @@ const CAP_PERCENT = 25;
 const CENTS_PER_DOLLAR = 100;
 
 export function offeredBack(offer?: readonly { readonly amount: number }[]): number {
-	return offer ? offer.reduce((sum, group) => sum + group.amount, 0) : MAX_BACK;
+	if (!offer) return MAX_BACK;
+	const cents = offer.reduce((sum, group) => sum + Math.round(group.amount * CENTS_PER_DOLLAR), 0);
+	return cents / CENTS_PER_DOLLAR;
 }
 
 export function maxBackFor(stayTotal: number, offered: number = MAX_BACK): number {
@@ -15,7 +17,11 @@ export function maxBackFor(stayTotal: number, offered: number = MAX_BACK): numbe
 	return Math.min(offered, capCents / CENTS_PER_DOLLAR);
 }
 
+export function earnableBack(stayTotal: number, offered: number, cleaningFee: number): number {
+	return cleaningFee > 0 ? cleaningFee : maxBackFor(stayTotal, offered);
+}
+
 export function capNote(offered: number, limit: number): string {
-	if (limit >= offered) return '';
+	if (Math.round(limit * CENTS_PER_DOLLAR) >= Math.round(offered * CENTS_PER_DOLLAR)) return '';
 	return `Bundles add up to $${offered}. For this stay you can get $${limit} back, ${CAP_PERCENT}% of what you pay.`;
 }

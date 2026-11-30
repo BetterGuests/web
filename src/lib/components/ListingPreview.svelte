@@ -40,7 +40,10 @@
 		{#if setup.facts.city}<p>{setup.facts.city}</p>{/if}
 		{#if summary}<p>{summary}</p>{/if}
 		{#if setup.nightlyCents > 0}
-			<p class="price"><strong>${priceInput(setup.nightlyCents)}</strong> night</p>
+			<p class="price">
+				<strong>${priceInput(setup.nightlyCents)}</strong> night{#if setup.cleaningFeeCents > 0}
+					+ ${priceInput(setup.cleaningFeeCents)} cleaning fee{/if}
+			</p>
 		{/if}
 		{#if hidden > 0}<p>{hidden} more {hidden === 1 ? 'photo' : 'photos'}</p>{/if}
 	</div>

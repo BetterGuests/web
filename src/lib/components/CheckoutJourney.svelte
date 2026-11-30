@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { capNote } from '#lib/cashback/constants.ts';
+	import { moneyBackName } from '#lib/stays/cleaningFee.ts';
 	import { onMount, tick, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -109,7 +110,11 @@
 			maxBack
 		)
 	);
-	const onTrack = $derived(onTrackAmount(bundles, cashback?.cap ?? 0));
+	const cleaningFee = $derived(cashback?.cleaningFee ?? 0);
+	const backName = $derived(moneyBackName(cleaningFee));
+	const onTrack = $derived(
+		cashback?.cleaningFee ? cashback.expected : onTrackAmount(bundles, cashback?.cap ?? 0)
+	);
 	const approved = $derived(isOnTrackApproved(bundles));
 	const sent = $derived(photosSent(bundles));
 	const todo = $derived(photoQueue(bundles));
@@ -272,7 +277,7 @@
 				</div>
 				{#if maxBack > 0}
 					<div class="row">
-						<span>Cash back you can earn</span><strong>{formatMoney(maxBack)}</strong>
+						<span>{backName} you can earn</span><strong>{formatMoney(maxBack)}</strong>
 					</div>
 				{/if}
 			</div>
@@ -322,6 +327,11 @@
 				Snap {todo.length} quick photos of a few chores. About five minutes. Your host checks them, then
 				the money goes back to your card.
 			</p>
+			{#if cleaningFee > 0}
+				<p class="lede">
+					This is your cleaning fee. Your host keeps the share for any chore without a photo.
+				</p>
+			{/if}
 			{#if limitNote}
 				<p class="lede">{limitNote}</p>
 			{/if}
@@ -399,7 +409,7 @@
 						<span>Photos sent</span><strong>{sent.sent} of {sent.total}</strong>
 					</div>
 					<div class="row">
-						<span>Cash back on track</span><strong class="green">{formatMoney(onTrack)}</strong>
+						<span>{backName} on track</span><strong class="green">{formatMoney(onTrack)}</strong>
 					</div>
 				{/if}
 			</div>

@@ -37,6 +37,7 @@ function parseTeamReport(raw: unknown): TeamStayReport {
 		...parseReport(raw),
 		guestName: readString(raw, 'guest_name', 'Guest'),
 		hostName: readString(raw, 'host_name', 'Host'),
+		cleaningFeeCents: readNumber(raw, 'cleaning_fee_cents'),
 		canDecide: readBoolean(raw, 'can_decide'),
 		resolvedAt: readOptionalString(raw, 'resolved_at')
 	};
@@ -50,6 +51,7 @@ function parseOptions(raw: unknown): CancellationOptions {
 		role: readString(raw, 'role') === 'host' ? 'host' : 'guest',
 		canCancel: readBoolean(raw, 'can_cancel'),
 		amountCents: readNumber(raw, 'amount_cents'),
+		cleaningFeeCents: readNumber(raw, 'cleaning_fee_cents'),
 		refundCents: readNumber(raw, 'refund_cents'),
 		currency: readString(raw, 'currency', 'usd'),
 		freeUntil: readOptionalString(raw, 'free_until'),

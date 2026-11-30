@@ -142,6 +142,7 @@ export interface StayReport {
 export interface TeamStayReport extends StayReport {
 	readonly guestName: string;
 	readonly hostName: string;
+	readonly cleaningFeeCents: number;
 	readonly canDecide: boolean;
 	readonly resolvedAt?: string;
 }
@@ -152,6 +153,7 @@ export interface CancellationOptions {
 	readonly role: TripRole;
 	readonly canCancel: boolean;
 	readonly amountCents: number;
+	readonly cleaningFeeCents?: number;
 	readonly refundCents: number;
 	readonly currency: string;
 	readonly freeUntil?: string;

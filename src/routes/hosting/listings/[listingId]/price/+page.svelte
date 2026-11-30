@@ -5,7 +5,13 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { isSignedIn, failureOf } from '#lib/api/api.ts';
-	import { fetchListingSetup, setNightlyPrice, type ListingSetup } from '#lib/api/listingMedia.ts';
+	import {
+		fetchListingSetup,
+		setCleaningFee,
+		setNightlyPrice,
+		type ListingSetup
+	} from '#lib/api/listingMedia.ts';
+	import { CLEANING_FEE_PROBLEM, cleaningFeeCents } from '#lib/stays/cleaningFee.ts';
 	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
 	import { BrandLoader, Button } from '#lib/brand/index.ts';
 	import ListingStepBar from '#lib/components/ListingStepBar.svelte';
@@ -22,6 +28,8 @@
 	let setup = $state<ListingSetup | null>(null);
 	let price = $state('');
 	let priceMessage = $state('');
+	let fee = $state('');
+	let feeMessage = $state('');
 	let saving = $state(false);
 	let failure = $state<unknown>(null);
 
@@ -33,6 +41,7 @@
 		try {
 			setup = await fetchListingSetup(listingId);
 			price = priceInput(setup.nightlyCents);
+			fee = priceInput(setup.cleaningFeeCents);
 			phase = 'ready';
 		} catch (error) {
 			failure = error;
@@ -57,13 +66,27 @@
 			return false;
 		}
 		priceMessage = '';
-		if (cents === setup.nightlyCents) return true;
+		const feeCents = cleaningFeeCents(fee);
+		if (feeCents === null) {
+			feeMessage = CLEANING_FEE_PROBLEM;
+			return false;
+		}
+		feeMessage = '';
 		saving = true;
 		try {
-			setup = await setNightlyPrice(listingId, cents);
-			return true;
+			if (cents !== setup.nightlyCents) setup = await setNightlyPrice(listingId, cents);
 		} catch (error) {
 			priceMessage = await explain(error);
+			saving = false;
+			return false;
+		}
+		try {
+			if (feeCents !== setup.cleaningFeeCents) {
+				setup = await setCleaningFee(listingId, feeCents);
+			}
+			return true;
+		} catch (error) {
+			feeMessage = await explain(error);
 			return false;
 		} finally {
 			saving = false;
@@ -123,6 +146,27 @@
 				</label>
 				<p class="lede">per night, in US dollars</p>
 				{#if priceMessage}<p class="error" role="alert">{priceMessage}</p>{/if}
+				<label class="fee">
+					<span>Cleaning fee in US dollars (optional)</span>
+					<input
+						type="text"
+						inputmode="decimal"
+						autocomplete="off"
+						aria-invalid={feeMessage ? 'true' : undefined}
+						aria-describedby="fee-terms"
+						placeholder="0"
+						bind:value={fee}
+						oninput={() => (feeMessage = '')}
+					/>
+				</label>
+				<p class="lede" id="fee-terms">
+					Guests pay it with their booking and get it back for chore photos. It splits evenly across
+					your chores and replaces cash back amounts. A photo counts unless you reject it within 72
+					hours of checkout. You keep the share for a chore with no photo or a rejected one, minus
+					our fee. If a stay is cancelled, the guest gets the whole fee back. Changes apply to new
+					bookings.
+				</p>
+				{#if feeMessage}<p class="error" role="alert">{feeMessage}</p>{/if}
 			</form>
 		{/if}
 	</main>
@@ -233,6 +277,30 @@
 		font: inherit;
 		letter-spacing: inherit;
 		outline: none;
+	}
+	.fee {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 8px;
+		margin-top: 20px;
+		font-size: 15px;
+		font-weight: 500;
+	}
+	.fee input {
+		box-sizing: border-box;
+		width: 160px;
+		padding: 12px 14px;
+		border: 1px solid var(--bg-secondary-border);
+		border-radius: 14px;
+		background: var(--bg-ground);
+		font-size: 18px;
+		letter-spacing: normal;
+		text-align: center;
+	}
+	.fee input:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
 	}
 	.lede {
 		margin: 0;

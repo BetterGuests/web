@@ -161,6 +161,7 @@ export const DEMO_STAY_REPORTS: TeamStayReport[] = [
 		bookingId: 'demo-booking-1',
 		guestName: 'Dana Whitfield',
 		hostName: 'Marcus Bell',
+		cleaningFeeCents: 0,
 		canDecide: true,
 		listingTitle: 'Sunny loft near the river',
 		details:
@@ -176,6 +177,7 @@ export const DEMO_STAY_REPORTS: TeamStayReport[] = [
 		bookingId: 'demo-booking-2',
 		guestName: 'Priya Natarajan',
 		hostName: 'Lena Ortiz',
+		cleaningFeeCents: 0,
 		canDecide: true,
 		listingTitle: 'Quiet cabin with a hot tub',
 		details:
@@ -191,6 +193,7 @@ export const DEMO_STAY_REPORTS: TeamStayReport[] = [
 		bookingId: 'demo-booking-3',
 		guestName: 'Chris Park',
 		hostName: 'Sam Reyes',
+		cleaningFeeCents: 0,
 		canDecide: true,
 		listingTitle: 'Downtown studio, walk to everything',
 		details:

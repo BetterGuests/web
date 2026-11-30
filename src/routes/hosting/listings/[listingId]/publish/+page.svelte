@@ -219,7 +219,12 @@
 				{#if setup.photos.length}<ListingPreview {setup} />{/if}
 				<HouseRulesEditor {listingId} {setup} onsaved={keepSetup} />
 				{#if chorePlan}
-					<ChoreEditor {listingId} plan={chorePlan} onsaved={keepChores} />
+					<ChoreEditor
+						{listingId}
+						plan={chorePlan}
+						cleaningFeeCents={setup.cleaningFeeCents}
+						onsaved={keepChores}
+					/>
 				{/if}
 			{/if}
 		{/if}

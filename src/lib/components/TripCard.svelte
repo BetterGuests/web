@@ -171,6 +171,12 @@
 			<dt>{formatMoney(booking.nightlyPriceCents, booking.currency)} × {nightsLabel}</dt>
 			<dd>{formatMoney(booking.nightlyPriceCents * booking.nights, booking.currency)}</dd>
 		</div>
+		{#if booking.cleaningFeeCents > 0}
+			<div>
+				<dt>{guest ? 'Cleaning fee, back with chore photos' : 'Cleaning fee'}</dt>
+				<dd>{formatMoney(booking.cleaningFeeCents, booking.currency)}</dd>
+			</div>
+		{/if}
 		<div class="total">
 			<dt>{model.totalLabel}</dt>
 			<dd>{formatMoney(booking.totalCents, booking.currency)}</dd>

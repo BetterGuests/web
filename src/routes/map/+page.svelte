@@ -29,6 +29,7 @@
 	import { SPIN_MAX_ZOOM, spinGlobe, type GlobeSpin } from '#lib/stays/globeSpin.ts';
 	import { MapTilt } from '#lib/stays/mapTilt.svelte.ts';
 	import { DEFAULT_FILTERS, countActiveFilters, matchesFilters } from '#lib/stays/stayFilters.ts';
+	import { formatMoney } from '#lib/cashback/bundles.ts';
 	import { formatUsd, nightlyPrice, nightlyWas, savingLabel } from '#lib/stays/stayPricing.ts';
 
 	interface Props {
@@ -655,6 +656,9 @@
 		isNew={isNewListing(stay)}
 		price={stay.total === null ? undefined : formatUsd(nightlyPrice(stay))}
 		was={stay.totalWas === null ? undefined : formatUsd(nightlyWas(stay))}
+		priceUnit={stay.cleaningFee > 0
+			? `night + ${formatMoney(stay.cleaningFee)} cleaning fee`
+			: 'night'}
 		saving={savingLabel(stay) || undefined}
 		badge={stay.badge}
 		favorite={isSaved(stay.id)}

@@ -85,7 +85,7 @@
 						<strong>{EXAMPLE_PERCENT}% off when you stay.*</strong> Only vetted guests. Make your own
 						house rules.
 					</p>
-					<p><strong>We do not charge cleaning fees.</strong></p>
+					<p><strong>Paid a cleaning fee? Chore photos earn it back.</strong></p>
 					<small>
 						*Example: ${EXAMPLE_BACK_DOLLARS} cash back on a ${EXAMPLE_STAY_DOLLARS} stay, for finishing
 						one checkout bundle your host accepts.

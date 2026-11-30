@@ -12,8 +12,8 @@ export const UPDATED = 'November 22, 2026';
 const TASK_POLICY_UPDATED = 'November 29, 2026';
 const DOCUMENT_POLICY_UPDATED = 'November 26, 2026';
 const ANALYTICS_UPDATED = 'November 27, 2026';
-const SOCIAL_SIGN_IN_UPDATED = 'November 28, 2026';
 const PICKS_UPDATED = 'November 29, 2026';
+const CLEANING_FEE_UPDATED = 'November 29, 2026';
 
 export const pages: Readonly<Record<string, LegalPage>> = {
 	privacy: {
@@ -114,7 +114,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 		title: 'Terms of service',
 		lead: 'The rules for using Better Guests as a guest or a host.',
 		legal: true,
-		updated: SOCIAL_SIGN_IN_UPDATED,
+		updated: CLEANING_FEE_UPDATED,
 		sections: [
 			{
 				heading: 'Who can use Better Guests',
@@ -141,6 +141,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				list: [
 					'A booking is confirmed when payment is confirmed by our payment processor.',
 					'Prices shown include any fees and are calculated by us, not in your browser.',
+					'A host may set a cleaning fee. It is shown before you book and is refunded through checkout photos under the task policy. It is fixed when you send your request.',
 					'Credits, promo codes and cashback are single use and have no cash value unless stated.'
 				]
 			},
@@ -150,7 +151,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 					'A host has 12 hours to answer a request, never past check-in. If they do not, the request ends and you are not charged.',
 					'Before approval you can cancel for free.',
 					'After approval you get a full refund if you cancel within 4 hours, or 5 or more days before check-in. The 4 hours end at check-in.',
-					'Any other cancellation before check-in refunds half of what you paid.',
+					'Any other cancellation before check-in refunds half of the nightly price, plus the whole cleaning fee if you paid one.',
 					'After check-in there is no automatic refund, including if you do not arrive.',
 					'If a host cancels, you get a full refund. Hosts cannot cancel after check-in without our team. Three host cancellations in 12 months pause the listing.',
 					'If you cannot get in or the place is not as described, report it on your trip page within 24 hours of check-in. Our team decides the refund.'
@@ -201,7 +202,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 			{
 				heading: 'Tasks are optional',
 				body: [
-					'You pay the normal price for your stay. You can do every bundle, some of them or none. Skipping a task costs you nothing.'
+					'You can do every bundle, some of them or none. If your price has no cleaning fee, skipping a task costs you nothing. If it has one, your host keeps the share of the fee for each task you skip.'
 				]
 			},
 			{
@@ -257,6 +258,17 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 					'Cash back is refunded to the card you paid with after review closes.',
 					'It comes out of the host’s payout.',
 					'If a payment is disputed or was refunded another way, cash back waits while our team checks it.'
+				]
+			},
+			{
+				heading: 'Cleaning fee',
+				list: [
+					'A host may set a cleaning fee. It is part of the price you see before you book, and it is fixed with the task list when you send your request.',
+					'It is split evenly between the tasks on your booking, to the cent. It replaces bundle amounts, and the 25% limit does not apply.',
+					'Each photo that counts refunds its share. If every photo counts, you get the whole fee back.',
+					'A photo your host has not rejected 72 hours after checkout counts. Your host keeps the share for a task with no photo or a rejected photo.',
+					'If you or your host cancel, or our team cancels the stay, the whole fee is refunded.',
+					'If you report a problem and our team refunds part of what you paid, the refund counts against the nightly price first.'
 				]
 			},
 			{
