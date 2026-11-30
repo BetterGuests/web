@@ -31,16 +31,7 @@ export const PMS_PROVIDERS: readonly PmsProvider[] = [
 		id: 'guesty',
 		name: 'Guesty',
 		art: '/icons/app-guesty.png',
-		fill: '#ffffff',
-		connection: {
-			accountLabel: 'Client ID',
-			secretLabel: 'Client secret',
-			steps: [
-				'In Guesty, open Integrations, then Developer tools.',
-				'Under OAuth applications, create an application. You need to be an admin.',
-				'Copy the client ID and client secret. The secret is shown once.'
-			]
-		}
+		fill: '#ffffff'
 	},
 	{
 		id: 'lodgify',
