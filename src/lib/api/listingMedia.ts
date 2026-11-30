@@ -47,6 +47,7 @@ export interface ListingSetup {
 	readonly status: string;
 	readonly nightlyCents: number;
 	readonly cleaningFeeCents: number;
+	readonly minimumNights: number;
 	readonly photos: readonly SetupPhoto[];
 }
 
@@ -88,6 +89,7 @@ function parseSetup(raw: unknown): ListingSetup {
 		status: readString(raw, 'status'),
 		nightlyCents: readNumber(raw, 'nightly_price_cents'),
 		cleaningFeeCents: readNumber(raw, 'cleaning_fee_cents'),
+		minimumNights: readNumber(raw, 'minimum_nights', 1),
 		photos: readArray(raw, 'photos').map((photo) => ({
 			id: readString(photo, 'id'),
 			url: readOptionalString(photo, 'url') ?? '',
@@ -122,6 +124,15 @@ export async function setCleaningFee(id: string, cents: number): Promise<Listing
 		await api(`${listingPath(id)}/cleaning-fee`, {
 			method: 'PUT',
 			body: { cleaning_fee_cents: cents }
+		})
+	);
+}
+
+export async function setMinimumNights(id: string, nights: number): Promise<ListingSetup> {
+	return parseSetup(
+		await api(`${listingPath(id)}/minimum-nights`, {
+			method: 'PUT',
+			body: { minimum_nights: nights }
 		})
 	);
 }

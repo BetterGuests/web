@@ -8,10 +8,12 @@
 	import {
 		fetchListingSetup,
 		setCleaningFee,
+		setMinimumNights,
 		setNightlyPrice,
 		type ListingSetup
 	} from '#lib/api/listingMedia.ts';
 	import { CLEANING_FEE_PROBLEM, cleaningFeeCents } from '#lib/stays/cleaningFee.ts';
+	import { MINIMUM_NIGHTS_PROBLEM, minimumNights } from '#lib/stays/minimumStay.ts';
 	import { BrandLoader, Button } from '#lib/brand/index.ts';
 	import ListingStepBar from '#lib/components/ListingStepBar.svelte';
 	import ListingTopBar from '#lib/components/ListingTopBar.svelte';
@@ -32,6 +34,8 @@
 	let priceMessage = $state('');
 	let fee = $state('');
 	let feeMessage = $state('');
+	let nights = $state('');
+	let nightsMessage = $state('');
 	let saving = $state(false);
 	let failure = $state<unknown>(null);
 
@@ -40,6 +44,7 @@
 			setup = await fetchListingSetup(listingId);
 			price = priceInput(setup.nightlyCents);
 			fee = priceInput(setup.cleaningFeeCents);
+			nights = String(setup.minimumNights);
 			phase = 'ready';
 		} catch (error) {
 			failure = error;
@@ -70,11 +75,24 @@
 			return false;
 		}
 		feeMessage = '';
+		const stay = minimumNights(nights);
+		if (stay === null) {
+			nightsMessage = MINIMUM_NIGHTS_PROBLEM;
+			return false;
+		}
+		nightsMessage = '';
 		saving = true;
 		try {
 			if (cents !== setup.nightlyCents) setup = await setNightlyPrice(listingId, cents);
 		} catch (error) {
 			priceMessage = await explain(error);
+			saving = false;
+			return false;
+		}
+		try {
+			if (stay !== setup.minimumNights) setup = await setMinimumNights(listingId, stay);
+		} catch (error) {
+			nightsMessage = await explain(error);
 			saving = false;
 			return false;
 		}
@@ -145,7 +163,20 @@
 				</label>
 				<p class="lede">per night, in US dollars</p>
 				{#if priceMessage}<p class="error" role="alert">{priceMessage}</p>{/if}
-				<label class="fee">
+				<label class="field">
+					<span>Minimum stay in nights</span>
+					<input
+						type="text"
+						inputmode="numeric"
+						autocomplete="off"
+						aria-invalid={nightsMessage ? 'true' : undefined}
+						placeholder="1"
+						bind:value={nights}
+						oninput={() => (nightsMessage = '')}
+					/>
+				</label>
+				{#if nightsMessage}<p class="error" role="alert">{nightsMessage}</p>{/if}
+				<label class="field">
 					<span>Cleaning fee in US dollars (optional)</span>
 					<input
 						type="text"
@@ -281,7 +312,7 @@
 		letter-spacing: inherit;
 		outline: none;
 	}
-	.fee {
+	.field {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
@@ -290,7 +321,7 @@
 		font-size: 15px;
 		font-weight: 500;
 	}
-	.fee input {
+	.field input {
 		box-sizing: border-box;
 		width: 160px;
 		padding: 12px 14px;
@@ -301,7 +332,7 @@
 		letter-spacing: normal;
 		text-align: center;
 	}
-	.fee input:focus-visible {
+	.field input:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}
