@@ -13,9 +13,9 @@ import {
 const frame = { width: 340, height: 200, left: 40, right: 10, top: 20, bottom: 30 };
 
 function months(values: number[]) {
-	return values.map((sentCents, index) => ({
+	return values.map((cents, index) => ({
 		month: `2026-${String(index + 1).padStart(2, '0')}`,
-		sentCents
+		cents
 	}));
 }
 

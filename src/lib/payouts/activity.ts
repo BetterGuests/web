@@ -1,4 +1,5 @@
 import { readArray, readBoolean, readField, readNumber, readString } from '#lib/api/json.ts';
+import type { MonthEarned } from './earnings.ts';
 
 export interface MonthSent {
 	readonly month: string;
@@ -42,6 +43,7 @@ export interface PayoutActivity {
 	readonly staysCents: number;
 	readonly stays: readonly PendingStay[];
 	readonly months: readonly MonthSent[];
+	readonly earnings: readonly MonthEarned[];
 	readonly recent: readonly BankPayout[];
 	readonly schedule: PayoutSchedule;
 	readonly bank: Bank | null;
@@ -74,6 +76,13 @@ export function readPayoutActivity(raw: unknown): PayoutActivity {
 		months: readArray(raw, 'months').map((month) => ({
 			month: readString(month, 'month'),
 			sentCents: readNumber(month, 'sent_cents')
+		})),
+		earnings: readArray(raw, 'earnings').map((month) => ({
+			month: readString(month, 'month'),
+			revenueCents: readNumber(month, 'revenue_cents'),
+			feeCents: readNumber(month, 'fee_cents'),
+			cashbackCents: readNumber(month, 'cashback_cents'),
+			earnedCents: readNumber(month, 'earned_cents')
 		})),
 		recent: readArray(raw, 'recent').map((payout) => ({
 			id: readString(payout, 'id'),

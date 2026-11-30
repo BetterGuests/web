@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { formatDay, formatMoney } from '#lib/api/bookings.ts';
-	import PayoutLine from '#lib/components/PayoutLine.svelte';
+	import PayoutEarnings from '#lib/components/PayoutEarnings.svelte';
+	import PayoutSent from '#lib/components/PayoutSent.svelte';
 	import { pendingCents, type PayoutActivity } from '#lib/payouts/activity.ts';
 	import { arrivalWords, latestFailed, statusLabel, stayWords } from '#lib/payouts/words.ts';
 
@@ -63,12 +64,19 @@
 	{/if}
 </section>
 
+{#if activity.earnings.length}
+	<section class="card" aria-labelledby="revenue-title">
+		<h2 id="revenue-title">Revenue</h2>
+		<PayoutEarnings months={activity.earnings} currency={activity.currency} />
+	</section>
+{/if}
+
 {#if activity.hasAccount}
 	<section class="card" aria-labelledby="sent-title">
 		<h2 id="sent-title">Sent to your bank</h2>
 		<p class="figure">{money(activity.sentCents)} <span>in the last 12 months</span></p>
 		{#if anythingSent}
-			<PayoutLine months={activity.months} currency={activity.currency} />
+			<PayoutSent months={activity.months} currency={activity.currency} />
 		{:else}
 			<p class="note">Your line starts with the first payout that reaches your bank.</p>
 		{/if}
