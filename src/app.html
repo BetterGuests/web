@@ -40,10 +40,26 @@
 				} catch (e) {}
 			})();
 		</script>
-		<script
-			src="https://cdn.visitors.now/v.js"
-			data-token="282780c9-d38f-400a-b154-ef1306622246"
-		></script>
+		<script>
+			// Native ID check: take the phone-link token out of the address bar
+			// before any other script (including analytics) can read it, keep it
+			// in memory only, and don't load analytics on the ID pages at all.
+			(function () {
+				var path = location.pathname;
+				if (path === '/verify/continue' && location.hash) {
+					window.__bgIdHandoff = location.hash;
+					history.replaceState(history.state, '', path);
+				}
+				var idPages = ['/verify/id', '/verify/continue', '/admin/identity'];
+				for (var i = 0; i < idPages.length; i++) {
+					if (path === idPages[i] || path.indexOf(idPages[i] + '/') === 0) return;
+				}
+				var analytics = document.createElement('script');
+				analytics.src = 'https://cdn.visitors.now/v.js';
+				analytics.setAttribute('data-token', '282780c9-d38f-400a-b154-ef1306622246');
+				document.head.appendChild(analytics);
+			})();
+		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover" data-sveltekit-preload-code="viewport">
