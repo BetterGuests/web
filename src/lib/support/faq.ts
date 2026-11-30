@@ -88,7 +88,7 @@ export const FAQ_TOPICS: readonly FaqTopic[] = [
 			{
 				question: 'How does verification work?',
 				answer:
-					'You scan a government ID and take a selfie. It takes about two minutes and you do it once.'
+					'You send photos of a government ID and a team member reviews them, usually within a day. We ask again after a year.'
 			},
 			{
 				question: 'My verification is stuck in review. What now?',
@@ -96,7 +96,7 @@ export const FAQ_TOPICS: readonly FaqTopic[] = [
 			},
 			{
 				question: 'Do hosts see my ID?',
-				answer: 'No. Hosts see only a confirmation, never your ID, selfie or ID number.'
+				answer: 'No. Hosts see only a confirmation, never your ID or ID number.'
 			},
 			{
 				question: 'How do I delete my account?',

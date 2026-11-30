@@ -1,8 +1,3 @@
-// Headers every page response carries. They don't restrict which scripts may
-// run (a full Content Security Policy needs testing against Stripe, VGS,
-// Persona and Tawk first); they stop other sites framing our pages
-// (clickjacking), stop content-type sniffing and limit referrer leaks.
-
 const ALWAYS: Readonly<Record<string, string>> = {
 	'content-security-policy': "frame-ancestors 'none'",
 	'x-frame-options': 'DENY',
@@ -26,8 +21,6 @@ export function withSecurityHeaders(response: Response, options: { dev: boolean 
 	return target;
 }
 
-// A Response returned straight from fetch() has read-only headers; setting one
-// throws, so such responses are copied instead.
 function hasMutableHeaders(response: Response): boolean {
 	try {
 		response.headers.set(

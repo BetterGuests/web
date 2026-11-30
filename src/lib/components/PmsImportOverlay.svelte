@@ -7,7 +7,7 @@
 	import { failureOf } from '#lib/api/api.ts';
 	import { importPmsPlaces, previewPmsPlaces, startPmsSignIn } from '#lib/api/pms.ts';
 	import { idCheckPath, needsIdCheck } from '#lib/auth/hostGate.ts';
-	import { getVerificationStatus } from '#lib/auth/persona.ts';
+	import { getVerificationStatus } from '#lib/api/verificationStatus.ts';
 	import { BrandLoader, Button, Checkbox, TextField } from '#lib/brand/index.ts';
 	import Modal from '#lib/components/Modal.svelte';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';

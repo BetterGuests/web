@@ -57,7 +57,7 @@ export function notificationPath(
 	if (['payment_disputed', 'refund_failed', 'refund_outside_app'].includes(notification.kind)) {
 		return '/admin/payouts';
 	}
-	if (notification.kind === 'identity_review') return '/admin/identity-reviews';
+	if (notification.kind === 'identity_review') return '/admin/identity';
 	if (notification.kind === 'id_expiring' || notification.kind === 'identity_in_review') {
 		return '/verify';
 	}

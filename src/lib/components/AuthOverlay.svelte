@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
+	import { Button } from '#lib/brand/index.ts';
+	import { idCheckPath } from '#lib/auth/hostGate.ts';
 	import { useClerkContext } from 'svelte-clerk';
 	import AuthFlow from '#lib/components/AuthFlow.svelte';
-	import IdCheck from '#lib/components/IdCheck.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import NameStep from '#lib/components/NameStep.svelte';
 	import { authOverlay, closeAuth, finishAuth, openAuth } from '#lib/auth/authOverlay.svelte.ts';
@@ -87,19 +89,23 @@
 		{:else if phase === 'name'}
 			<NameStep user={ctx.user} onsaved={afterName} />
 		{:else}
-			<IdCheck
-				replace
-				purpose="book"
-				onverified={() => {
-					void finishAuth();
-				}}
-				onageneeded={closeAuth}
-			/>
+			<div class="verify">
+				<p class="status">Verify your ID before you book. A team member reviews it.</p>
+				<Button
+					fullWidth
+					href={resolve(idCheckPath(`${page.url.pathname}${page.url.search}`) as '/')}
+					onclick={closeAuth}>Verify my ID</Button
+				>
+			</div>
 		{/if}
 	{/if}
 </Modal>
 
 <style>
+	.verify {
+		display: grid;
+		gap: 14px;
+	}
 	.status {
 		margin: 0;
 		color: var(--bg-ink-2);

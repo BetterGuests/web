@@ -73,16 +73,6 @@ export interface AuthOverlayState {
 	session: number;
 }
 
-export interface Inquiry {
-	inquiryId: string;
-	sessionToken: string;
-	hostedUrl: string;
-}
-
-export interface StartInquiryOptions {
-	replace?: boolean;
-}
-
 export type VerificationStatus =
 	| 'none'
 	| 'created'

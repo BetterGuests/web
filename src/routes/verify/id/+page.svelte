@@ -8,13 +8,15 @@
 	import IdCapture from '#lib/components/identity/IdCapture.svelte';
 	import IdHandoff from '#lib/components/identity/IdHandoff.svelte';
 	import IdResult from '#lib/components/identity/IdResult.svelte';
+	import TestIdSkip from '#lib/components/TestIdSkip.svelte';
+	import { getVerificationStatus } from '#lib/api/verificationStatus.ts';
 	import { failureOf } from '#lib/api/api.ts';
 	import { idRequirements, latestStatus, sessionStatus, startSession } from '#lib/identity/api.ts';
 	import { currentDevice, type Device } from '#lib/identity/device.ts';
 	import { disclosureFor } from '#lib/identity/disclosure.ts';
 	import { codeExpired, handoffLink, stopsPolling } from '#lib/identity/flow.ts';
 	import type { IdSession } from '#lib/identity/types.ts';
-	import { leaveIdCheckTo } from '#lib/trips/pageAccess.ts';
+	import { leaveIdCheckTo, verifiedReturnPath } from '#lib/trips/pageAccess.ts';
 
 	const POLL_MS = 3000;
 
@@ -48,20 +50,21 @@
 
 	onMount(async () => {
 		device = currentDevice();
-		try {
-			const latest = await latestStatus();
-			if (stopped) return;
-			if (latest.state === 'verified' && onward) {
-				await leave(onward);
-				return;
-			}
-			if (['verified', 'manual_review', 'processing'].includes(latest.state)) {
-				session = latest;
-				view = 'result';
-				return;
-			}
-		} catch {
-			session = null;
+		const [standing, latest] = await Promise.all([
+			getVerificationStatus().catch(() => null),
+			latestStatus().catch(() => null)
+		]);
+		if (stopped) return;
+		const passed = standing ? verifiedReturnPath(standing, asked) : null;
+		if (passed) {
+			await leave(passed);
+			return;
+		}
+		const lapsed = latest?.state === 'verified' && standing?.verified === false;
+		if (latest && !lapsed && ['verified', 'manual_review', 'processing'].includes(latest.state)) {
+			session = latest;
+			view = 'result';
+			return;
 		}
 		await showDisclosure();
 	});
@@ -218,6 +221,10 @@
 		<IdCapture {session} {device} onsession={updated} onswitch={() => start('handoff')} />
 	{:else if view === 'result' && session}
 		<IdResult {session} onretry={retry} doneHref={next} />
+	{/if}
+
+	{#if view === 'disclosure' || view === 'handoff' || view === 'capture'}
+		<TestIdSkip onskipped={() => leave(onward ?? '/')} />
 	{/if}
 </main>
 

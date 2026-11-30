@@ -4,7 +4,7 @@ import type { CashbackArt } from '#lib/cashback/types.ts';
 export type GuideId = 'cashback' | 'verification' | 'disputes';
 
 export type GuideArtName =
-	CashbackArt | 'id' | 'scan' | 'selfie' | 'confirm' | 'flag' | 'evidence' | 'decision';
+	CashbackArt | 'id' | 'scan' | 'confirm' | 'flag' | 'evidence' | 'decision';
 
 export interface GuideStep {
 	readonly key: string;
@@ -26,20 +26,20 @@ export const GUIDES: Readonly<Record<GuideId, Guide>> = {
 			{
 				key: 'scan',
 				art: 'scan',
-				title: 'Scan your ID once.',
-				body: 'Hold up a government ID. It takes about two minutes, and you only do it one time.'
+				title: 'Photograph your ID.',
+				body: 'A license, state ID or passport. Good light and no glare works best.'
 			},
 			{
-				key: 'selfie',
-				art: 'selfie',
-				title: 'Take a quick selfie.',
-				body: 'We check that your face matches your ID photo, so everyone on Better Guests is who they say they are.'
+				key: 'review',
+				art: 'id',
+				title: 'Our team reviews it.',
+				body: 'A person looks at your photos, usually within a day. Then we delete them.'
 			},
 			{
 				key: 'confirm',
 				art: 'confirm',
 				title: 'Hosts see a confirmation, nothing more.',
-				body: 'They see “ID matched · 6 stays · 5.0”. Never your ID, your selfie or your address.'
+				body: 'They see that your ID was reviewed. Never your ID or your address.'
 			}
 		]
 	},

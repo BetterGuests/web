@@ -79,17 +79,6 @@
 		<path class="scanline" d="M82 167h196" />
 		<circle class="spark" cx="40" cy="170" r="5" />
 		<circle class="spark accent" cx="322" cy="150" r="4" />
-	{:else if name === 'selfie'}
-		<rect class="card" x="124" y="40" width="128" height="232" rx="26" />
-		<rect class="sand" x="136" y="58" width="104" height="146" rx="14" />
-		<circle class="line fillcard" cx="188" cy="118" r="16" />
-		<path class="line" d="M158 186c4-22 14-30 30-30s26 8 30 30" />
-		<path class="line" d="M148 84V70h14M228 84V70h-14M148 188v14h14M228 188v14h-14" />
-		<circle class="shutter" cx="188" cy="238" r="16" />
-		<circle class="badge" cx="262" cy="92" r="26" />
-		<path class="tick" d="M250 92l9 9 15-17" />
-		<circle class="spark" cx="82" cy="110" r="5" />
-		<circle class="spark accent" cx="296" cy="214" r="4" />
 	{:else if name === 'confirm'}
 		<rect class="card" x="58" y="96" width="244" height="132" rx="20" />
 		<circle class="face" cx="96" cy="138" r="20" />
@@ -97,7 +86,7 @@
 		<rect class="bar soft" x="130" y="148" width="66" height="9" rx="4.5" />
 		<rect class="pill" x="78" y="180" width="132" height="32" rx="16" />
 		<path class="tick thin light" d="M94 196l5 5 9-11" />
-		<text class="label" x="116" y="201">ID matched</text>
+		<text class="label" x="116" y="201">ID reviewed</text>
 		<circle class="badge" cx="290" cy="96" r="28" />
 		<rect class="line fillcard" x="278" y="96" width="24" height="18" rx="4" />
 		<path class="line" d="M283 96v-6a7 7 0 0 1 14 0v6" />

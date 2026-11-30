@@ -864,8 +864,8 @@
 						<div class="assurance">
 							<Stamp size={22} color="var(--bg-verified-ink)" />
 							<span>
-								Your host approves each request, and you are charged only if they say yes.
-								Verification takes about two minutes and is shared only with hosts you book.
+								Your host approves each request, and you are charged only if they say yes. A team
+								member reviews your ID, usually within a day. Hosts never see it.
 							</span>
 						</div>
 					{/if}

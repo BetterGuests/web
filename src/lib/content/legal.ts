@@ -10,7 +10,7 @@ import type { FooterLink, LegalPage } from '#lib/content/types.ts';
 
 export const UPDATED = 'November 22, 2026';
 const TASK_POLICY_UPDATED = 'November 29, 2026';
-const DOCUMENT_POLICY_UPDATED = 'November 26, 2026';
+const DOCUMENT_POLICY_UPDATED = 'November 29, 2026';
 const ANALYTICS_UPDATED = 'November 27, 2026';
 const PICKS_UPDATED = 'November 29, 2026';
 const CLEANING_FEE_UPDATED = 'November 29, 2026';
@@ -29,7 +29,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 					'Booking details: stays you view, save, request and book, dates, guest counts and messages with hosts.',
 					'Picks email: only if you turn it on, the places you search for and the stays you look at while signed in, kept for up to 90 days. Turning it off deletes them.',
 					'Payment details: handled by Stripe. We keep a payment reference and the last four digits of a card, never the full card number.',
-					'Identity verification: results from our verification provider. See the identity verification notice for biometric data.',
+					'Identity verification: photos of your government ID, which we delete after review, and the result of the check. See the identity verification notice.',
 					'Calendar links: if you connect another site’s calendar, we save the link, read it about every 15 minutes and keep only the blocked dates. The calendar link we give you shows your booked dates, without guest names, to anyone who has it.',
 					'Hosting documents: proof that you control a home you list, such as a utility bill, deed, lease or property tax bill. See the identity verification notice for who holds it and for how long.',
 					'Property system imports: if you import places from Guesty, Hostaway or Lodgify, you give us a key from that system. We send it back to that system to read your places, and do not store it. With Hospitable or OwnerRez you sign in on their site instead, and we receive a temporary access pass that we do not store; your browser holds a locked copy for up to an hour while you choose. Guesty answers with a temporary access pass, which stays in our server’s memory for up to a day. We save the places you import as drafts, with their details, address, photos and any price we can use. Your browser loads preview photos straight from that system or its photo host.',
@@ -66,7 +66,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 			{
 				heading: 'Who we share it with',
 				body: [
-					'We share only what is needed with hosts, payment processors, our identity verification provider, the AI provider that screens listing photos, our sign in provider (Clerk), our hosting and email providers, our analytics provider (Visitors), our live chat provider (tawk.to) if you start a chat, and authorities when the law requires it. We do not sell your personal information.'
+					'We share only what is needed with hosts, payment processors, the AI provider that screens listing photos, our sign in provider (Clerk), our hosting and email providers, our analytics provider (Visitors), our live chat provider (tawk.to) if you start a chat, and authorities when the law requires it. We do not sell your personal information.'
 				]
 			},
 			{
@@ -388,36 +388,41 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 	},
 	'identity-verification': {
 		title: 'Identity verification notice',
-		lead: 'What happens when you verify, including biometric data, and how we get your consent.',
+		lead: 'What happens when you verify your ID, and how we get your consent.',
 		legal: true,
 		updated: DOCUMENT_POLICY_UPDATED,
 		sections: [
 			{
 				heading: 'What we collect',
 				body: [
-					'To verify you, our identity provider may scan a government ID and take a selfie to compare your face with your ID photo. This can create a face geometry template, which is biometric data.'
+					'Photos of your driver’s license or state ID (front and back), or your passport photo page.'
+				]
+			},
+			{
+				heading: 'How it is checked',
+				body: [
+					'Our own server reads the barcode or the passport’s machine-readable lines, then a member of our team looks at the photos. We do not scan or measure your face, we do not ask for a selfie, and we do not send your ID to another verification company or to AI services.'
 				]
 			},
 			{
 				heading: 'Consent',
 				body: [
-					'We ask for your written consent on screen before any scan starts. If you do not consent, you can still browse, and we offer another way to verify where possible.'
+					'We ask for your agreement on screen before you add any photo. If you do not agree, you can still browse.'
 				]
 			},
 			{
 				heading: 'Why and how long',
 				list: [
-					'Purpose: to confirm you are who you say you are and keep guests and hosts safe.',
-					'We keep the pass or fail result, a provider reference and the name on your ID, which we use to check hosting documents. We delete the name when you ask us to delete your ID data.',
-					'Biometric templates and ID images are deleted within 30 days of verification, or sooner when you ask or delete your account, and never kept longer than 3 years.',
-					'One exception: if a court issues a valid warrant or subpoena that covers your ID check, we ask our provider to keep it until that matter closes, then it is deleted. While it is held, a deletion request waits until the matter closes.',
-					'We never sell, rent or trade biometric data.'
+					'Purpose: to confirm that our team has reviewed a government ID for your account, to keep guests and hosts safe.',
+					'We keep the result and the type of document. For a passport we also keep the issuing country and the month it expires. We do not keep your name, document number, birth date or anything read from a license barcode.',
+					'Photos are deleted within minutes of a decision, or if you cancel or the check expires. If no one reviews them within 7 days, they are deleted and you can try again. A legal hold can require us to keep them longer, and copies in backups remain until the backups expire.',
+					`If you verified before November 29, 2026, an outside provider ran your check and we may still hold the name from your ID. To have that data deleted, email ${CONTACT_PRIVACY}.`
 				]
 			},
 			{
 				heading: 'Who sees it',
 				body: [
-					'Only our verification provider processes the scan. Hosts see only a confirmation such as “ID matched”, never your ID or face data. We share an ID only when a court issues a valid warrant or subpoena for it, or when you agree.'
+					'Only members of our team who review ID checks see your photos. Hosts see only a confirmation, never your ID. We share it only when a court issues a valid warrant or subpoena for it, or when you agree.'
 				]
 			},
 			{
@@ -426,7 +431,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 					'We may ask you to show that you may list a home. Owners send a deed, property tax bill or utility bill. Company owners add company registration and, if needed, a letter of authority. Property managers add a management agreement. Renters send a lease and the landlord’s written permission. Managers and renters also give the owner’s name and an email or phone number, which our team may use to confirm permission, and the date it ends.'
 				],
 				list: [
-					'Our software reads each document for the name, address and date. A utility bill can be approved automatically when it names you as on your verified ID, shows the listing’s address and is less than 90 days old. Our team reviews every other document, can check any automatic approval and can withdraw it. We store the file ourselves and only our team can see it. We delete a rejected file soon after it is rejected, an approved file 90 days after approval, and the file behind a withdrawn approval 90 days after we withdraw it. A file waiting for review is kept until we decide. Supporting files follow the same schedule, and the owner’s name and contact are erased when the main file is deleted. When a permission end date passes, we withdraw the approval. If you delete a draft listing, its photos and documents are deleted too, unless we withdrew an approval on it in the last 90 days, in which case the listing cannot be deleted yet.'
+					'Our software reads each document for the name, address and date. A utility bill can be approved automatically when it names you as on an ID name we hold from an earlier check, shows the listing’s address and is less than 90 days old. Our team reviews every other document, can check any automatic approval and can withdraw it. We store the file ourselves and only our team can see it. We delete a rejected file soon after it is rejected, an approved file 90 days after approval, and the file behind a withdrawn approval 90 days after we withdraw it. A file waiting for review is kept until we decide. Supporting files follow the same schedule, and the owner’s name and contact are erased when the main file is deleted. When a permission end date passes, we withdraw the approval. If you delete a draft listing, its photos and documents are deleted too, unless we withdrew an approval on it in the last 90 days, in which case the listing cannot be deleted yet.'
 				]
 			},
 			{ heading: 'Contact', body: [`Questions or deletion requests: ${CONTACT_PRIVACY}`] }

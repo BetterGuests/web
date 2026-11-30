@@ -19,7 +19,11 @@
 		{ art: '/icons/task-light-switch.webp', name: 'Lock-up' }
 	];
 
-	const verificationSteps = ['Scan your ID once', 'Take a quick selfie', 'Done. About two minutes'];
+	const verificationSteps = [
+		'Photograph your ID',
+		'Our team reviews it',
+		'Usually done within a day'
+	];
 </script>
 
 <section id="features" class="features" aria-labelledby="features-title">

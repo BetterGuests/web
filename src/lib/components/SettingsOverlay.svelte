@@ -15,7 +15,6 @@
 	} from '#lib/brand/index.ts';
 	import { clerkMessage } from '#lib/auth/errors.ts';
 	import { connectProvider, disconnectProvider } from '#lib/auth/linkMethods.ts';
-	import { getPersonaEnvironmentId } from '#lib/auth/personaConfig.ts';
 	import { deleteAccountData, previewAccountDeletion } from '#lib/api/accountDeletion.ts';
 	import { deletionMessage, type DeletionPreview } from '#lib/auth/accountDeletion.ts';
 	import { providerLabel } from '#lib/auth/providers.ts';
@@ -33,11 +32,9 @@
 	} from '#lib/auth/verificationState.svelte.ts';
 	import { keepsAnotherWayIn } from '#lib/auth/signInMethods.ts';
 	import AddEmailModal from '#lib/components/AddEmailModal.svelte';
-	import IdCheck from '#lib/components/IdCheck.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import { passesGuard } from '#lib/ui/typedGuard.ts';
-	import Modal from '#lib/components/Modal.svelte';
 	import PicksToggle from '#lib/components/PicksToggle.svelte';
 	import PmsPlatforms from '#lib/components/PmsPlatforms.svelte';
 	import Stamp from '#lib/components/Stamp.svelte';
@@ -110,9 +107,6 @@
 	let photoBusy = $state(false);
 	let photoError = $state('');
 	let photoInput = $state<HTMLInputElement>();
-
-	let changeIdOpen = $state(false);
-	const canChangeId = getPersonaEnvironmentId() !== '';
 
 	let prefs = $state({ booking: true, tasks: true, messages: true });
 	let prefsError = $state('');
@@ -305,11 +299,6 @@
 		}
 	}
 
-	function idChangeVerified() {
-		changeIdOpen = false;
-		void loadVerification();
-	}
-
 	function openDelete() {
 		deletePhrase = '';
 		deleteError = '';
@@ -449,43 +438,18 @@
 									Verified
 								</p>
 								<p class="body">You can earn money back on your stays.</p>
-								{#if canChangeId}
-									<Button
-										variant="secondary"
-										size="md"
-										onclick={() => {
-											changeIdOpen = true;
-										}}>Change my ID</Button
-									>
-								{/if}
 							{:else if verification.phase === 'review'}
 								<p class="status">In review</p>
 								<p class="body">
 									We are looking at your ID. This can take a day or so. You do not need to do
 									anything.
 								</p>
-								{#if canChangeId}
-									<Button
-										variant="secondary"
-										size="md"
-										onclick={() => {
-											changeIdOpen = true;
-										}}>Use a different ID</Button
-									>
-								{/if}
 							{:else if verification.phase === 'stale'}
 								<p class="status">Time to verify again</p>
 								<p class="body">
 									Your last ID check is more than a year old. Check your ID again to keep booking.
 								</p>
-								{#if canChangeId}
-									<Button
-										size="md"
-										onclick={() => {
-											changeIdOpen = true;
-										}}>Verify again</Button
-									>
-								{/if}
+								<Button href={VERIFY_URL} size="md">Verify again</Button>
 							{:else if verification.phase === 'failed'}
 								<p class="status bad">We could not check your ID</p>
 								<p class="body">Use a clear photo in good light, then try again.</p>
@@ -618,17 +582,6 @@
 </dialog>
 
 <AddEmailModal bind:open={addOpen} {user} />
-
-<Modal bind:open={changeIdOpen} title="Change your ID" narrow onclose={loadVerification}>
-	{#if changeIdOpen}
-		<IdCheck
-			replace
-			purpose="change"
-			onverified={idChangeVerified}
-			onageneeded={() => (changeIdOpen = false)}
-		/>
-	{/if}
-</Modal>
 
 <ConfirmDelete
 	bind:open={disconnectOpen}

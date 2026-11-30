@@ -6,7 +6,7 @@
 	import { failureOf } from '#lib/api/api.ts';
 	import { createListing } from '#lib/api/listings.ts';
 	import { idCheckPath, needsIdCheck } from '#lib/auth/hostGate.ts';
-	import { getVerificationStatus } from '#lib/auth/persona.ts';
+	import { getVerificationStatus } from '#lib/api/verificationStatus.ts';
 	import { BrandLoader, Button, TextField } from '#lib/brand/index.ts';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import AddressMap from '#lib/components/AddressMap.svelte';

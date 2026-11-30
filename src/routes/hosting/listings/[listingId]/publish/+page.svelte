@@ -16,7 +16,7 @@
 	import { publishListing } from '#lib/api/listings.ts';
 	import { trackConversion } from '#lib/analytics/conversions.ts';
 	import { idCheckPath, needsIdCheck } from '#lib/auth/hostGate.ts';
-	import { getVerificationStatus } from '#lib/auth/persona.ts';
+	import { getVerificationStatus } from '#lib/api/verificationStatus.ts';
 	import { BrandLoader, Button } from '#lib/brand/index.ts';
 	import { fireworks } from '#lib/brand/components/celebrate.ts';
 	import ChoreEditor from '#lib/components/ChoreEditor.svelte';

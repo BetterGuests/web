@@ -87,7 +87,7 @@ void test('ID notices lead to the ID check and the team to its queue', () => {
 	const about = { bookingId: '' };
 	assert.equal(notificationPath({ ...about, kind: 'id_expiring' }), '/verify');
 	assert.equal(notificationPath({ ...about, kind: 'identity_in_review' }), '/verify');
-	assert.equal(notificationPath({ ...about, kind: 'identity_review' }), '/admin/identity-reviews');
+	assert.equal(notificationPath({ ...about, kind: 'identity_review' }), '/admin/identity');
 });
 
 void test('every trip card opens its own trip page', () => {

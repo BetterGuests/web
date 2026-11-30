@@ -77,5 +77,5 @@ All member data comes from the API, so cross-account protection is tested there
 ## 5. Staging-only checks
 
 With the owner's OK: real Clerk sign-in and sign-out, Stripe test-card checkout,
-the Persona or Stripe Identity sandbox flow, headers added by Railway or
+the ID check on `/verify/id`, headers added by Railway or
 Cloudflare, and a report-only Content Security Policy before enforcing one.
