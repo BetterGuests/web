@@ -7,6 +7,8 @@ export interface HostListing {
 	published: boolean;
 }
 
+export type AskToDelete = (targets: readonly HostListing[]) => void;
+
 type ListingStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 const storageKey = (userId: string) => `${KEY_PREFIX}:${userId}`;

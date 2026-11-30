@@ -3,23 +3,20 @@
 	import '#lib/brand/components/stay-row.css';
 	import { onMount, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { useClerkContext } from 'svelte-clerk/client';
-	import { failureOf } from '#lib/api/api.ts';
 	import { listHostListings } from '#lib/api/hosting.ts';
-	import { deleteListing } from '#lib/api/listings.ts';
 	import { Skeleton } from '#lib/brand/index.ts';
-	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import CreateCard from '#lib/components/CreateCard.svelte';
 	import DashboardPage from '#lib/components/DashboardPage.svelte';
-	import ManagedPlaceCard from '#lib/components/ManagedPlaceCard.svelte';
+	import ListingRemoval from '#lib/components/ListingRemoval.svelte';
 	import PmsImportOverlay from '#lib/components/PmsImportOverlay.svelte';
 	import PmsPrompt from '#lib/components/PmsPrompt.svelte';
+	import SelectableListingCard from '#lib/components/SelectableListingCard.svelte';
+	import SelectionControls from '#lib/components/SelectionControls.svelte';
 	import { dragScroll } from '#lib/dragScroll.ts';
-	import { forgetHostListing, type HostListing } from '#lib/stays/hostListings.ts';
-	import { DELETE_WARNING, removeEach } from '#lib/stays/listingRemoval.ts';
+	import type { AskToDelete, HostListing } from '#lib/stays/hostListings.ts';
 	import { takePmsPass } from '#lib/stays/pmsHandoff.ts';
 	import { notePmsImport, pmsImports } from '#lib/stays/pmsImports.svelte.ts';
-	import { showToast } from '#lib/ui/toast.svelte.ts';
+	import { toggleAll, toggleOne } from '#lib/ui/selection.ts';
 
 	type Phase = 'loading' | 'ready' | 'error';
 
@@ -28,37 +25,23 @@
 
 	let failure = $state<unknown>(null);
 
-	const ctx = useClerkContext();
-
 	const signedIn = takePmsPass();
 	let importing = $state(signedIn !== null);
 
-	let doomed = $state('');
-	let confirming = $state(false);
-	let deleting = $state(false);
-	let refusal = $state('');
+	let selecting = $state(false);
+	let selected = $state<string[]>([]);
 
-	function ask(listingId: string) {
-		doomed = listingId;
-		refusal = '';
-		confirming = true;
+	const ids = $derived(listings.map((listing) => listing.id));
+	const chosen = $derived(listings.filter((listing) => selected.includes(listing.id)));
+
+	function toggleSelecting() {
+		selecting = !selecting;
+		selected = [];
 	}
 
-	async function destroy() {
-		if (deleting) return;
-		deleting = true;
-		refusal = '';
-		const { gone, reason } = await removeEach([doomed], deleteListing, failureOf);
-		deleting = false;
-		if (!gone.length) {
-			refusal = `The listing was not deleted. ${reason}`;
-			return;
-		}
-		const userId = ctx.auth.userId;
-		if (userId) for (const listingId of gone) forgetHostListing(userId, listingId);
+	function drop(gone: readonly string[]) {
+		selected = selected.filter((entry) => !gone.includes(entry));
 		listings = listings.filter((listing) => !gone.includes(listing.id));
-		confirming = false;
-		showToast('Listing deleted', { tone: 'info' });
 	}
 
 	async function refreshQuietly() {
@@ -98,21 +81,40 @@
 		<ProblemScreen error={failure} onretry={load} />
 	{:else}
 		<PmsPrompt onimported={notePmsImport} />
-		<ul class="bg-stay-list places" use:dragScroll>
-			{#each listings as listing (listing.id)}
-				<li class="bg-stay-item">
-					<ManagedPlaceCard
-						{listing}
+		<ListingRemoval ondeleted={drop} onfinished={() => (selecting = false)}>
+			{#snippet children(ask: AskToDelete)}
+				{#if listings.length}
+					<SelectionControls
+						active={selecting}
+						count={chosen.length}
+						total={listings.length}
+						ontoggle={toggleSelecting}
+						onall={() => (selected = toggleAll(selected, ids))}
 						ondelete={() => {
-							ask(listing.id);
+							ask(chosen);
 						}}
 					/>
-				</li>
-			{/each}
-			<li class="bg-stay-item">
-				<CreateCard label="Create listing" href={resolve('/hosting/new')} />
-			</li>
-		</ul>
+				{/if}
+				<ul class="bg-stay-list places" use:dragScroll>
+					{#each listings as listing (listing.id)}
+						<li class="bg-stay-item">
+							<SelectableListingCard
+								{listing}
+								{selecting}
+								selected={selected.includes(listing.id)}
+								ontoggle={() => (selected = toggleOne(selected, listing.id))}
+								ondelete={() => {
+									ask([listing]);
+								}}
+							/>
+						</li>
+					{/each}
+					<li class="bg-stay-item">
+						<CreateCard label="Create listing" href={resolve('/hosting/new')} />
+					</li>
+				</ul>
+			{/snippet}
+		</ListingRemoval>
 	{/if}
 </DashboardPage>
 
@@ -124,15 +126,6 @@
 		onimported={notePmsImport}
 	/>
 {/if}
-
-<ConfirmDelete
-	bind:open={confirming}
-	title="Delete listing"
-	message={DELETE_WARNING}
-	busy={deleting}
-	error={refusal}
-	onconfirm={destroy}
-/>
 
 <style>
 	.places {

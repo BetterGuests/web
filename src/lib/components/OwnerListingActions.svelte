@@ -7,7 +7,12 @@
 	import { Button } from '#lib/brand/index.ts';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import { forgetHostListing } from '#lib/stays/hostListings.ts';
-	import { alreadyGone, DELETE_WARNING, refusalReason } from '#lib/stays/listingRemoval.ts';
+	import {
+		alreadyGone,
+		refusalReason,
+		removalTitle,
+		removalWarning
+	} from '#lib/stays/listingRemoval.ts';
 	import { showToast } from '#lib/ui/toast.svelte.ts';
 
 	let { listingId }: { listingId: string } = $props();
@@ -67,8 +72,8 @@
 </section>
 <ConfirmDelete
 	bind:open={confirming}
-	title="Delete listing"
-	message={DELETE_WARNING}
+	title={removalTitle(1)}
+	message={removalWarning(1)}
 	busy={deleting}
 	error={failure}
 	onconfirm={destroy}
