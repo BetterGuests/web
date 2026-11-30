@@ -18,10 +18,13 @@
 	import { mediaFills } from '#lib/stays/listingBar.ts';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import { nightlyCents, priceInput } from '#lib/stays/listingMedia.ts';
+	import { toolSheet } from '#lib/ui/toolSheet.ts';
+	import { showToast } from '#lib/ui/toast.svelte.ts';
 
 	type Phase = 'loading' | 'ready' | 'error';
 
-	const listingId = $derived(page.params.listingId ?? '');
+	const sheet = toolSheet();
+	const listingId = $derived(sheet?.listingId ?? page.params.listingId ?? '');
 
 	let phase = $state<Phase>('loading');
 	let setup = $state<ListingSetup | null>(null);
@@ -90,9 +93,13 @@
 
 	async function toProof(event: SubmitEvent) {
 		event.preventDefault();
-		if (await storePrice()) {
+		if (!(await storePrice())) return;
+		if (!sheet) {
 			await goto(resolve('/hosting/listings/[listingId]/welcome', { listingId }));
+			return;
 		}
+		showToast('Price saved.', { tone: 'info' });
+		sheet.close();
 	}
 
 	async function saveAndExit() {
@@ -163,7 +170,11 @@
 		{/if}
 	</main>
 
-	{#if phase === 'ready' && setup}
+	{#if phase === 'ready' && setup && sheet}
+		<Button variant="primary" fullWidth type="submit" form="price-form" loading={saving}>
+			Save
+		</Button>
+	{:else if phase === 'ready' && setup}
 		<div class="dock">
 			<ListingStepBar fills={mediaFills(setup.photos.length, setup.nightlyCents)} label="Price">
 				{#snippet back()}

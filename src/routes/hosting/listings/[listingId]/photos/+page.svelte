@@ -30,10 +30,12 @@
 		refusedPhotoNotice,
 		photoChoiceProblem
 	} from '#lib/stays/listingMedia.ts';
+	import { toolSheet } from '#lib/ui/toolSheet.ts';
 
 	type Phase = 'loading' | 'ready' | 'error';
 
-	const listingId = $derived(page.params.listingId ?? '');
+	const sheet = toolSheet();
+	const listingId = $derived(sheet?.listingId ?? page.params.listingId ?? '');
 
 	let phase = $state<Phase>('loading');
 	let setup = $state<ListingSetup | null>(null);
@@ -267,7 +269,7 @@
 		{/if}
 	</main>
 
-	{#if phase === 'ready' && setup}
+	{#if phase === 'ready' && setup && !sheet}
 		<div class="dock">
 			<ListingStepBar fills={mediaFills(count, setup.nightlyCents)} label="Photos">
 				{#snippet back()}

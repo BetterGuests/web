@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { BookingDetail } from '#lib/api/bookings.ts';
+	import Icon from '#lib/components/Icon.svelte';
 	import type { BlockedDates } from '#lib/stays/calendarSync.ts';
 	import {
 		leadingBlanks,
@@ -32,19 +33,25 @@
 	<div class="head">
 		<button
 			type="button"
-			class="chip"
+			class="arrow"
+			aria-label="Previous month"
 			onclick={() => {
 				month = shiftMonth(month, -1);
-			}}>Previous</button
+			}}
 		>
+			<Icon name="back" size={18} />
+		</button>
 		<h2 class="month" aria-live="polite">{monthTitle(month)}</h2>
 		<button
 			type="button"
-			class="chip"
+			class="arrow"
+			aria-label="Next month"
 			onclick={() => {
 				month = shiftMonth(month, 1);
-			}}>Next</button
+			}}
 		>
+			<Icon name="chevron" size={18} />
+		</button>
 	</div>
 	<div class="grid" aria-hidden="true">
 		{#each WEEKDAYS as weekday (weekday)}
@@ -69,18 +76,20 @@
 </div>
 
 <style>
-	.chip {
+	.arrow {
+		display: grid;
 		flex: 0 0 auto;
-		padding: 9px 14px;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		padding: 0;
 		border: 1px solid var(--bg-hairline);
-		border-radius: var(--bg-radius-pill);
+		border-radius: 50%;
 		background: var(--bg-card);
 		color: var(--bg-ink);
-		font: inherit;
-		font-size: 14px;
 		cursor: pointer;
 	}
-	.chip:focus-visible {
+	.arrow:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}

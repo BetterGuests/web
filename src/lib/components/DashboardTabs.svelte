@@ -32,29 +32,4 @@
 		overflow-x: auto;
 		scrollbar-width: none;
 	}
-	@media (max-width: 720px) {
-		.tabs {
-			margin-inline: calc(var(--bg-page-x, 16px) * -1);
-			padding-inline: var(--bg-page-x, 16px);
-			scroll-padding-inline: var(--bg-page-x, 16px);
-		}
-		.tabs :global(.bg-segmented) {
-			gap: 6px;
-			padding: 0;
-			box-shadow: none;
-		}
-		.tabs :global(.bg-segmented .thumb) {
-			top: 0;
-			bottom: 0;
-		}
-		.tabs :global(.bg-segmented button) {
-			height: 34px;
-			padding: 0 12px;
-			box-shadow: inset 0 0 0 1px var(--bg-secondary-border);
-			font-size: 14px;
-		}
-		.tabs :global(.bg-segmented button.selected) {
-			box-shadow: none;
-		}
-	}
 </style>

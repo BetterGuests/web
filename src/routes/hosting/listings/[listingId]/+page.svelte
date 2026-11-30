@@ -1,16 +1,18 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import CalendarSync from '#lib/components/CalendarSync.svelte';
+	import { Button } from '#lib/brand/index.ts';
 	import ConversationList from '#lib/components/ConversationList.svelte';
-	import HostBlockDates from '#lib/components/HostBlockDates.svelte';
 	import HostStayRow from '#lib/components/HostStayRow.svelte';
 	import ListingCalendar from '#lib/components/ListingCalendar.svelte';
+	import ListingToolSheet from '#lib/components/ListingToolSheet.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import type { BlockedDates } from '#lib/stays/calendarSync.ts';
 	import { hostCover } from '#lib/stays/hostCovers.svelte.ts';
 	import { localDay, todayBoard } from '#lib/stays/hostDashboard.ts';
 	import { getHostHub } from '#lib/stays/hostHub.ts';
+	import type { ListingTool } from '#lib/stays/listingTools.ts';
+	import { openFromClick, showListingTool } from '#lib/ui/toolSheet.ts';
 
 	const hub = getHostHub();
 	const today = localDay(new Date());
@@ -32,25 +34,45 @@
 		)
 	);
 
-	const links = $derived.by(() => {
+	const links = $derived.by((): { label: string; href: string; tool?: ListingTool }[] => {
 		const params = { listingId };
 		return [
 			listing?.published
 				? { label: 'View', href: resolve('/stays/[id]', { id: listingId }) }
-				: { label: 'Publish', href: resolve('/hosting/listings/[listingId]/publish', params) },
-			{ label: 'Photos', href: resolve('/hosting/listings/[listingId]/photos', params) },
-			{ label: 'Price', href: resolve('/hosting/listings/[listingId]/price', params) },
-			{ label: 'Arrival', href: resolve('/hosting/listings/[listingId]/arrival', params) },
-			{ label: 'Welcome', href: resolve('/hosting/listings/[listingId]/welcome', params) },
+				: {
+						label: 'Publish',
+						href: resolve('/hosting/listings/[listingId]/publish', params)
+					},
+			{
+				label: 'Photos',
+				tool: 'photos',
+				href: resolve('/hosting/listings/[listingId]/photos', params)
+			},
+			{
+				label: 'Price',
+				tool: 'price',
+				href: resolve('/hosting/listings/[listingId]/price', params)
+			},
+			{
+				label: 'Arrival',
+				tool: 'arrival',
+				href: resolve('/hosting/listings/[listingId]/arrival', params)
+			},
+			{
+				label: 'Welcome',
+				tool: 'welcome',
+				href: resolve('/hosting/listings/[listingId]/welcome', params)
+			},
 			{
 				label: 'Automatic messages',
+				tool: 'messages',
 				href: resolve('/hosting/listings/[listingId]/messages', params)
 			}
 		];
 	});
 
-	function showBlocks(dates: BlockedDates[]) {
-		hub.showBlocks(listingId, dates);
+	function openLink(event: MouseEvent, tool: ListingTool | undefined) {
+		if (tool) openFromClick(event, { listingId, tool });
 	}
 </script>
 
@@ -76,8 +98,14 @@
 
 	<nav class="links" aria-label="Manage {listing.title}">
 		{#each links as link (link.label)}
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-			<a href={link.href}>{link.label}</a>
+			<!-- eslint-disable svelte/no-navigation-without-resolve -->
+			<a
+				href={link.href}
+				onclick={(event) => {
+					openLink(event, link.tool);
+				}}>{link.label}</a
+			>
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		{/each}
 	</nav>
 
@@ -88,14 +116,22 @@
 		<div class="columns">
 			<div class="column">
 				<ListingCalendar {bookings} blocks={hub.blocks[listingId] ?? []} />
-				<details>
-					<summary>Block dates</summary>
-					<HostBlockDates {listingId} onblocks={showBlocks} />
-				</details>
-				<details>
-					<summary>Sync calendars</summary>
-					<CalendarSync {listingId} onblocks={showBlocks} />
-				</details>
+				<div class="date-tools">
+					<Button
+						variant="secondary"
+						size="md"
+						onclick={() => {
+							showListingTool({ listingId, tool: 'block' });
+						}}>Block dates</Button
+					>
+					<Button
+						variant="secondary"
+						size="md"
+						onclick={() => {
+							showListingTool({ listingId, tool: 'sync' });
+						}}>Sync calendars</Button
+					>
+				</div>
 			</div>
 			<div class="column">
 				<section class="group" aria-labelledby="listing-messages">
@@ -113,6 +149,13 @@
 		</div>
 	{/key}
 {/if}
+
+<ListingToolSheet
+	onblocks={(id: string, dates: BlockedDates[]) => {
+		hub.showBlocks(id, dates);
+	}}
+	onclosed={() => void hub.refresh()}
+/>
 
 <style>
 	.banner {
@@ -189,18 +232,10 @@
 		flex-direction: column;
 		gap: 12px;
 	}
-	details {
-		border-top: 1px solid var(--bg-hairline);
-	}
-	summary {
-		padding: 14px 0;
-		font-size: 15px;
-		font-weight: 500;
-		cursor: pointer;
-	}
-	summary:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
+	.date-tools {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
 	}
 	h2 {
 		margin: 0;

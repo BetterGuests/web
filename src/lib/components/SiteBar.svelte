@@ -1301,7 +1301,7 @@
 	@media (max-width: 720px) {
 		.condensed .center {
 			grid-row: 2;
-			translate: 0 calc(-100% - var(--condensed-lift, 14px));
+			translate: 0 calc(-50% - 30px);
 		}
 	}
 	@media (prefers-reduced-motion: no-preference) {

@@ -11,8 +11,10 @@
 	import { US_TIME_ZONES, formatClock } from '#lib/trips/trips.ts';
 	import type { ArrivalGuide } from '#lib/trips/types.ts';
 	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
+	import { toolSheet } from '#lib/ui/toolSheet.ts';
 
-	const listingId = $derived(page.params.listingId ?? '');
+	const sheet = toolSheet();
+	const listingId = $derived(sheet?.listingId ?? page.params.listingId ?? '');
 
 	let guide = $state<ArrivalGuide | null>(null);
 	let failed = $state(false);

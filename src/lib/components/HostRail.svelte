@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import type { Conversation } from '#lib/api/messages.ts';
+	import Icon from '#lib/components/Icon.svelte';
 	import NotificationBadge from '#lib/components/NotificationBadge.svelte';
 	import { dragScroll } from '#lib/dragScroll.ts';
 	import { hostCover } from '#lib/stays/hostCovers.svelte.ts';
@@ -16,6 +17,7 @@
 
 	const activeId = $derived(page.params.listingId);
 	const onOverview = $derived(page.url.pathname === resolve('/hosting'));
+	const managing = $derived(page.url.pathname === resolve('/hosting/listings'));
 
 	const MOSAIC_CELLS = [0, 1, 2, 3];
 
@@ -47,7 +49,7 @@
 						</span>
 					{/each}
 				</span>
-				<span class="name">Overview</span>
+				<span class="name">All</span>
 			</a>
 		</li>
 		{#each listings as listing (listing.id)}
@@ -82,11 +84,17 @@
 		</li>
 		<li>
 			<a
-				class="manage"
-				aria-current={page.url.pathname === resolve('/hosting/listings') ? 'page' : undefined}
+				class="tile"
+				class:active={managing}
+				aria-current={managing ? 'page' : undefined}
 				href={resolve('/hosting/listings')}
-				draggable="false">Manage listings</a
+				draggable="false"
 			>
+				<span class="face glyph">
+					<Icon name="sliders" size={22} />
+					<span>Manage listings</span>
+				</span>
+			</a>
 		</li>
 	</ul>
 </nav>
@@ -111,8 +119,7 @@
 		color: var(--bg-ink-2);
 		text-decoration: none;
 	}
-	.tile:focus-visible,
-	.manage:focus-visible {
+	.tile:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}
@@ -191,16 +198,6 @@
 	.active .face {
 		border-color: var(--bg-ink);
 	}
-	.manage {
-		display: inline-block;
-		padding: 4px 8px;
-		color: var(--bg-ink-2);
-		font-size: 13px;
-	}
-	.manage[aria-current='page'] {
-		color: var(--bg-ink);
-		font-weight: 600;
-	}
 	@media (max-width: 900px) {
 		ul {
 			flex-direction: row;
@@ -216,9 +213,6 @@
 			min-height: 0;
 			text-align: center;
 			font-size: 13px;
-		}
-		li:last-child {
-			align-self: center;
 		}
 	}
 </style>

@@ -4,7 +4,7 @@ import { fetchListingSetup } from '#lib/api/listingMedia.ts';
 const covers = new SvelteMap<string, string>();
 const requested: Record<string, boolean> = {};
 
-async function loadCover(listingId: string): Promise<void> {
+export async function reloadCover(listingId: string): Promise<void> {
 	try {
 		const setup = await fetchListingSetup(listingId);
 		covers.set(listingId, setup.photos[0]?.url ?? '');
@@ -16,7 +16,7 @@ async function loadCover(listingId: string): Promise<void> {
 export function hostCover(listingId: string): string {
 	if (!requested[listingId]) {
 		requested[listingId] = true;
-		queueMicrotask(() => void loadCover(listingId));
+		queueMicrotask(() => void reloadCover(listingId));
 	}
 	return covers.get(listingId) ?? '';
 }

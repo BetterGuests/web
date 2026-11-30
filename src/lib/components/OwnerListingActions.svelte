@@ -4,7 +4,7 @@
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { failureOf } from '#lib/api/api.ts';
 	import { deleteListing } from '#lib/api/listings.ts';
-	import { Button } from '#lib/brand/index.ts';
+	import CardMenu from '#lib/components/CardMenu.svelte';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import { forgetHostListing } from '#lib/stays/hostListings.ts';
 	import {
@@ -15,7 +15,7 @@
 	} from '#lib/stays/listingRemoval.ts';
 	import { showToast } from '#lib/ui/toast.svelte.ts';
 
-	let { listingId }: { listingId: string } = $props();
+	let { listingId, title }: { listingId: string; title: string } = $props();
 
 	const ctx = useClerkContext();
 
@@ -29,6 +29,15 @@
 		confirming = false;
 		showToast('Listing deleted', { tone: 'info' });
 		await goto(resolve('/hosting/listings'), { replace: true, refreshAll: true });
+	}
+
+	function edit() {
+		void goto(resolve('/hosting/listings/[listingId]/photos', { listingId }));
+	}
+
+	function askToDelete() {
+		failure = '';
+		confirming = true;
 	}
 
 	async function destroy() {
@@ -48,28 +57,7 @@
 	}
 </script>
 
-<section class="owner" aria-label="Your listing">
-	<span class="note">This is your listing.</span>
-	<div class="actions">
-		<Button
-			variant="secondary"
-			size="md"
-			href={resolve('/hosting/listings/[listingId]/photos', { listingId })}
-		>
-			Edit
-		</Button>
-		<Button
-			variant="danger"
-			size="md"
-			onclick={() => {
-				failure = '';
-				confirming = true;
-			}}
-		>
-			Delete listing
-		</Button>
-	</div>
-</section>
+<CardMenu label={title} editLabel="Edit" onedit={edit} ondelete={askToDelete} />
 <ConfirmDelete
 	bind:open={confirming}
 	title={removalTitle(1)}
@@ -78,26 +66,3 @@
 	error={failure}
 	onconfirm={destroy}
 />
-
-<style>
-	.owner {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
-		padding: 16px 20px;
-		border-radius: var(--bg-radius-card);
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-rest);
-	}
-	.note {
-		font-size: 15px;
-		font-weight: 500;
-	}
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 10px;
-	}
-</style>

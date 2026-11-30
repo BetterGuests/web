@@ -399,6 +399,12 @@
 		</button>
 	{/snippet}
 
+	{#snippet ownerMenu()}
+		{#if ownership.owned}
+			<OwnerListingActions listingId={stay.id} title={stay.title} />
+		{/if}
+	{/snippet}
+
 	{#snippet backButton()}
 		<button class="round" type="button" aria-label="Back" onclick={goBack}>
 			<Icon name="back" size={20} />
@@ -420,6 +426,7 @@
 					{#snippet leading()}{@render heartGlyph()}{/snippet}
 					{saved ? 'Saved' : 'Save'}
 				</Button>
+				{@render ownerMenu()}
 			</div>
 		</div>
 
@@ -452,17 +459,16 @@
 			<span class="counter">{slide} / {stay.photos.length}</span>
 			<div class="float">
 				{@render backButton()}
-				<div class="topbar-right">{@render roundActions()}</div>
+				<div class="topbar-right">
+					{@render roundActions()}
+					{@render ownerMenu()}
+				</div>
 			</div>
 			<button class="show-all glass" type="button" onclick={() => (tourOpen = true)}>
 				<Icon name="grid" size="lh" />
 				Show all photos
 			</button>
 		</section>
-
-		{#if ownership.owned}
-			<OwnerListingActions listingId={stay.id} />
-		{/if}
 
 		<div class="columns">
 			<div class="details">
@@ -1120,11 +1126,20 @@
 		display: none;
 	}
 	.topbar-right {
+		--dots-size: 40px;
+		--dots-border: 1px solid rgba(255, 255, 255, 0.14);
+		--dots-surface: rgba(31, 27, 22, 0.42);
+		--dots-ink: #faf8f3;
 		display: flex;
 		gap: 10px;
 	}
 	.tools {
+		--dots-size: 48px;
+		--dots-border: 1px solid var(--bg-secondary-border);
+		--dots-surface: var(--bg-card);
+		--dots-ink: var(--bg-ink);
 		display: flex;
+		align-items: center;
 		gap: 10px;
 	}
 	.heart {

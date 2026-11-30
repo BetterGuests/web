@@ -3,8 +3,10 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { listHostListings } from '#lib/api/hosting.ts';
+	import ListingToolSheet from '#lib/components/ListingToolSheet.svelte';
 	import { dragScroll } from '#lib/dragScroll.ts';
 	import type { HostListing } from '#lib/stays/hostListings.ts';
+	import { openFromClick } from '#lib/ui/toolSheet.ts';
 
 	let listings = $state<HostListing[]>([]);
 	let failed = $state(false);
@@ -37,6 +39,9 @@
 					<a
 						href={resolve('/hosting/listings/[listingId]/messages', { listingId: listing.id })}
 						draggable="false"
+						onclick={(event) => {
+							openFromClick(event, { listingId: listing.id, tool: 'messages' });
+						}}
 					>
 						<span class="name">{listing.title}</span>
 						<span class="hint">Edit check-in and checkout messages</span>
@@ -46,6 +51,8 @@
 		</ul>
 	</section>
 {/if}
+
+<ListingToolSheet />
 
 <style>
 	h2 {
