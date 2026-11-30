@@ -152,6 +152,7 @@
 			hostName: 'Dana',
 			guestName: 'Sam',
 			guestVerified: trip.status !== 'requested',
+			verificationLevel: '',
 			createdAt: now.toISOString()
 		};
 	}
