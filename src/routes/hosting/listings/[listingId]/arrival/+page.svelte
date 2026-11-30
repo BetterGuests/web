@@ -59,8 +59,9 @@
 		<div class="bg-state-fill" aria-busy="true"><Skeleton height="240px" radius="22px" /></div>
 	{:else}
 		<p class="meta">
-			{guide.listingTitle}. Booked guests see the entry code and Wi-Fi from 48 hours before check-in
-			until checkout. Check-in times cannot change while a guest is staying.
+			{guide.listingTitle}. Booked guests see the entry code and Wi-Fi from 48 hours before
+			check-in, once free cancellation has ended, until checkout. Check-in times cannot change while
+			a guest is staying.
 		</p>
 		<p class="meta">
 			Send these to guests in

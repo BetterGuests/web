@@ -150,7 +150,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				list: [
 					'A host has 12 hours to answer a request, never past check-in. If they do not, the request ends and you are not charged.',
 					'Before approval you can cancel for free.',
-					'After approval you get a full refund if you cancel within 4 hours, or 5 or more days before check-in. The 4 hours end at check-in.',
+					'After approval you get a full refund if you cancel within 4 hours, or 5 or more days before check-in. The 4 hours end at check-in. Entry details show from 48 hours before check-in, and not until free cancellation has ended.',
 					'Any other cancellation before check-in refunds half of the nightly price, plus the whole cleaning fee if you paid one.',
 					'After check-in there is no automatic refund, including if you do not arrive.',
 					'If a host cancels, you get a full refund. Hosts cannot cancel after check-in without our team. Three host cancellations in 12 months pause the listing.',

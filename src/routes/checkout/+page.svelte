@@ -575,7 +575,8 @@
 							Your host has 12 hours to answer. Full refund if you cancel within 4 hours of
 							approval, or 5 or more days before check-in. After that you get half
 							{cleaningFee > 0 ? 'of the nightly price back, plus the whole cleaning fee' : 'back'}.
-							No automatic refund after check-in.
+							No automatic refund after check-in. Entry details show once free cancellation has
+							ended.
 						</p>
 					</div>
 					<div class="block changeable">

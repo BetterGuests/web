@@ -43,7 +43,7 @@ export const FAQ_TOPICS: readonly FaqTopic[] = [
 			{
 				question: 'How much do I get back if I cancel?',
 				answer:
-					'You get a full refund within 4 hours of approval, or 5 or more days before check-in. After that you get half back. A cleaning fee is always refunded in full when you cancel. There is no automatic refund after check-in.'
+					'You get a full refund within 4 hours of approval, or 5 or more days before check-in. After that you get half back. A cleaning fee is always refunded in full when you cancel. There is no automatic refund after check-in. Entry details show from 48 hours before check-in, so after a last-minute booking you get them once free cancellation has ended.'
 			},
 			{
 				question: 'What if my host cancels?',
