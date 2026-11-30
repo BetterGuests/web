@@ -31,7 +31,7 @@
 	);
 </script>
 
-<Modal bind:open narrow small title="You already have a trip" onclose={onkeep}>
+<Modal bind:open narrow title="You already have a trip" onclose={onkeep}>
 	<div class="other">
 		<img src="/icons/leather-suitcase.png" alt="" width="120" height="120" draggable="false" />
 		<p class="place">{trip.listingTitle}</p>

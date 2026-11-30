@@ -30,7 +30,7 @@
 	}
 </script>
 
-<Modal bind:open title="Select dates" seamless>
+<Modal bind:open title="Select dates">
 	<div class="dates-sheet">
 		<RangeCalendar bind:start bind:end {booked} stacked />
 	</div>

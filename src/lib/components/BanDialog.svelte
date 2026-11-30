@@ -51,7 +51,6 @@
 	}
 	title="Ban {person?.name ?? 'this account'}?"
 	narrow
-	small
 >
 	<form onsubmit={submit}>
 		<p>

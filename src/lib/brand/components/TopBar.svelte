@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CloseButton from './CloseButton.svelte';
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 
@@ -26,8 +27,10 @@
 </script>
 
 <header class="bg-top-bar">
-	{#if backHref}
-		<a class="round" href={resolve(backHref)} aria-label={close ? 'Close' : 'Back'}>
+	{#if backHref && close}
+		<CloseButton href={resolve(backHref)} />
+	{:else if backHref}
+		<a class="round" href={resolve(backHref)} aria-label="Back">
 			<svg
 				width="18"
 				height="18"
@@ -37,7 +40,7 @@
 				stroke-width="1.7"
 				stroke-linecap="round"
 				stroke-linejoin="round"
-				aria-hidden="true"><path d={close ? 'M6 6l12 12M18 6L6 18' : 'M15 5l-7 7 7 7'} /></svg
+				aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg
 			>
 		</a>
 	{/if}

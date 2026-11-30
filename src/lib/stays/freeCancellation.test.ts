@@ -6,8 +6,9 @@ const TODAY = new Date(2026, 10, 29, 15, 30);
 
 void test('names the day five days before check-in', () => {
 	assert.deepEqual(freeCancellationNote(new Date(2026, 11, 16), TODAY), {
-		lead: 'Free cancellation before',
-		strong: 'December 11'
+		lead: 'Free cancellation until',
+		strong: 'December 11',
+		compact: 'Dec 11'
 	});
 });
 
@@ -18,6 +19,7 @@ void test('keeps the date while at least one whole day is left', () => {
 void test('falls back to the four hour window once the date has arrived', () => {
 	assert.deepEqual(freeCancellationNote(new Date(2026, 11, 4), TODAY), {
 		lead: 'Free cancellation for',
-		strong: '4 hours after approval'
+		strong: '4 hours after approval',
+		compact: '4 hours after approval'
 	});
 });

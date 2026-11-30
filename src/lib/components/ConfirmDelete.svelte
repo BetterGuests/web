@@ -38,7 +38,7 @@
 	const unlocked = $derived(passesGuard(typed, guard));
 </script>
 
-<Modal bind:open narrow small {title}>
+<Modal bind:open narrow {title}>
 	<div class="confirm">
 		<p>{message}</p>
 		{#if guard && !blocked}

@@ -5,7 +5,7 @@
 	import { closeVerifiedBadge, verifiedBadge } from '#lib/content/verifiedBadge.svelte.ts';
 
 	const CONFIRM_BEAT_MS = 1400;
-	const STAMP_SIZE = 176;
+	const STAMP_SIZE = 80;
 
 	let layer = $state<HTMLElement | null>(null);
 	let action = $state<HTMLDivElement | null>(null);
@@ -60,7 +60,9 @@
 				<span class="spinner" aria-hidden="true"></span>
 			{/if}
 		</div>
-		<h2 class="serif" role="status">{stampReady ? 'ID verified' : 'Confirming your ID'}</h2>
+		<h2 class="bg-popup-headline" role="status">
+			{stampReady ? 'ID verified' : 'Confirming your ID'}
+		</h2>
 		<p class="sub">
 			{stampReady ? 'Your badge now shows on your profile.' : 'One moment while we finish up.'}
 		</p>
@@ -118,8 +120,8 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		width: 176px;
-		height: 176px;
+		width: 80px;
+		height: 80px;
 	}
 	.spinner {
 		width: 56px;
@@ -128,14 +130,6 @@
 		border: 3px solid var(--bg-hairline);
 		border-top-color: var(--bg-verified);
 		border-radius: var(--bg-radius-pill);
-	}
-	.serif {
-		margin: 0;
-		font-family: var(--bg-serif);
-		font-size: 36px;
-		font-weight: 400;
-		letter-spacing: -0.03em;
-		line-height: 1;
 	}
 	.sub {
 		margin: 0;
@@ -181,6 +175,16 @@
 		to {
 			opacity: 1;
 			transform: translateY(0) scale(1);
+		}
+	}
+	@media (max-width: 720px) {
+		.stamp {
+			width: 64px;
+			height: 64px;
+		}
+		.stamp :global(svg) {
+			width: 64px;
+			height: 64px;
 		}
 	}
 </style>

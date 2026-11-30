@@ -55,7 +55,7 @@
 
 {#if ctx.auth.userId && stages.length > 0}
 	<button class="skip" type="button" onclick={show}>Skip ahead</button>
-	<Modal bind:open title="Skip this test booking ahead" narrow small>
+	<Modal bind:open title="Skip this test booking ahead" narrow>
 		<div class="sheet">
 			<p>This moves the booking's dates so the next step opens now.</p>
 			{#each stages as stage (stage.value)}

@@ -11,6 +11,7 @@ declare global {
 		}
 		interface PageState {
 			checkoutStep?: string;
+			nearbyMap?: string;
 		}
 		interface PageData {
 			visitor?: Visitor;

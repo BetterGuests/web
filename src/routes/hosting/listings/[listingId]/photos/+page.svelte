@@ -286,7 +286,7 @@
 	<PhotoUploadToast {...progress} />
 {/if}
 
-<Modal bind:open={overlayOpen} small title="Upload photos">
+<Modal bind:open={overlayOpen} title="Upload photos">
 	{#if setup}
 		<div class="overlay">
 			<p class="lede" role="status">

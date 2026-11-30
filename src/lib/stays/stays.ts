@@ -1,3 +1,4 @@
+import { getPublicProfile, type PublicProfile } from '#lib/api/publicProfile.ts';
 import { api, failureOf, setApiBaseUrl } from '#lib/api/api.ts';
 import {
 	isRecord,
@@ -154,6 +155,19 @@ export async function loadStay({ fetch, parent }: LoadContext, id: string): Prom
 	} catch (failure) {
 		const { status } = failureOf(failure);
 		if (status === NOT_FOUND || status === BAD_REQUEST) return null;
+		throw failure;
+	}
+}
+
+export async function loadPublicProfile(
+	{ fetch, parent }: LoadContext,
+	userId: string
+): Promise<PublicProfile | null> {
+	await configureApi(parent);
+	try {
+		return await getPublicProfile(userId, { fetch });
+	} catch (failure) {
+		if (failureOf(failure).status === NOT_FOUND) return null;
 		throw failure;
 	}
 }

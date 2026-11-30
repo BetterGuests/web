@@ -1,7 +1,7 @@
 <script lang="ts">
+	import CloseButton from '#lib/brand/components/CloseButton.svelte';
 	import { onDestroy, onMount } from 'svelte';
 	import { Button } from '#lib/brand/index.ts';
-	import Icon from '#lib/components/Icon.svelte';
 	import type { Side } from '#lib/identity/types.ts';
 	import { SIDE_PROMPTS } from '#lib/identity/flow.ts';
 	import { aspectFor, cropRect, guideRect, largeEnough, type Rect } from '#lib/identity/framing.ts';
@@ -238,6 +238,9 @@
 
 <section class="capture" class:immersive aria-labelledby="capture-title">
 	<header class="head">
+		{#if onclose}
+			<CloseButton label="Close camera" onclick={onclose} />
+		{/if}
 		<div>
 			<h2 id="capture-title">{prompt.title}</h2>
 			<p class="hint">
@@ -248,11 +251,6 @@
 						: 'Is every detail sharp and easy to read?'}
 			</p>
 		</div>
-		{#if onclose}
-			<button type="button" class="close" aria-label="Close camera" onclick={onclose}>
-				<Icon name="close" size={18} />
-			</button>
-		{/if}
 	</header>
 
 	<div
@@ -362,33 +360,18 @@
 	.head {
 		display: flex;
 		align-items: flex-start;
-		justify-content: space-between;
 		gap: 12px;
 	}
 	h2 {
 		margin: 0;
-		font-size: 1.25rem;
+		font-size: 16px;
+		font-weight: 500;
+		line-height: 1.3;
+		letter-spacing: -0.03em;
 	}
 	.hint {
 		margin: 4px 0 0;
 		color: var(--bg-ink-2);
-	}
-	.close {
-		display: grid;
-		flex: 0 0 44px;
-		place-items: center;
-		width: 44px;
-		height: 44px;
-		padding: 0;
-		border: 0;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-sunken);
-		color: var(--bg-ink);
-		cursor: pointer;
-	}
-	.close:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
 	}
 	.stage {
 		position: relative;

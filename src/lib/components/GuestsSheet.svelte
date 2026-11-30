@@ -21,7 +21,7 @@
 	}
 </script>
 
-<Modal bind:open title="Guests" narrow seamless>
+<Modal bind:open title="Guests" narrow>
 	<CountStepper label="Guests" limits={{ min: 1, max: maxGuests, step: 1 }} bind:value={draft} />
 	<p class="limit">This stay fits up to {maxGuests}.</p>
 	<Button fullWidth onclick={save}>Save guests</Button>

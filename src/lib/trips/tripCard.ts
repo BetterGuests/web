@@ -192,7 +192,7 @@ function hostNext(moments: Moments): Next {
 				? say('You said yes', 'We are taking the payment.')
 				: say('Waiting for payment', `${guest} has not paid yet.`);
 		case 'declined':
-			return say('You declined', 'Your dates are open again.');
+			return say('You denied this request', 'Your dates are open again.');
 		case 'cancelled':
 			return say('Booking cancelled');
 		case 'completed':

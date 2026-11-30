@@ -1,8 +1,8 @@
 <script lang="ts">
+	import CloseButton from '#lib/brand/components/CloseButton.svelte';
 	import { tick } from 'svelte';
 	import { cubicIn, cubicOut } from 'svelte/easing';
 	import { fade, type TransitionConfig } from 'svelte/transition';
-	import Icon from '#lib/components/Icon.svelte';
 	import NotificationList from '#lib/components/NotificationList.svelte';
 	import { cssMs, motionMs, popIn, popOut, prefersReducedMotion } from '#lib/ui/motion.ts';
 	import { closeNotifications, notificationsOverlay } from '#lib/ui/notificationsOverlay.svelte.ts';
@@ -100,10 +100,8 @@
 	>
 		{#if sheet}<div class="grabber" aria-hidden="true"></div>{/if}
 		<header>
+			<CloseButton onclick={closeNotifications} />
 			<h2>Notifications</h2>
-			<button class="close" type="button" aria-label="Close" onclick={closeNotifications}>
-				<Icon name="close" size={18} />
-			</button>
 		</header>
 		<div class="body">
 			<NotificationList onopen={closeNotifications} />
@@ -160,36 +158,16 @@
 	header {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
-		padding: 16px 16px 8px 22px;
+		gap: 12px;
+		padding: 16px 16px 8px;
 	}
 	h2 {
 		margin: 0;
 		font-family: var(--bg-sans);
-		font-size: 22px;
+		font-size: 16px;
 		font-weight: 500;
-		letter-spacing: -0.04em;
-	}
-	.close {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 36px;
-		height: 36px;
-		padding: 0;
-		border: 0;
-		border-radius: var(--bg-radius-pill);
-		background: transparent;
-		color: var(--bg-ink);
-		cursor: pointer;
-		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
-	}
-	.close:hover {
-		background: var(--bg-sunken);
-	}
-	.close:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
+		line-height: 1.3;
+		letter-spacing: -0.03em;
 	}
 	.body {
 		flex: 1 1 auto;

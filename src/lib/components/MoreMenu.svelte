@@ -43,7 +43,7 @@
 				style: 'promo'
 			},
 			{ label: 'How cashback works', action: 'cashback', style: 'plain' },
-			{ label: 'How verification works', action: 'verification', style: 'plain' },
+			{ label: 'ID verification', action: 'verification', style: 'plain' },
 			{ label: 'How disputes get resolved', action: 'disputes', style: 'plain' },
 			{ label: 'Trust & safety', href: resolve('/[slug]', { slug: 'trust' }), style: 'plain' }
 		],

@@ -14,6 +14,7 @@
 	const guide = $derived(GUIDES[howItWorks.guide]);
 	const steps = $derived(guide.steps);
 	const last = $derived(steps.length - 1);
+	const hasList = $derived(steps.some((step) => step.art === 'tasks'));
 
 	let current = $state(0);
 	let swipeStart: number | null = null;
@@ -77,10 +78,16 @@
 <svelte:window onkeydown={handleKey} />
 
 <Modal bare title={guide.title} bind:open={howItWorks.isOpen} onclose={closeHowItWorks}>
-	<div class="deck" role="presentation" onpointerdown={startSwipe} onpointerup={endSwipe}>
+	<div
+		class="deck"
+		class:listed={hasList}
+		role="presentation"
+		onpointerdown={startSwipe}
+		onpointerup={endSwipe}
+	>
 		<div class="art-frame" aria-hidden="true" bind:this={artFrame}>
 			{#each steps as step, index (step.key)}
-				<div class="art" data-state={stateOf(index)}>
+				<div class="art" class:list={step.art === 'tasks'} data-state={stateOf(index)}>
 					{#if step.art === 'tasks'}
 						<ChoreTicks active={howItWorks.isOpen && index === current} />
 					{:else}
@@ -100,7 +107,7 @@
 				>
 					<div class="copy">
 						<p class="kicker">Step {index + 1} of {steps.length}</p>
-						<h2 class="title">{step.title}</h2>
+						<h2 class="bg-popup-headline">{step.title}</h2>
 						<p class="text">{step.body}</p>
 					</div>
 				</section>
@@ -177,6 +184,9 @@
 		padding: 72px 32px;
 		opacity: 0;
 	}
+	.art.list {
+		padding-block: 16px;
+	}
 	.art[data-state='current'] {
 		opacity: 1;
 	}
@@ -221,15 +231,6 @@
 		font-weight: 500;
 		letter-spacing: 0.04em;
 		text-transform: uppercase;
-	}
-	.title {
-		margin: 0;
-		font-family: var(--bg-sans);
-		font-size: clamp(32px, 4vw, 42px);
-		font-weight: 500;
-		line-height: 1.05;
-		letter-spacing: -0.06em;
-		text-wrap: balance;
 	}
 	.text {
 		margin: 0;
@@ -309,6 +310,15 @@
 		}
 		.art :global(.art) {
 			max-height: 100%;
+		}
+		.art.list {
+			padding: 72px 16px 16px;
+		}
+		.listed .art-frame {
+			height: min(420px, 56%);
+		}
+		.listed .slide {
+			grid-template-rows: min(420px, 56%) 1fr;
 		}
 		.stage {
 			min-height: 0;

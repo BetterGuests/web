@@ -63,7 +63,7 @@
 		{/if}
 		{#if about.count}
 			<section>
-				<h2>About you · ★ {about.average.toFixed(1)} from {about.count}</h2>
+				<h2>About you · ★ {about.average.toFixed(1)}</h2>
 				<ReviewRow reviews={about.reviews} label="Reviews from hosts" showListing />
 			</section>
 		{/if}

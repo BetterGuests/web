@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { showDialog } from '#lib/ui/showDialog.ts';
 	import { onDestroy } from 'svelte';
 	import { Button } from '#lib/brand/index.ts';
 	import ChoiceTiles from '#lib/components/ChoiceTiles.svelte';
@@ -47,7 +48,7 @@
 
 	$effect(() => {
 		if (!cameraDialog) return;
-		if (shooting && !cameraDialog.open) cameraDialog.showModal();
+		if (shooting && !cameraDialog.open) showDialog(cameraDialog);
 		if (!shooting && cameraDialog.open) cameraDialog.close();
 	});
 

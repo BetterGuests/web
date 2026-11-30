@@ -37,8 +37,14 @@
 		searchHidden?: boolean;
 		hideOnMobile?: boolean;
 		overlay?: boolean;
+		clearOver?: HTMLElement;
+		statusTint?: string | null;
 		back?: boolean;
 		contained?: boolean;
+		detailed?: boolean;
+		below?: Snippet;
+		belowHidden?: boolean;
+		raised?: boolean;
 		mobileQuery?: string;
 		onsearch?: (event: SubmitEvent) => void;
 		onclear?: () => void;
@@ -68,8 +74,14 @@
 		searchHidden = false,
 		hideOnMobile = false,
 		overlay = false,
+		clearOver,
+		statusTint = null,
 		back = false,
 		contained = false,
+		detailed = false,
+		below,
+		belowHidden = false,
+		raised = false,
 		mobileQuery = '(max-width: 720px)',
 		onsearch,
 		onclear,
@@ -113,6 +125,7 @@
 	let miniSearch = $state<HTMLDivElement>();
 	let flowing = $state(false);
 	let scrolled = $state(false);
+	let bar = $state<HTMLElement>();
 	let menuOpen = $state(false);
 	let flipping = $state(false);
 	const open = $derived(search?.state.open ?? null);
@@ -162,13 +175,18 @@
 	});
 
 	$effect(() => {
+		const banner = clearOver;
 		const update = () => {
-			scrolled = window.scrollY > SCROLL_SOLID_PX;
+			scrolled = banner
+				? banner.getBoundingClientRect().bottom <= (bar?.offsetHeight ?? 0)
+				: window.scrollY > SCROLL_SOLID_PX;
 		};
 		update();
 		window.addEventListener('scroll', update, { passive: true });
+		window.addEventListener('resize', update);
 		return () => {
 			window.removeEventListener('scroll', update);
+			window.removeEventListener('resize', update);
 		};
 	});
 
@@ -238,6 +256,12 @@
 
 <svelte:window onpointerdown={closeOnOutsideClick} onkeydown={closeOnEscape} />
 
+<svelte:head>
+	{#if statusTint && mobile && overPhoto}
+		<meta name="theme-color" content={statusTint} />
+	{/if}
+</svelte:head>
+
 {#if search && mobile}
 	<SearchSheet {search} open={sheetOpen} from={() => startButton} />
 {/if}
@@ -251,6 +275,7 @@
 {/if}
 
 <header
+	bind:this={bar}
 	class="site-bar"
 	class:fixed={placement === 'fixed'}
 	class:hidden={barHidden}
@@ -262,9 +287,10 @@
 	class:gated={Boolean(gate)}
 	class:has-center={center}
 	class:contained
+	class:raised
 	inert={barHidden}
 >
-	<div class="site-row" class:has-back={back}>
+	<div class="site-row" class:has-back={back} class:detailed>
 		{#if back}
 			<button type="button" class="back" aria-label="Back" onclick={goBack}>
 				<Icon name="back" size={22} />
@@ -285,8 +311,17 @@
 		{#if search}
 			{#if mobile}
 				<button type="button" class="start-search" bind:this={startButton} onclick={startSearch}>
-					<Icon name="search" size="lh" />
-					<span>{startLabel}</span>
+					{#if detailed}
+						<span class="summary">
+							<span class="summary-where">{typedWhere || 'Homes nearby'}</span>
+							<span class="summary-rest"
+								>{search.whenText || 'Anytime'} · {search.whoText || 'Add guests'}</span
+							>
+						</span>
+					{:else}
+						<Icon name="search" size="lh" />
+						<span>{startLabel}</span>
+					{/if}
 				</button>
 			{:else}
 				<div
@@ -387,6 +422,9 @@
 				</a>
 			{/if}
 		</div>
+		{#if detailed && onfilters}
+			<div class="row-filter">{@render filterButton()}</div>
+		{/if}
 		<button
 			type="button"
 			class="menu-btn"
@@ -407,6 +445,9 @@
 			{/if}
 		</button>
 	</div>
+	{#if below}
+		<div class="below" class:folded={belowHidden} inert={belowHidden}>{@render below()}</div>
+	{/if}
 </header>
 
 {#if menuVisible}
@@ -500,6 +541,9 @@
 	}
 	.site-bar.flat:not(.expanded) {
 		box-shadow: 0 1px 0 transparent;
+	}
+	.site-bar.raised:not(.expanded) {
+		box-shadow: var(--bg-shadow-raised);
 	}
 	.site-row {
 		position: relative;
@@ -875,6 +919,29 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
+	.summary {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		line-height: 18px;
+	}
+	.start-search .summary-rest {
+		color: var(--bg-ink-2);
+		font-size: 13px;
+		font-weight: 400;
+	}
+	.row-filter,
+	.below {
+		display: none;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.below {
+			transition:
+				height 320ms var(--bg-card-ease),
+				margin-top 320ms var(--bg-card-ease),
+				opacity 220ms var(--bg-card-ease);
+		}
+	}
 	.start-search:focus-visible,
 	.mini-seg:focus-visible,
 	.dot:focus-visible {
@@ -1162,6 +1229,23 @@
 		.center {
 			grid-column: 1 / -1;
 			grid-row: 2;
+		}
+		.row-filter {
+			display: flex;
+		}
+		.site-row.detailed .menu-btn {
+			display: none;
+		}
+		.below {
+			display: block;
+			height: 40px;
+			margin: 10px -12px 0;
+			overflow: hidden;
+		}
+		.below.folded {
+			height: 0;
+			margin-top: 0;
+			opacity: 0;
 		}
 	}
 	@media (min-width: 721px) and (max-width: 1060px) {

@@ -2,7 +2,7 @@ import { getVerificationStatus } from '#lib/api/verificationStatus.ts';
 import type { NamedUser, OnboardingOptions, OnboardingStep } from '#lib/auth/types.ts';
 
 export function needsName(user: NamedUser | null | undefined): boolean {
-	return !(user?.firstName ?? '').trim();
+	return !(user?.firstName ?? '').trim() || !(user?.lastName ?? '').trim();
 }
 
 export async function nextOnboardingStep(

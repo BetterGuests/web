@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { watchKeyboardInset } from '#lib/ui/keyboardInset.ts';
+	import { showDialog } from '#lib/ui/showDialog.ts';
+	import CloseButton from '#lib/brand/components/CloseButton.svelte';
 	import type { Snippet } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 
@@ -8,9 +10,7 @@
 		title?: string;
 		wide?: boolean;
 		narrow?: boolean;
-		small?: boolean;
 		bare?: boolean;
-		seamless?: boolean;
 		sheet?: boolean;
 		compact?: boolean;
 		children: Snippet;
@@ -25,9 +25,7 @@
 		title = '',
 		wide = false,
 		narrow = false,
-		small = false,
 		bare = false,
-		seamless = false,
 		sheet = false,
 		compact = false,
 		children,
@@ -41,7 +39,7 @@
 
 	$effect(() => {
 		if (!dialog) return;
-		if (open && !dialog.open) dialog.showModal();
+		if (open && !dialog.open) showDialog(dialog);
 		if (!open && dialog.open) dialog.close();
 	});
 
@@ -67,7 +65,7 @@
 
 	function handleClose() {
 		if (open && !allowsClosing()) {
-			dialog?.showModal();
+			if (dialog) showDialog(dialog);
 			return;
 		}
 		open = false;
@@ -95,7 +93,6 @@
 	class:wide
 	class:narrow
 	class:bare
-	class:seamless
 	class:tall={sheet}
 	class:compact
 	aria-label={title}
@@ -105,24 +102,18 @@
 	onclick={handleBackdrop}
 >
 	<div class="sheet">
-		<header class="head">
+		<header class="head" class:backed={!!onback}>
+			{#if !compact}
+				<div class="dismiss">
+					<CloseButton onclick={requestClose} />
+				</div>
+			{/if}
 			{#if onback}
-				<button class="close" type="button" aria-label="Back" onclick={onback}>
+				<button class="back" type="button" aria-label="Back" onclick={onback}>
 					<Icon name="back" size={18} />
 				</button>
 			{/if}
-			{#if !compact}
-				<button
-					class="close"
-					class:end={sheet || !!onback}
-					type="button"
-					aria-label="Close"
-					onclick={requestClose}
-				>
-					<Icon name="close" size={18} />
-				</button>
-			{/if}
-			{#if title && !bare}{#key title}<h2 class="serif title" class:small>{title}</h2>{/key}{/if}
+			{#if title && !bare}{#key title}<h2 class="serif title">{title}</h2>{/key}{/if}
 		</header>
 		<div class="body">
 			{@render children()}
@@ -190,30 +181,36 @@
 		justify-content: center;
 		min-height: 64px;
 		padding: 0 64px;
-		border-bottom: 1px solid var(--bg-hairline);
 	}
-	.modal.seamless .head {
-		border-bottom: 0;
+	.head.backed {
+		padding: 0 112px;
 	}
 	.head h2 {
 		margin: 0;
 		overflow: hidden;
 		font-family: var(--bg-sans);
-		font-size: 24px;
-		font-weight: 500;
-		letter-spacing: -0.06em;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+		font-size: 16px;
+		font-weight: 500;
+		line-height: 1.3;
+		letter-spacing: -0.03em;
 	}
-	.close {
+	.dismiss {
 		position: absolute;
 		top: 50%;
-		left: 16px;
+		left: 12px;
+		transform: translateY(-50%);
+	}
+	.back {
+		position: absolute;
+		top: 50%;
+		left: 60px;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		width: 36px;
-		height: 36px;
+		width: 44px;
+		height: 44px;
 		padding: 0;
 		border: 0;
 		border-radius: var(--bg-radius-pill);
@@ -224,14 +221,10 @@
 		user-select: none;
 		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
 	}
-	.close.end {
-		right: 16px;
-		left: auto;
-	}
-	.close:hover {
+	.back:hover {
 		background: var(--bg-sunken);
 	}
-	.close:focus-visible {
+	.back:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}
@@ -250,23 +243,15 @@
 	.modal.bare .head {
 		position: absolute;
 		top: 0;
-		right: 0;
+		left: 0;
 		z-index: 2;
 		min-height: 0;
 		padding: 0;
-		border-bottom: 0;
 	}
-	.modal.bare .close {
+	.modal.bare .dismiss {
 		top: 16px;
-		right: 16px;
-		left: auto;
-		background: var(--bg-card);
-		box-shadow: inset 0 0 0 1px var(--bg-secondary-border);
+		left: 16px;
 		transform: none;
-	}
-	.modal.bare .close:hover {
-		background: var(--bg-card);
-		box-shadow: inset 0 0 0 1px var(--bg-secondary-border-hover);
 	}
 	.modal.bare .body {
 		display: flex;
@@ -314,10 +299,6 @@
 			opacity: 0;
 		}
 	}
-	.title.small {
-		font-size: 18px;
-		line-height: 1.3;
-	}
 	.title {
 		animation: bg-fade-in var(--motion-fast) var(--ease-out);
 	}
@@ -348,6 +329,17 @@
 	.modal.tall .sheet {
 		height: 100%;
 	}
+	.modal.tall .dismiss {
+		right: 12px;
+		left: auto;
+	}
+	.modal.tall .back {
+		left: 12px;
+	}
+	.modal.tall .head.backed {
+		padding: 0 64px;
+	}
+
 	.modal.tall.compact {
 		height: 360px;
 		max-height: calc(100dvh - var(--keyboard-inset, 0px) - 8px);

@@ -94,7 +94,7 @@
 					openHowItWorks('verification');
 				}}
 			>
-				How verification works
+				ID verification
 			</Button>
 		</article>
 

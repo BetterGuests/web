@@ -16,7 +16,6 @@
 		messaging?: boolean;
 		oncheckin?: () => void;
 		onrebook?: () => void;
-		onapprove?: () => void;
 		onwithdraw?: () => void;
 		onmessage: () => void;
 		pay?: Snippet;
@@ -31,7 +30,6 @@
 		messaging = false,
 		oncheckin,
 		onrebook,
-		onapprove,
 		onwithdraw,
 		onmessage,
 		pay,
@@ -45,25 +43,6 @@
 		booking.status === 'confirmed' && stay?.phase !== 'checked_out' ? stay?.arrival : undefined
 	);
 	const nightsLabel = $derived(`${booking.nights} night${booking.nights === 1 ? '' : 's'}`);
-	const withdrawable = $derived(
-		model.canWithdraw || (!guest && booking.status === 'requested' && !!onwithdraw)
-	);
-	const withdrawal = $derived(
-		guest
-			? {
-					start: 'Cancel request',
-					ask: 'Cancel this request? Your dates will be released.',
-					yes: 'Yes, cancel request',
-					keep: 'Keep request'
-				}
-			: {
-					start: 'Decline',
-					ask: `Decline ${booking.guestName}? Their card hold is released.`,
-					yes: 'Yes, decline',
-					keep: 'Go back'
-				}
-	);
-
 	let confirming = $state(false);
 </script>
 
@@ -75,10 +54,6 @@
 
 	{#if model.action === 'pay'}
 		{@render pay?.()}
-	{:else if model.action === 'approve'}
-		<Button {variant} fullWidth loading={busy} onclick={onapprove}>
-			Approve {booking.guestName}
-		</Button>
 	{:else if model.action === 'check_in'}
 		<Button {variant} fullWidth loading={busy} onclick={oncheckin}>Check in</Button>
 	{:else if model.action === 'checkout'}
@@ -187,18 +162,16 @@
 		<Button variant="secondary" fullWidth disabled={messaging} onclick={onmessage}>
 			Message {guest ? booking.hostName : booking.guestName}
 		</Button>
-		{#if withdrawable}
+		{#if model.canWithdraw}
 			{#if confirming}
-				<p class="note" role="alert">{withdrawal.ask}</p>
+				<p class="note" role="alert">Cancel this request? Your dates will be released.</p>
 				<Button variant="danger" fullWidth loading={busy} onclick={onwithdraw}>
-					{withdrawal.yes}
+					Yes, cancel request
 				</Button>
-				<Button variant="ghost" fullWidth onclick={() => (confirming = false)}>
-					{withdrawal.keep}
-				</Button>
+				<Button variant="ghost" fullWidth onclick={() => (confirming = false)}>Keep request</Button>
 			{:else}
 				<Button variant="danger" fullWidth disabled={busy} onclick={() => (confirming = true)}>
-					{withdrawal.start}
+					Cancel request
 				</Button>
 			{/if}
 		{/if}

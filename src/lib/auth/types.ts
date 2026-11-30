@@ -55,6 +55,7 @@ export type OnboardingStep = 'name' | 'id';
 
 export interface NamedUser {
 	firstName?: string | null;
+	lastName?: string | null;
 }
 
 export interface OnboardingOptions {

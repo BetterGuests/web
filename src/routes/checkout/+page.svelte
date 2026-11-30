@@ -30,6 +30,7 @@
 	import { brandAppearance } from '#lib/checkout/stripeAppearance.ts';
 	import { PAYMENT_ELEMENT_OPTIONS } from '#lib/checkout/paymentElement.ts';
 	import { PENDING_BOOKING_KEY } from '#lib/checkout/redirectReturn.ts';
+	import { useListingReturn } from '#lib/stays/listingReturn.ts';
 	import { bookingCancelledNotice, REQUEST_CANCELLED } from '#lib/trips/notices.ts';
 	import { tripCardPath } from '#lib/trips/trips.ts';
 	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
@@ -65,6 +66,9 @@
 	let { data }: PageProps = $props();
 
 	const stay = $derived(data.stay);
+	const backToListing = useListingReturn(() => ({
+		path: resolve('/stays/[id]', { id: stay.id })
+	}));
 	const nights = $derived(nightsBetween(data.start, data.end));
 
 	let phase = $state<Phase>('preparing');
@@ -462,7 +466,12 @@
 <div class="shell">
 	<SiteBar />
 	<main class="page">
-		<a class="back" href={resolve('/stays/[id]', { id: stay.id })} aria-label="Back to the stay">
+		<a
+			class="back"
+			href={resolve('/stays/[id]', { id: stay.id })}
+			aria-label="Back to the stay"
+			onclick={backToListing}
+		>
 			<Icon name="back" size={20} />
 		</a>
 		<h1>Confirm and pay</h1>
@@ -488,7 +497,12 @@
 									}}>Try again</Button
 								>
 							{/if}
-							<Button variant="ghost" fullWidth href={resolve('/stays/[id]', { id: stay.id })}>
+							<Button
+								variant="ghost"
+								fullWidth
+								href={resolve('/stays/[id]', { id: stay.id })}
+								onclick={backToListing}
+							>
 								Back to the stay
 							</Button>
 						</div>

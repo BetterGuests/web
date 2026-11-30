@@ -32,14 +32,18 @@
 
 	let publicTab = $state('listings');
 	let copied = $state(false);
+	let cover = $state<HTMLElement>();
 	let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 	const filters = $state({ ...DEFAULT_FILTERS });
 	let filtersOpen = $state(false);
 	let listingsLimit = $state(LISTINGS_PAGE_SIZE);
 	let moreSentinel = $state<HTMLElement>();
 
-	const host = $derived(data.host);
-	const filtered = $derived(host.stays.filter((stay) => matchesFilters(stay, filters)));
+	const profile = $derived(data.profile);
+	const hosts = $derived(profile.stays.length > 0);
+	const guestReviews = $derived(profile.guestReviews);
+	const section = $derived(hosts ? publicTab : 'reviews');
+	const filtered = $derived(profile.stays.filter((stay) => matchesFilters(stay, filters)));
 	const shown = $derived(filtered.slice(0, listingsLimit));
 	const hasMore = $derived(listingsLimit < filtered.length);
 	const activeFilterCount = $derived(countActiveFilters(filters));
@@ -90,36 +94,36 @@
 </script>
 
 <svelte:head>
-	<title>{host.name} · Better Guests</title>
+	<title>{profile.name} · Better Guests</title>
 </svelte:head>
 
 <div class="page">
-	<SiteBar back placement="fixed" overlay />
+	<SiteBar back placement="fixed" overlay clearOver={cover} />
 
 	<main class="content">
-		<section class="hero" aria-label={host.name}>
-			<div class="cover"></div>
+		<section class="hero" aria-label={profile.name}>
+			<div class="cover" bind:this={cover}></div>
 			<div class="id">
 				<span class="ring"
-					><Avatar name={host.name} src={host.avatarUrl || undefined} size="lg" /></span
+					><Avatar name={profile.name} src={profile.avatarUrl || undefined} size="lg" /></span
 				>
 				<div class="who">
 					<h1 class="serif name">
-						<span class="name-text">{host.name}</span>
-						<span class="verified-badge" role="img" aria-label="Verified host">
-							<Stamp size={28} color="var(--bg-verified-ink)" />
-							<span class="verified-tip" aria-hidden="true">Verified host</span>
-						</span>
+						<span class="name-text">{profile.name}</span>
+						{#if profile.verifiedLabel}
+							<span class="verified-badge" role="img" aria-label={profile.verifiedLabel}>
+								<Stamp size={28} color="var(--bg-verified-ink)" />
+								<span class="verified-tip" aria-hidden="true">{profile.verifiedLabel}</span>
+							</span>
+						{/if}
 					</h1>
-					<span class="meta"
-						>Hosting since {host.since}{host.replies ? ` · ${host.replies}` : ''}</span
-					>
+					{#if profile.meta}<span class="meta">{profile.meta}</span>{/if}
 				</div>
 			</div>
 
 			<div class="bar">
 				<div class="bar-left">
-					{#if publicTab === 'listings' && host.stays.length > 0}
+					{#if section === 'listings'}
 						<button
 							type="button"
 							class="round"
@@ -136,12 +140,14 @@
 					{/if}
 				</div>
 				<div class="bar-mid">
-					<Segmented
-						options={PUBLIC_TABS}
-						bind:value={publicTab}
-						label="Profile sections"
-						fullWidth={false}
-					/>
+					{#if hosts}
+						<Segmented
+							options={PUBLIC_TABS}
+							bind:value={publicTab}
+							label="Profile sections"
+							fullWidth={false}
+						/>
+					{/if}
 				</div>
 				<div class="bar-right">
 					<button
@@ -162,107 +168,122 @@
 		<div
 			id="profile-panel"
 			class="public"
-			role="tabpanel"
-			aria-label={PUBLIC_TABS.find((tab) => tab.value === publicTab)?.label}
+			role={hosts ? 'tabpanel' : undefined}
+			aria-label={hosts ? PUBLIC_TABS.find((tab) => tab.value === section)?.label : undefined}
 		>
-			{#if publicTab === 'listings'}
-				{#if host.stays.length === 0}
+			{#if section === 'listings'}
+				{#if filtered.length === 0}
 					<ProfileEmpty
 						image="/icons/oak-leaf.png"
-						title="No listings yet"
-						message="This host has no listings right now."
+						title="No listings match"
+						message="Try loosening your filters."
+						actionLabel="Clear filters"
+						onaction={clearFilters}
 					/>
 				{:else}
-					{#if filtered.length === 0}
-						<ProfileEmpty
-							image="/icons/oak-leaf.png"
-							title="No listings match"
-							message="Try loosening your filters."
-							actionLabel="Clear filters"
-							onaction={clearFilters}
-						/>
-					{:else}
-						<ul class="listings">
-							{#each shown as stay, index (stay.id)}
-								{@const fields = tileFields(stay)}
-								<li class="listing">
-									<StayTile
-										href={`/stays/${stay.id}`}
-										title={stay.title}
-										imageUrl={fields.imageUrl}
-										images={fields.images}
-										meta={fields.meta}
-										price={fields.price}
-										was={fields.was}
-										saving={fields.saving}
-										favorite={isSaved(stay.id)}
-										onfavoritetoggle={(celebrate: () => void) =>
-											toggleSavedStay(stay.id, { onsaved: celebrate, image: fields.imageUrl })}
-										rating={fields.rating}
-										reviewCount={fields.reviewCount}
-										isNew={fields.isNew}
-										badge={fields.badge}
-										loading={index < 4 ? 'eager' : 'lazy'}
-									/>
-								</li>
-							{/each}
-						</ul>
-						{#if hasMore}
-							<div bind:this={moreSentinel} class="more" aria-hidden="true"></div>
-						{/if}
-					{/if}
-					{#if filtersOpen}
-						<div
-							class="filters-scrim"
-							role="presentation"
-							transition:fade={{ duration: motionMs(240), easing: cubicOut }}
-							onclick={() => {
-								filtersOpen = false;
-							}}
-							onkeydown={(event) => {
-								if (event.key === 'Escape') filtersOpen = false;
-							}}
-						>
-							<div
-								class="filters-sheet"
-								role="presentation"
-								in:fly={{ y: 24, duration: motionMs(380), easing: cubicOut }}
-								out:fade={{ duration: motionMs(180) }}
-								onclick={(event) => {
-									event.stopPropagation();
-								}}
-								onkeydown={(event) => {
-									event.stopPropagation();
-								}}
-							>
-								<StayFiltersPanel
-									{filters}
-									stays={host.stays}
-									count={filtered.length}
-									onclose={() => {
-										filtersOpen = false;
-									}}
+					<ul class="listings">
+						{#each shown as stay, index (stay.id)}
+							{@const fields = tileFields(stay)}
+							<li class="listing">
+								<StayTile
+									href={`/stays/${stay.id}`}
+									title={stay.title}
+									imageUrl={fields.imageUrl}
+									images={fields.images}
+									meta={fields.meta}
+									price={fields.price}
+									was={fields.was}
+									saving={fields.saving}
+									favorite={isSaved(stay.id)}
+									onfavoritetoggle={(celebrate: () => void) =>
+										toggleSavedStay(stay.id, { onsaved: celebrate, image: fields.imageUrl })}
+									rating={fields.rating}
+									reviewCount={fields.reviewCount}
+									isNew={fields.isNew}
+									badge={fields.badge}
+									loading={index < 4 ? 'eager' : 'lazy'}
 								/>
-							</div>
-						</div>
+							</li>
+						{/each}
+					</ul>
+					{#if hasMore}
+						<div bind:this={moreSentinel} class="more" aria-hidden="true"></div>
 					{/if}
 				{/if}
-			{:else if reviews.length === 0}
+				{#if filtersOpen}
+					<div
+						class="filters-scrim"
+						role="presentation"
+						transition:fade={{ duration: motionMs(240), easing: cubicOut }}
+						onclick={() => {
+							filtersOpen = false;
+						}}
+						onkeydown={(event) => {
+							if (event.key === 'Escape') filtersOpen = false;
+						}}
+					>
+						<div
+							class="filters-sheet"
+							role="presentation"
+							in:fly={{ y: 24, duration: motionMs(380), easing: cubicOut }}
+							out:fade={{ duration: motionMs(180) }}
+							onclick={(event) => {
+								event.stopPropagation();
+							}}
+							onkeydown={(event) => {
+								event.stopPropagation();
+							}}
+						>
+							<StayFiltersPanel
+								{filters}
+								stays={profile.stays}
+								count={filtered.length}
+								onclose={() => {
+									filtersOpen = false;
+								}}
+							/>
+						</div>
+					</div>
+				{/if}
+			{:else if reviews.length === 0 && guestReviews.count === 0}
 				<ProfileEmpty
 					image="/icons/guests.png"
 					title="No reviews yet"
 					message="Every review here comes from a verified stay."
 				/>
 			{:else}
-				<ReviewRow {reviews} label="Reviews of this host's places" showListing />
+				<div class="reviews">
+					{#if reviews.length > 0}
+						<section>
+							<h2>About their places</h2>
+							<ReviewRow {reviews} label="Reviews of {profile.name}’s places" showListing />
+						</section>
+					{/if}
+					{#if guestReviews.count > 0}
+						<section>
+							<h2>From hosts · ★ {guestReviews.average.toFixed(1)}</h2>
+							<ReviewRow
+								reviews={guestReviews.reviews}
+								label="Reviews of {profile.name} from hosts"
+							/>
+						</section>
+					{/if}
+				</div>
 			{/if}
 		</div>
 
-		<div class="report-host">
-			{#key host.id}
-				<ReportButton target="host" label="Report this host" name={host.name} places={host.stays} />
-			{/key}
-		</div>
+		{#if hosts}
+			<div class="report-host">
+				{#key profile.key}
+					<ReportButton
+						target="host"
+						label="Report this host"
+						name={profile.name}
+						places={profile.stays}
+					/>
+				{/key}
+			</div>
+		{/if}
 	</main>
 </div>
 
@@ -581,6 +602,23 @@
 	.listing {
 		flex: 0 0 var(--stay-column);
 		min-width: 0;
+	}
+	.reviews,
+	.reviews section {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.reviews {
+		gap: 28px;
+	}
+	.reviews section {
+		gap: 10px;
+	}
+	.reviews h2 {
+		margin: 0;
+		font-size: 19px;
+		font-weight: 500;
 	}
 	.report-host {
 		display: flex;

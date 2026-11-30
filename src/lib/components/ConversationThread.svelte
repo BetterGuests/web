@@ -1,12 +1,11 @@
 <script lang="ts">
 	import ConversationPeople from '#lib/components/ConversationPeople.svelte';
-	import GuestProfile from '#lib/components/GuestProfile.svelte';
 	import ReportDialog from '#lib/components/ReportDialog.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import MessageMenu from '#lib/components/MessageMenu.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { onMount, tick, untrack } from 'svelte';
-	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+	import { SvelteMap } from 'svelte/reactivity';
 	import { cubicOut } from 'svelte/easing';
 	import { scale, slide } from 'svelte/transition';
 	import { goto } from '$app/navigation';
@@ -37,6 +36,7 @@
 		glideUp,
 		popIn,
 		reducedMotion,
+		resizeFrom,
 		snapshotComposer,
 		type ComposerSnapshot
 	} from '#lib/messages/motion.ts';
@@ -64,7 +64,7 @@
 	import { refreshMessages } from '#lib/notifications/notificationState.svelte.ts';
 	import { showToast } from '#lib/ui/toast.svelte.ts';
 	import { clockTime, dayLabel, sameDay } from '../../routes/messages/messageTime.ts';
-	import { endsRun } from '../../routes/messages/messageRuns.ts';
+	import { dayRemains, runEndIds } from '../../routes/messages/messageRuns.ts';
 
 	type Phase = 'loading' | 'ready' | 'error';
 	type Arrival = { kind: 'sent'; from: ComposerSnapshot } | { kind: 'received' };
@@ -97,7 +97,6 @@
 	let { conversationId, seed, onactivity }: Props = $props();
 
 	let reporting = $state(false);
-	let viewingGuest = $state(false);
 
 	let phase = $state<Phase>('loading');
 	let conversation = $state<Conversation | null>(untrack(() => seed) ?? null);
@@ -117,7 +116,7 @@
 	const rows = new Map<string, HTMLElement>();
 	const bubbles = new Map<string, HTMLElement>();
 	const outbox = new SvelteMap<string, OutgoingMessage>();
-	const vanishing = new SvelteSet<string>();
+	const vanishing = new SvelteMap<string, boolean>();
 	const pinger = new TypingPinger();
 	const watch = new TypingWatch();
 	let typingTimer: ReturnType<typeof setTimeout> | undefined;
@@ -132,6 +131,7 @@
 	const latestBookingId = $derived(messages.findLast((message) => message.bookingId)?.bookingId);
 	const canSend = $derived(draft.trim().length > 0 && draft.length <= MAX_BODY);
 	const replyPace = $derived(replyTimeLabel(conversation?.counterpartyReplyMinutes));
+	const runEnds = $derived(runEndIds(messages, vanishing));
 	const menuMessage = $derived(
 		menu ? messages.find((message) => message.id === menu?.id) : undefined
 	);
@@ -332,16 +332,52 @@
 		void deliver(outgoing);
 	}
 
+	function dayHeading(row: HTMLElement | undefined): HTMLElement | undefined {
+		const previous = row?.previousElementSibling;
+		return previous instanceof HTMLElement && previous.classList.contains('day')
+			? previous
+			: undefined;
+	}
+
+	function emptiedDayHeading(id: string): HTMLElement | undefined {
+		const message = messages.find((candidate) => candidate.id === id);
+		if (!message || dayRemains(messages, vanishing, message.createdAt)) return undefined;
+		return dayHeading(rows.get(id));
+	}
+
+	async function blankReplies(id: string, duration?: number) {
+		const quoting = messages.filter(
+			(message) => message.replyTo?.id === id && message.replyTo.body
+		);
+		const echoes = quoting.flatMap((message) => {
+			const echo = rows.get(message.id)?.querySelector<HTMLElement>('.echo');
+			return echo ? [{ echo, before: echo.getBoundingClientRect() }] : [];
+		});
+		messages = messages.map((message) =>
+			message.replyTo?.id === id
+				? { ...message, replyTo: { ...message.replyTo, body: '' } }
+				: message
+		);
+		await tick();
+		for (const { echo, before } of echoes) resizeFrom(echo, before, duration);
+	}
+
 	async function vanish(id: string, leaveNote = false, audible = false) {
 		if (vanishing.has(id)) return;
-		vanishing.add(id);
+		vanishing.set(id, leaveNote);
 		const bubble = bubbles.get(id);
 		const row = rows.get(id);
 		const extras = [...(row?.querySelectorAll<HTMLElement>('.chips, .echo, .face') ?? [])];
 		await Promise.all(extras.map(clearAway));
-		let closing: Promise<void> | undefined;
+		let closing: Promise<unknown> | undefined;
 		const closeGap = (duration?: number) => {
-			if (row) closing ??= collapse(row, { duration, leavesNote: leaveNote });
+			if (!row || closing) return;
+			const heading = emptiedDayHeading(id);
+			void blankReplies(id, duration);
+			closing = Promise.all([
+				collapse(row, { duration, leavesNote: leaveNote }),
+				heading && collapse(heading, { duration, fades: true })
+			]);
 		};
 		if (bubble) {
 			await snapAway(bubble, {
@@ -352,11 +388,6 @@
 		closeGap();
 		await closing;
 		messages = leaveNote ? withRemovalNote(messages, id) : withoutMessage(messages, id);
-		messages = messages.map((message) =>
-			message.replyTo?.id === id
-				? { ...message, replyTo: { ...message.replyTo, body: '' } }
-				: message
-		);
 		vanishing.delete(id);
 	}
 
@@ -377,6 +408,9 @@
 		}
 		messages = mergeMessages(messages, [message]);
 		showToast('That message was not deleted. Try again.');
+		await tick();
+		const restored = bubbles.get(message.id);
+		if (restored) popIn(restored, isMine(message) ? 'end' : 'start');
 	}
 
 	async function react(message: ThreadMessage, emoji: string) {
@@ -662,11 +696,7 @@
 			<Icon name="back" size={22} />
 		</a>
 		{#if conversation}
-			<ConversationPeople
-				{conversation}
-				bookingId={latestBookingId}
-				onguestprofile={() => (viewingGuest = true)}
-			/>
+			<ConversationPeople {conversation} bookingId={latestBookingId} />
 			{@const other = conversation.role === 'guest' ? 'host' : 'guest'}
 			<button
 				class="report"
@@ -677,16 +707,6 @@
 			>
 				<Icon name="flag" size={20} />
 			</button>
-			{#if conversation.role === 'host'}
-				{#key conversation.id}
-					<GuestProfile
-						bind:open={viewingGuest}
-						conversationId={conversation.id}
-						name={conversation.counterpartyName}
-						avatarUrl={conversation.counterpartyAvatarUrl}
-					/>
-				{/key}
-			{/if}
 			{#key conversation.id}
 				<ReportDialog
 					bind:open={reporting}
@@ -780,27 +800,28 @@
 								<li class="line" class:mine {@attach register(message.id, rows)}>
 									{#if !mine}
 										<span class="face">
-											{#if endsRun(messages, index)}
-												{#if conversation.role === 'host'}
-													<button
-														type="button"
-														class="profile"
-														aria-label="View {conversation.counterpartyName}'s profile"
-														onclick={() => (viewingGuest = true)}
-													>
+											{#if runEnds.has(message.id)}
+												<span class="portrait" in:chipIn>
+													{#if conversation.role === 'host' && conversation.counterpartyId}
+														<a
+															class="profile"
+															href={resolve('/users/[id]', { id: conversation.counterpartyId })}
+															aria-label="View {conversation.counterpartyName}'s profile"
+														>
+															<Avatar
+																name={conversation.counterpartyName}
+																src={conversation.counterpartyAvatarUrl}
+																size="sm"
+															/>
+														</a>
+													{:else}
 														<Avatar
 															name={conversation.counterpartyName}
 															src={conversation.counterpartyAvatarUrl}
 															size="sm"
 														/>
-													</button>
-												{:else}
-													<Avatar
-														name={conversation.counterpartyName}
-														src={conversation.counterpartyAvatarUrl}
-														size="sm"
-													/>
-												{/if}
+													{/if}
+												</span>
 											{/if}
 										</span>
 									{/if}
@@ -823,7 +844,7 @@
 										<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 										<div
 											class="bubble"
-											class:tail={endsRun(messages, index)}
+											class:tail={runEnds.has(message.id)}
 											class:held={menu?.id === message.id}
 											class:failed={message.status === 'failed'}
 											tabindex="0"
@@ -1179,6 +1200,10 @@
 		display: flex;
 		flex: 0 0 44px;
 	}
+	.portrait {
+		display: flex;
+		align-self: flex-end;
+	}
 	.profile {
 		display: flex;
 		align-self: flex-end;
@@ -1306,6 +1331,8 @@
 		color: var(--bg-bubble-sent-ink);
 	}
 	.echo:disabled {
+		max-width: none;
+		white-space: nowrap;
 		font-style: italic;
 		cursor: default;
 	}

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { commitDistance, queueOrder, verdictFor } from './swipe.ts';
 
-void test('a swipe right accepts and a swipe left rejects', () => {
+void test('a swipe right approves and a swipe left denies', () => {
 	assert.equal(verdictFor(150, 320), 'accept');
 	assert.equal(verdictFor(-150, 320), 'reject');
 });

@@ -7,6 +7,8 @@
 	import { readProfileDetails } from '#lib/auth/profileDetails.ts';
 	import { loadVerificationFor, verification } from '#lib/auth/verificationState.svelte.ts';
 	import { listHostListings } from '#lib/api/hosting.ts';
+	import { getOwnProfile } from '#lib/api/publicProfile.ts';
+	import { resolve } from '$app/paths';
 	import { Avatar, Segmented, Skeleton } from '#lib/brand/index.ts';
 	import BannerCropper from '#lib/components/BannerCropper.svelte';
 	import HostDashboardWidget from '#lib/components/HostDashboardWidget.svelte';
@@ -49,9 +51,13 @@
 	let staysLoaded = $state(false);
 	let publicTab = $state('wishlists');
 	let copied = $state(false);
+	let cover = $state<HTMLElement>();
 	let bannerOpen = $state(false);
 	let hintDismissed = $state(true);
+	let photoEditShown = $state(false);
 	let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+	let publicId = $state('');
+	const publicHref = $derived(publicId ? resolve('/users/[id]', { id: publicId }) : undefined);
 
 	const fullName = $derived.by(() => {
 		const trimmed = user?.fullName?.trim();
@@ -107,6 +113,23 @@
 	});
 
 	$effect(() => {
+		if (!ctx.auth.userId) return;
+		let current = true;
+		publicId = '';
+		getOwnProfile().then(
+			(own) => {
+				if (current) publicId = own.id;
+			},
+			() => {
+				if (current) publicId = '';
+			}
+		);
+		return () => {
+			current = false;
+		};
+	});
+
+	$effect(() => {
 		if (!ctx.auth.userId || publicTab !== 'listings') return;
 		dependOn(pmsImports.count);
 		dependOn(listingsAttempt);
@@ -156,9 +179,24 @@
 		}
 	}
 
+	function editPhoto() {
+		if (!photoEditShown && window.matchMedia('(hover: none)').matches) {
+			photoEditShown = true;
+			return;
+		}
+		photoEditShown = false;
+		openSettings('profile');
+	}
+
+	function hidePhotoEditOutside(event: MouseEvent) {
+		if (event.target instanceof Element && event.target.closest('.avatar-edit')) return;
+		photoEditShown = false;
+	}
+
 	async function share() {
+		if (!publicHref) return;
 		try {
-			await navigator.clipboard.writeText(window.location.href);
+			await navigator.clipboard.writeText(new URL(publicHref, window.location.origin).href);
 			copied = true;
 			clearTimeout(copiedTimer);
 			copiedTimer = setTimeout(() => (copied = false), COPIED_NOTICE_MS);
@@ -168,12 +206,14 @@
 	}
 </script>
 
+<svelte:window onclick={hidePhotoEditOutside} />
+
 <svelte:head>
 	<title>{fullName} · Better Guests</title>
 </svelte:head>
 
 <div class="page">
-	<SiteBar back placement="fixed" overlay />
+	<SiteBar back placement="fixed" overlay clearOver={cover} />
 
 	<main class="content">
 		{#if !ready}
@@ -185,6 +225,7 @@
 		{:else if user}
 			<section class="hero" aria-label="You">
 				<button
+					bind:this={cover}
 					type="button"
 					class="cover"
 					aria-label="Change your banner"
@@ -201,10 +242,9 @@
 						<button
 							type="button"
 							class="avatar-edit"
+							class:shown={photoEditShown}
 							aria-label="Change your photo"
-							onclick={() => {
-								openSettings('profile');
-							}}
+							onclick={editPhoto}
 						>
 							<span class="edit-chip" aria-hidden="true"><Icon name="pencil" size={18} /></span>
 						</button>
@@ -220,6 +260,10 @@
 							{/if}
 						</h1>
 						{#if memberSince}<span class="meta">Member since {memberSince}</span>{/if}
+						{#if publicHref}
+							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+							<a class="public-link" href={publicHref}>View public profile</a>
+						{/if}
 					</div>
 				</div>
 
@@ -282,6 +326,7 @@
 							type="button"
 							class="round share"
 							aria-label={copied ? 'Link copied' : 'Share profile'}
+							disabled={!publicHref}
 							onclick={() => {
 								void share();
 							}}
@@ -461,8 +506,10 @@
 			backdrop-filter var(--bg-hover-time) var(--bg-hover-ease);
 	}
 	.avatar-edit:hover,
-	.avatar-edit:focus-visible {
-		background: color-mix(in srgb, var(--bg-ground) 30%, transparent);
+	.avatar-edit:focus-visible,
+	.avatar-edit.shown {
+		background: rgba(21, 18, 15, 0.32);
+		-webkit-backdrop-filter: blur(6px);
 		backdrop-filter: blur(6px);
 	}
 	.avatar-edit .edit-chip {
@@ -478,9 +525,17 @@
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 3px;
 	}
+	.avatar-edit.shown .edit-chip {
+		opacity: 1;
+	}
 	@media (hover: none) {
-		.avatar-edit .edit-chip {
-			opacity: 1;
+		.avatar-edit:hover:not(.shown) {
+			background: transparent;
+			-webkit-backdrop-filter: none;
+			backdrop-filter: none;
+		}
+		.avatar-edit:hover:not(.shown) .edit-chip {
+			opacity: 0;
 		}
 	}
 	.id {
@@ -568,6 +623,21 @@
 	.meta {
 		color: var(--bg-ink-3);
 		font-size: 13px;
+	}
+	.public-link {
+		align-self: flex-start;
+		color: var(--bg-ink);
+		font-size: 14px;
+		font-weight: 500;
+		text-decoration: none;
+		text-underline-offset: 3px;
+	}
+	.public-link:hover {
+		text-decoration: underline;
+	}
+	.public-link:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 3px;
 	}
 	.about {
 		display: flex;

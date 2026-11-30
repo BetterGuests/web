@@ -259,7 +259,7 @@
 	</form>
 </Modal>
 
-<Modal bind:open={deleteOpen} narrow small title="Delete wishlist">
+<Modal bind:open={deleteOpen} narrow title="Delete wishlist">
 	<div class="form">
 		<p class="confirm">
 			Stays you saved here stay on Better Guests, but this wishlist will be gone.

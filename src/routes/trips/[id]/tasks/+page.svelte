@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { showDialog } from '#lib/ui/showDialog.ts';
+	import CloseButton from '#lib/brand/components/CloseButton.svelte';
 	import { cashbackDeliveryNote, cashbackUndelivered } from '#lib/cashback/refunds.ts';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import Modal from '#lib/components/Modal.svelte';
@@ -147,7 +149,7 @@
 		taskKey = (b.tasks.find((t) => t.status === 'todo') ?? b.tasks[0])?.key ?? null;
 		sendError = '';
 		discardDraft();
-		if (!sheet?.open) sheet?.showModal();
+		if (sheet && !sheet.open) showDialog(sheet);
 	}
 
 	function closeSheet() {
@@ -410,7 +412,7 @@
 	{/if}
 </div>
 
-<Modal bind:open={hostReviewOpen} narrow small title="Sent to your host">
+<Modal bind:open={hostReviewOpen} narrow title="Sent to your host">
 	<div class="host-review">
 		<img src="/icons/cash-stack.webp" alt="" width="72" height="72" />
 		<h2 class="serif host-review-title">Your host will review it.</h2>
@@ -458,19 +460,8 @@
 		{@const drafting = draft?.taskKey === task.key}
 		<div class="sheet-body">
 			<div class="sheet-top">
+				<CloseButton onclick={closeSheet} />
 				<span class="pill">{bundle.label} · <b>{formatMoney(bundle.amount)}</b></span>
-				<button type="button" class="close" aria-label="Close" onclick={closeSheet}>
-					<svg
-						width="18"
-						height="18"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.7"
-						stroke-linecap="round"
-						aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg
-					>
-				</button>
 			</div>
 
 			<ol class="steps" aria-label="{bundle.label} steps">
@@ -856,24 +847,6 @@
 		background: var(--bg-sunken);
 		font-size: 14px;
 	}
-	.close {
-		display: flex;
-		flex: 0 0 auto;
-		align-items: center;
-		justify-content: center;
-		width: 44px;
-		height: 44px;
-		border: 0;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-card);
-		box-shadow: inset 0 0 0 1px var(--bg-hairline);
-		color: var(--bg-ink);
-		cursor: pointer;
-	}
-	.close:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
-	}
 
 	.steps {
 		display: flex;
@@ -1006,8 +979,10 @@
 	}
 	.sheet-title {
 		margin: 0;
-		font-size: 36px;
-		line-height: 1;
+		font-size: 16px;
+		font-weight: 500;
+		line-height: 1.3;
+		letter-spacing: -0.03em;
 	}
 	.sheet-actions {
 		display: flex;

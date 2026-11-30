@@ -168,9 +168,10 @@
 	}
 	h2 {
 		margin: 0;
-		font-size: 24px;
-		font-weight: 600;
-		letter-spacing: -0.02em;
+		font-size: 16px;
+		font-weight: 500;
+		line-height: 1.3;
+		letter-spacing: -0.03em;
 	}
 	p {
 		margin: 0;

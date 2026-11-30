@@ -181,7 +181,7 @@
 	{/if}
 </DashboardPage>
 
-<Modal bind:open={detailOpen} title={selected?.listingTitle ?? 'Dispute'} narrow small>
+<Modal bind:open={detailOpen} title={selected?.listingTitle ?? 'Dispute'} narrow>
 	{#if selected}
 		<form class="detail" onsubmit={decide}>
 			<p class="meta">

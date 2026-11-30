@@ -114,16 +114,20 @@ export function fadeIn(node: HTMLElement): void {
 export interface CollapseOptions {
 	readonly duration?: number;
 	readonly leavesNote?: boolean;
+	readonly fades?: boolean;
 }
 
 export async function collapse(row: HTMLElement, options: CollapseOptions = {}): Promise<void> {
 	const height = row.getBoundingClientRect().height;
 	const duration = reducedMotion() ? FADE_MS : (options.duration ?? COLLAPSE_MS);
+	const { marginTop, marginBottom } = getComputedStyle(row);
+	const start = { height: `${height}px`, marginBlock: `${marginTop} ${marginBottom}`, opacity: 1 };
 	const end = options.leavesNote
-		? { height: `${REMOVAL_NOTE_PX}px`, marginBlock: `${REMOVAL_NOTE_MARGIN_PX}px` }
-		: { height: '0px', marginBlock: `${GAP_CANCEL_PX}px` };
+		? { height: `${REMOVAL_NOTE_PX}px`, marginBlock: `${REMOVAL_NOTE_MARGIN_PX}px`, opacity: 1 }
+		: { height: '0px', marginBlock: `${GAP_CANCEL_PX}px`, opacity: options.fades ? 0 : 1 };
 	row.style.alignItems = 'flex-start';
-	const animation = row.animate([{ height: `${height}px`, marginBlock: '0px' }, end], {
+	if (options.fades) row.style.overflow = 'hidden';
+	const animation = row.animate([start, end], {
 		duration,
 		easing: CLOSE_GAP_EASE,
 		fill: 'forwards'
@@ -132,6 +136,18 @@ export async function collapse(row: HTMLElement, options: CollapseOptions = {}):
 		animation.finished.catch(() => undefined),
 		new Promise((done) => setTimeout(done, duration + ANIMATION_FALLBACK_MS))
 	]);
+}
+
+export function resizeFrom(node: HTMLElement, before: DOMRect, duration = COLLAPSE_MS): void {
+	if (reducedMotion()) return;
+	const after = node.getBoundingClientRect();
+	node.animate(
+		[
+			{ width: `${before.width}px`, height: `${before.height}px` },
+			{ width: `${after.width}px`, height: `${after.height}px` }
+		],
+		{ duration, easing: CLOSE_GAP_EASE }
+	);
 }
 
 export function flash(node: HTMLElement): void {

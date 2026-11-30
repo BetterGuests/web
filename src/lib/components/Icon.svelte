@@ -79,6 +79,10 @@
 			{ t: 'path', d: 'M4 12h16v3a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM7 19l-1 2M17 19l1 2' },
 			{ t: 'path', d: 'M6 12V6a2 2 0 0 1 4 0', m: true }
 		],
+		map: [
+			{ t: 'path', d: 'M3.5 6.5 9 4l6 2.5L20.5 4v13.5L15 20l-6-2.5L3.5 20z', m: true },
+			{ t: 'path', d: 'M9 4v13.5M15 6.5V20', m: true }
+		],
 		pin: [
 			{ t: 'path', d: 'M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z', m: true },
 			{ t: 'circle', cx: 12, cy: 10, r: 2, m: true }

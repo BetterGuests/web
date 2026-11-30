@@ -128,8 +128,6 @@
 <Modal
 	bind:open
 	sheet
-	small
-	seamless
 	compact={creating}
 	title={creating ? 'Create wishlist' : 'Save to wishlist'}
 	onclose={handleClose}

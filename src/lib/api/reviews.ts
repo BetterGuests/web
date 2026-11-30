@@ -21,7 +21,7 @@ import type {
 	ReviewSummary
 } from '#lib/trips/types.ts';
 
-function parseReview(raw: unknown): Review {
+export function parseReview(raw: unknown): Review {
 	return {
 		id: readString(raw, 'id'),
 		listingTitle: readString(raw, 'listing_title'),
@@ -37,7 +37,7 @@ function optionalReview(raw: unknown): Review | undefined {
 	return isRecord(raw) ? parseReview(raw) : undefined;
 }
 
-function parseList(raw: unknown): ReviewList {
+export function parseReviewList(raw: unknown): ReviewList {
 	return {
 		count: readNumber(raw, 'count'),
 		average: readNumber(raw, 'average'),
@@ -59,7 +59,7 @@ export async function getListingReviews(
 	options: FetchOptions = {}
 ): Promise<ListingReviews> {
 	const raw = await api(`/api/v1/listings/${encodeURIComponent(listingId)}/reviews`, options);
-	return { ...parseList(raw), categories: parseScores(readField(raw, 'categories')) };
+	return { ...parseReviewList(raw), categories: parseScores(readField(raw, 'categories')) };
 }
 
 /** Newest published reviews across several listings, in one request. */
@@ -88,12 +88,7 @@ export async function getBookingReviews(bookingId: string): Promise<BookingRevie
 
 export async function getGuestReviews(bookingId: string): Promise<ReviewList> {
 	const path = `/api/v1/hosting/bookings/${encodeURIComponent(bookingId)}/guest-reviews`;
-	return parseList(await api(path));
-}
-
-export async function getConversationGuestReviews(conversationId: string): Promise<ReviewList> {
-	const id = encodeURIComponent(conversationId);
-	return parseList(await api(`/api/v1/hosting/conversations/${id}/guest-reviews`));
+	return parseReviewList(await api(path));
 }
 
 export async function getListingReviewSummary(listingId: string): Promise<ReviewSummary> {
@@ -107,7 +102,7 @@ export async function getGuestReviewSummary(bookingId: string): Promise<ReviewSu
 }
 
 export async function getReviewsAboutMe(): Promise<ReviewList> {
-	return parseList(await api('/api/v1/reviews/about-me'));
+	return parseReviewList(await api('/api/v1/reviews/about-me'));
 }
 
 export async function listPendingReviews(): Promise<PendingReview[]> {

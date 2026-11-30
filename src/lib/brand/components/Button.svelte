@@ -7,7 +7,7 @@
 		HTMLAttributes<HTMLElement>,
 		'children' | 'onclick' | 'onpointerenter'
 	> {
-		variant?: 'primary' | 'secondary' | 'accent' | 'ghost' | 'link' | 'leather' | 'danger';
+		variant?: 'primary' | 'secondary' | 'accent' | 'ghost' | 'link' | 'leather' | 'danger' | 'deny';
 		size?: 'lg' | 'md' | 'sm';
 		loading?: boolean;
 		disabled?: boolean;
@@ -167,6 +167,10 @@
 		color: var(--bg-error);
 		box-shadow: inset 0 0 0 1.5px var(--bg-error);
 	}
+	.deny {
+		background: var(--bg-sunken);
+		color: var(--bg-ink);
+	}
 	.ghost {
 		background: transparent;
 		color: var(--bg-ink-2);
@@ -189,6 +193,9 @@
 		}
 		.danger:not(:disabled):not([aria-disabled]):hover {
 			background: color-mix(in srgb, var(--bg-error) 12%, transparent);
+		}
+		.deny:not(:disabled):not([aria-disabled]):hover {
+			background: var(--bg-clear);
 		}
 		.ghost:not(:disabled):not([aria-disabled]):hover {
 			background: color-mix(in srgb, var(--bg-ink) 7%, transparent);

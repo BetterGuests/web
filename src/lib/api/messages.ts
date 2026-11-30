@@ -21,6 +21,7 @@ export interface Conversation {
 	readonly listingId: string;
 	readonly listingTitle: string;
 	readonly role: MessageRole;
+	readonly counterpartyId?: string;
 	readonly counterpartyName: string;
 	readonly counterpartyAvatarUrl?: string;
 	readonly lastMessageAt?: string;
@@ -85,6 +86,7 @@ export function parseConversation(raw: unknown): Conversation {
 		listingId: readString(raw, 'listing_id'),
 		listingTitle: readString(raw, 'listing_title'),
 		role: readString(raw, 'role') === 'host' ? 'host' : 'guest',
+		counterpartyId: readOptionalString(raw, 'counterparty_id'),
 		counterpartyName: readString(raw, 'counterparty_name'),
 		counterpartyAvatarUrl: readOptionalString(raw, 'counterparty_avatar_url'),
 		lastMessageAt: readOptionalString(raw, 'last_message_at'),

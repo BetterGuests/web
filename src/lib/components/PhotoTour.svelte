@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { showDialog } from '#lib/ui/showDialog.ts';
+	import CloseButton from '#lib/brand/components/CloseButton.svelte';
 	import { tick } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
@@ -42,7 +44,7 @@
 	$effect(() => {
 		if (!viewer) return;
 		if (viewerIndex >= 0 && !viewer.open) {
-			viewer.showModal();
+			showDialog(viewer);
 			current = viewerIndex;
 			void tick().then(() => {
 				if (track) track.scrollLeft = viewerIndex * track.clientWidth;
@@ -131,14 +133,7 @@
 	onclick={closeOnBackdrop}
 >
 	<header class="viewer-head">
-		<button
-			class="vbtn"
-			type="button"
-			aria-label="Close photo viewer"
-			onclick={() => (viewerIndex = -1)}
-		>
-			<Icon name="close" size={18} />
-		</button>
+		<CloseButton label="Close photo viewer" tone="onDark" onclick={() => (viewerIndex = -1)} />
 		<span class="viewer-meta">
 			<strong>{flat[current]?.section}</strong>
 			<span>{current + 1} / {flat.length}</span>
@@ -314,7 +309,7 @@
 		padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
 	}
 	.vspacer {
-		width: 40px;
+		width: 44px;
 	}
 	.viewer-meta {
 		display: flex;
@@ -328,7 +323,6 @@
 		color: rgba(250, 248, 243, 0.7);
 		font-size: 13px;
 	}
-	.vbtn,
 	.arrow {
 		display: inline-flex;
 		align-items: center;
@@ -343,11 +337,9 @@
 		cursor: pointer;
 		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
 	}
-	.vbtn:hover,
 	.arrow:hover:not(:disabled) {
 		background: rgba(255, 255, 255, 0.2);
 	}
-	.vbtn:focus-visible,
 	.arrow:focus-visible {
 		outline: 2px solid #faf8f3;
 		outline-offset: 2px;

@@ -25,6 +25,10 @@ export const DEFAULT_FILTERS: StayFilters = {
 	amenities: []
 };
 
+export function toggledAmenity(amenities: readonly string[], key: string): string[] {
+	return amenities.includes(key) ? amenities.filter((item) => item !== key) : [...amenities, key];
+}
+
 export function matchesFilters(stay: Stay, filters: StayFilters): boolean {
 	const nightly = nightlyPrice(stay);
 	return (

@@ -30,6 +30,7 @@ export interface BookingDetail {
 	readonly listingPlace: string;
 	readonly hostName: string;
 	readonly hostAvatarUrl?: string;
+	readonly guestId?: string;
 	readonly guestName: string;
 	readonly guestVerified: boolean;
 	readonly createdAt: string;
@@ -74,6 +75,7 @@ export function parseBooking(raw: unknown): BookingDetail {
 		listingPlace: place,
 		hostName: readString(raw, 'host_name', 'Your host'),
 		hostAvatarUrl: readOptionalString(raw, 'host_avatar_url'),
+		guestId: readOptionalString(raw, 'guest_id'),
 		guestName: readString(raw, 'guest_name', 'A guest'),
 		guestVerified: readBoolean(raw, 'guest_verified'),
 		createdAt: readString(raw, 'created_at'),

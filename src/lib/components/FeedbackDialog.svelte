@@ -122,7 +122,7 @@
 
 <svelte:window onkeyup={handleKeyUp} onpaste={handlePaste} />
 
-<Modal bind:open={feedbackOverlay.open} {title} narrow small onclose={forgetSentFeedback}>
+<Modal bind:open={feedbackOverlay.open} {title} narrow onclose={forgetSentFeedback}>
 	{#if sent}
 		<div class="sheet" role="status">
 			<p class="lead">Thanks. We got it.</p>

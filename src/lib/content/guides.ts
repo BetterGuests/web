@@ -21,7 +21,7 @@ export interface Guide {
 export const GUIDES: Readonly<Record<GuideId, Guide>> = {
 	cashback: { title: 'How cashback works', steps: CASHBACK_STEPS },
 	verification: {
-		title: 'How verification works',
+		title: 'ID verification',
 		steps: [
 			{
 				key: 'scan',

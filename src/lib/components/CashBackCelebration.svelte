@@ -84,21 +84,20 @@
 			aria-describedby="cash-back-body"
 		>
 			<span class="badge" aria-hidden="true">
-				<img src="/icons/cash-stack.webp" alt="" width="88" height="88" />
+				<img src="/icons/cash-stack.webp" alt="" width="80" height="80" />
 			</span>
 			<p class="eyebrow">Congratulations</p>
-			<h2 id="cash-back-heading" class="amount" tabindex="-1" bind:this={heading}>
-				{current.amount || 'Cash'} back.
+			<h2
+				id="cash-back-heading"
+				class="bg-popup-headline heading"
+				tabindex="-1"
+				bind:this={heading}
+			>
+				{#if current.amount}<span class="money">+{current.amount}</span>{:else}Cash{/if} back.
 			</h2>
-			<p id="cash-back-body" class="lede">
-				Your host checked your photos and your cash back is on its way to your card. It can take 5
-				to 10 days to show up.
-			</p>
-			{#if current.hostReviewed}
-				<p class="review-note">Your host left you a review too.</p>
-			{/if}
+			<p id="cash-back-body" class="lede">It can take 5-10 days to show up.</p>
 			<div class="actions">
-				<Button fullWidth onclick={close}>Woohoo</Button>
+				<Button fullWidth onclick={close}>Woohoo!</Button>
 				{#if current.hostReviewed && current.bookingId !== PREVIEW.bookingId}
 					<Button
 						variant="ghost"
@@ -162,24 +161,18 @@
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
 	}
-	.amount {
-		margin: 0;
-		font-size: 56px;
-		font-weight: 500;
-		line-height: 1;
-		letter-spacing: -0.06em;
+	.heading {
 		outline: none;
+	}
+	.money {
+		color: var(--bg-verified-ink);
+		font-variant-numeric: tabular-nums;
 	}
 	.lede {
 		margin: 0;
 		color: var(--bg-ink-2);
 		font-size: 15px;
 		line-height: 1.45;
-	}
-	.review-note {
-		margin: 0;
-		font-size: 15px;
-		font-weight: 500;
 	}
 	.actions {
 		display: flex;
@@ -204,6 +197,16 @@
 		from {
 			transform: scale(0.4);
 			opacity: 0;
+		}
+	}
+	@media (max-width: 720px) {
+		.badge {
+			width: 96px;
+			height: 96px;
+		}
+		.badge img {
+			width: 64px;
+			height: 64px;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

@@ -106,13 +106,14 @@
 	);
 	let barScroll = $state.raw(SHOWN);
 
+	let driftsByScript = false;
 	let galleryHeight = $state(0);
 	let scrolled = $state.raw(0);
 	const galleryDrift = $derived(backdropDrift(scrolled, galleryHeight));
 
 	function trackScroll() {
 		barScroll = nextScrollTuck(barScroll, window.scrollY);
-		scrolled = window.scrollY;
+		if (driftsByScript) scrolled = window.scrollY;
 	}
 
 	let bedroomRow = $state<HTMLElement>();
@@ -264,7 +265,8 @@
 
 	onMount(() => {
 		interactive = true;
-		scrolled = window.scrollY;
+		driftsByScript = !CSS.supports('animation-timeline: scroll()');
+		trackScroll();
 	});
 
 	async function reserve(event?: Event) {
@@ -293,16 +295,15 @@
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		await goto(`${resolve('/checkout')}?${query}`);
 	}
-	const dateSummary = $derived(
-		start && end ? `${formatShort(start)} – ${formatShort(end)}` : 'Add dates'
-	);
+	const shortDay = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
+	const dateSummary = $derived(start && end ? shortDay.formatRange(start, end) : 'Add dates');
 
 	function localDay(isoDate: string) {
 		return new Date(`${isoDate}T00:00`);
 	}
 
 	function formatShort(day: Date) {
-		return day.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+		return shortDay.format(day);
 	}
 
 	function trackSlide(event: Event & { currentTarget: HTMLElement }) {
@@ -898,23 +899,16 @@
 			</div>
 			<Button href={myTrip.href} variant="accent" size="md">{myTrip.action}</Button>
 		{:else}
-			{#if cancellation}
-				<p class="bar-cancel">
-					{cancellation.lead} <strong>{cancellation.strong}</strong>
-				</p>
-			{/if}
 			<button type="button" class="reserve-text" onclick={() => (datesOpen = true)}>
 				{#if nights}
 					<span>
 						{#if was > 0}
 							<s class="was-total">{formatMoney(was * nights + stay.cleaningFee)}</s>
 						{/if}
-						<strong>{formatMoney(charge)}</strong>
+						<strong class="bar-total">{formatMoney(charge)}</strong>
 					</span>
 					<span class="muted-line">
-						for {nights} night{nights === 1 ? '' : 's'}{stay.cleaningFee > 0
-							? ' with cleaning fee'
-							: ''} · {dateSummary}
+						for {nights} night{nights === 1 ? '' : 's'} · {dateSummary}
 					</span>
 				{:else}
 					<span>
@@ -922,6 +916,9 @@
 							+ {formatMoney(stay.cleaningFee)} cleaning{/if}
 					</span>
 					<span class="muted-line">{dateSummary}</span>
+				{/if}
+				{#if cancellation}
+					<span class="bar-cancel"><Icon name="check" size={14} />Free cancellation</span>
 				{/if}
 			</button>
 			<Button onclick={reserve} variant="accent" size="md">Request to book</Button>
@@ -1174,6 +1171,14 @@
 		}
 		to {
 			scale: 1;
+		}
+	}
+	@keyframes gallery-delay {
+		from {
+			transform: translate3d(0, 0, 0);
+		}
+		to {
+			transform: translate3d(0, 50%, 0);
 		}
 	}
 	@keyframes ray-out {
@@ -1711,14 +1716,21 @@
 		text-wrap: balance;
 	}
 	.bar-cancel {
-		flex-basis: 100%;
-		margin: 0;
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		margin: 4px 0 0 -8px;
+		padding: 4px 12px 4px 10px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-sunken);
 		font-size: 13px;
 		line-height: 1.4;
-		text-align: center;
 	}
-	.free-cancel strong,
-	.bar-cancel strong {
+	.bar-total {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	.free-cancel strong {
 		font-weight: 600;
 		white-space: nowrap;
 	}
@@ -1895,8 +1907,6 @@
 			padding-bottom: 152px;
 		}
 		.reserve-bar {
-			flex-wrap: wrap;
-			row-gap: 8px;
 			position: fixed;
 			right: 0;
 			bottom: 0;
@@ -1909,6 +1919,7 @@
 			padding: 12px var(--bg-page-x) calc(12px + env(safe-area-inset-bottom));
 			border-top: 1px solid var(--bg-hairline);
 			background: var(--bg-ground);
+			box-shadow: var(--bg-shadow-up);
 		}
 		.reserve-text {
 			flex: 1 1 0;
@@ -2077,6 +2088,9 @@
 			position: relative;
 			z-index: 1;
 		}
+		.columns:has(:global(.page.expanded)) {
+			z-index: 60;
+		}
 		.tools {
 			display: none;
 		}
@@ -2114,7 +2128,16 @@
 		}
 		@media (prefers-reduced-motion: no-preference) {
 			.gallery {
-				translate: 0 var(--gallery-drift);
+				transform: translate3d(0, var(--gallery-drift, 0px), 0);
+			}
+			@supports (animation-timeline: scroll()) {
+				.gallery {
+					animation-name: gallery-delay;
+					animation-timing-function: linear;
+					animation-fill-mode: both;
+					animation-timeline: scroll(root block);
+					animation-range: 0px 75vw;
+				}
 			}
 		}
 		.photo-btn,
@@ -2175,6 +2198,23 @@
 			font-size: 16px;
 			text-align: left;
 			cursor: pointer;
+		}
+	}
+
+	@media (max-width: 450px) {
+		.main {
+			padding-bottom: 176px;
+		}
+		.reserve-bar {
+			flex-wrap: wrap;
+		}
+		.reserve-text,
+		.reserve-bar .reserve-trip {
+			flex-basis: 100%;
+		}
+		.reserve-bar > :global(.bg-button) {
+			--h: 48px;
+			width: 100%;
 		}
 	}
 </style>

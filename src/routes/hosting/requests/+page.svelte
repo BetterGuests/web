@@ -106,13 +106,13 @@
 	{:else}
 		<p class="lede" role="status">
 			{requests.length
-				? `${requests.length} ${requests.length === 1 ? 'request is' : 'requests are'} waiting. Guests are not charged until you accept.`
+				? `${requests.length} ${requests.length === 1 ? 'request is' : 'requests are'} waiting. Guests are not charged until you approve.`
 				: 'No requests are waiting.'}
 		</p>
 
 		{#if refusal}<p class="error" role="alert">{refusal}</p>{/if}
 		{#if idLapsed}
-			<p class="error" role="alert">Verify your ID again to accept bookings.</p>
+			<p class="error" role="alert">Verify your ID again to approve bookings.</p>
 			<Button size="md" href={resolve(idCheckPath(page.url.pathname))}>Verify my ID</Button>
 		{/if}
 		{#if current}

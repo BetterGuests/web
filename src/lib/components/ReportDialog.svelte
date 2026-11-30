@@ -88,7 +88,6 @@
 	bind:open
 	{title}
 	narrow
-	small
 	onclose={() => {
 		problem = '';
 		forgetSentReport();

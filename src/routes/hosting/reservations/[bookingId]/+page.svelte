@@ -8,7 +8,7 @@
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { BookingDetail } from '#lib/api/bookings.ts';
-	import { Button, TextField } from '#lib/brand/index.ts';
+	import { Avatar, Button, TextField } from '#lib/brand/index.ts';
 	import GuestRating from '#lib/components/GuestRating.svelte';
 	import HostTripCard from '#lib/components/HostTripCard.svelte';
 	import PageShell from '#lib/components/PageShell.svelte';
@@ -95,9 +95,23 @@
 	let brokenPhotos = $state<Record<string, boolean>>({});
 </script>
 
+{#snippet guestProfileLink(shown: BookingDetail)}
+	{#if shown.guestId}
+		<a class="profile-link" href={resolve('/users/[id]', { id: shown.guestId })}>
+			<Avatar name={shown.guestName} />
+			<span>View {shown.guestName}’s profile</span>
+		</a>
+	{/if}
+{/snippet}
+
 {#if !booking}
 	<PageShell title="Reservation" narrow>
 		<ProblemScreen error={data.error} onretry={refreshAll} backHref="/hosting" />
+	</PageShell>
+{:else if booking.status === 'requested'}
+	<PageShell title="Booking request" narrow>
+		<HostTripCard {booking} onrefresh={refreshBooking} onchange={showBooking} />
+		{@render guestProfileLink(booking)}
 	</PageShell>
 {:else}
 	<PageShell title="Reservation" heading={booking.guestName} column="split">
@@ -108,6 +122,7 @@
 
 			<div class="content">
 				<div class="guest">
+					{@render guestProfileLink(booking)}
 					<p class="meta">
 						{booking.listingTitle}{booking.listingPlace ? ` · ${booking.listingPlace}` : ''}
 					</p>
@@ -307,6 +322,22 @@
 		color: var(--bg-ink-2);
 		font-size: 14px;
 		line-height: 1.45;
+	}
+	.profile-link {
+		display: inline-flex;
+		align-items: center;
+		gap: 12px;
+		color: inherit;
+		font-weight: 500;
+		text-underline-offset: 3px;
+		text-decoration: none;
+	}
+	.profile-link:hover span {
+		text-decoration: underline;
+	}
+	.profile-link:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 3px;
 	}
 	.verified {
 		color: var(--bg-verified-ink);

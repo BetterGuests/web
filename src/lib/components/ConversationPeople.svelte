@@ -8,18 +8,19 @@
 	interface Props {
 		conversation: Conversation;
 		bookingId?: string;
-		onguestprofile: () => void;
 	}
 
-	let { conversation, bookingId, onguestprofile }: Props = $props();
+	let { conversation, bookingId }: Props = $props();
 
 	const hasTrip = $derived(conversation.role === 'host' && Boolean(bookingId));
 
-	const profileHref = $derived(
-		conversation.role === 'guest'
-			? resolve('/users/[id]', { id: hostId(conversation.counterpartyName) })
-			: undefined
-	);
+	const profileHref = $derived.by(() => {
+		const id =
+			conversation.role === 'guest'
+				? hostId(conversation.counterpartyName)
+				: conversation.counterpartyId;
+		return id ? resolve('/users/[id]', { id }) : undefined;
+	});
 
 	const stayHref = $derived.by(() => {
 		if (hasTrip && bookingId) return resolve('/hosting/reservations/[bookingId]', { bookingId });
@@ -37,7 +38,7 @@
 	function closeOnOutsideClick(event: MouseEvent) {
 		if (!open || !(event.target instanceof Element)) return;
 		if (event.target.closest('.toggle')) return;
-		if (root?.contains(event.target) && event.target.closest('a, .profile')) return;
+		if (root?.contains(event.target) && event.target.closest('a')) return;
 		open = false;
 	}
 
@@ -60,40 +61,19 @@
 				<img src={cover.url} alt={cover.alt} draggable="false" />
 				<span class="tag">{stayLabel}</span>
 			</a>
-			{#if profileHref}
-				<a
-					class="part person"
-					href={profileHref}
-					tabindex={open ? undefined : -1}
-					aria-hidden={open ? undefined : 'true'}
-				>
-					<Avatar
-						name={conversation.counterpartyName}
-						src={conversation.counterpartyAvatarUrl}
-						size="sm"
-					/>
-					<span class="tag">{personLabel}</span>
-				</a>
-			{:else}
-				<button
-					class="part person profile"
-					type="button"
-					tabindex={open ? undefined : -1}
-					aria-hidden={open ? undefined : 'true'}
-					aria-label="View {conversation.counterpartyName}'s profile"
-					onclick={() => {
-						open = false;
-						onguestprofile();
-					}}
-				>
-					<Avatar
-						name={conversation.counterpartyName}
-						src={conversation.counterpartyAvatarUrl}
-						size="sm"
-					/>
-					<span class="tag">{personLabel}</span>
-				</button>
-			{/if}
+			<a
+				class="part person"
+				href={profileHref}
+				tabindex={open ? undefined : -1}
+				aria-hidden={open ? undefined : 'true'}
+			>
+				<Avatar
+					name={conversation.counterpartyName}
+					src={conversation.counterpartyAvatarUrl}
+					size="sm"
+				/>
+				<span class="tag">{personLabel}</span>
+			</a>
 		</div>
 		<h1>{conversation.counterpartyName}</h1>
 		<p>{conversation.listingTitle}</p>
@@ -105,30 +85,14 @@
 			onclick={() => (open = !open)}
 		></button>
 	{:else}
-		{#if profileHref}
-			<a class="plain" href={profileHref}>
-				<Avatar
-					name={conversation.counterpartyName}
-					src={conversation.counterpartyAvatarUrl}
-					size="sm"
-				/>
-				<h1>{conversation.counterpartyName}</h1>
-			</a>
-		{:else}
-			<button
-				class="plain profile"
-				type="button"
-				aria-label="View {conversation.counterpartyName}'s profile"
-				onclick={onguestprofile}
-			>
-				<Avatar
-					name={conversation.counterpartyName}
-					src={conversation.counterpartyAvatarUrl}
-					size="sm"
-				/>
-				<h1>{conversation.counterpartyName}</h1>
-			</button>
-		{/if}
+		<a class="plain" href={profileHref}>
+			<Avatar
+				name={conversation.counterpartyName}
+				src={conversation.counterpartyAvatarUrl}
+				size="sm"
+			/>
+			<h1>{conversation.counterpartyName}</h1>
+		</a>
 		<a class="title-link" href={stayHref}>{conversation.listingTitle}</a>
 	{/if}
 </div>
@@ -230,17 +194,8 @@
 		transform: none;
 		transition-delay: 120ms;
 	}
-	button.profile {
-		padding: 0;
-		border: 0;
-		background: none;
-		color: inherit;
-		font: inherit;
-		cursor: pointer;
-	}
 	.open a.part:hover img,
-	.open a.part:hover :global(.bg-avatar),
-	.open button.part:hover :global(.bg-avatar) {
+	.open a.part:hover :global(.bg-avatar) {
 		box-shadow: 0 0 0 2px var(--bg-ink);
 	}
 	.part:focus-visible,
@@ -275,8 +230,7 @@
 		color: inherit;
 		text-decoration: none;
 	}
-	a.plain:hover h1,
-	button.plain:hover h1,
+	a.plain[href]:hover h1,
 	.title-link:hover {
 		text-decoration: underline;
 		text-underline-offset: 3px;

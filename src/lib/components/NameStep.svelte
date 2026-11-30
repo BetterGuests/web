@@ -20,8 +20,8 @@
 	async function save(event: SubmitEvent) {
 		event.preventDefault();
 		if (saving) return;
-		if (!firstName.trim()) {
-			problem = 'Add your first name so hosts know who is coming.';
+		if (!firstName.trim() || !lastName.trim()) {
+			problem = 'Add your first and last name so hosts know who is coming.';
 			return;
 		}
 		saving = true;
@@ -42,7 +42,7 @@
 	<p class="lead">Your name shows on your booking request.</p>
 	{#if problem}<Banner tone="error">{problem}</Banner>{/if}
 	<TextField label="First name" autocomplete="given-name" required bind:value={firstName} />
-	<TextField label="Last name" autocomplete="family-name" bind:value={lastName} />
+	<TextField label="Last name" autocomplete="family-name" required bind:value={lastName} />
 	<Button type="submit" fullWidth loading={saving}>Continue</Button>
 </form>
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { showDialog } from '#lib/ui/showDialog.ts';
 	import { beforeNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { useClerkContext } from 'svelte-clerk/client';
@@ -8,6 +9,7 @@
 		Avatar,
 		Banner,
 		Button,
+		CloseButton,
 		ProviderMark,
 		Row,
 		TextField,
@@ -181,7 +183,7 @@
 		if (!dialog) return;
 		if (settingsOverlay.open && !dialog.open) {
 			seed();
-			dialog.showModal();
+			showDialog(dialog);
 		}
 		if (!settingsOverlay.open && dialog.open) dialog.close();
 	});
@@ -208,8 +210,8 @@
 		clearTimeout(savedTimer);
 		profileSaved = false;
 		profileError = '';
-		if (!firstName.trim()) {
-			profileError = 'Add your first name so hosts know who is coming.';
+		if (!firstName.trim() || !lastName.trim()) {
+			profileError = 'Add your first and last name so hosts know who is coming.';
 			return;
 		}
 		saving = true;
@@ -344,9 +346,7 @@
 >
 	<div class="shell">
 		<nav class="side" aria-label="Settings sections">
-			<button type="button" class="close" aria-label="Close settings" onclick={closeSettings}>
-				<Icon name="close" size={22} />
-			</button>
+			<CloseButton label="Close settings" onclick={closeSettings} />
 			<div class="tabs" role="tablist" aria-orientation="vertical">
 				{#each NAV as item (item.tab)}
 					<button
@@ -380,7 +380,12 @@
 									required
 									bind:value={firstName}
 								/>
-								<TextField label="Last name" autocomplete="family-name" bind:value={lastName} />
+								<TextField
+									label="Last name"
+									autocomplete="family-name"
+									required
+									bind:value={lastName}
+								/>
 							</div>
 							<button
 								type="button"
@@ -643,20 +648,6 @@
 		border-right: 1px solid var(--bg-hairline);
 		background: var(--bg-ground);
 	}
-	.close {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 44px;
-		height: 44px;
-		margin-left: 4px;
-		padding: 0;
-		border: 0;
-		border-radius: var(--bg-radius-pill);
-		background: transparent;
-		color: var(--bg-ink);
-		cursor: pointer;
-	}
 	.tabs {
 		display: flex;
 		flex-direction: column;
@@ -687,15 +678,13 @@
 		color: var(--bg-ink);
 		font-weight: 500;
 	}
-	.close:focus-visible,
 	.tab:focus-visible,
 	.photo:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}
 	@media (hover: hover) {
-		.tab:hover,
-		.close:hover {
+		.tab:hover {
 			background: var(--bg-sunken);
 			color: var(--bg-ink);
 		}
@@ -711,9 +700,10 @@
 	}
 	.title {
 		margin: 0;
-		font-size: 28px;
-		font-weight: 600;
-		letter-spacing: -0.02em;
+		font-size: 16px;
+		font-weight: 500;
+		line-height: 1.3;
+		letter-spacing: -0.03em;
 	}
 	.stack {
 		display: flex;
@@ -884,7 +874,6 @@
 			gap: 8px;
 			padding: 12px;
 			border-right: 0;
-			border-bottom: 1px solid var(--bg-hairline);
 		}
 		.tabs {
 			flex-direction: row;
@@ -902,11 +891,17 @@
 		}
 		.photo-row {
 			flex-direction: column-reverse;
+			align-items: stretch;
+		}
+		.photo {
+			align-self: center;
+		}
+		.actions {
+			flex-direction: column;
 		}
 	}
 	@media (prefers-reduced-motion: no-preference) {
-		.tab:active :global(.icon),
-		.close:active :global(.icon) {
+		.tab:active :global(.icon) {
 			transform: scale(0.82);
 		}
 		.overlay[open] {

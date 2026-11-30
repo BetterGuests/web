@@ -97,7 +97,7 @@
 >
 	{#if leaning}
 		<span class="stamp" data-verdict={leaning} aria-hidden="true">
-			{leaning === 'accept' ? 'Accept' : 'Reject'}
+			{leaning === 'accept' ? 'Approve' : 'Deny'}
 		</span>
 	{/if}
 	<h2 class="name">
@@ -126,7 +126,7 @@
 	{#if rejecting}
 		<form onsubmit={send}>
 			<label>
-				<span>Why are you rejecting {request.guestName}?</span>
+				<span>Why are you denying {request.guestName}?</span>
 				<textarea
 					{@attach focusOnOpen}
 					bind:value={reason}
@@ -139,9 +139,9 @@
 				<Button
 					type="submit"
 					size="md"
-					variant="danger"
+					variant="deny"
 					loading={busy === 'reject'}
-					disabled={!written}>Send rejection</Button
+					disabled={!written}>Send denial</Button
 				>
 				<Button size="md" variant="ghost" disabled={!!busy} onclick={() => (rejecting = false)}
 					>Back</Button
@@ -150,14 +150,14 @@
 		</form>
 	{:else}
 		<div class="verdicts">
-			<Button size="md" variant="danger" disabled={!!busy} onclick={() => (rejecting = true)}
-				>Reject</Button
+			<Button size="md" variant="deny" disabled={!!busy} onclick={() => (rejecting = true)}
+				>Deny</Button
 			>
 			<Button size="md" loading={busy === 'accept'} disabled={!!busy} onclick={onaccept}
-				>Accept</Button
+				>Approve</Button
 			>
 		</div>
-		<p class="hint">Swipe right to accept, left to reject.</p>
+		<p class="hint">Swipe right to approve, left to deny.</p>
 		<a class="open" href={resolve('/hosting/reservations/[bookingId]', { bookingId: request.id })}>
 			View request
 		</a>

@@ -40,7 +40,15 @@
 		},
 		{
 			title: 'Hosts',
-			links: [legalSlugLink({ href: '/host', label: 'For hosts' })]
+			links: [
+				legalSlugLink({ href: '/host', label: 'For hosts' }),
+				{ path: '/hosting/new', href: resolve('/hosting/new'), label: 'List your place' },
+				{ path: '/hosting', href: resolve('/hosting'), label: 'Host dashboard' },
+				{ path: '/hosting/listings', href: resolve('/hosting/listings'), label: 'Listings' },
+				{ path: '/hosting/calendar', href: resolve('/hosting/calendar'), label: 'Calendar' },
+				{ path: '/hosting/messages', href: resolve('/hosting/messages'), label: 'Messages' },
+				{ path: '/hosting/payouts', href: resolve('/hosting/payouts'), label: 'Payouts' }
+			]
 		},
 		{
 			title: 'Legal',
@@ -101,7 +109,7 @@
 								openHowItWorks('verification');
 							}}
 						>
-							How verification works
+							ID verification
 						</button>
 						<a href="mailto:support@better-guests.com">Contact</a>
 					{/if}
@@ -116,7 +124,7 @@
 	</div>
 	<div class="footer-bottom">
 		<div class="footer-meta">
-			<span>Stay where you’re already trusted</span>
+			<span>Where guests and hosts trust each other</span>
 			<span>© {copyrightYear} Better Guests</span>
 		</div>
 	</div>

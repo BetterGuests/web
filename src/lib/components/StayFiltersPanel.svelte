@@ -1,10 +1,12 @@
 <script lang="ts">
+	import CloseButton from '#lib/brand/components/CloseButton.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import {
 		DEFAULT_FILTERS,
 		DEFAULT_MAX_NIGHTLY,
 		FILTER_AMENITIES,
-		STAY_TYPES
+		STAY_TYPES,
+		toggledAmenity
 	} from '#lib/stays/stayFilters.ts';
 	import { nightlyPrice } from '#lib/stays/stayPricing.ts';
 	import type { Stay, StayFilters } from '#lib/stays/types.ts';
@@ -46,18 +48,16 @@
 		Object.assign(filters, DEFAULT_FILTERS, { amenities: [] });
 	}
 	function toggleAmenity(amenity: string) {
-		filters.amenities = filters.amenities.includes(amenity)
-			? filters.amenities.filter((item) => item !== amenity)
-			: [...filters.amenities, amenity];
+		filters.amenities = toggledAmenity(filters.amenities, amenity);
 	}
 </script>
 
 <section class="filter-panel" aria-labelledby="filters-title">
 	<header class="dialog-head">
 		<h2 id="filters-title" class="dialog-title">Filters</h2>
-		<button type="button" class="close" aria-label="Close filters" onclick={onclose}>
-			<Icon name="close" size={18} />
-		</button>
+		<div class="dismiss">
+			<CloseButton label="Close filters" onclick={onclose} />
+		</div>
 	</header>
 
 	<div class="dialog-body">
@@ -207,26 +207,6 @@
 </section>
 
 <style>
-	.close {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		width: 36px;
-		height: 36px;
-		border: 0;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-sunken);
-		color: var(--bg-ink);
-		cursor: pointer;
-		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
-	}
-	.close:hover {
-		background: var(--bg-clear);
-	}
-	.close:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
-	}
 	.filter-panel {
 		display: flex;
 		flex-direction: column;
@@ -247,20 +227,18 @@
 		border-bottom: 1px solid var(--bg-hairline);
 		flex-shrink: 0;
 	}
-	.dialog-head .close {
+	.dismiss {
 		position: absolute;
-		top: 18px;
-		right: 20px;
-		width: 36px;
-		height: 36px;
+		top: 14px;
+		left: 16px;
 	}
 	.dialog-title {
 		margin: 0;
 		font-family: var(--bg-sans);
-		font-size: 24px;
+		font-size: 16px;
 		font-weight: 500;
-		letter-spacing: -0.06em;
-		line-height: 1;
+		line-height: 1.3;
+		letter-spacing: -0.03em;
 	}
 	.dialog-body {
 		flex: 1;
@@ -291,9 +269,10 @@
 	.group-title {
 		margin: 0 0 20px;
 		font-family: var(--bg-sans);
-		font-size: 26px;
+		font-size: 16px;
 		font-weight: 500;
-		letter-spacing: -0.06em;
+		line-height: 1.3;
+		letter-spacing: -0.03em;
 	}
 	.tiles {
 		display: grid;

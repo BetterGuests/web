@@ -132,7 +132,7 @@
 {#if options?.canCancel}
 	<Button variant="ghost" onclick={() => (confirming = true)}>Cancel booking</Button>
 
-	<Modal bind:open={confirming} title="Cancel this booking?" small>
+	<Modal bind:open={confirming} title="Cancel this booking?">
 		<div class="sheet">
 			{#if isGuest}
 				<p>
