@@ -28,11 +28,11 @@ export const AGREEMENT_SECTIONS: readonly AgreementSection[] = [
 	},
 	{
 		heading: 'Damage and extra cleaning',
-		body: 'If you, or anyone you bring, damages the home or leaves it needing more than normal cleaning, you agree to pay the reasonable cost. The host must report it within 14 days of check-out with photos or receipts. We tell you what is claimed and why, and you can respond before anything is charged.'
+		body: 'If you, or anyone you bring, damages the home or leaves it needing more than normal cleaning, you are responsible for the reasonable cost of repair or cleaning. If a host reports damage, we send you an itemized notice with photos or estimates, and you can respond or get your own repair estimate before anything is decided.'
 	},
 	{
-		heading: 'Your card',
-		body: 'You authorize BetterGuests to charge the card you booked with for an amount you agreed to or that we decided after reviewing both sides under this agreement. We email you a receipt for every charge. This does not limit your rights with your card’s issuer.'
+		heading: 'Paying for damage',
+		body: 'We never charge your card for damage without asking you first. Paying by card is optional: you can choose another way to pay. If you choose your card, you approve the exact amount, and we email you a receipt. This doesn’t limit your rights with your card’s issuer.'
 	},
 	{
 		heading: 'Your account',
