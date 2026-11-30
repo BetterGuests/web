@@ -394,7 +394,7 @@
 </header>
 
 {#if menuVisible}
-	<nav class="mobile-menu" class:signed-in={menuSignedIn} aria-label="Menu" in:popIn out:popOut>
+	<nav class="mobile-menu" aria-label="Menu" in:popIn out:popOut>
 		<div class="menu-links">
 			{#if !gate && signedIn}
 				<button
@@ -407,24 +407,28 @@
 				>
 			{/if}
 			{#each menuSections as section, index (section.title)}
-				{#if section.title}
-					<p class="menu-heading" style:--i={index + 1}>{section.title}</p>
-				{/if}
-				{#each section.links as link (link.label)}
-					<!-- eslint-disable svelte/no-navigation-without-resolve -->
-					<a
-						href={link.href}
-						style:--i={index + 1}
-						onclick={(event) => {
-							if (link.href === resolve('/notifications')) openNotificationsInstead(event);
-							if (!event.defaultPrevented) menuOpen = false;
-						}}
-					>
-						{link.label}
-						<NotificationBadge count={alertsByHref[link.href] ?? 0} />
-					</a>
-					<!-- eslint-enable svelte/no-navigation-without-resolve -->
-				{/each}
+				<div
+					class="menu-group"
+					class:ruled={section.title}
+					role={section.title ? 'group' : undefined}
+					aria-label={section.title || undefined}
+					style:--i={index + 1}
+				>
+					{#each section.links as link (link.label)}
+						<!-- eslint-disable svelte/no-navigation-without-resolve -->
+						<a
+							href={link.href}
+							onclick={(event) => {
+								if (link.href === resolve('/notifications')) openNotificationsInstead(event);
+								if (!event.defaultPrevented) menuOpen = false;
+							}}
+						>
+							{link.label}
+							<NotificationBadge count={alertsByHref[link.href] ?? 0} />
+						</a>
+						<!-- eslint-enable svelte/no-navigation-without-resolve -->
+					{/each}
+				</div>
 			{/each}
 			<button
 				type="button"
@@ -625,17 +629,18 @@
 		display: none;
 	}
 	.menu-links {
+		--item-pad-block: 10px;
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
 	}
-	.menu-heading {
-		margin: 0;
-		padding-top: 12px;
+	.menu-group {
+		display: flex;
+		flex-direction: column;
+	}
+	.menu-group.ruled {
+		margin-top: var(--item-pad-block);
+		padding-top: var(--item-pad-block);
 		border-top: 1px solid var(--bg-hairline);
-		color: var(--bg-ink-3);
-		font-size: 14px;
-		font-weight: 600;
 	}
 	.menu-btn .corner {
 		position: absolute;
@@ -650,24 +655,24 @@
 	}
 	.menu-links a,
 	.menu-links button {
-		padding: 12px 0;
+		padding: var(--item-pad-block) 0;
 		border: 0;
 		background: none;
 		color: var(--bg-ink);
 		font: inherit;
-		font-size: 28px;
+		font-size: 17px;
 		font-weight: 500;
-		letter-spacing: -0.02em;
+		line-height: 24px;
 		text-align: left;
 		text-decoration: none;
 		cursor: pointer;
 	}
 	.menu-cta {
-		height: 56px;
+		height: 48px;
 		border: 0;
 		border-radius: var(--bg-radius-pill);
 		font: inherit;
-		font-size: 17px;
+		font-size: 15px;
 		font-weight: 600;
 		cursor: pointer;
 	}
@@ -681,10 +686,6 @@
 			#c74a08 100%
 		);
 		color: #ffffff;
-	}
-	.mobile-menu.signed-in .menu-links {
-		flex-shrink: 0;
-		min-height: calc(100dvh - 81px - 24px - 108px - env(safe-area-inset-bottom));
 	}
 	.menu-cta.log-out {
 		flex-shrink: 0;

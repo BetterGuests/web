@@ -31,7 +31,6 @@
 		alerts?: number;
 	}
 
-	const id = $props.id();
 	const ctx = useClerkContext();
 	const fullName = $derived(ctx.user?.fullName?.trim() ?? '');
 	const photoSrc = $derived(ctx.user?.hasImage ? ctx.user.imageUrl : undefined);
@@ -182,13 +181,13 @@
 		<span class="corner" aria-hidden="true"><NotificationBadge count={waiting} /></span>
 	</button>
 	<button
-		class="chevron"
+		class="menu-toggle"
 		type="button"
 		tabindex="-1"
 		aria-hidden="true"
 		onclick={handleTriggerClick}
 	>
-		<span class="caret" class:open></span>
+		<Icon name="menu" size={20} />
 	</button>
 	{#if open}
 		<div class="popover" data-notifications-anchor in:popIn out:popOut>
@@ -221,10 +220,9 @@
 					}}
 				>
 					<span class="label">Send feedback</span>
-					<Icon name="chat" size={22} />
+					<Icon name="chat" size={18} />
 				</button>
-				<div class="section" role="group" aria-labelledby="{id}-inbox">
-					<p class="heading" id="{id}-inbox">Inbox</p>
+				<div class="section" role="group" aria-label="Inbox">
 					<a
 						class="item"
 						role="menuitem"
@@ -234,7 +232,7 @@
 					>
 						<span class="label">Messages</span>
 						<NotificationBadge count={notificationState.messages} />
-						<Icon name="chat" size={22} />
+						<Icon name="chat" size={18} />
 					</a>
 					<a
 						class="item"
@@ -248,11 +246,10 @@
 					>
 						<span class="label">Notifications</span>
 						<NotificationBadge count={notificationState.unread} />
-						<Icon name="bell" size={22} />
+						<Icon name="bell" size={18} />
 					</a>
 				</div>
-				<div class="section" role="group" aria-labelledby="{id}-travel">
-					<p class="heading" id="{id}-travel">Travel</p>
+				<div class="section" role="group" aria-label="Travel">
 					<!-- eslint-disable svelte/no-navigation-without-resolve -->
 					{#each travel as entry (entry.label)}
 						<a
@@ -265,14 +262,13 @@
 							<span class="label">{entry.label}</span>
 							{#if entry.count}<span class="count">{entry.count}</span>{/if}
 							<NotificationBadge count={entry.alerts ?? 0} />
-							<Icon name={entry.icon} size={22} />
+							<Icon name={entry.icon} size={18} />
 						</a>
 					{/each}
 					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 				</div>
 				{#if hostState.hosting}
-					<div class="section" role="group" aria-labelledby="{id}-hosting">
-						<p class="heading" id="{id}-hosting">Hosting</p>
+					<div class="section" role="group" aria-label="Hosting">
 						<a
 							class="item"
 							role="menuitem"
@@ -282,12 +278,11 @@
 						>
 							<span class="label">Dashboard</span>
 							<NotificationBadge count={sections.dashboard} />
-							<Icon name="cal" size={22} />
+							<Icon name="cal" size={18} />
 						</a>
 					</div>
 				{/if}
-				<div class="section" role="group" aria-labelledby="{id}-account">
-					<p class="heading" id="{id}-account">Account</p>
+				<div class="section" role="group" aria-label="Account">
 					<button
 						class="item"
 						type="button"
@@ -299,11 +294,11 @@
 						}}
 					>
 						<span class="label">Settings</span>
-						<Icon name="gear" size={22} />
+						<Icon name="gear" size={18} />
 					</button>
 					<a class="item" role="menuitem" tabindex="-1" href={resolve('/help')} onclick={closeMenu}>
 						<span class="label">Help center</span>
-						<Icon name="help" size={22} />
+						<Icon name="help" size={18} />
 					</a>
 					<button
 						class="item"
@@ -315,7 +310,7 @@
 						}}
 					>
 						<span class="label">Log out</span>
-						<Icon name="logout" size={22} />
+						<Icon name="logout" size={18} />
 					</button>
 				</div>
 				<div class="rule" role="separator"></div>
@@ -334,7 +329,7 @@
 									setTheme(option.value);
 								}}
 							>
-								<Icon name={option.icon} size={20} />
+								<Icon name={option.icon} size={16} />
 							</button>
 						{/each}
 					</div>
@@ -348,7 +343,7 @@
 						onclick={closeMenu}
 					>
 						<span class="label">Admin Backend</span>
-						<Icon name="shield" size={22} />
+						<Icon name="shield" size={18} />
 					</a>
 				{/if}
 			</div>
@@ -389,11 +384,11 @@
 		aspect-ratio: 1;
 	}
 	.trigger:focus-visible,
-	.chevron:focus-visible {
+	.menu-toggle:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 3px;
 	}
-	.chevron {
+	.menu-toggle {
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -406,38 +401,27 @@
 		color: var(--bg-ink-2);
 		cursor: pointer;
 	}
-	.caret {
-		width: 8px;
-		height: 8px;
-		margin-top: -3px;
-		border-top: 2px solid currentColor;
-		border-left: 2px solid currentColor;
-		transform: rotate(-135deg);
-		transition: transform 200ms ease-out;
-	}
-	.caret.open {
-		margin-top: 3px;
-		transform: rotate(45deg);
-	}
 	.popover {
 		position: absolute;
 		top: calc(100% + 12px);
 		right: 0;
 		z-index: 60;
 		box-sizing: border-box;
-		width: 320px;
+		width: 256px;
 		max-height: calc(100dvh - 96px);
 		overflow-y: auto;
 		overscroll-behavior: contain;
 		scrollbar-width: none;
-		border-radius: 28px;
+		border-radius: 20px;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
 	}
 	.menu {
+		--item-pad-block: 6px;
+		--item-pad-inline: 12px;
 		display: flex;
 		flex-direction: column;
-		padding: 10px;
+		padding: var(--item-pad-block);
 		outline: none;
 	}
 	.popover::-webkit-scrollbar {
@@ -446,39 +430,29 @@
 	.section {
 		display: flex;
 		flex-direction: column;
-		margin-top: 8px;
-		padding-top: 8px;
-		border-top: 1px solid var(--bg-hairline);
 	}
-	.heading {
-		margin: 0;
-		padding: 4px 14px;
-		color: var(--bg-ink-3);
-		font-family: var(--bg-sans);
-		font-size: 13px;
-		font-weight: 600;
-		line-height: 18px;
-	}
+	.section::before,
 	.rule {
 		height: 1px;
-		margin: 8px 12px;
+		margin: var(--item-pad-block) var(--item-pad-inline);
 		background: var(--bg-hairline);
+		content: '';
 	}
 	.item {
 		display: flex;
 		align-items: center;
-		gap: 12px;
+		gap: 10px;
 		box-sizing: border-box;
 		width: 100%;
-		min-height: 44px;
-		padding: 8px 14px;
+		min-height: 32px;
+		padding: var(--item-pad-block) var(--item-pad-inline);
 		border: 0;
-		border-radius: 16px;
+		border-radius: 14px;
 		background: transparent;
 		color: var(--bg-ink);
 		font-family: var(--bg-sans);
-		font-size: 17px;
-		line-height: 22px;
+		font-size: 14px;
+		line-height: 20px;
 		text-align: left;
 		text-decoration: none;
 		cursor: pointer;
@@ -493,19 +467,21 @@
 		outline-offset: -2px;
 	}
 	.item :global(.bg-avatar) {
-		width: 32px;
-		height: 32px;
+		width: 20px;
+		height: 20px;
+		font-size: 9px;
 	}
 	.label {
 		flex: 1 1 auto;
 		min-width: 0;
 	}
 	.count {
-		min-width: 26px;
-		padding: 2px 10px;
+		min-width: 20px;
+		padding: 0 7px;
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-sunken);
-		font-size: 14px;
+		font-size: 12px;
+		line-height: 20px;
 		font-variant-numeric: tabular-nums;
 		text-align: center;
 	}
@@ -516,14 +492,14 @@
 	.theme-row {
 		display: flex;
 		align-items: center;
-		gap: 12px;
-		padding: 6px 14px 8px;
-		font-size: 17px;
+		gap: 10px;
+		padding: 0 0 0 var(--item-pad-inline);
+		font-size: 14px;
 	}
 	.theme {
 		display: flex;
 		gap: 2px;
-		padding: 4px;
+		padding: 2px;
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-sunken);
 	}
@@ -531,8 +507,8 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		width: 40px;
-		height: 36px;
+		width: 32px;
+		height: 28px;
 		padding: 0;
 		border: 0;
 		border-radius: var(--bg-radius-pill);
@@ -550,19 +526,19 @@
 	.admin {
 		display: flex;
 		align-items: center;
-		gap: 12px;
+		gap: 10px;
 		box-sizing: border-box;
 		width: 100%;
-		min-height: 52px;
-		margin-top: 8px;
-		padding: 10px 18px;
+		min-height: 36px;
+		margin-top: var(--item-pad-block);
+		padding: var(--item-pad-block) var(--item-pad-inline);
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-primary);
 		color: var(--bg-on-primary);
 		font-family: var(--bg-sans);
-		font-size: 17px;
+		font-size: 14px;
 		font-weight: 500;
-		line-height: 22px;
+		line-height: 20px;
 		text-decoration: none;
 		cursor: pointer;
 		transition: opacity var(--bg-hover-time) var(--bg-hover-ease);
