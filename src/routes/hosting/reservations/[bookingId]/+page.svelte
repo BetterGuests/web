@@ -2,6 +2,7 @@
 	import { cashbackUndelivered } from '#lib/cashback/refunds.ts';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import ReviewSummary from '#lib/components/ReviewSummary.svelte';
+	import StayPayoutCard from '#lib/components/StayPayoutCard.svelte';
 	import type { PageProps } from './$types';
 	import type { ReviewDecision } from '#lib/cashback/types.ts';
 	import { refreshAll } from '$app/navigation';
@@ -215,10 +216,21 @@
 								)} of {formatMoney(trip.cap)}
 							</span>
 						</p>
-						<Button variant="secondary" size="md" href={resolve('/hosting/payouts')}>
-							Payouts
-						</Button>
+						{#if !data.payout}
+							<Button variant="secondary" size="md" href={resolve('/hosting/payouts')}>
+								Payouts
+							</Button>
+						{/if}
 					</section>
+				{/if}
+
+				{#if data.payout}
+					<StayPayoutCard payout={data.payout} />
+				{:else if data.payout === undefined}
+					<div class="payout-problem" role="alert">
+						<p class="lede">We could not get your payout for this stay just now.</p>
+						<Button variant="secondary" size="md" onclick={() => refreshAll()}>Try again</Button>
+					</div>
 				{/if}
 			</div>
 		</div>
@@ -247,7 +259,8 @@
 		min-width: 0;
 	}
 	.guest,
-	.photos {
+	.photos,
+	.payout-problem {
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
