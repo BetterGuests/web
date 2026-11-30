@@ -814,7 +814,12 @@
 	.mini-search {
 		transition:
 			opacity 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
-			translate 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+			translate 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
+			scale 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	.site-bar:not(.flat) .mini-search,
+	.site-bar:not(.flat) .start-search {
+		scale: 0.9;
 	}
 	.mini-search.away {
 		opacity: 0;
@@ -1062,7 +1067,8 @@
 			color 360ms var(--ease-out),
 			background-color 360ms var(--ease-out),
 			border-color 360ms var(--ease-out),
-			box-shadow 360ms var(--ease-out);
+			box-shadow 360ms var(--ease-out),
+			scale 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
 	}
 
 	@media (min-width: 721px) {
