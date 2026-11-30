@@ -2,8 +2,23 @@ export const ADMIN_PATH = '/admin';
 export const SESSION_CHECK_PATH = '/session-check';
 export const RECHECKED_PARAM = 'rechecked';
 
+// The router decodes the path before matching a route, so the guard must too:
+// otherwise /%61dmin reaches the admin pages without the admin check.
 export function isAdminPath(pathname: string): boolean {
-	return pathname === ADMIN_PATH || pathname.startsWith(`${ADMIN_PATH}/`);
+	const path = decodedPath(pathname);
+	return path === ADMIN_PATH || path.startsWith(`${ADMIN_PATH}/`);
+}
+
+export function isAdminRoute(routeId: string | null): boolean {
+	return routeId !== null && (routeId === ADMIN_PATH || routeId.startsWith(`${ADMIN_PATH}/`));
+}
+
+function decodedPath(pathname: string): string {
+	try {
+		return decodeURI(pathname);
+	} catch {
+		return pathname;
+	}
 }
 
 export function safeAdminReturn(next: string | null): string {

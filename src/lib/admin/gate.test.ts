@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { adminVerdict, isAdminPath, safeAdminReturn, sessionTokenFrom } from './gate.ts';
+import {
+	adminVerdict,
+	isAdminPath,
+	isAdminRoute,
+	safeAdminReturn,
+	sessionTokenFrom
+} from './gate.ts';
 
 const reply = (status: number, body: unknown) => () =>
 	Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -45,4 +51,18 @@ void test('only sends people back into the admin area after a session check', ()
 	assert.equal(safeAdminReturn('//evil.example/admin'), '/admin');
 	assert.equal(safeAdminReturn('/trips'), '/admin');
 	assert.equal(safeAdminReturn(null), '/admin');
+});
+
+void test('treats encoded admin paths as admin paths', () => {
+	assert.equal(isAdminPath('/%61dmin'), true);
+	assert.equal(isAdminPath('/%61dmin/property-proofs'), true);
+	assert.equal(isAdminPath('/%61%64%6d%69%6e/bans/__data.json'), true);
+	assert.equal(isAdminPath('/%E0%A4%A'), false);
+});
+
+void test('recognises admin routes by their route id', () => {
+	assert.equal(isAdminRoute('/admin'), true);
+	assert.equal(isAdminRoute('/admin/property-proofs'), true);
+	assert.equal(isAdminRoute('/administrator'), false);
+	assert.equal(isAdminRoute(null), false);
 });
