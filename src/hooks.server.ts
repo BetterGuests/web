@@ -17,6 +17,7 @@ import {
 	sessionTokenFrom
 } from '#lib/admin/gate.ts';
 import { PASS_COOKIE, hasPass } from '#lib/server/pass.ts';
+import { withSecurityHeaders } from '#lib/server/securityHeaders.ts';
 
 const NOT_FOUND = 404;
 const PRIVATE_HEADERS = {
@@ -48,7 +49,7 @@ async function guardAdmin(event: RequestEvent, resolve: Resolve): Promise<Respon
 	return response;
 }
 
-export const handle: Handle = async ({ event, resolve }) => {
+const route: Handle = async ({ event, resolve }) => {
 	const { waitlisted } = visitorFrom(event.request.headers.get(COUNTRY_HEADER));
 	event.locals.locked =
 		isGateOn({ dev, password: SITE_PASSWORD, setting: SITE_GATE }) &&
@@ -63,3 +64,5 @@ export const handle: Handle = async ({ event, resolve }) => {
 		return guardAdmin(event, resolve);
 	return resolve(event);
 };
+
+export const handle: Handle = async (input) => withSecurityHeaders(await route(input), { dev });
