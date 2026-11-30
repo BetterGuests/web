@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { watchKeyboardInset } from '#lib/ui/keyboardInset.ts';
 	import type { Snippet } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 
@@ -10,6 +11,8 @@
 		small?: boolean;
 		bare?: boolean;
 		seamless?: boolean;
+		sheet?: boolean;
+		compact?: boolean;
 		children: Snippet;
 		footer?: Snippet;
 		canClose?: () => boolean;
@@ -25,6 +28,8 @@
 		small = false,
 		bare = false,
 		seamless = false,
+		sheet = false,
+		compact = false,
 		children,
 		footer,
 		canClose,
@@ -38,6 +43,18 @@
 		if (!dialog) return;
 		if (open && !dialog.open) dialog.showModal();
 		if (!open && dialog.open) dialog.close();
+	});
+
+	$effect(() => {
+		const target = dialog;
+		if (!target || !open || !compact) return;
+		const stop = watchKeyboardInset((inset) => {
+			target.style.setProperty('--keyboard-inset', `${inset}px`);
+		});
+		return () => {
+			stop();
+			target.style.removeProperty('--keyboard-inset');
+		};
 	});
 
 	function allowsClosing(): boolean {
@@ -79,6 +96,8 @@
 	class:narrow
 	class:bare
 	class:seamless
+	class:tall={sheet}
+	class:compact
 	aria-label={title}
 	onclose={handleClose}
 	oncancel={handleCancel}
@@ -92,15 +111,17 @@
 					<Icon name="back" size={18} />
 				</button>
 			{/if}
-			<button
-				class="close"
-				class:end={!!onback}
-				type="button"
-				aria-label="Close"
-				onclick={requestClose}
-			>
-				<Icon name="close" size={18} />
-			</button>
+			{#if !compact}
+				<button
+					class="close"
+					class:end={sheet || !!onback}
+					type="button"
+					aria-label="Close"
+					onclick={requestClose}
+				>
+					<Icon name="close" size={18} />
+				</button>
+			{/if}
 			{#if title && !bare}{#key title}<h2 class="serif title" class:small>{title}</h2>{/key}{/if}
 		</header>
 		<div class="body">
@@ -315,10 +336,51 @@
 		}
 	}
 
+	.modal.tall {
+		width: min(568px, calc(100% - 32px));
+		height: min(86vh, 860px);
+	}
+	@supports (height: 1dvh) {
+		.modal.tall {
+			height: min(86dvh, 860px);
+		}
+	}
+	.modal.tall .sheet {
+		height: 100%;
+	}
+	.modal.tall.compact {
+		height: 360px;
+		max-height: calc(100dvh - var(--keyboard-inset, 0px) - 8px);
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.modal.tall {
+			transition-property: opacity, transform, overlay, display, height;
+		}
+	}
+
+	@media (prefers-reduced-motion: no-preference) and (min-width: 721px) {
+		.modal.tall {
+			opacity: 1;
+			transform: translateY(100vh);
+		}
+		.modal.tall[open] {
+			--dur: var(--spring-sheet-time);
+			--ease: var(--spring-sheet);
+			transform: none;
+		}
+		@starting-style {
+			.modal.tall[open] {
+				opacity: 1;
+				transform: translateY(100vh);
+			}
+		}
+	}
+
 	@media (max-width: 720px) {
 		.modal:not(.narrow),
 		.modal.wide,
-		.modal.bare {
+		.modal.bare,
+		.modal.tall {
 			width: 100%;
 			height: 94dvh;
 			max-height: none;
@@ -330,6 +392,11 @@
 			height: fit-content;
 			max-height: 94dvh;
 			margin: auto;
+		}
+		.modal.tall.compact {
+			height: 360px;
+			max-height: calc(100dvh - var(--keyboard-inset, 0px) - 8px);
+			margin-bottom: var(--keyboard-inset, 0px);
 		}
 		.sheet {
 			height: 100%;
