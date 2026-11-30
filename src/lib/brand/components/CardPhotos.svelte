@@ -20,12 +20,23 @@
 		};
 	}
 	let index = $state(0);
+	let primed = $state(false);
 
 	const photos = $derived(images.filter((url) => url && !failed.includes(url)));
 	const last = $derived(photos.length - 1);
 	const current = $derived(Math.min(index, Math.max(last, 0)));
 
+	function prime() {
+		primed = true;
+	}
+
+	const loadingFor = (i: number) => {
+		if (i === 0) return loading;
+		return primed && Math.abs(i - current) <= 1 ? 'eager' : 'lazy';
+	};
+
 	function go(step: number) {
+		prime();
 		index = Math.min(Math.max(current + step, 0), last);
 	}
 </script>
@@ -33,7 +44,7 @@
 {#if photos.length === 0}
 	<div class="placeholder" aria-hidden="true"></div>
 {:else}
-	<div class="track" style:--index={current}>
+	<div class="track" role="presentation" style:--index={current} onpointerenter={prime}>
 		{#each photos as url, i (i)}
 			<div class="slide" class:ready={loaded.includes(url)}>
 				<div class="shimmer" aria-hidden="true"></div>
@@ -41,7 +52,7 @@
 					class="photo"
 					src={url}
 					{alt}
-					loading={i === 0 ? loading : 'lazy'}
+					loading={loadingFor(i)}
 					decoding="async"
 					onload={() => {
 						markLoaded(url);
@@ -56,6 +67,9 @@
 		<button
 			type="button"
 			class="arrow prev"
+			onpointerenter={prime}
+			onpointerdown={prime}
+			onfocus={prime}
 			aria-label="Previous photo"
 			disabled={current === 0}
 			onclick={() => {
@@ -69,6 +83,9 @@
 		<button
 			type="button"
 			class="arrow next"
+			onpointerenter={prime}
+			onpointerdown={prime}
+			onfocus={prime}
 			aria-label="Next photo"
 			disabled={current === last}
 			onclick={() => {
@@ -91,7 +108,7 @@
 		display: flex;
 		width: 100%;
 		height: 100%;
-		translate: calc(var(--index) * -100%) 0;
+		transform: translateX(calc(var(--index) * -100%));
 		scale: var(--rest-scale);
 	}
 	.slide {
@@ -242,12 +259,14 @@
 			scale: 1;
 		}
 	}
-	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+	@media (prefers-reduced-motion: no-preference) {
 		.track {
 			transition:
-				translate var(--bg-card-time) var(--bg-card-ease),
+				transform var(--bg-card-time) var(--bg-card-ease),
 				scale var(--bg-card-time) var(--bg-card-ease);
 		}
+	}
+	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
 		.arrow {
 			transition:
 				opacity var(--bg-hover-time) var(--bg-hover-ease),
