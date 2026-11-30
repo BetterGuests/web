@@ -46,6 +46,7 @@
 	import { dragScroll } from '#lib/dragScroll.ts';
 	import NearbyMap from '#lib/components/NearbyMap.svelte';
 	import OwnerListingActions from '#lib/components/OwnerListingActions.svelte';
+	import HostBlockDates from '#lib/components/HostBlockDates.svelte';
 	import { useOwnedListing } from '#lib/stays/ownedListing.svelte.ts';
 	import { amenityIcon } from '#lib/stays/amenityIcons.ts';
 	import { listingTripStatus } from '#lib/trips/listingTrip.ts';
@@ -786,7 +787,11 @@
 						{/if}
 					{/if}
 
-					{#if myTrip}
+					{#if ownership.owned}
+						{#key stay.id}
+							<HostBlockDates listingId={stay.id} />
+						{/key}
+					{:else if myTrip}
 						<div class="my-trip" role="status">
 							<strong class="serif">{myTrip.headline}</strong>
 							<span class="muted-line">{myTrip.dates}</span>
@@ -854,7 +859,7 @@
 							>
 						</span>
 					{/if}
-					{#if !myTrip}
+					{#if !myTrip && !ownership.owned}
 						<hr />
 						<div class="assurance">
 							<Stamp size={22} color="var(--bg-verified-ink)" />
@@ -871,7 +876,10 @@
 	</main>
 
 	<div class="reserve-bar">
-		{#if myTrip}
+		{#if ownership.owned}
+			<span class="reserve-trip"><strong>Your place</strong></span>
+			<Button href={resolve(`/hosting/calendar?listing=${stay.id}`)} size="md">Block dates</Button>
+		{:else if myTrip}
 			<div class="reserve-trip" role="status">
 				<strong>{myTrip.headline}</strong>
 				<span class="muted-line">{myTrip.dates}</span>

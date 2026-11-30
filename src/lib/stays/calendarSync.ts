@@ -9,6 +9,7 @@ export interface CalendarFeed {
 }
 
 export interface BlockedDates {
+	id?: string;
 	feedName: string;
 	startsOn: string;
 	endsOn: string;
@@ -23,6 +24,7 @@ export interface CalendarSyncOverview {
 
 const parseBlocks = (raw: unknown, key: string): BlockedDates[] =>
 	readArray(raw, key).map((entry) => ({
+		id: readString(entry, 'id'),
 		feedName: readString(entry, 'feed_name'),
 		startsOn: readString(entry, 'starts_on'),
 		endsOn: readString(entry, 'ends_on')
@@ -42,6 +44,8 @@ export function parseCalendarSync(raw: unknown): CalendarSyncOverview {
 		conflicts: parseBlocks(raw, 'conflicts')
 	};
 }
+
+export const ownBlocks = (blocks: readonly BlockedDates[]) => blocks.filter((block) => block.id);
 
 export const exportPath = (token: string) => `/api/v1/calendars/${encodeURIComponent(token)}.ics`;
 

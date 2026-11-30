@@ -7,6 +7,7 @@
 	import { Skeleton } from '#lib/brand/index.ts';
 	import CalendarSync from '#lib/components/CalendarSync.svelte';
 	import DashboardPage from '#lib/components/DashboardPage.svelte';
+	import HostBlockDates from '#lib/components/HostBlockDates.svelte';
 	import HostPlaceCard from '#lib/components/HostPlaceCard.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import {
@@ -147,6 +148,14 @@
 		</div>
 
 		{#key chosen}
+			<div class="block-dates">
+				<HostBlockDates
+					listingId={chosen}
+					onblocks={(dates: BlockedDates[]) => {
+						blocked = { listingId: chosen, dates };
+					}}
+				/>
+			</div>
 			<CalendarSync
 				listingId={chosen}
 				onblocks={(dates: BlockedDates[]) => {
@@ -207,6 +216,9 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 12px;
+	}
+	.block-dates {
+		max-width: 420px;
 	}
 	.month {
 		margin: 0;
