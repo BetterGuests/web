@@ -464,9 +464,9 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 		lead: 'How we keep guests and hosts safe.',
 		sections: [
 			{
-				heading: 'Verified guests and hosts',
+				heading: 'How we check guests and hosts',
 				body: [
-					'Every guest verifies their identity once. Every host is vetted before their first listing goes live. Hosts see a confirmation, not your documents.'
+					'Every guest verifies a mobile number and accepts our guest agreement before booking. Our team also reviews a government ID when a booking needs it, for example a long or high-value stay, or when the host asks. Every host passes an ID review before their first listing goes live. Hosts see a confirmation, not your documents. An ID review shows a real document was shown; it isn’t a background check.'
 				]
 			},
 			{
@@ -496,7 +496,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 			{
 				heading: 'What you get',
 				list: [
-					'Every guest is identity verified before they can request your place.',
+					'Every guest has a verified mobile number and has accepted our guest agreement before they can request your place, and our team reviews an ID when a booking needs one.',
 					'Payments confirmed before the booking is confirmed.',
 					'Overlapping bookings are blocked automatically.'
 				]

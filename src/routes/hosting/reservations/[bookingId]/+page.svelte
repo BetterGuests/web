@@ -111,7 +111,7 @@
 					<p class="meta">
 						{booking.listingTitle}{booking.listingPlace ? ` · ${booking.listingPlace}` : ''}
 					</p>
-					{#if booking.guestVerified}<p class="verified">Verified guest</p>{/if}
+					{#if booking.guestVerified}<p class="verified">ID reviewed</p>{/if}
 					{#key booking.id}
 						<GuestRating bookingId={booking.id} guestName={booking.guestName} />
 						<ReviewSummary source="guest" id={booking.id} />
