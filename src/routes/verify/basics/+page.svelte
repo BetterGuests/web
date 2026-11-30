@@ -44,12 +44,11 @@
 
 	onMount(async () => {
 		try {
-			status = await getTrustStatus();
+			const loaded = await getTrustStatus();
 			// A number already verified in Clerk only needs reporting.
 			const user = ctx.user;
-			if (status && !status.phoneVerified && user && verifiedPhone(user)) {
-				status = await syncVerifiedPhone();
-			}
+			status =
+				!loaded.phoneVerified && user && verifiedPhone(user) ? await syncVerifiedPhone() : loaded;
 		} catch {
 			loadFailed = true;
 		}
