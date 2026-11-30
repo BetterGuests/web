@@ -5,6 +5,7 @@
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { Button, ListingCardSkeleton, StayTile, TextField } from '#lib/brand/index.ts';
 	import Icon from '#lib/components/Icon.svelte';
+	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
@@ -259,17 +260,12 @@
 	</form>
 </Modal>
 
-<Modal bind:open={deleteOpen} narrow title="Delete wishlist">
-	<div class="form">
-		<p class="confirm">
-			Stays you saved here stay on Better Guests, but this wishlist will be gone.
-		</p>
-		<div class="buttons">
-			<Button variant="ghost" onclick={() => (deleteOpen = false)}>Cancel</Button>
-			<Button variant="danger" onclick={remove}>Delete</Button>
-		</div>
-	</div>
-</Modal>
+<ConfirmDelete
+	bind:open={deleteOpen}
+	title="Delete wishlist?"
+	message="Stays you saved here stay on Better Guests, but this wishlist will be gone."
+	onconfirm={remove}
+/>
 
 <style>
 	:global(body) {
@@ -413,12 +409,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: 24px;
-	}
-	.confirm {
-		margin: 0;
-		color: var(--bg-ink-2);
-		font-size: 17px;
-		line-height: 1.5;
 	}
 	.buttons {
 		display: flex;

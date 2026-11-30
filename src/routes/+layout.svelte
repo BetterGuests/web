@@ -8,6 +8,8 @@
 	import '#lib/ui/motion.css';
 	import '#lib/ui/leather.css';
 	import '#lib/ui/state-fill.css';
+	import '#lib/ui/focus-ring.css';
+	import '#lib/ui/status-bleed.css';
 	import { ClerkProvider } from 'svelte-clerk';
 	import { setApiBaseUrl } from '#lib/api/api.ts';
 	import AuthCelebration from '#lib/components/AuthCelebration.svelte';
@@ -141,6 +143,7 @@
 	}
 	:global(html) {
 		scrollbar-gutter: stable;
+		touch-action: manipulation;
 	}
 	:global(*::-webkit-scrollbar-track),
 	:global(*::-webkit-scrollbar-corner) {

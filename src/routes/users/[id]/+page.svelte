@@ -98,6 +98,7 @@
 </svelte:head>
 
 <div class="page">
+	<span class="toolbar-ground" aria-hidden="true"></span>
 	<SiteBar back placement="fixed" overlay clearOver={cover} />
 
 	<main class="content">
@@ -326,6 +327,7 @@
 		align-items: center;
 		min-height: 100dvh;
 		overflow-x: clip;
+		background: var(--bg-ground);
 	}
 	.content {
 		display: flex;
@@ -342,6 +344,15 @@
 		height: 120px;
 		background: linear-gradient(180deg, rgba(31, 27, 22, 0.4), rgba(31, 27, 22, 0));
 		pointer-events: none;
+	}
+	@media (max-width: 720px) {
+		:global(html:has(.site-bar.over-photo):has(.cover)),
+		:global(html:has(.site-bar.over-photo):has(.cover) body) {
+			background-color: var(--bg-accent);
+		}
+		.cover::before {
+			background: linear-gradient(180deg, var(--bg-accent), transparent);
+		}
 	}
 	.serif {
 		margin: 0;

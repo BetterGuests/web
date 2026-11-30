@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { avatarTone } from '../../ui/avatarTone.ts';
+
 	interface Props {
 		name?: string;
 		src?: string;
@@ -16,6 +18,7 @@
 <span
 	class="bg-avatar {size}"
 	class:photo={showPhoto}
+	style:--avatar-tone={avatarTone(name)}
 	role={label ? 'img' : undefined}
 	aria-label={label}
 	aria-hidden={label ? undefined : 'true'}
@@ -37,9 +40,11 @@
 		height: 56px;
 		overflow: hidden;
 		border-radius: var(--bg-radius-pill);
-		background: var(--bg-sand);
-		color: var(--bg-sand-ink);
-		font-family: var(--bg-serif);
+		background: var(--avatar-tone);
+		color: #fff;
+		font-family: var(--bg-sans);
+		font-weight: 600;
+		text-decoration: none;
 		font-size: 26px;
 		line-height: 1;
 		text-align: center;

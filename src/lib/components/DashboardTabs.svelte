@@ -1,25 +1,19 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { Segmented } from '#lib/brand/index.ts';
-	import { notificationState } from '#lib/notifications/notificationState.svelte.ts';
 	import { activeTab, type DashboardTab } from '#lib/content/activeTab.ts';
-	import { isHostingInbox } from '#lib/messages/inboxRoutes.ts';
 
-	let { tabs, label }: { tabs: readonly DashboardTab[]; label: string } = $props();
+	interface Props {
+		tabs: readonly DashboardTab[];
+		label: string;
+		fallback?: string;
+	}
 
-	const options = $derived(
-		tabs.map((tab) => ({
-			value: tab.href,
-			label: tab.label,
-			count: tab.href === resolve('/hosting/messages') ? notificationState.hostMessages : 0
-		}))
-	);
-	const current = $derived(
-		activeTab(tabs, page.url.pathname)?.href ??
-			(isHostingInbox(page.url.pathname) ? resolve('/hosting/messages') : '')
-	);
+	let { tabs, label, fallback = '' }: Props = $props();
+
+	const options = $derived(tabs.map((tab) => ({ value: tab.href, label: tab.label })));
+	const current = $derived(activeTab(tabs, page.url.pathname)?.href ?? fallback);
 
 	function open(href: string) {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve

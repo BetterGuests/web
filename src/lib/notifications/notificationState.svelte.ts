@@ -6,14 +6,12 @@ interface NotificationState {
 	unread: number;
 	items: readonly TripNotification[];
 	messages: number;
-	hostMessages: number;
 }
 
 export const notificationState: NotificationState = $state({
 	unread: 0,
 	items: [],
-	messages: 0,
-	hostMessages: 0
+	messages: 0
 });
 
 let latestMessageRequest = 0;
@@ -31,7 +29,6 @@ export function clearActivity(): void {
 	latestMessageRequest += 1;
 	applyInbox({ unreadCount: 0, notifications: [] });
 	notificationState.messages = 0;
-	notificationState.hostMessages = 0;
 }
 
 export async function refreshUnread(): Promise<void> {
@@ -48,9 +45,6 @@ export async function refreshMessages(): Promise<Conversation[]> {
 		const conversations = await listConversations();
 		if (request !== latestMessageRequest) return conversations;
 		notificationState.messages = unreadIn(conversations);
-		notificationState.hostMessages = unreadIn(
-			conversations.filter((conversation) => conversation.role === 'host')
-		);
 		return conversations;
 	} catch {
 		return [];

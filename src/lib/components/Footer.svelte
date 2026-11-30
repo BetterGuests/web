@@ -35,6 +35,7 @@
 			links: [
 				{ path: '/map', href: resolve('/map'), label: 'Stays' },
 				{ path: '/trips', href: tripsHref(), label: 'Trips' },
+				{ path: '/messages', href: resolve('/messages'), label: 'Messages' },
 				{ path: '/account', href: resolve('/account'), label: 'Account' }
 			]
 		},
@@ -43,10 +44,8 @@
 			links: [
 				legalSlugLink({ href: '/host', label: 'For hosts' }),
 				{ path: '/hosting/new', href: resolve('/hosting/new'), label: 'List your place' },
-				{ path: '/hosting', href: resolve('/hosting'), label: 'Host dashboard' },
+				{ path: '/hosting', href: resolve('/hosting'), label: 'Hosting' },
 				{ path: '/hosting/listings', href: resolve('/hosting/listings'), label: 'Listings' },
-				{ path: '/hosting/calendar', href: resolve('/hosting/calendar'), label: 'Calendar' },
-				{ path: '/hosting/messages', href: resolve('/hosting/messages'), label: 'Messages' },
 				{ path: '/hosting/payouts', href: resolve('/hosting/payouts'), label: 'Payouts' }
 			]
 		},

@@ -11,50 +11,49 @@ const TRAIL_SIGN: ErrorImage = { image: '/icons/trail-sign.webp', alt: 'A hiking
 const CLIENT_COPY: Readonly<Record<number, ErrorCopy | undefined>> = {
 	401: {
 		title: 'Sign in to continue',
-		message: 'This page is just for signed-in guests. Sign in and we will open it right up.'
+		message: ''
 	},
 	403: {
 		title: 'That door is locked',
-		message: 'Your account does not have a key for this page.'
+		message: ''
 	},
 	404: {
-		title: 'We looked everywhere',
-		message: 'That page is not here. It may have moved, or the link may be off by a letter.'
+		title: 'That page does not exist',
+		message: ''
 	},
 	410: {
 		title: 'This one is gone',
-		message: 'The page you wanted has been taken down for good.'
+		message: ''
 	},
 	429: {
 		title: 'Easy there',
-		message: 'Too many requests too fast. Take a breath and try again in a moment.'
+		message: 'Try again in a moment.'
 	}
 };
 
 const SERVER_COPY: Readonly<Record<number, ErrorCopy | undefined>> = {
 	502: {
 		title: 'Our server is catching its breath',
-		message:
-			'We could not get a clean answer from our servers. Give it a few seconds and try again.'
+		message: 'Try again in a moment.'
 	},
 	503: {
 		title: 'Back in a moment',
-		message: 'Better Guests is briefly unavailable. Give it a few seconds and try again.'
+		message: 'Try again in a moment.'
 	},
 	504: {
 		title: 'That took too long',
-		message: 'Our servers did not answer in time. Try again in a moment.'
+		message: 'Try again in a moment.'
 	}
 };
 
 const OFFLINE_COPY: ErrorCopy = {
 	title: 'You seem to be offline',
-	message: 'We could not reach Better Guests. Check your connection and try again.'
+	message: 'Check your connection.'
 };
 
 const CLIENT_FALLBACK: ErrorCopy = {
 	title: 'That did not work',
-	message: 'Something about that request was off. Head back and try again.'
+	message: 'Head back and try again.'
 };
 
 export function errorFamily(status: number): ErrorFamily {
@@ -73,7 +72,7 @@ export function errorKind(status: number, offline = false): ErrorKind {
 			family,
 			...COMPASS,
 			title: 'This page has moved',
-			message: 'The address changed. Head home and we will point you to the right door.',
+			message: '',
 			retry: false,
 			offline: false
 		};
@@ -91,7 +90,7 @@ export function errorKind(status: number, offline = false): ErrorKind {
 		family,
 		...TRAIL_SIGN,
 		title: 'Something broke',
-		message: 'Something broke on our side. It is not you. Give it a few seconds and try again.',
+		message: 'Try again in a moment.',
 		...SERVER_COPY[status],
 		retry: true,
 		offline: false

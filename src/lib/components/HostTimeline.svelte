@@ -104,16 +104,14 @@
 			<ul class="rows">
 				{#each timeline.rows as row (row.listingId)}
 					<li class="line">
-						<!-- eslint-disable svelte/no-navigation-without-resolve -->
 						<a
 							class="label listing"
-							href="{resolve('/hosting/calendar')}?listing={encodeURIComponent(row.listingId)}"
-							title="Open the calendar for {row.title}"
+							href={resolve('/hosting/listings/[listingId]', { listingId: row.listingId })}
+							title="Open {row.title}"
 						>
 							<span class="title">{row.title}</span>
 							<span class="open"><Icon name="cal" size={16} /></span>
 						</a>
-						<!-- eslint-enable svelte/no-navigation-without-resolve -->
 						<div class="track" style:--lanes={row.lanes}>
 							{#each blockedSpans(row.listingId) as block (`${block.feedName}:${block.startsOn}:${block.endsOn}`)}
 								<span

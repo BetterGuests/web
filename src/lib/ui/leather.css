@@ -42,7 +42,7 @@
 	background: radial-gradient(120% 160% at 30% 0%, #f0701f 0%, var(--bg-accent) 55%, #c74a08 100%);
 	opacity: 0.9;
 }
-.leather:focus-visible {
+:root[data-keyboard-nav] .leather:focus-visible {
 	outline: 2px solid #ffffff;
 	outline-offset: 2px;
 }

@@ -10,7 +10,8 @@
 	import { getOwnProfile } from '#lib/api/publicProfile.ts';
 	import { resolve } from '$app/paths';
 	import { Avatar, Segmented, Skeleton } from '#lib/brand/index.ts';
-	import BannerCropper from '#lib/components/BannerCropper.svelte';
+	import PhotoCropper from '#lib/components/PhotoCropper.svelte';
+	import ProfilePhotoCropper from '#lib/components/ProfilePhotoCropper.svelte';
 	import HostDashboardWidget from '#lib/components/HostDashboardWidget.svelte';
 	import HostListingsGrid from '#lib/components/HostListingsGrid.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -55,6 +56,7 @@
 	let bannerOpen = $state(false);
 	let hintDismissed = $state(true);
 	let photoEditShown = $state(false);
+	let photoOpen = $state(false);
 	let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 	let publicId = $state('');
 	const publicHref = $derived(publicId ? resolve('/users/[id]', { id: publicId }) : undefined);
@@ -185,7 +187,7 @@
 			return;
 		}
 		photoEditShown = false;
-		openSettings('profile');
+		photoOpen = true;
 	}
 
 	function hidePhotoEditOutside(event: MouseEvent) {
@@ -213,6 +215,7 @@
 </svelte:head>
 
 <div class="page">
+	<span class="toolbar-ground" aria-hidden="true"></span>
 	<SiteBar back placement="fixed" overlay clearOver={cover} />
 
 	<main class="content">
@@ -228,6 +231,7 @@
 					bind:this={cover}
 					type="button"
 					class="cover"
+					class:pictured={banner.src !== ''}
 					aria-label="Change your banner"
 					style:background-image={banner.src ? `url("${banner.src}")` : undefined}
 					onclick={() => {
@@ -260,10 +264,6 @@
 							{/if}
 						</h1>
 						{#if memberSince}<span class="meta">Member since {memberSince}</span>{/if}
-						{#if publicHref}
-							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-							<a class="public-link" href={publicHref}>View public profile</a>
-						{/if}
 					</div>
 				</div>
 
@@ -322,6 +322,13 @@
 						/>
 					</div>
 					<div class="bar-right">
+						{#if publicHref}
+							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+							<a class="round share" href={publicHref} aria-label="View public profile">
+								<Icon name="eye" size={20} />
+								<span class="share-label">View public profile</span>
+							</a>
+						{/if}
 						<button
 							type="button"
 							class="round share"
@@ -338,12 +345,27 @@
 				</div>
 			</section>
 
-			<BannerCropper
+			<PhotoCropper
 				bind:open={bannerOpen}
-				hasBanner={banner.src !== ''}
+				title="Change your banner"
+				saveLabel="Save banner"
+				saveFailure="We could not save that banner. Try again."
+				aspect={4.4}
+				outputWidth={1600}
+				maxMegabytes={15}
+				removal={banner.src
+					? {
+							label: 'Remove banner',
+							title: 'Remove banner?',
+							message: 'Your profile goes back to having no banner.',
+							failure: 'We could not remove that banner. Try again.'
+						}
+					: undefined}
 				onsave={saveBanner}
 				onremove={clearBanner}
 			/>
+
+			<ProfilePhotoCropper bind:open={photoOpen} />
 
 			<div
 				id="profile-panel"
@@ -354,7 +376,7 @@
 				{#if publicTab === 'listings'}
 					<div class={hostListings?.length ? 'hosting' : 'first-listing'}>
 						<div class="pms">
-							<PmsPrompt onimported={notePmsImport} />
+							<PmsPrompt framed onimported={notePmsImport} />
 						</div>
 						{#if hostListings === null && listingsFailure}
 							<ProblemScreen error={listingsFailure} onretry={retryListings} />
@@ -404,6 +426,7 @@
 		align-items: center;
 		min-height: 100dvh;
 		overflow-x: clip;
+		background: var(--bg-ground);
 	}
 	.content {
 		display: flex;
@@ -420,6 +443,22 @@
 		height: 120px;
 		background: linear-gradient(180deg, rgba(31, 27, 22, 0.4), rgba(31, 27, 22, 0));
 		pointer-events: none;
+	}
+	@media (max-width: 720px) {
+		:global(html:has(.site-bar.over-photo):has(.cover)),
+		:global(html:has(.site-bar.over-photo):has(.cover) body) {
+			background-color: var(--bg-accent);
+		}
+		:global(html:has(.site-bar.over-photo):has(.cover.pictured)),
+		:global(html:has(.site-bar.over-photo):has(.cover.pictured) body) {
+			background-color: #1f1b16;
+		}
+		.cover::before {
+			background: linear-gradient(180deg, var(--bg-accent), transparent);
+		}
+		.cover.pictured::before {
+			background: linear-gradient(180deg, #1f1b16, rgba(31, 27, 22, 0));
+		}
 	}
 	.serif {
 		margin: 0;
@@ -624,21 +663,6 @@
 		color: var(--bg-ink-3);
 		font-size: 13px;
 	}
-	.public-link {
-		align-self: flex-start;
-		color: var(--bg-ink);
-		font-size: 14px;
-		font-weight: 500;
-		text-decoration: none;
-		text-underline-offset: 3px;
-	}
-	.public-link:hover {
-		text-decoration: underline;
-	}
-	.public-link:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 3px;
-	}
 	.about {
 		display: flex;
 		flex-direction: column;
@@ -684,6 +708,7 @@
 		display: flex;
 		align-items: center;
 		gap: 12px;
+		box-sizing: border-box;
 		width: max-content;
 		max-width: min(420px, calc(100vw - 2 * var(--bg-page-x)));
 		padding: 12px 12px 12px 18px;
@@ -779,6 +804,9 @@
 		width: 52px;
 		padding: 0;
 	}
+	a.round {
+		text-decoration: none;
+	}
 	.share-label {
 		display: none;
 	}
@@ -819,7 +847,7 @@
 			font-size: 32px;
 		}
 		.who {
-			flex: 1 1 auto;
+			flex: 1 1 0;
 		}
 		.name {
 			flex-wrap: nowrap;

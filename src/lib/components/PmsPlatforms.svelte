@@ -34,7 +34,7 @@
 				<h3>{system.name}</h3>
 				<p>{connectable ? 'Import places, photos and details.' : 'Not available yet.'}</p>
 				<Button
-					variant={connectable ? 'primary' : 'secondary'}
+					variant={connectable ? 'dark' : 'secondary'}
 					size="sm"
 					fullWidth
 					aria-label="{connectable ? 'Import from' : 'Ask for'} {system.name}"

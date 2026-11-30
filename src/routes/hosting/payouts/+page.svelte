@@ -3,7 +3,7 @@
 	import { describeError } from '#lib/cashback/cashbackErrors.ts';
 	import { startPayoutOnboarding, type PayoutStatus } from '#lib/cashback/payouts.ts';
 	import { Button, Skeleton } from '#lib/brand/index.ts';
-	import DashboardPage from '#lib/components/DashboardPage.svelte';
+	import HubPage from '#lib/components/HubPage.svelte';
 	import PayoutMoney from '#lib/components/PayoutMoney.svelte';
 	import PayoutSteps from '#lib/components/PayoutSteps.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
@@ -27,10 +27,10 @@
 	}
 </script>
 
-{#if !payouts}
-	<ProblemScreen error={data.error} onretry={refreshAll} backHref="/hosting" barTitle="Payouts" />
-{:else}
-	<DashboardPage title="Payouts">
+<HubPage title="Payouts">
+	{#if !payouts}
+		<ProblemScreen error={data.error} onretry={refreshAll} />
+	{:else}
 		<div class="layout">
 			{#if !payouts.ready}{@render account(payouts)}{/if}
 
@@ -62,8 +62,8 @@
 				<div class="steps"><PayoutSteps {payouts} {activity} /></div>
 			{/await}
 		</div>
-	</DashboardPage>
-{/if}
+	{/if}
+</HubPage>
 
 {#snippet account(status: PayoutStatus)}
 	<section class="block account" aria-labelledby="account-title">

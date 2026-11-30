@@ -1,22 +1,40 @@
 <script lang="ts">
 	import { Banner as Notice, Button } from '#lib/brand/index.ts';
+	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 
 	interface Props {
 		open: boolean;
-		hasBanner?: boolean;
+		title: string;
+		saveLabel: string;
+		saveFailure: string;
+		aspect: number;
+		outputWidth: number;
+		maxMegabytes: number;
+		round?: boolean;
+		removal?: { label: string; title: string; message: string; failure: string };
 		onsave: (image: Blob) => Promise<void>;
 		onremove?: () => Promise<void>;
 	}
 
-	const ASPECT = 4.4;
-	const OUTPUT_WIDTH = 1600;
 	const MAX_ZOOM = 3;
-	const MAX_BYTES = 15 * 1024 * 1024;
+	const BYTES_PER_MEGABYTE = 1024 * 1024;
 	const JPEG_QUALITY = 0.86;
 
-	let { open = $bindable(false), hasBanner = false, onsave, onremove }: Props = $props();
+	let {
+		open = $bindable(false),
+		title,
+		saveLabel,
+		saveFailure,
+		aspect,
+		outputWidth,
+		maxMegabytes,
+		round = false,
+		removal,
+		onsave,
+		onremove
+	}: Props = $props();
 
 	let input = $state<HTMLInputElement>();
 	let frame = $state<HTMLDivElement>();
@@ -32,12 +50,13 @@
 	let over = $state(false);
 	let error = $state('');
 	let saving = $state(false);
+	let removing = $state(false);
 	let startX = 0;
 	let startY = 0;
 	let startOffsetX = 0;
 	let startOffsetY = 0;
 
-	const frameHeight = $derived(frameWidth / ASPECT);
+	const frameHeight = $derived(frameWidth / aspect);
 	const coverScale = $derived(
 		naturalWidth > 0 ? Math.max(frameWidth / naturalWidth, frameHeight / naturalHeight) : 1
 	);
@@ -89,8 +108,8 @@
 			error = 'Pick a photo file, like a JPG or PNG.';
 			return;
 		}
-		if (file.size > MAX_BYTES) {
-			error = 'That photo is too big. Pick one under 15 MB.';
+		if (file.size > maxMegabytes * BYTES_PER_MEGABYTE) {
+			error = `That photo is too big. Pick one under ${maxMegabytes} MB.`;
 			return;
 		}
 		if (source) URL.revokeObjectURL(source);
@@ -182,8 +201,8 @@
 		saving = true;
 		error = '';
 		const canvas = document.createElement('canvas');
-		canvas.width = OUTPUT_WIDTH;
-		canvas.height = Math.round(OUTPUT_WIDTH / ASPECT);
+		canvas.width = outputWidth;
+		canvas.height = Math.round(outputWidth / aspect);
 		const context = canvas.getContext('2d');
 		if (!context) {
 			error = 'We could not prepare that photo. Try another.';
@@ -211,28 +230,30 @@
 			await onsave(blob);
 			open = false;
 		} catch (failure) {
-			error = failureMessage(failure, 'We could not save that banner. Try again.');
+			error = failureMessage(failure, saveFailure);
 		} finally {
 			saving = false;
 		}
 	}
 
 	async function remove() {
+		if (!removal) return;
 		saving = true;
 		error = '';
 		try {
 			await onremove?.();
+			removing = false;
 			open = false;
 		} catch (failure) {
-			error = failureMessage(failure, 'We could not remove that banner. Try again.');
+			error = failureMessage(failure, removal.failure);
 		} finally {
 			saving = false;
 		}
 	}
 </script>
 
-<Modal bind:open title="Change your banner" narrow>
-	<div class="body">
+<Modal bind:open {title} narrow even>
+	<div class="cropper">
 		{#if !source}
 			<div
 				class="drop"
@@ -260,10 +281,11 @@
 				bind:this={frame}
 				class="frame"
 				class:dragging
+				class:round
 				role="application"
 				aria-label="Crop window. Drag or use the arrow keys to move the photo."
 				tabindex={0}
-				style:aspect-ratio={ASPECT}
+				style:aspect-ratio={aspect}
 				onpointerdown={down}
 				onpointermove={move}
 				onpointerup={up}
@@ -311,30 +333,55 @@
 			onchange={handlePick}
 		/>
 
-		<div class="actions">
-			{#if source}
-				<Button variant="secondary" size="md" onclick={() => input?.click()}>Choose another</Button>
-				<Button size="md" loading={saving} onclick={save}>Save banner</Button>
-			{:else if hasBanner}
-				<Button variant="danger" size="md" loading={saving} onclick={remove}>Remove banner</Button>
-			{/if}
-		</div>
+		{#if source || removal}
+			<div class="actions">
+				{#if source}
+					<Button variant="secondary" size="md" onclick={() => input?.click()}
+						>Choose another</Button
+					>
+					<Button size="md" loading={saving} onclick={save}>{saveLabel}</Button>
+				{:else if removal}
+					<Button
+						variant="danger"
+						size="md"
+						onclick={() => {
+							error = '';
+							removing = true;
+						}}>{removal.label}</Button
+					>
+				{/if}
+			</div>
+		{/if}
 	</div>
 </Modal>
 
+{#if removal}
+	<ConfirmDelete
+		bind:open={removing}
+		title={removal.title}
+		message={removal.message}
+		confirmLabel={removal.label}
+		busyLabel="Removing…"
+		busy={saving}
+		error={removing ? error : ''}
+		onconfirm={remove}
+	/>
+{/if}
+
 <style>
-	.body {
+	.cropper {
 		display: flex;
 		flex-direction: column;
-		gap: 16px;
-		padding: 20px;
+		gap: 12px;
 	}
 	.drop {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
+		justify-content: center;
 		gap: 4px;
-		padding: 32px 16px;
+		min-height: min(440px, 60dvh);
+		padding: 16px;
 		border: 2px dashed var(--bg-secondary-border);
 		border-radius: 24px;
 		color: var(--bg-ink-2);
@@ -366,6 +413,16 @@
 		cursor: grab;
 		touch-action: none;
 		user-select: none;
+	}
+	.frame.round {
+		align-self: center;
+		max-width: min(440px, 50dvh);
+	}
+	.frame.round .grid {
+		border-radius: 50%;
+		box-shadow:
+			inset 0 0 0 2px rgba(255, 255, 255, 0.85),
+			0 0 0 100vmax rgba(0, 0, 0, 0.5);
 	}
 	.frame.dragging {
 		cursor: grabbing;

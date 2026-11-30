@@ -9,15 +9,14 @@
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
 	import AutoMessageListings from '#lib/components/AutoMessageListings.svelte';
-	import DashboardTabs from '#lib/components/DashboardTabs.svelte';
-	import { HOST_TABS } from '#lib/content/dashboardTabs.ts';
 	import { setInbox } from '#lib/messages/inbox.ts';
+	import { hostState } from '#lib/stays/hostState.svelte.ts';
 
 	type Phase = 'loading' | 'ready' | 'error';
 
 	const INBOX_FRAMES = new Set(['message', 'message_deleted', 'booking', 'ready']);
 
-	let { hosting = false, children }: { hosting?: boolean; children: Snippet } = $props();
+	let { children }: { children: Snippet } = $props();
 
 	const activeId = $derived(page.params.conversationId);
 
@@ -57,20 +56,12 @@
 	});
 </script>
 
-{#snippet hostTabs()}
-	<DashboardTabs tabs={HOST_TABS} label="Dashboard" />
-{/snippet}
-
 <div class="screen" class:reading={activeId}>
-	<SiteBar
-		back={hosting}
-		center={hosting ? hostTabs : undefined}
-		hideOnMobile={Boolean(activeId)}
-	/>
+	<SiteBar hideOnMobile={Boolean(activeId)} />
 	<div class="panes">
 		<aside class="inbox" aria-labelledby="inbox-heading">
 			<h2 id="inbox-heading">Messages</h2>
-			{#if hosting}
+			{#if hostState.hosting}
 				<div class="automatic"><AutoMessageListings /></div>
 			{/if}
 			{#if phase === 'loading'}
@@ -86,8 +77,8 @@
 					image="/icons/guests.png"
 					title="No messages yet"
 					message="Conversations with your hosts and guests will show up here."
-					actionLabel={hosting ? undefined : 'Find a stay'}
-					href={hosting ? undefined : '/'}
+					actionLabel={hostState.hosting ? undefined : 'Find a stay'}
+					href={hostState.hosting ? undefined : '/'}
 				/>
 			{:else}
 				<ConversationList {conversations} {activeId} onchange={refresh} />

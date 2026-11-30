@@ -311,14 +311,14 @@
 		search.closePanel();
 		openForQuery(params.get('where') ?? '');
 		const target = params.size ? resolve(`/map?${params.toString()}`) : resolve('/map');
-		void goto(target);
+		void goto(target, { replace: true });
 	}
 
 	function onSearchClear() {
 		search.clearAll();
 		search.closePanel();
 		openForQuery('');
-		void goto(resolve('/map'));
+		void goto(resolve('/map'), { replace: true });
 	}
 
 	interface Preview {
@@ -792,6 +792,7 @@
 		placement="fixed"
 		tucked={barTucked}
 		back
+		backHome
 		mobileQuery={NARROW_QUERY}
 		onsearch={onSearchSubmit}
 		onclear={onSearchClear}

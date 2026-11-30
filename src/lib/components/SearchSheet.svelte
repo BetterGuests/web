@@ -13,6 +13,8 @@
 		search: Search;
 		open: boolean;
 		from: () => HTMLElement | undefined;
+		onclosed?: () => void;
+		onsearch?: (event: SubmitEvent) => void;
 	}
 
 	interface Section {
@@ -26,7 +28,7 @@
 	const SETTLE_MS = 240;
 	const LEAVE_MS = 140;
 
-	let { search, open, from }: Props = $props();
+	let { search, open, from, onclosed, onsearch }: Props = $props();
 
 	const SECTIONS: [Section, ...Section[]] = [
 		{ key: 'where', label: 'Where', title: 'Where?' },
@@ -96,9 +98,10 @@
 		lastOpen = panel;
 	});
 
-	function rememberSearch() {
+	function submitSearch(event: SubmitEvent) {
 		recordSearch({ where: criteria.where, when: search.whenText });
 		void shareInterest({ place: criteria.where });
+		onsearch?.(event);
 	}
 </script>
 
@@ -109,7 +112,7 @@
 		method="GET"
 		action="/map"
 		data-search-host
-		onsubmit={rememberSearch}
+		onsubmit={submitSearch}
 	>
 		<span
 			class="veil"
@@ -150,7 +153,7 @@
 						search.openPanel(section.key);
 					}}
 				>
-					{#if panel === section.key}<Icon name="search" size={14} />{/if}
+					{#if panel === section.key}<Icon name="search" size="lh" />{/if}
 					{section.label}
 				</button>
 			{/each}
@@ -160,6 +163,7 @@
 			class="card morph"
 			aria-label={active.title}
 			transition:morph|global={{ from, radius: CARD_RADIUS_PX }}
+			onoutroend={onclosed}
 		>
 			<span class="morph-skin" aria-hidden="true"></span>
 			<div class="morph-body">
@@ -243,20 +247,20 @@
 	.veil {
 		position: absolute;
 		inset: 0;
-		background: color-mix(in srgb, var(--bg-ground) 68%, transparent);
-		-webkit-backdrop-filter: blur(28px) saturate(1.4);
-		backdrop-filter: blur(28px) saturate(1.4);
+		background-color: var(--bg-ground);
 	}
 	.tabs {
 		position: relative;
 		display: flex;
 		flex: none;
 		align-items: center;
-		margin: calc(env(safe-area-inset-top) + 24px) 12px 12px;
+		margin: calc(env(safe-area-inset-top) + 12px) 12px 12px;
 		padding: 3px;
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-ground);
-		box-shadow: inset 0 0 0 1px var(--bg-hairline);
+		box-shadow:
+			inset 0 0 0 1px var(--bg-hairline),
+			var(--bg-shadow-raised);
 	}
 	.tabs,
 	.card,
@@ -269,15 +273,15 @@
 		flex: 1 1 0;
 		align-items: center;
 		justify-content: center;
-		gap: 6px;
-		height: 36px;
+		gap: 8px;
+		height: 50px;
 		border: 0;
 		border-radius: var(--bg-radius-pill);
 		background: transparent;
 		color: var(--bg-ink-2);
 		font: inherit;
-		font-size: 13px;
-		font-weight: 500;
+		font-size: 15px;
+		font-weight: 600;
 		cursor: pointer;
 	}
 	.tab {
@@ -325,15 +329,15 @@
 		flex: none;
 		align-items: center;
 		gap: 8px;
-		min-height: 52px;
+		min-height: 60px;
 		box-sizing: border-box;
 		padding: 8px 12px 0 20px;
 	}
 	.card-head h2 {
 		flex: 1;
 		margin: 0;
-		font-size: 16px;
-		font-weight: 500;
+		font-size: 18px;
+		font-weight: 600;
 		line-height: 1.3;
 		letter-spacing: -0.03em;
 	}
@@ -345,7 +349,7 @@
 		background: transparent;
 		color: var(--bg-ink);
 		font: inherit;
-		font-size: 16px;
+		font-size: 17px;
 		outline: 0;
 	}
 	.where-input::placeholder {
@@ -388,21 +392,21 @@
 		padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
 	}
 	.clear {
-		height: 40px;
+		height: 48px;
 		padding: 0;
 		border: 0;
 		background: transparent;
 		color: var(--bg-ink);
 		font: inherit;
-		font-size: 14px;
+		font-size: 15px;
 		font-weight: 500;
 		cursor: pointer;
 	}
 	.leather.go {
-		height: 40px;
-		padding: 0 18px;
+		height: 48px;
+		padding: 0 22px;
 		color: #ffffff;
-		font-size: 14px;
+		font-size: 15px;
 	}
 	button:focus-visible {
 		outline: 2px solid var(--bg-focus);

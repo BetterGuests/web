@@ -16,6 +16,7 @@
 	} from '#lib/api/proofs.ts';
 	import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
 	import { Button, Segmented, Skeleton } from '#lib/brand/index.ts';
+	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import DashboardPage from '#lib/components/DashboardPage.svelte';
 	import { ADMIN_TABS } from '#lib/content/dashboardTabs.ts';
 
@@ -592,27 +593,6 @@
 											>
 												Cancel
 											</Button>
-										{:else if rejectedDraft === 'erase'}
-											<Button
-												size="md"
-												variant="danger"
-												fullWidth
-												loading={busy}
-												onclick={() => {
-													erase(selected);
-												}}
-											>
-												Delete document
-											</Button>
-											<Button
-												size="md"
-												variant="ghost"
-												fullWidth
-												disabled={busy}
-												onclick={resetDraft}
-											>
-												Cancel
-											</Button>
 										{:else}
 											<Button
 												size="md"
@@ -686,6 +666,23 @@
 		{/if}
 	</div>
 </DashboardPage>
+
+<ConfirmDelete
+	bind:open={
+		() => view === 'rejected' && rejectedDraft === 'erase',
+		(open) => {
+			if (!open) resetDraft();
+		}
+	}
+	title="Delete document?"
+	message="The document for {selected?.listingTitle ??
+		'this listing'} is deleted. This can't be undone."
+	confirmLabel="Delete document"
+	{busy}
+	onconfirm={() => {
+		if (selected) erase(selected);
+	}}
+/>
 
 <style>
 	:global(html:has(.proof-review)) {

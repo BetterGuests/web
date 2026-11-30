@@ -19,6 +19,7 @@
 	import { getVerificationStatus } from '#lib/api/verificationStatus.ts';
 	import { BrandLoader, Button } from '#lib/brand/index.ts';
 	import { fireworks } from '#lib/brand/components/celebrate.ts';
+	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import ChoreEditor from '#lib/components/ChoreEditor.svelte';
 	import HouseRulesEditor from '#lib/components/HouseRulesEditor.svelte';
 	import ListingPreview from '#lib/components/ListingPreview.svelte';
@@ -50,6 +51,8 @@
 	const blocker = $derived(setup ? publishBlocker(setup) : '');
 	const refused = $derived(setup ? refusedPhotos(setup.photos) : []);
 	let removing = $state('');
+	let doomedPhotoId = $state('');
+	let confirmingRemoval = $state(false);
 	let photoProblem = $state('');
 
 	let failure = $state<unknown>(null);
@@ -119,6 +122,16 @@
 		} finally {
 			publishing = false;
 		}
+	}
+
+	function askToRemove(photoId: string) {
+		doomedPhotoId = photoId;
+		confirmingRemoval = true;
+	}
+
+	function confirmRemoval() {
+		confirmingRemoval = false;
+		void removeRefused(doomedPhotoId);
 	}
 
 	async function removeRefused(photoId: string) {
@@ -192,7 +205,9 @@
 									size="md"
 									loading={removing === photo.id}
 									disabled={!!removing && removing !== photo.id}
-									onclick={() => removeRefused(photo.id)}>Remove</Button
+									onclick={() => {
+										askToRemove(photo.id);
+									}}>Remove</Button
 								>
 							</li>
 						{/each}
@@ -260,6 +275,13 @@
 		</div>
 	{/if}
 </div>
+
+<ConfirmDelete
+	bind:open={confirmingRemoval}
+	title="Delete this photo?"
+	message="It will be removed from your listing."
+	onconfirm={confirmRemoval}
+/>
 
 <style>
 	:global(body) {

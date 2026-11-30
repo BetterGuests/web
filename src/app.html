@@ -5,6 +5,13 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
 		<script>
+			if (
+				/iP(hone|ad|od)/.test(navigator.userAgent) ||
+				(/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+			)
+				document.querySelector('meta[name="viewport"]').content += ', maximum-scale=1';
+		</script>
+		<script>
 			try {
 				var t = localStorage.getItem('bg.theme');
 				if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;

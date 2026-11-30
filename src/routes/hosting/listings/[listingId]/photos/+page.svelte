@@ -13,6 +13,7 @@
 		type ListingSetup
 	} from '#lib/api/listingMedia.ts';
 	import { BrandLoader, Button } from '#lib/brand/index.ts';
+	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import ListingStepBar from '#lib/components/ListingStepBar.svelte';
 	import ListingTopBar from '#lib/components/ListingTopBar.svelte';
 	import Modal from '#lib/components/Modal.svelte';
@@ -37,6 +38,8 @@
 	let phase = $state<Phase>('loading');
 	let setup = $state<ListingSetup | null>(null);
 	let photoMessage = $state('');
+	let doomedPhotoId = $state('');
+	let confirmingRemoval = $state(false);
 	let uploading = $state(false);
 	let inFlight = $state(0);
 	let removingIds = $state<string[]>([]);
@@ -189,6 +192,16 @@
 		return { ...latest, photos: [...latest.photos, ...addedElsewhere] };
 	}
 
+	function askToRemove(photoId: string) {
+		doomedPhotoId = photoId;
+		confirmingRemoval = true;
+	}
+
+	function confirmRemoval() {
+		confirmingRemoval = false;
+		void remove(doomedPhotoId);
+	}
+
 	async function remove(photoId: string) {
 		if (removingIds.includes(photoId)) return;
 		removingIds = [...removingIds, photoId];
@@ -246,7 +259,7 @@
 					pending={inFlight}
 					{sortable}
 					onadd={addPhotos}
-					onremove={remove}
+					onremove={askToRemove}
 					onreorder={reorder}
 				/>
 				{#if photoMessage && !overlayOpen}{@render notice()}{/if}
@@ -297,7 +310,7 @@
 				pending={inFlight}
 				{sortable}
 				onadd={addPhotos}
-				onremove={remove}
+				onremove={askToRemove}
 				onreorder={reorder}
 			/>
 			{#if photoMessage}{@render notice()}{/if}
@@ -315,6 +328,13 @@
 		</div>
 	{/if}
 </Modal>
+
+<ConfirmDelete
+	bind:open={confirmingRemoval}
+	title="Delete this photo?"
+	message="It will be removed from your listing."
+	onconfirm={confirmRemoval}
+/>
 
 <style>
 	:global(body) {

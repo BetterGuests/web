@@ -121,7 +121,7 @@
 {#snippet formButtons()}
 	<div class="foot-action split">
 		<Button variant="ghost" size="md" onclick={() => (open = false)}>Cancel</Button>
-		<Button type="submit" form={CREATE_FORM_ID} size="md">Create</Button>
+		<Button type="submit" form={CREATE_FORM_ID} variant="dark" size="md">Create</Button>
 	</div>
 {/snippet}
 

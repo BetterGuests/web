@@ -39,6 +39,7 @@
 	import { passesGuard } from '#lib/ui/typedGuard.ts';
 	import PicksToggle from '#lib/components/PicksToggle.svelte';
 	import PmsPlatforms from '#lib/components/PmsPlatforms.svelte';
+	import ProfilePhotoCropper from '#lib/components/ProfilePhotoCropper.svelte';
 	import Stamp from '#lib/components/Stamp.svelte';
 	import { notePmsImport } from '#lib/stays/pmsImports.svelte.ts';
 	import {
@@ -61,7 +62,6 @@
 		sub: string;
 	}
 
-	const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 	const DELETE_PHRASE = 'delete';
 	const DELETE_CHECK_FAILURE = 'We could not check your account. Close this and try again.';
 	const DELETE_FAILURE = 'We could not delete your account. Try again in a moment.';
@@ -106,9 +106,7 @@
 	let profileSaved = $state(false);
 	let savedTimer: ReturnType<typeof setTimeout> | undefined;
 
-	let photoBusy = $state(false);
-	let photoError = $state('');
-	let photoInput = $state<HTMLInputElement>();
+	let photoOpen = $state(false);
 
 	let prefs = $state({ booking: true, tasks: true, messages: true });
 	let prefsError = $state('');
@@ -176,7 +174,6 @@
 		};
 		profileError = '';
 		profileSaved = false;
-		photoError = '';
 	}
 
 	$effect(() => {
@@ -194,6 +191,16 @@
 	});
 
 	beforeNavigate(closeSettings);
+
+	function revealWhenSelected(selected: boolean) {
+		return (node: HTMLElement) => {
+			if (selected) {
+				requestAnimationFrame(() => {
+					node.scrollIntoView({ block: 'nearest', inline: 'center' });
+				});
+			}
+		};
+	}
 
 	function handleBackdrop(event: MouseEvent) {
 		if (event.target === dialog) closeSettings();
@@ -225,30 +232,6 @@
 			profileError = clerkMessage(error, 'We could not save your profile. Try again.');
 		} finally {
 			saving = false;
-		}
-	}
-
-	async function changePhoto(event: Event & { currentTarget: HTMLInputElement }) {
-		const input = event.currentTarget;
-		const file = input.files?.[0];
-		input.value = '';
-		if (!file || !user) return;
-		photoError = '';
-		if (!file.type.startsWith('image/')) {
-			photoError = 'Pick a photo file, like a JPG or PNG.';
-			return;
-		}
-		if (file.size > MAX_PHOTO_BYTES) {
-			photoError = 'That photo is too big. Pick one under 10 MB.';
-			return;
-		}
-		photoBusy = true;
-		try {
-			await user.setProfileImage({ file });
-		} catch (error) {
-			photoError = clerkMessage(error, 'We could not update your photo. Try again.');
-		} finally {
-			photoBusy = false;
 		}
 	}
 
@@ -358,6 +341,7 @@
 						onclick={() => {
 							settingsOverlay.tab = item.tab;
 						}}
+						{@attach revealWhenSelected(settingsOverlay.open && settingsOverlay.tab === item.tab)}
 					>
 						<Icon name={item.icon} size={22} />
 						<span>{item.label}</span>
@@ -391,23 +375,14 @@
 								type="button"
 								class="photo"
 								aria-label="Change your photo"
-								disabled={photoBusy}
-								onclick={() => photoInput?.click()}
+								onclick={() => {
+									photoOpen = true;
+								}}
 							>
 								<Avatar name={fullName} src={photoSrc} size="lg" />
-								<span class="photo-tag">{photoBusy ? 'Saving…' : 'Edit'}</span>
+								<span class="photo-tag">Edit</span>
 							</button>
-							<input
-								bind:this={photoInput}
-								class="file"
-								type="file"
-								accept="image/*"
-								tabindex="-1"
-								aria-hidden="true"
-								onchange={changePhoto}
-							/>
 						</div>
-						{#if photoError}<Banner tone="error">{photoError}</Banner>{/if}
 
 						<label class="area">
 							<span class="area-head">
@@ -586,6 +561,8 @@
 	</div>
 </dialog>
 
+<ProfilePhotoCropper bind:open={photoOpen} />
+
 <AddEmailModal bind:open={addOpen} {user} />
 
 <ConfirmDelete
@@ -602,7 +579,7 @@
 <ConfirmDelete
 	bind:open={deleteOpen}
 	bind:typed={deletePhrase}
-	title="Delete account"
+	title="Delete account?"
 	message={deleteNotice}
 	blocked={!deletePreview?.allowed}
 	guard={DELETE_PHRASE}
@@ -734,9 +711,6 @@
 		background: none;
 		cursor: pointer;
 	}
-	.photo:disabled {
-		cursor: default;
-	}
 	.photo-tag {
 		color: var(--bg-ink);
 		position: absolute;
@@ -748,9 +722,6 @@
 		box-shadow: var(--bg-shadow-raised);
 		font-size: 13px;
 		font-weight: 500;
-	}
-	.file {
-		display: none;
 	}
 	.area {
 		display: flex;
@@ -859,10 +830,18 @@
 	}
 
 	@media (max-width: 720px) {
+		:global(html:has(dialog.overlay[open])),
+		:global(html:has(dialog.overlay[open]) body) {
+			background-color: var(--bg-card);
+		}
 		.overlay {
 			width: 100%;
-			height: 100dvh;
+			height: 100%;
 			border-radius: 0;
+			box-shadow: none;
+		}
+		.overlay::backdrop {
+			background: var(--bg-card);
 		}
 		.shell {
 			grid-template-columns: minmax(0, 1fr);
@@ -874,6 +853,7 @@
 			gap: 8px;
 			padding: 12px;
 			border-right: 0;
+			background: var(--bg-card);
 		}
 		.tabs {
 			flex-direction: row;

@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
+	import { useClerkContext } from 'svelte-clerk/client';
+	import { untrack } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import NotificationBadge from '#lib/components/NotificationBadge.svelte';
-	import { sectionCounts } from '#lib/notifications/badges.ts';
+	import { navAlerts, tabBarNav } from '#lib/content/navigation.ts';
 	import { notificationState } from '#lib/notifications/notificationState.svelte.ts';
-	import { tripsHref } from '#lib/stays/wishlistRoutes.ts';
+	import { hostState, refreshHosting } from '#lib/stays/hostState.svelte.ts';
 
 	const LINE_HEIGHT = 20;
 	const HIDDEN_PREFIXES = [
@@ -17,27 +19,29 @@
 		'/design',
 		'/map',
 		'/messages/',
-		'/hosting/messages/',
 		'/hosting/new',
-		'/hosting/listings/',
 		'/stay-preview'
 	];
 	const FULL_SCREEN_TRIP_STEP = /^\/trips\/[^/]+\/(?:checkout|tasks)(?:\/|$)/;
+	const LISTING_EDIT_STEP = /^\/hosting\/listings\/[^/]+\/[^/]+/;
 
-	const tabs = [
-		{ key: 'explore', label: 'Explore', href: resolve('/'), icon: 'search' },
-		{ key: 'trips', label: 'Trips', href: tripsHref(), icon: 'cal' },
-		{ key: 'inbox', label: 'Inbox', href: resolve('/messages'), icon: 'chat' },
-		{ key: 'profile', label: 'Profile', href: resolve('/account'), icon: 'profile' }
-	];
-	const alerts = $derived<Partial<Record<string, number>>>({
-		trips: sectionCounts(notificationState.items).trips,
-		inbox: notificationState.messages
+	const ctx = useClerkContext();
+
+	$effect(() => {
+		const userId = ctx.auth.userId;
+		untrack(() => void refreshHosting(userId));
 	});
+
+	const tabs = $derived(tabBarNav(hostState.hosting));
+	const alerts = $derived(
+		navAlerts(notificationState.items, notificationState.messages, notificationState.unread)
+	);
 	const path = $derived(page.url.pathname);
 	const activeIndex = $derived(tabs.findIndex((tab) => isActive(tab.href)));
 	const hidden = $derived(
-		HIDDEN_PREFIXES.some((prefix) => path.startsWith(prefix)) || FULL_SCREEN_TRIP_STEP.test(path)
+		HIDDEN_PREFIXES.some((prefix) => path.startsWith(prefix)) ||
+			FULL_SCREEN_TRIP_STEP.test(path) ||
+			LISTING_EDIT_STEP.test(path)
 	);
 
 	function isActive(href: string) {
@@ -49,7 +53,12 @@
 
 {#if !hidden}
 	<div class="dock">
-		<nav class="bottom-bar" aria-label="Main" style:--index={Math.max(activeIndex, 0)}>
+		<nav
+			class="bottom-bar"
+			aria-label="Main"
+			style:--index={Math.max(activeIndex, 0)}
+			style:--count={tabs.length}
+		>
 			<span class="pill" class:hidden={activeIndex < 0} aria-hidden="true"></span>
 			{#each tabs as tab (tab.key)}
 				{@const active = isActive(tab.href)}
@@ -90,7 +99,7 @@
 		--dock-radius: 18px;
 		position: relative;
 		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr));
+		grid-template-columns: repeat(var(--count), minmax(0, 1fr));
 		box-sizing: border-box;
 		width: min(100%, 480px);
 		padding: var(--dock-pad);
@@ -108,7 +117,7 @@
 		top: var(--dock-pad);
 		bottom: var(--dock-pad);
 		left: var(--dock-pad);
-		width: calc((100% - 2 * var(--dock-pad)) / 4);
+		width: calc((100% - 2 * var(--dock-pad)) / var(--count));
 		border-radius: calc(var(--dock-radius) - var(--dock-pad));
 		background: var(--bg-primary);
 		transform: translateX(calc(var(--index) * 100%));
@@ -132,7 +141,7 @@
 		gap: 2px;
 		box-sizing: border-box;
 		height: 52px;
-		padding: 0 8px;
+		padding: 0 2px;
 		border-radius: calc(var(--dock-radius) - var(--dock-pad));
 		color: var(--bg-ink);
 		text-decoration: none;
@@ -159,7 +168,7 @@
 		overflow: hidden;
 		max-width: 100%;
 		font-family: var(--bg-sans);
-		font-size: 14px;
+		font-size: 13px;
 		font-weight: 500;
 		line-height: 20px;
 		text-align: center;

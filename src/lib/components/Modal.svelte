@@ -13,6 +13,9 @@
 		bare?: boolean;
 		sheet?: boolean;
 		compact?: boolean;
+		confirm?: boolean;
+		even?: boolean;
+		backReplacesClose?: boolean;
 		children: Snippet;
 		footer?: Snippet;
 		canClose?: () => boolean;
@@ -28,6 +31,9 @@
 		bare = false,
 		sheet = false,
 		compact = false,
+		confirm = false,
+		even = false,
+		backReplacesClose = false,
 		children,
 		footer,
 		canClose,
@@ -95,6 +101,9 @@
 	class:bare
 	class:tall={sheet}
 	class:compact
+	class:confirm
+	class:even
+	class:solo-back={backReplacesClose && !!onback}
 	aria-label={title}
 	onclose={handleClose}
 	oncancel={handleCancel}
@@ -103,9 +112,9 @@
 >
 	<div class="sheet">
 		<header class="head" class:backed={!!onback}>
-			{#if !compact}
+			{#if !compact && !(backReplacesClose && onback)}
 				<div class="dismiss">
-					<CloseButton onclick={requestClose} />
+					<CloseButton tone={confirm ? 'bare' : 'solid'} onclick={requestClose} />
 				</div>
 			{/if}
 			{#if onback}
@@ -174,18 +183,22 @@
 		max-height: inherit;
 	}
 	.head {
-		position: relative;
-		display: flex;
+		--head-side: 44px;
+		display: grid;
 		flex: 0 0 auto;
+		grid-template-columns: var(--head-side) minmax(0, 1fr) var(--head-side);
+		grid-auto-rows: minmax(44px, auto);
 		align-items: center;
-		justify-content: center;
-		min-height: 64px;
-		padding: 0 64px;
+		column-gap: 8px;
+		padding: 12px;
 	}
 	.head.backed {
-		padding: 0 112px;
+		--head-side: 92px;
 	}
 	.head h2 {
+		grid-area: 1 / 2;
+		justify-self: center;
+		max-width: 100%;
 		margin: 0;
 		overflow: hidden;
 		font-family: var(--bg-sans);
@@ -197,15 +210,13 @@
 		letter-spacing: -0.03em;
 	}
 	.dismiss {
-		position: absolute;
-		top: 50%;
-		left: 12px;
-		transform: translateY(-50%);
+		grid-area: 1 / 1;
+		justify-self: start;
 	}
 	.back {
-		position: absolute;
-		top: 50%;
-		left: 60px;
+		grid-area: 1 / 1;
+		justify-self: start;
+		margin-left: 48px;
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -217,9 +228,14 @@
 		background: transparent;
 		color: var(--bg-ink);
 		cursor: pointer;
-		transform: translateY(-50%);
 		user-select: none;
 		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.modal.solo-back .head.backed {
+		--head-side: 44px;
+	}
+	.modal.solo-back .back {
+		margin-left: 0;
 	}
 	.back:hover {
 		background: var(--bg-sunken);
@@ -245,13 +261,8 @@
 		top: 0;
 		left: 0;
 		z-index: 2;
-		min-height: 0;
-		padding: 0;
-	}
-	.modal.bare .dismiss {
-		top: 16px;
-		left: 16px;
-		transform: none;
+		display: flex;
+		padding: 16px;
 	}
 	.modal.bare .body {
 		display: flex;
@@ -329,15 +340,15 @@
 	.modal.tall .sheet {
 		height: 100%;
 	}
+	.modal.tall .head {
+		--head-side: 44px;
+	}
 	.modal.tall .dismiss {
-		right: 12px;
-		left: auto;
+		grid-column: 3;
+		justify-self: end;
 	}
 	.modal.tall .back {
-		left: 12px;
-	}
-	.modal.tall .head.backed {
-		padding: 0 64px;
+		margin-left: 0;
 	}
 
 	.modal.tall.compact {
@@ -385,10 +396,14 @@
 			max-height: 94dvh;
 			margin: auto;
 		}
+		:global(html:has(dialog.modal.compact[open])),
+		:global(html:has(dialog.modal.compact[open]) body) {
+			background-color: var(--bg-card);
+		}
 		.modal.tall.compact {
-			height: 360px;
-			max-height: calc(100dvh - var(--keyboard-inset, 0px) - 8px);
-			margin-bottom: var(--keyboard-inset, 0px);
+			height: calc(360px + var(--keyboard-inset, 0px));
+			max-height: calc(100dvh - 8px);
+			padding-bottom: var(--keyboard-inset, 0px);
 		}
 		.sheet {
 			height: 100%;
@@ -405,8 +420,35 @@
 		.modal:not(.narrow) {
 			box-shadow:
 				var(--bg-shadow-floating),
-				0 48px 0 0 var(--bg-card);
+				0 50vh 0 0 var(--bg-card);
 		}
+	}
+
+	.modal.narrow.confirm {
+		width: min(440px, calc(100% - 32px));
+	}
+	.confirm .head {
+		grid-template-columns: minmax(0, 1fr) var(--head-side);
+		align-items: start;
+		padding: 16px 16px 0 24px;
+	}
+	.confirm .head h2 {
+		grid-area: 1 / 1;
+		justify-self: start;
+		padding-top: 8px;
+		font-size: 22px;
+		font-weight: 600;
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+	.confirm .dismiss {
+		grid-area: 1 / 2;
+	}
+	.modal.confirm .body {
+		padding: 12px 24px 20px;
+	}
+	.modal.even .body {
+		padding: 0 12px 12px;
 	}
 
 	@media (prefers-reduced-motion: no-preference) and (max-width: 720px) {

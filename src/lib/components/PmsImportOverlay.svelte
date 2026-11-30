@@ -317,6 +317,7 @@
 	bind:open
 	{title}
 	onclose={reset}
+	backReplacesClose
 	{...!busy && (step === 'connect' || step === 'choose') ? { onback: goBack } : {}}
 >
 	<div class="flow">
@@ -388,7 +389,7 @@
 					We use these only to read your places and photos for this import. We do not save them.
 				</p>
 				{#if message}<p class="error" role="alert">{message}</p>{/if}
-				<Button type="submit" fullWidth loading={busy}>Find my places</Button>
+				<Button type="submit" variant="dark" fullWidth loading={busy}>Find my places</Button>
 			</form>
 		{:else if step === 'connect' && provider && canConnect(provider, pmsSignIns.ready)}
 			<p class="lede">
@@ -397,13 +398,19 @@
 			</p>
 			{#if busy}<p class="hint" role="status">Working…</p>{/if}
 			{#if message}<p class="error" role="alert">{message}</p>{/if}
-			<Button fullWidth loading={busy} onclick={signIn}>Continue to {provider.name}</Button>
+			<Button variant="dark" fullWidth loading={busy} onclick={signIn}>
+				Continue to {provider.name}
+			</Button>
 		{:else if step === 'connect' && provider}
 			<p class="lede">
 				{provider.name} only lets approved apps connect, and we are not approved yet. Tell us you use
 				it so we know to set it up.
 			</p>
-			<Button fullWidth href="mailto:{CONTACT_SUPPORT}?subject=I%20use%20{provider.name}">
+			<Button
+				variant="dark"
+				fullWidth
+				href="mailto:{CONTACT_SUPPORT}?subject=I%20use%20{provider.name}"
+			>
 				Tell us you use it
 			</Button>
 			<Button variant="secondary" fullWidth href={resolve('/hosting/new')} onclick={close}>
@@ -485,7 +492,13 @@
 			{#if message}<p class="error" role="alert">{message}</p>{/if}
 			{#if importable.length > 0}
 				<div class="go">
-					<Button fullWidth loading={busy} disabled={chosen.length === 0} onclick={bringIn}>
+					<Button
+						variant="dark"
+						fullWidth
+						loading={busy}
+						disabled={chosen.length === 0}
+						onclick={bringIn}
+					>
 						{importLabel(chosen.length)}
 					</Button>
 					{#if progress}<p class="hint" role="status">{progress}</p>{/if}
@@ -532,7 +545,7 @@
 				{/each}
 			</ul>
 			{@render fixList()}
-			<Button fullWidth onclick={close}>Done</Button>
+			<Button variant="dark" fullWidth onclick={close}>Done</Button>
 		{/if}
 	</div>
 </Modal>

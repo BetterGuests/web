@@ -169,6 +169,8 @@
 		color: #1f1b16;
 		cursor: pointer;
 		translate: 0 -50%;
+		opacity: 0;
+		pointer-events: none;
 	}
 	.arrow::before {
 		content: '';
@@ -203,19 +205,14 @@
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}
-	@media (hover: none) {
-		.arrow:disabled {
-			opacity: 0.4;
-		}
+	.arrow:focus-visible {
+		opacity: 1;
 	}
-	@media (hover: hover) {
-		.arrow {
-			opacity: 0;
-		}
+	@media (hover: hover) and (min-width: 721px) {
 		:global(.bg-listing-card:hover) .arrow,
-		:global(.tile:hover) .arrow,
-		.arrow:focus-visible {
+		:global(.tile:hover) .arrow {
 			opacity: 1;
+			pointer-events: auto;
 		}
 		:global(.bg-listing-card:hover) .arrow:disabled,
 		:global(.tile:hover) .arrow:disabled {

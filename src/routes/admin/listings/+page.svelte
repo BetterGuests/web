@@ -4,9 +4,9 @@
 	import { listAdminListings, pauseListing, unpauseListing } from '#lib/api/cancellations.ts';
 	import { Button, Skeleton, TextField } from '#lib/brand/index.ts';
 	import BanDialog from '#lib/components/BanDialog.svelte';
+	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import DashboardPage from '#lib/components/DashboardPage.svelte';
 	import Dropdown from '#lib/components/Dropdown.svelte';
-	import Modal from '#lib/components/Modal.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import { ADMIN_TABS } from '#lib/content/dashboardTabs.ts';
 	import type { AdminListing } from '#lib/trips/types.ts';
@@ -65,6 +65,12 @@
 		} finally {
 			busy = false;
 		}
+	}
+
+	function takeDown() {
+		const target = pausing;
+		if (target && reason)
+			void change(() => pauseListing(target.listingId, reason), 'Listing taken down.');
 	}
 
 	function unpause(listingId: string) {
@@ -202,36 +208,29 @@
 	}}
 />
 
-<Modal bind:open={confirmOpen} title="Take down this listing?" narrow>
-	<form
-		onsubmit={(event) => {
-			event.preventDefault();
-			const target = pausing;
-			if (target && reason)
-				void change(() => pauseListing(target.listingId, reason), 'Listing taken down.');
-		}}
-	>
-		<p>
-			{pausing?.title} will leave search and its page, and stop taking new bookings and approvals. Current
-			bookings stay. The host is told your reason.
-		</p>
-		<div class="field">
-			<span>Reason</span>
-			<Dropdown
-				options={PAUSE_REASON_OPTIONS}
-				bind:value={pickedReason}
-				label="Reason"
-				placeholder="Choose a reason"
-			/>
-		</div>
-		{#if pickedReason === OTHER_REASON}
-			<TextField label="Tell the host why" bind:value={otherReason} maxlength={200} required />
-		{/if}
-		<Button type="submit" variant="danger" fullWidth loading={busy} disabled={!reason}>
-			Take down listing
-		</Button>
-	</form>
-</Modal>
+<ConfirmDelete
+	bind:open={confirmOpen}
+	title="Take down this listing?"
+	message="{pausing?.title} will leave search and its page, and stop taking new bookings and approvals. Current bookings stay. The host is told your reason."
+	confirmLabel="Take down listing"
+	busyLabel="Working…"
+	{busy}
+	blocked={!reason}
+	onconfirm={takeDown}
+>
+	<div class="field">
+		<span>Reason</span>
+		<Dropdown
+			options={PAUSE_REASON_OPTIONS}
+			bind:value={pickedReason}
+			label="Reason"
+			placeholder="Choose a reason"
+		/>
+	</div>
+	{#if pickedReason === OTHER_REASON}
+		<TextField label="Tell the host why" bind:value={otherReason} maxlength={200} />
+	{/if}
+</ConfirmDelete>
 
 <style>
 	.frame {
@@ -390,14 +389,5 @@
 		overflow: hidden;
 		clip-path: inset(50%);
 		white-space: nowrap;
-	}
-	form {
-		display: flex;
-		flex-direction: column;
-		gap: 14px;
-	}
-	p {
-		margin: 0;
-		line-height: 1.5;
 	}
 </style>

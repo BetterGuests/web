@@ -2,7 +2,13 @@
 	import { resolve } from '$app/paths';
 	import { formatRange, type BookingDetail } from '#lib/api/bookings.ts';
 
-	let { title, stays }: { title: string; stays: readonly BookingDetail[] } = $props();
+	interface Props {
+		title: string;
+		stays: readonly BookingDetail[];
+		showListing?: boolean;
+	}
+
+	let { title, stays, showListing = true }: Props = $props();
 </script>
 
 <section class="section" aria-label={title}>
@@ -13,7 +19,7 @@
 				<a class="stay" href={resolve('/hosting/reservations/[bookingId]', { bookingId: stay.id })}>
 					<span class="name">{stay.guestName}</span>
 					<span>{formatRange(stay.startsOn, stay.endsOn)}</span>
-					<span class="meta">{stay.listingTitle}</span>
+					{#if showListing}<span class="meta">{stay.listingTitle}</span>{/if}
 					{#if stay.status === 'pending'}<span class="meta">Waiting for payment</span>{/if}
 				</a>
 			</li>

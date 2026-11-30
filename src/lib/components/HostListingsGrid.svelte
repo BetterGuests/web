@@ -37,7 +37,7 @@
 			<header class="head">
 				<h2 id="host-listings-title" class="title">Your places</h2>
 				<div class="tools">
-					{#if listings.length}
+					{#if listings.length > 1 || selecting}
 						<SelectionControls
 							active={selecting}
 							count={chosen.length}
@@ -83,7 +83,9 @@
 	}
 	.head {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
+		justify-content: space-between;
 		gap: 12px;
 	}
 	.title {
@@ -96,9 +98,6 @@
 	}
 	.head .title {
 		white-space: nowrap;
-	}
-	.head {
-		flex-wrap: wrap;
 	}
 	.tools {
 		display: flex;

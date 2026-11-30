@@ -1,16 +1,16 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { Avatar } from '#lib/brand/index.ts';
 	import { adminState, refreshAdmin } from '#lib/auth/adminState.svelte.ts';
 	import { hostState, refreshHosting } from '#lib/stays/hostState.svelte.ts';
-	import { sectionCounts } from '#lib/notifications/badges.ts';
+	import { mainNav, NAV, navAlerts, type NavItem } from '#lib/content/navigation.ts';
 	import { notificationState } from '#lib/notifications/notificationState.svelte.ts';
 	import NotificationBadge from '#lib/components/NotificationBadge.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import BurgerIcon from '#lib/components/BurgerIcon.svelte';
 	import { openFeedback } from '#lib/feedback/feedbackOverlay.svelte.ts';
 	import { popIn, popOut } from '#lib/ui/motion.ts';
 	import {
@@ -20,7 +20,6 @@
 	import { openSettings } from '#lib/ui/settingsOverlay.svelte.ts';
 	import { initTheme, setTheme, theme, type ThemePreference } from '#lib/ui/theme.svelte.ts';
 	import { loadWishlists, wishlists } from '#lib/stays/wishlists.svelte.ts';
-	import { tripsHref, wishlistsHref } from '#lib/stays/wishlistRoutes.ts';
 
 	const ctx = useClerkContext();
 	const fullName = $derived(ctx.user?.fullName?.trim() ?? '');
@@ -36,7 +35,9 @@
 	});
 
 	const wishlistCount = $derived(wishlists.items.length);
-	const sections = $derived(sectionCounts(notificationState.items));
+	const alerts = $derived(
+		navAlerts(notificationState.items, notificationState.messages, notificationState.unread)
+	);
 	const waiting = $derived(notificationState.unread + notificationState.messages);
 
 	const THEMES: { value: ThemePreference; label: string; icon: string }[] = [
@@ -130,6 +131,17 @@
 
 <svelte:window onpointerdown={handleWindowPointer} />
 
+{#snippet destination(item: NavItem)}
+	<a class="item" role="menuitem" tabindex="-1" href={item.href} onclick={closeMenu}>
+		<span class="label">{item.label}</span>
+		{#if item.key === 'wishlists' && wishlistCount}
+			<span class="count">{wishlistCount}</span>
+		{/if}
+		<NotificationBadge count={alerts[item.key] ?? 0} />
+		<Icon name={item.icon} size={18} />
+	</a>
+{/snippet}
+
 <div class="anchor" bind:this={root}>
 	<button
 		class="trigger"
@@ -151,7 +163,7 @@
 		aria-hidden="true"
 		onclick={handleTriggerClick}
 	>
-		<Icon name="menu" size={20} />
+		<BurgerIcon {open} />
 	</button>
 	{#if open}
 		<div class="popover" data-notifications-anchor in:popIn out:popOut>
@@ -163,51 +175,23 @@
 				bind:this={menu}
 				onkeydown={handleMenuKey}
 			>
-				<a class="item" role="menuitem" tabindex="-1" href={wishlistsHref()} onclick={closeMenu}>
-					<span class="label">Wishlists</span>
-					{#if wishlistCount}<span class="count">{wishlistCount}</span>{/if}
-					<Icon name="bookmark" size={18} />
-				</a>
-				<a class="item" role="menuitem" tabindex="-1" href={tripsHref()} onclick={closeMenu}>
-					<span class="label">Trips</span>
-					<NotificationBadge count={sections.trips} />
-					<Icon name="cal" size={18} />
-				</a>
-				<a
-					class="item"
-					role="menuitem"
-					tabindex="-1"
-					href={resolve('/messages')}
-					onclick={closeMenu}
-				>
-					<span class="label">Messages</span>
-					<NotificationBadge count={notificationState.messages} />
-					<Icon name="chat" size={18} />
-				</a>
-				<a
-					class="item"
-					role="menuitem"
-					tabindex="-1"
-					href={resolve('/account')}
-					onclick={closeMenu}
-				>
-					<span class="label">Profile</span>
-					<Icon name="profile" size={18} />
-				</a>
+				{#each mainNav(hostState.hosting) as item (item.key)}
+					{@render destination(item)}
+				{/each}
 				<div class="section" role="group" aria-label="Account">
 					<a
 						class="item"
 						role="menuitem"
 						tabindex="-1"
-						href={resolve('/notifications')}
+						href={NAV.notifications.href}
 						onclick={(event) => {
 							openNotificationsInstead(event);
 							if (!event.defaultPrevented) closeMenu();
 						}}
 					>
-						<span class="label">Notifications</span>
-						<NotificationBadge count={notificationState.unread} />
-						<Icon name="bell" size={18} />
+						<span class="label">{NAV.notifications.label}</span>
+						<NotificationBadge count={alerts.notifications ?? 0} />
+						<Icon name={NAV.notifications.icon} size={18} />
 					</a>
 					<button
 						class="item"
@@ -222,10 +206,7 @@
 						<span class="label">Settings</span>
 						<Icon name="gear" size={18} />
 					</button>
-					<a class="item" role="menuitem" tabindex="-1" href={resolve('/help')} onclick={closeMenu}>
-						<span class="label">Help center</span>
-						<Icon name="help" size={18} />
-					</a>
+					{@render destination(NAV.help)}
 					<button
 						class="item"
 						type="button"
@@ -240,21 +221,6 @@
 						<Icon name="chat" size={18} />
 					</button>
 				</div>
-				{#if hostState.hosting}
-					<div class="section" role="group" aria-label="Hosting">
-						<a
-							class="item"
-							role="menuitem"
-							tabindex="-1"
-							href={resolve('/hosting')}
-							onclick={closeMenu}
-						>
-							<span class="label">Dashboard</span>
-							<NotificationBadge count={sections.dashboard} />
-							<Icon name="cal" size={18} />
-						</a>
-					</div>
-				{/if}
 				<div class="section" role="group" aria-label="Session">
 					<button
 						class="item"
@@ -291,14 +257,8 @@
 					</div>
 				</div>
 				{#if adminState.admin}
-					<a
-						class="admin"
-						role="menuitem"
-						tabindex="-1"
-						href={resolve('/admin')}
-						onclick={closeMenu}
-					>
-						<span class="label">Admin Backend</span>
+					<a class="admin" role="menuitem" tabindex="-1" href={NAV.admin.href} onclick={closeMenu}>
+						<span class="label">{NAV.admin.label}</span>
 						<Icon name="shield" size={18} />
 					</a>
 				{/if}

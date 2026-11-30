@@ -223,7 +223,7 @@
 				</div>
 				<div class="block">
 					<span class="block-title">Go any time in</span>
-					<div class="month-tiles" class:row={embedded}>
+					<div class="month-tiles">
 						{#each monthTiles as tile (tile.index)}
 							<button
 								type="button"
@@ -588,24 +588,6 @@
 		gap: 6px;
 		width: 100%;
 	}
-	.month-tiles.row {
-		display: flex;
-		align-self: stretch;
-		width: auto;
-		margin: 0 -12px;
-		padding: 2px 12px;
-		overflow-x: auto;
-		overscroll-behavior-x: contain;
-		scroll-padding-inline: 12px;
-		scroll-snap-type: x proximity;
-		scrollbar-width: none;
-	}
-	.month-tiles.row .tile {
-		flex: none;
-		width: 96px;
-		height: 96px;
-		scroll-snap-align: start;
-	}
 	.tile-year {
 		color: var(--bg-ink-2);
 		font-size: 11px;
@@ -714,7 +696,7 @@
 	}
 
 	@media (max-width: 800px) {
-		.month-tiles:not(.row) {
+		.month-tiles {
 			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
 	}
@@ -778,6 +760,66 @@
 			background: color-mix(in srgb, var(--bg-ink) 7%, transparent);
 			color: var(--bg-ink);
 		}
+	}
+
+	.embedded .month-tiles {
+		gap: 8px;
+	}
+	.embedded .tile {
+		height: 92px;
+		gap: 4px;
+		font-size: 15px;
+	}
+	.embedded .tile-year {
+		font-size: 13px;
+	}
+	.embedded .seg button {
+		height: 40px;
+		font-size: 15px;
+	}
+	.embedded .chip {
+		height: 40px;
+		padding: 0 16px;
+		font-size: 14px;
+	}
+	.embedded .block-title {
+		font-size: 16px;
+	}
+	.embedded .suggested {
+		font-size: 13px;
+	}
+	.embedded .place {
+		height: 56px;
+	}
+	.embedded .icon-tile {
+		width: 44px;
+		height: 44px;
+		border-radius: 10px;
+	}
+	.embedded .place-name,
+	.embedded .person-label {
+		font-size: 15px;
+	}
+	.embedded .place-hint,
+	.embedded .person-hint {
+		font-size: 13px;
+	}
+	.embedded .person {
+		padding: 16px 0;
+	}
+	.embedded .round {
+		width: 36px;
+		height: 36px;
+	}
+	.embedded .count {
+		width: 28px;
+		font-size: 15px;
+	}
+	.inner.embedded {
+		--cal-stack-row: 44px;
+		--cal-title: 16px;
+		--cal-text: 15px;
+		--cal-weekday: 26px;
 	}
 
 	.inner {

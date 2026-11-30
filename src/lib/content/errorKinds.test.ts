@@ -24,3 +24,16 @@ void test('server and unexpected failures can be retried', () => {
 	for (const status of [400, 409, 429, 500, 503]) assert.equal(problemFor(status).action, 'retry');
 	assert.match(problemFor(500).image, /trail-sign/);
 });
+
+void test('a missing page says so in one line', () => {
+	const problem = problemFor(404);
+	assert.equal(problem.title, 'That page does not exist');
+	assert.equal(problem.message, '');
+});
+
+void test('no error message runs past one short sentence', () => {
+	for (const status of [0, 301, 400, 401, 403, 404, 410, 429, 500, 502, 503, 504]) {
+		const { message } = problemFor(status);
+		assert.ok(message.length <= 40, `${status}: ${message}`);
+	}
+});

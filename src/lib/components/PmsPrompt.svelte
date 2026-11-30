@@ -6,17 +6,18 @@
 
 	interface Props {
 		showPrompt?: boolean;
+		framed?: boolean;
 		onimported?: () => void;
 		onfinish?: (form: ListingForm) => void;
 	}
 
-	let { showPrompt = true, onimported, onfinish }: Props = $props();
+	let { showPrompt = true, framed = false, onimported, onfinish }: Props = $props();
 
 	let open = $state(false);
 </script>
 
 {#if showPrompt}
-	<div class="prompt">
+	<div class="prompt" class:framed>
 		<span class="marks" aria-hidden="true">
 			{#each PMS_PROVIDERS as system (system.id)}
 				<img src={system.art} alt="" width="32" height="32" style:background={system.fill} />
@@ -50,6 +51,15 @@
 		max-width: 720px;
 		text-align: left;
 	}
+	.framed {
+		box-sizing: border-box;
+		justify-content: space-between;
+		max-width: none;
+		padding: 16px 20px;
+		border-radius: 22px;
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-rest);
+	}
 	.marks {
 		display: flex;
 	}
@@ -57,6 +67,9 @@
 		border: 2px solid var(--bg-ground);
 		border-radius: 10px;
 		object-fit: contain;
+	}
+	.framed .marks img {
+		border-color: var(--bg-card);
 	}
 	.marks img + img {
 		margin-left: -10px;

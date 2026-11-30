@@ -4,6 +4,7 @@
 	import { tick } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
+	import { isWidePhoto } from '#lib/stays/photoLayout.ts';
 
 	interface TourSection {
 		id: string;
@@ -105,11 +106,11 @@
 	{#each sections as section, sectionIndex (section.id)}
 		<section id="tour-{section.id}" class="section" aria-labelledby="tour-title-{section.id}">
 			<h3 id="tour-title-{section.id}" class="serif">{section.title}</h3>
-			<div class="grid" class:single={section.photos.length === 1}>
+			<div class="grid">
 				{#each section.photos as photo, photoIndex (photo)}
 					<button
 						class="photo"
-						class:lead={photoIndex === 0 && section.photos.length > 1}
+						class:wide={isWidePhoto(photoIndex, section.photos.length)}
 						type="button"
 						aria-label="Open {section.title} photo {photoIndex + 1}"
 						onclick={() => {
@@ -244,10 +245,7 @@
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 8px;
-	}
-	.grid.single {
-		grid-template-columns: minmax(0, 1fr);
+		gap: 16px;
 	}
 	.photo {
 		display: block;
@@ -258,7 +256,7 @@
 		background: var(--bg-sunken);
 		cursor: pointer;
 	}
-	.photo.lead {
+	.photo.wide {
 		grid-column: 1 / -1;
 	}
 	.photo img {
@@ -267,9 +265,6 @@
 		aspect-ratio: 3 / 2;
 		object-fit: cover;
 		transition: transform var(--bg-card-time) var(--bg-card-ease);
-	}
-	.photo.lead img {
-		aspect-ratio: 16 / 9;
 	}
 	.photo:hover img {
 		transform: scale(1.02);

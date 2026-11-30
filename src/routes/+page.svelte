@@ -135,6 +135,7 @@
 <SiteBar {search} placement="fixed" overlay statusTint={HERO_STATUS_TINT} />
 
 <div class="page home">
+	<span class="toolbar-ground" aria-hidden="true"></span>
 	<div class="top">
 		<header class="hero">
 			<div class="hero-media" aria-hidden="true">
@@ -520,7 +521,7 @@
 			background-color: #1f1b16;
 		}
 		.page {
-			gap: 64px;
+			gap: 28px;
 			background: var(--bg-ground);
 		}
 		.sections {

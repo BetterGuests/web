@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import ConversationPeople from '#lib/components/ConversationPeople.svelte';
 	import ReportDialog from '#lib/components/ReportDialog.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -7,10 +8,9 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { cubicOut } from 'svelte/easing';
-	import { scale, slide } from 'svelte/transition';
+	import { fly, scale, slide } from 'svelte/transition';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { page } from '$app/state';
 	import { failureOf } from '#lib/api/api.ts';
 	import {
 		deleteMessage,
@@ -42,7 +42,6 @@
 	} from '#lib/messages/motion.ts';
 	import { snapAway } from '#lib/messages/snap.ts';
 	import { shownText } from '#lib/messages/privateDetails.ts';
-	import { inboxHref } from '#lib/messages/inboxRoutes.ts';
 	import { armSandSound, playSandSound } from '#lib/ui/sandSound.ts';
 	import {
 		MAX_SEND_ATTEMPTS,
@@ -97,6 +96,8 @@
 	let { conversationId, seed, onactivity }: Props = $props();
 
 	let reporting = $state(false);
+	let moreOpen = $state(false);
+	let moreRoot = $state<HTMLDivElement>();
 
 	let phase = $state<Phase>('loading');
 	let conversation = $state<Conversation | null>(untrack(() => seed) ?? null);
@@ -107,6 +108,8 @@
 	let failure = $state<unknown>(null);
 	let replyingTo = $state<ThreadMessage | null>(null);
 	let menu = $state<MenuTarget | null>(null);
+	let doomed = $state<ThreadMessage | null>(null);
+	let confirmingRemoval = $state(false);
 	let theyAreTyping = $state(false);
 	let theyAreHere = false;
 	let scroller = $state<HTMLDivElement>();
@@ -230,8 +233,7 @@
 	}
 
 	async function leaveMissingConversation() {
-		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		await goto(inboxHref(page.url.pathname), { replace: true });
+		await goto(resolve('/messages'), { replace: true });
 	}
 
 	async function catchUp() {
@@ -389,6 +391,16 @@
 		await closing;
 		messages = leaveNote ? withRemovalNote(messages, id) : withoutMessage(messages, id);
 		vanishing.delete(id);
+	}
+
+	function askToRemove(message: ThreadMessage) {
+		doomed = message;
+		confirmingRemoval = true;
+	}
+
+	function confirmRemoval() {
+		confirmingRemoval = false;
+		if (doomed) void remove(doomed);
 	}
 
 	async function remove(message: ThreadMessage) {
@@ -679,10 +691,21 @@
 		};
 	});
 
+	function closeMoreOutside(event: PointerEvent) {
+		if (moreOpen && event.target instanceof Node && !moreRoot?.contains(event.target))
+			moreOpen = false;
+	}
+
+	function closeMoreOnEscape(event: KeyboardEvent) {
+		if (event.key === 'Escape') moreOpen = false;
+	}
+
 	function chipIn(node: Element) {
 		return scale(node, { start: 0.6, duration: reducedMotion() ? 0 : 200, easing: cubicOut });
 	}
 </script>
+
+<svelte:window onpointerdown={closeMoreOutside} onkeydown={closeMoreOnEscape} />
 
 <svelte:head>
 	<title>{conversation?.counterpartyName ?? 'Conversation'} · Messages · Better Guests</title>
@@ -692,21 +715,39 @@
 <section class="screen">
 	<header class="head" class:bare={phase === 'error'}>
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-		<a class="back" href={inboxHref(page.url.pathname)} aria-label="Back to messages">
+		<a class="back" href={resolve('/messages')} aria-label="Back to messages">
 			<Icon name="back" size={22} />
 		</a>
 		{#if conversation}
 			<ConversationPeople {conversation} bookingId={latestBookingId} />
 			{@const other = conversation.role === 'guest' ? 'host' : 'guest'}
-			<button
-				class="report"
-				type="button"
-				aria-label="Report {conversation.counterpartyName}"
-				title="Report this {other}"
-				onclick={() => (reporting = true)}
-			>
-				<Icon name="flag" size={20} />
-			</button>
+			<div class="more" bind:this={moreRoot}>
+				<button
+					class="more-trigger"
+					type="button"
+					aria-label="More options"
+					aria-haspopup="menu"
+					aria-expanded={moreOpen}
+					onclick={() => (moreOpen = !moreOpen)}
+				>
+					<Icon name="more" size={22} />
+				</button>
+				{#if moreOpen}
+					<div class="more-menu" role="menu" in:chipIn>
+						<button
+							type="button"
+							role="menuitem"
+							onclick={() => {
+								moreOpen = false;
+								reporting = true;
+							}}
+						>
+							<Icon name="flag" size={18} />
+							Report this {other}
+						</button>
+					</div>
+				{/if}
+			</div>
 			{#key conversation.id}
 				<ReportDialog
 					bind:open={reporting}
@@ -734,7 +775,14 @@
 		<ProblemScreen error={failure} onretry={load} />
 	{:else if conversation}
 		{#if !realtime.connected}
-			<p class="offline" role="status">Reconnecting. New messages may be a moment late.</p>
+			<p
+				class="reconnecting"
+				role="status"
+				transition:fly={{ y: -24, duration: reducedMotion() ? 0 : 220, easing: cubicOut }}
+			>
+				<span class="spinner" aria-hidden="true"></span>
+				Reconnecting
+			</p>
 		{/if}
 		<div class="viewport">
 			{#if replyPace}
@@ -967,7 +1015,19 @@
 					maxlength={MAX_BODY}
 					placeholder="Write a message"
 					aria-label="Message to {conversation.counterpartyName}"></textarea>
-				<Button type="submit" size="md" disabled={!canSend}>Send</Button>
+				<button type="submit" class="send" aria-label="Send" disabled={!canSend}>
+					<svg
+						viewBox="0 0 24 24"
+						width="20"
+						height="20"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2.2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg
+					>
+				</button>
 			</div>
 		</form>
 	{/if}
@@ -990,13 +1050,22 @@
 			startReply(target);
 		}}
 		oncopy={() => void copy(target)}
-		ondelete={() => void remove(target)}
+		ondelete={() => {
+			askToRemove(target);
+		}}
 		onretry={() => {
 			retry(target.id);
 		}}
 		onclose={closeMenu}
 	/>
 {/if}
+
+<ConfirmDelete
+	bind:open={confirmingRemoval}
+	title="Delete this message?"
+	message="This can't be undone."
+	onconfirm={confirmRemoval}
+/>
 
 <style>
 	.screen {
@@ -1007,8 +1076,7 @@
 		min-height: 0;
 	}
 	.column,
-	.earlier,
-	.offline {
+	.earlier {
 		box-sizing: border-box;
 		width: 100%;
 		max-width: 760px;
@@ -1033,18 +1101,21 @@
 		width: 44px;
 		height: 44px;
 		border-radius: var(--bg-radius-pill);
-		background: var(--bg-card);
-		box-shadow: inset 0 0 0 1px var(--bg-hairline);
 		color: inherit;
 	}
 	.back:focus-visible,
-	.report:focus-visible {
+	.more-trigger:focus-visible,
+	.more-menu button:focus-visible,
+	.send:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}
-	.report {
-		display: flex;
+	.more {
+		position: relative;
 		grid-column: 3;
+	}
+	.more-trigger {
+		display: flex;
 		align-items: center;
 		justify-content: center;
 		width: 44px;
@@ -1053,13 +1124,42 @@
 		border: 0;
 		border-radius: var(--bg-radius-pill);
 		background: transparent;
-		color: var(--bg-ink-2);
+		color: var(--bg-ink);
 		cursor: pointer;
 		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
 	}
-	.report:hover {
-		background: var(--bg-sunken);
-		color: var(--bg-ink);
+	.more-menu {
+		position: absolute;
+		top: calc(100% + 4px);
+		right: 0;
+		z-index: 10;
+		padding: 6px;
+		border-radius: 18px;
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-floating);
+		transform-origin: top right;
+	}
+	.more-menu button {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-height: 44px;
+		padding: 0 14px;
+		border: 0;
+		border-radius: 12px;
+		background: transparent;
+		color: var(--bg-error);
+		font: inherit;
+		font-size: 15px;
+		font-weight: 500;
+		white-space: nowrap;
+		cursor: pointer;
+	}
+	@media (hover: hover) {
+		.more-trigger:hover,
+		.more-menu button:hover {
+			background: var(--bg-sunken);
+		}
 	}
 	.pace {
 		display: flex;
@@ -1089,11 +1189,37 @@
 		background: inherit;
 		animation: ripple 2.4s ease-out infinite;
 	}
-	.offline {
-		margin-block: 8px 0;
-		color: var(--bg-error);
-		font-size: 13px;
-		text-align: center;
+	.reconnecting {
+		position: fixed;
+		top: calc(env(safe-area-inset-top) + 8px);
+		left: 50%;
+		z-index: 80;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		margin: 0;
+		padding: 10px 18px 10px 14px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-primary);
+		box-shadow: var(--bg-shadow-floating);
+		color: var(--bg-on-primary);
+		font-size: 14px;
+		font-weight: 500;
+		white-space: nowrap;
+		translate: -50% 0;
+	}
+	.spinner {
+		width: 14px;
+		height: 14px;
+		border: 2px solid currentColor;
+		border-right-color: transparent;
+		border-radius: 50%;
+		animation: spin 700ms linear infinite;
+	}
+	@keyframes spin {
+		to {
+			rotate: 360deg;
+		}
 	}
 	.viewport {
 		position: relative;
@@ -1211,6 +1337,8 @@
 		border: 0;
 		border-radius: var(--bg-radius-pill);
 		background: none;
+		color: inherit;
+		text-decoration: none;
 		cursor: pointer;
 	}
 	.profile:focus-visible {
@@ -1362,6 +1490,8 @@
 		cursor: pointer;
 	}
 	.chips {
+		position: relative;
+		z-index: 1;
 		display: flex;
 		flex-wrap: wrap;
 		gap: 4px;
@@ -1509,9 +1639,29 @@
 		outline: 2px solid var(--bg-focus);
 	}
 	.entry {
+		position: relative;
 		display: flex;
 		align-items: flex-end;
-		gap: 8px;
+	}
+	.send {
+		position: absolute;
+		right: 5px;
+		bottom: 5px;
+		display: grid;
+		place-items: center;
+		width: 38px;
+		height: 38px;
+		padding: 0;
+		border: 0;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-primary);
+		color: var(--bg-on-primary);
+		cursor: pointer;
+		transition: opacity var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.send:disabled {
+		cursor: default;
+		opacity: 0.25;
 	}
 	textarea {
 		flex: 1;
@@ -1519,7 +1669,7 @@
 		min-width: 0;
 		max-height: 140px;
 		min-height: 48px;
-		padding: 13px 18px;
+		padding: 13px 52px 13px 18px;
 		border: 0;
 		border-radius: 24px;
 		background: var(--bg-sunken);
@@ -1587,6 +1737,9 @@
 		.sending {
 			animation: none;
 		}
+		.spinner {
+			animation-duration: 1.6s;
+		}
 		.dots span {
 			animation-name: glow;
 			animation-duration: 2.4s;
@@ -1602,11 +1755,10 @@
 	}
 	@media (max-width: 720px) {
 		.head {
-			padding: max(24px, env(safe-area-inset-top)) 12px 8px;
+			padding: max(4px, env(safe-area-inset-top)) 8px 6px;
 		}
 		.column,
-		.earlier,
-		.offline {
+		.earlier {
 			padding-inline: 12px;
 		}
 		.composer {

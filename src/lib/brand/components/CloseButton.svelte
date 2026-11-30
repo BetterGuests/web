@@ -3,7 +3,7 @@
 
 	interface Props {
 		label?: string;
-		tone?: 'solid' | 'onDark';
+		tone?: 'solid' | 'onDark' | 'bare';
 		size?: 'md' | 'sm';
 		href?: string;
 		onclick?: () => void;
@@ -62,6 +62,10 @@
 		background: var(--bg-sunken);
 		color: var(--bg-ink);
 	}
+	.bare {
+		background: transparent;
+		color: var(--bg-ink);
+	}
 	.onDark {
 		background: rgba(255, 255, 255, 0.16);
 		color: #faf8f3;
@@ -76,6 +80,9 @@
 	@media (hover: hover) {
 		.solid:hover {
 			background: var(--bg-clear);
+		}
+		.bare:hover {
+			background: var(--bg-sunken);
 		}
 		.onDark:hover {
 			background: rgba(255, 255, 255, 0.28);

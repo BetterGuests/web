@@ -15,6 +15,14 @@
 	let { data }: PageProps = $props();
 
 	const LEAD = 'Answers to common questions, and ways to reach us.';
+	const TOPIC_ART: Readonly<Record<string, string>> = {
+		booking: '/icons/leather-suitcase.png',
+		cancellations: '/icons/desk-bell.webp',
+		cashback: '/icons/money-bag.webp',
+		verification: '/icons/id-card.webp',
+		hosting: '/icons/house.webp',
+		safety: '/icons/verified-shield.png'
+	};
 
 	let query = $state('');
 	let opening = $state(false);
@@ -92,15 +100,21 @@
 						aria-current={activeTopic === topic.id ? 'true' : undefined}
 						onclick={(event) => {
 							pickTopic(event, topic.id);
-						}}>{topic.title}</a
+						}}
 					>
+						<img src={TOPIC_ART[topic.id]} alt="" width="48" height="48" />
+						<span>{topic.title}</span>
+					</a>
 				{/each}
 			</nav>
 		{/if}
 
 		{#each topics as topic (topic.id)}
 			<section id={topic.id} aria-labelledby="{topic.id}-title">
-				<h2 id="{topic.id}-title">{topic.title}</h2>
+				<h2 id="{topic.id}-title">
+					<img src={TOPIC_ART[topic.id]} alt="" width="36" height="36" loading="lazy" />
+					{topic.title}
+				</h2>
 				{#each topic.questions as entry (entry.question)}
 					<details>
 						<summary>{entry.question}</summary>
@@ -119,6 +133,7 @@
 			<div class="cards">
 				{#if data.liveChat}
 					<article>
+						<img src="/icons/chat-bubble.webp" alt="" width="48" height="48" />
 						<h3>Live chat</h3>
 						<p>
 							Chat is run by tawk.to. It loads and sets its own cookies only after you start it.
@@ -133,11 +148,13 @@
 					</article>
 				{/if}
 				<article>
+					<img src="/icons/app-mail.png" alt="" width="48" height="48" />
 					<h3>Email</h3>
 					<p>We reply within one business day. Include your trip dates if it is about a booking.</p>
 					<a class="email" href="mailto:{CONTACT_SUPPORT}">{CONTACT_SUPPORT}</a>
 				</article>
 				<article>
+					<img src="/icons/camp-lantern.webp" alt="" width="48" height="48" />
 					<h3>In an emergency</h3>
 					<p>If anyone is in danger, call local emergency services first. Then tell us.</p>
 				</article>
@@ -199,11 +216,22 @@
 		gap: 8px;
 		padding: 4px 0 32px;
 	}
+	h2 img,
+	.topics img,
+	article img {
+		object-fit: contain;
+	}
+	h2:has(img) {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+	}
 	.topics a {
 		display: inline-flex;
 		align-items: center;
-		height: 36px;
-		padding: 0 14px;
+		gap: 8px;
+		height: 44px;
+		padding: 0 16px 0 10px;
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-card);
 		box-shadow: inset 0 0 0 1px var(--bg-secondary-border);
@@ -218,6 +246,10 @@
 			box-shadow var(--motion-base) var(--ease-out),
 			color var(--motion-base) var(--ease-out),
 			scale var(--motion-press) var(--ease-out);
+	}
+	.topics img {
+		width: 28px;
+		height: 28px;
 	}
 	.topics a:focus-visible {
 		outline: 2px solid var(--bg-focus);
@@ -370,6 +402,60 @@
 		padding: 0 var(--bg-page-x) 16px;
 	}
 	@media (max-width: 720px) {
+		main {
+			padding: 12px 20px 48px;
+		}
+		h1 {
+			font-size: 34px;
+		}
+		.head {
+			gap: 10px;
+		}
+		.lead {
+			margin-bottom: 8px;
+			font-size: 16px;
+		}
+		.count:empty {
+			display: none;
+		}
+		.topics {
+			display: grid;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 10px;
+			padding: 20px 0 28px;
+		}
+		.topics a {
+			flex-direction: column;
+			justify-content: flex-start;
+			gap: 8px;
+			height: auto;
+			padding: 14px 8px 12px;
+			border-radius: 18px;
+			font-size: 13px;
+			line-height: 1.3;
+			text-align: center;
+			text-wrap: balance;
+			white-space: normal;
+		}
+		.topics img {
+			width: 48px;
+			height: 48px;
+		}
+		section {
+			padding: 24px 0 4px;
+		}
+		h2 {
+			margin-bottom: 4px;
+			font-size: 19px;
+		}
+		summary {
+			min-height: 60px;
+			padding-block: 4px;
+			font-size: 16px;
+		}
+		.cards {
+			padding-block: 12px;
+		}
 		.foot {
 			padding: 0;
 		}

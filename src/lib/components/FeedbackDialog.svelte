@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { MediaQuery } from 'svelte/reactivity';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { useClerkContext } from 'svelte-clerk/client';
@@ -86,6 +87,8 @@
 		void attach(file);
 	}
 
+	const phone = new MediaQuery('max-width: 720px');
+
 	function close() {
 		feedbackOverlay.open = false;
 	}
@@ -122,7 +125,12 @@
 
 <svelte:window onkeyup={handleKeyUp} onpaste={handlePaste} />
 
-<Modal bind:open={feedbackOverlay.open} {title} narrow onclose={forgetSentFeedback}>
+<Modal
+	bind:open={feedbackOverlay.open}
+	{title}
+	narrow={!phone.current}
+	onclose={forgetSentFeedback}
+>
 	{#if sent}
 		<div class="sheet" role="status">
 			<p class="lead">Thanks. We got it.</p>

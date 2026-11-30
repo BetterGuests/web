@@ -5,7 +5,8 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { tripsHref, wishlistsHref } from '#lib/stays/wishlistRoutes.ts';
+	import { mainNav, NAV, navAlerts, type NavKey } from '#lib/content/navigation.ts';
+	import { openSettings } from '#lib/ui/settingsOverlay.svelte.ts';
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { openAuth, openAuthFromLink } from '#lib/auth/authOverlay.svelte.ts';
 	import { openFeedback } from '#lib/feedback/feedbackOverlay.svelte.ts';
@@ -18,14 +19,15 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import ProfileMenu from '#lib/components/ProfileMenu.svelte';
 	import { adminState } from '#lib/auth/adminState.svelte.ts';
-	import { sectionCounts } from '#lib/notifications/badges.ts';
 	import { notificationState } from '#lib/notifications/notificationState.svelte.ts';
 	import NotificationBadge from '#lib/components/NotificationBadge.svelte';
 	import { hostState } from '#lib/stays/hostState.svelte.ts';
 	import SearchBar from '#lib/components/SearchBar.svelte';
 	import SearchGoo from '#lib/components/SearchGoo.svelte';
 	import SearchSheet from '#lib/components/SearchSheet.svelte';
+	import BurgerIcon from '#lib/components/BurgerIcon.svelte';
 	import { morph } from '#lib/ui/morph.ts';
+	import { tintRoot } from '#lib/ui/rootTint.ts';
 	import Stamp from '#lib/components/Stamp.svelte';
 	import Wordmark from '#lib/components/Wordmark.svelte';
 
@@ -40,6 +42,7 @@
 		clearOver?: HTMLElement;
 		statusTint?: string | null;
 		back?: boolean;
+		backHome?: boolean;
 		contained?: boolean;
 		detailed?: boolean;
 		below?: Snippet;
@@ -51,6 +54,7 @@
 		onfilters?: () => void;
 		filterCount?: number;
 		center?: Snippet;
+		condense?: boolean;
 		gate?: Gate | null;
 	}
 
@@ -61,10 +65,17 @@
 		onsignout: () => void;
 	}
 
+	interface MenuLink {
+		label: string;
+		href: string;
+		key?: NavKey;
+	}
+
 	const SCROLL_SOLID_PX = 24;
 	const DROP_RADIUS_PX = 28;
 	const SCRIM_DELAY_MS = 220;
 	const LOGO_DRAW_PACE = 1.5;
+	const DEFAULT_MOBILE_QUERY = '(max-width: 720px)';
 
 	let {
 		search = null,
@@ -77,17 +88,19 @@
 		clearOver,
 		statusTint = null,
 		back = false,
+		backHome = false,
 		contained = false,
 		detailed = false,
 		below,
 		belowHidden = false,
 		raised = false,
-		mobileQuery = '(max-width: 720px)',
+		mobileQuery = DEFAULT_MOBILE_QUERY,
 		onsearch,
 		onclear,
 		onfilters,
 		filterCount = 0,
 		center,
+		condense = false,
 		gate: givenGate = null
 	}: Props = $props();
 
@@ -107,20 +120,8 @@
 		{ label: 'Win direct bookings', href: resolve('/[slug]', { slug: 'host' }) },
 		{ label: 'Visit help center', href: resolve('/help') }
 	];
-	const MAIN_LINKS = [
-		{ label: 'Wishlists', href: wishlistsHref() },
-		{ label: 'Trips', href: tripsHref() },
-		{ label: 'Messages', href: resolve('/messages') },
-		{ label: 'Profile', href: resolve('/account') }
-	];
-	const ACCOUNT_LINKS = [
-		{ label: 'Notifications', href: resolve('/notifications') },
-		{ label: 'Help center', href: resolve('/help') }
-	];
-	const DASHBOARD_LINK = { label: 'Dashboard', href: resolve('/hosting') };
-	const ADMIN_LINK = { label: 'Admin', href: resolve('/admin') };
-
-	let mobile = $state(false);
+	let narrow = $state<boolean | null>(null);
+	const mobile = $derived(narrow === true);
 	let startButton = $state<HTMLButtonElement>();
 	let miniSearch = $state<HTMLDivElement>();
 	let flowing = $state(false);
@@ -128,29 +129,26 @@
 	let bar = $state<HTMLElement>();
 	let menuOpen = $state(false);
 	let flipping = $state(false);
+	let returning = $state(false);
 	const open = $derived(search?.state.open ?? null);
 	const barHidden = $derived(tucked || (hidden && !mobile));
 	const expanded = $derived(!barHidden && !searchHidden && !mobile && open !== null);
 	const sheetOpen = $derived(mobile && open !== null);
 	const menuVisible = $derived(mobile && menuOpen);
-	const sections = $derived(sectionCounts(notificationState.items));
 	const waiting = $derived(notificationState.unread + notificationState.messages);
-	const alertsByHref = $derived<Partial<Record<string, number>>>({
-		[DASHBOARD_LINK.href]: sections.dashboard,
-		[tripsHref()]: sections.trips,
-		[resolve('/messages')]: notificationState.messages,
-		[resolve('/notifications')]: notificationState.unread
-	});
+	const alerts = $derived(
+		navAlerts(notificationState.items, notificationState.messages, notificationState.unread)
+	);
 	const signedInSections = $derived([
-		{ title: 'Main', links: MAIN_LINKS },
-		{ title: 'Account', links: ACCOUNT_LINKS },
-		...(hostState.hosting ? [{ title: 'Hosting', links: [DASHBOARD_LINK] }] : []),
-		...(adminState.admin ? [{ title: 'Team', links: [ADMIN_LINK] }] : [])
+		{ title: 'Main', links: mainNav(hostState.hosting) },
+		{ title: 'Account', links: [NAV.notifications, NAV.help] },
+		...(adminState.admin ? [{ title: 'Team', links: [NAV.admin] }] : [])
 	]);
-	const menuSections = $derived(
+	const menuSections = $derived<{ title: string; links: MenuLink[] }[]>(
 		!gate && signedIn ? signedInSections : [{ title: '', links: gate ? gate.links : MENU_LINKS }]
 	);
 	const menuSignedIn = $derived(gate ? gate.signedIn : signedIn);
+	const condensed = $derived(condense && scrolled && !menuOpen);
 	const overPhoto = $derived(overlay && !scrolled && !menuOpen);
 	const hasSearch = $derived(
 		Boolean(search && (search.state.where || search.whenText || search.whoText))
@@ -160,9 +158,9 @@
 
 	$effect(() => {
 		const query = matchMedia(mobileQuery);
-		mobile = query.matches;
+		narrow = query.matches;
 		const update = (event: MediaQueryListEvent) => {
-			mobile = event.matches;
+			narrow = event.matches;
 		};
 		query.addEventListener('change', update);
 		return () => {
@@ -197,6 +195,10 @@
 		};
 	});
 
+	$effect(() => {
+		if (sheetOpen) return tintRoot('var(--bg-ground)');
+	});
+
 	function startFlip() {
 		flipping = true;
 	}
@@ -206,7 +208,8 @@
 	}
 
 	function goBack() {
-		if (window.history.length > 1) window.history.back();
+		if (backHome) void goto(resolve('/'));
+		else if (window.history.length > 1) window.history.back();
 		else window.location.assign(resolve('/'));
 	}
 
@@ -257,13 +260,19 @@
 <svelte:window onpointerdown={closeOnOutsideClick} onkeydown={closeOnEscape} />
 
 <svelte:head>
-	{#if statusTint && mobile && overPhoto}
+	{#if statusTint && mobile && overPhoto && !sheetOpen}
 		<meta name="theme-color" content={statusTint} />
 	{/if}
 </svelte:head>
 
 {#if search && mobile}
-	<SearchSheet {search} open={sheetOpen} from={() => startButton} />
+	<SearchSheet
+		{search}
+		open={sheetOpen}
+		from={() => startButton}
+		onclosed={() => (returning = true)}
+		{onsearch}
+	/>
 {/if}
 {#if expanded}
 	<div
@@ -285,7 +294,9 @@
 	class:hide-mobile={hideOnMobile}
 	class:no-search={!search}
 	class:gated={Boolean(gate)}
+	class:wide-search={mobileQuery !== DEFAULT_MOBILE_QUERY}
 	class:has-center={center}
+	class:condensed
 	class:contained
 	class:raised
 	inert={barHidden}
@@ -309,8 +320,15 @@
 			>
 		</a>
 		{#if search}
-			{#if mobile}
-				<button type="button" class="start-search" bind:this={startButton} onclick={startSearch}>
+			{#if narrow !== false}
+				<button
+					type="button"
+					class="start-search"
+					class:returning
+					bind:this={startButton}
+					onclick={startSearch}
+					onanimationend={() => (returning = false)}
+				>
 					{#if detailed}
 						<span class="summary">
 							<span class="summary-where">{typedWhere || 'Homes nearby'}</span>
@@ -323,7 +341,8 @@
 						<span>{startLabel}</span>
 					{/if}
 				</button>
-			{:else}
+			{/if}
+			{#if narrow !== true}
 				<div
 					class="mini-search"
 					bind:this={miniSearch}
@@ -428,18 +447,13 @@
 		<button
 			type="button"
 			class="menu-btn"
-			class:open={menuOpen}
 			aria-label={menuOpen ? 'Close menu' : waiting ? `Open menu, ${waiting} new` : 'Open menu'}
 			aria-expanded={menuOpen}
 			onclick={() => {
 				menuOpen = !menuOpen;
 			}}
 		>
-			<span class="burger" aria-hidden="true">
-				<span class="bar top"></span>
-				<span class="bar mid"></span>
-				<span class="bar bottom"></span>
-			</span>
+			<BurgerIcon open={menuOpen} />
 			{#if !menuOpen}
 				<span class="corner" aria-hidden="true"><NotificationBadge count={waiting} /></span>
 			{/if}
@@ -481,10 +495,19 @@
 							}}
 						>
 							{link.label}
-							<NotificationBadge count={alertsByHref[link.href] ?? 0} />
+							<NotificationBadge count={link.key ? (alerts[link.key] ?? 0) : 0} />
 						</a>
 						<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					{/each}
+					{#if section.title === 'Account'}
+						<button
+							type="button"
+							onclick={() => {
+								menuOpen = false;
+								openSettings('profile');
+							}}>Settings</button
+						>
+					{/if}
 				</div>
 			{/each}
 		</div>
@@ -747,46 +770,6 @@
 	.menu-cta.log-out:active {
 		background: color-mix(in srgb, var(--bg-error) 12%, transparent);
 	}
-	.burger {
-		--size: 1lh;
-		--bar: 2px;
-		--inset: 3px;
-		--center: calc(var(--size) / 2 - var(--bar) / 2);
-		--travel: calc(var(--center) - var(--inset));
-		position: relative;
-		display: block;
-		width: var(--size);
-		height: var(--size);
-		font-size: 17px;
-	}
-	.bar {
-		position: absolute;
-		left: 0;
-		display: block;
-		width: 100%;
-		height: var(--bar);
-		border-radius: var(--bg-radius-pill);
-		background: currentColor;
-	}
-	.bar.top {
-		top: var(--inset);
-	}
-	.bar.mid {
-		top: var(--center);
-	}
-	.bar.bottom {
-		top: calc(var(--size) - var(--bar) - var(--inset));
-	}
-	.menu-btn.open .bar.top {
-		transform: translateY(var(--travel)) rotate(45deg);
-	}
-	.menu-btn.open .bar.mid {
-		opacity: 0;
-		transform: scaleX(0);
-	}
-	.menu-btn.open .bar.bottom {
-		transform: translateY(calc(var(--travel) * -1)) rotate(-45deg);
-	}
 	.back,
 	.menu-btn {
 		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
@@ -798,17 +781,6 @@
 		}
 	}
 	@media (prefers-reduced-motion: no-preference) {
-		.bar {
-			transition:
-				transform var(--spring-bouncy-time) var(--spring-bouncy),
-				opacity 180ms var(--ease-out);
-		}
-		.burger {
-			transition: transform var(--spring-bouncy-time) var(--spring-bouncy);
-		}
-		.menu-btn:active .burger {
-			transform: scale(0.86);
-		}
 		.back:active {
 			scale: 0.9;
 		}
@@ -1109,6 +1081,26 @@
 	.over-photo .wordmark {
 		color: #ffffff;
 	}
+	@media (max-width: 720px) {
+		.site-bar:not(.wide-search) .mini-search {
+			display: none;
+		}
+	}
+	@media (min-width: 721px) {
+		.site-bar:not(.wide-search) .start-search {
+			display: none;
+		}
+	}
+	@media (max-width: 899px) {
+		.site-bar.wide-search .mini-search {
+			display: none;
+		}
+	}
+	@media (min-width: 900px) {
+		.site-bar.wide-search .start-search {
+			display: none;
+		}
+	}
 	.over-photo .mini-search {
 		padding-inline: 4.5px;
 		border: 1px solid rgba(255, 255, 255, 0.22);
@@ -1144,6 +1136,25 @@
 			border-color 360ms var(--ease-out),
 			box-shadow 360ms var(--ease-out),
 			scale 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.site-bar.flat .start-search {
+			transition:
+				color 360ms var(--ease-out),
+				background-color 360ms var(--ease-out),
+				border-color 360ms var(--ease-out),
+				box-shadow 360ms var(--ease-out),
+				scale 640ms cubic-bezier(0.33, 0, 0.2, 1);
+		}
+		.site-bar .start-search.returning {
+			animation: search-return 520ms cubic-bezier(0.33, 0, 0.2, 1) both;
+		}
+	}
+	@keyframes search-return {
+		from {
+			opacity: 0.6;
+			transform: scale(0.94);
+		}
 	}
 
 	@media (min-width: 721px) {
@@ -1253,6 +1264,49 @@
 		.over-photo .brand:hover {
 			border-color: transparent;
 			background: transparent;
+		}
+	}
+	.site-bar.condensed {
+		background: transparent;
+		box-shadow: none;
+		pointer-events: none;
+	}
+	.condensed .brand,
+	.condensed .row-actions,
+	.condensed .menu-btn {
+		visibility: hidden;
+		opacity: 0;
+	}
+	.condensed .back {
+		display: flex;
+		grid-column: 1;
+		grid-row: 1;
+		justify-self: start;
+		border: 1px solid var(--bg-glass-edge);
+		background: var(--bg-glass);
+		backdrop-filter: blur(22px) saturate(1.5);
+		box-shadow: var(--bg-shadow-floating);
+		pointer-events: auto;
+	}
+	.condensed .brand,
+	.condensed .center,
+	.condensed .row-actions {
+		grid-row: 1;
+	}
+	.condensed .center :global(.bg-segmented) {
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-floating);
+		pointer-events: auto;
+	}
+	@media (max-width: 720px) {
+		.condensed .center {
+			grid-row: 2;
+			translate: 0 calc(-100% - var(--condensed-lift, 14px));
+		}
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.has-center .center {
+			transition: translate 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
 		}
 	}
 </style>

@@ -67,9 +67,7 @@
 		messaging = true;
 		try {
 			const conversation = await openConversation({ bookingId: booking.id });
-			await goto(
-				resolve('/hosting/messages/[conversationId]', { conversationId: conversation.id })
-			);
+			await goto(resolve('/messages/[conversationId]', { conversationId: conversation.id }));
 		} catch (error) {
 			showToast(toastMessage(error));
 		} finally {

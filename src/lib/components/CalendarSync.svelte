@@ -227,7 +227,7 @@
 
 <ConfirmDelete
 	bind:open={removing}
-	title="Remove calendar"
+	title="Remove calendar?"
 	message="The dates it blocked open up again."
 	confirmLabel="Remove"
 	busyLabel="Removing…"

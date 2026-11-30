@@ -64,6 +64,7 @@
 
 	const SHARE_NOTE_MS = 2000;
 	const PHONE_QUERY = '(max-width: 720px)';
+	const GALLERY_TINT_MARGIN_PX = 80;
 	const VISIBLE_AMENITIES = 10;
 	const VISIBLE_REVIEWS = 6;
 	const BEDROOM_STEP_PX = 212;
@@ -111,8 +112,11 @@
 	let scrolled = $state.raw(0);
 	const galleryDrift = $derived(backdropDrift(scrolled, galleryHeight));
 
+	let pastGallery = $state(false);
+
 	function trackScroll() {
 		barScroll = nextScrollTuck(barScroll, window.scrollY);
+		pastGallery = window.scrollY > galleryHeight - GALLERY_TINT_MARGIN_PX;
 		if (driftsByScript) scrolled = window.scrollY;
 	}
 
@@ -355,7 +359,7 @@
 
 <svelte:window onscroll={trackScroll} />
 
-<div class="page">
+<div class="page" class:over-gallery={!pastGallery}>
 	<SiteBar hideOnMobile back hidden={barScroll.tucked} />
 
 	{#snippet heartGlyph()}
@@ -891,7 +895,9 @@
 	<div class="reserve-bar">
 		{#if ownership.owned}
 			<span class="reserve-trip"><strong>Your place</strong></span>
-			<Button href={resolve(`/hosting/calendar?listing=${stay.id}`)} size="md">Block dates</Button>
+			<Button href={resolve('/hosting/listings/[listingId]', { listingId: stay.id })} size="md"
+				>Block dates</Button
+			>
 		{:else if myTrip}
 			<div class="reserve-trip" role="status">
 				<strong>{myTrip.headline}</strong>
@@ -1026,6 +1032,7 @@
 		flex-direction: column;
 		align-items: center;
 		width: 100%;
+		background: var(--bg-ground);
 	}
 
 	.serif {
@@ -2117,6 +2124,19 @@
 		.gallery-wrap {
 			margin: 0 calc(-1 * var(--bg-page-x));
 			overflow: clip;
+		}
+		:global(html:has(.page.over-gallery > .main > .gallery-wrap)),
+		:global(html:has(.page.over-gallery > .main > .gallery-wrap) body) {
+			background-color: #1f1b16;
+		}
+		.gallery-wrap::before {
+			content: '';
+			position: absolute;
+			inset: 0 0 auto;
+			z-index: 1;
+			height: 96px;
+			background: linear-gradient(180deg, #1f1b16, rgba(31, 27, 22, 0));
+			pointer-events: none;
 		}
 		.gallery {
 			display: flex;

@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { formatDay, formatMoney, type BookingDetail } from '#lib/api/bookings.ts';
 	import { Button } from '#lib/brand/index.ts';
+	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { addressLines, mapsLink } from '#lib/trips/address.ts';
 	import type { TripCardModel } from '#lib/trips/tripCard.ts';
@@ -163,21 +164,25 @@
 			Message {guest ? booking.hostName : booking.guestName}
 		</Button>
 		{#if model.canWithdraw}
-			{#if confirming}
-				<p class="note" role="alert">Cancel this request? Your dates will be released.</p>
-				<Button variant="danger" fullWidth loading={busy} onclick={onwithdraw}>
-					Yes, cancel request
-				</Button>
-				<Button variant="ghost" fullWidth onclick={() => (confirming = false)}>Keep request</Button>
-			{:else}
-				<Button variant="danger" fullWidth disabled={busy} onclick={() => (confirming = true)}>
-					Cancel request
-				</Button>
-			{/if}
+			<Button variant="danger" fullWidth loading={busy} onclick={() => (confirming = true)}>
+				Cancel request
+			</Button>
 		{/if}
 		{@render extras?.()}
 	</div>
 </aside>
+
+<ConfirmDelete
+	bind:open={confirming}
+	title="Cancel this request?"
+	message="Your dates will be released."
+	confirmLabel="Cancel request"
+	cancelLabel="Keep request"
+	onconfirm={() => {
+		confirming = false;
+		onwithdraw?.();
+	}}
+/>
 
 <style>
 	.maps {

@@ -7,7 +7,17 @@
 		HTMLAttributes<HTMLElement>,
 		'children' | 'onclick' | 'onpointerenter'
 	> {
-		variant?: 'primary' | 'secondary' | 'accent' | 'ghost' | 'link' | 'leather' | 'danger' | 'deny';
+		variant?:
+			| 'primary'
+			| 'secondary'
+			| 'accent'
+			| 'ghost'
+			| 'link'
+			| 'leather'
+			| 'danger'
+			| 'dangerSoft'
+			| 'deny'
+			| 'dark';
 		size?: 'lg' | 'md' | 'sm';
 		loading?: boolean;
 		disabled?: boolean;
@@ -167,9 +177,17 @@
 		color: var(--bg-error);
 		box-shadow: inset 0 0 0 1.5px var(--bg-error);
 	}
+	.dangerSoft {
+		background: color-mix(in srgb, var(--bg-error) 14%, transparent);
+		color: var(--bg-error);
+	}
 	.deny {
 		background: var(--bg-sunken);
 		color: var(--bg-ink);
+	}
+	.dark {
+		background: var(--bg-primary);
+		color: var(--bg-on-primary);
 	}
 	.ghost {
 		background: transparent;
@@ -194,8 +212,14 @@
 		.danger:not(:disabled):not([aria-disabled]):hover {
 			background: color-mix(in srgb, var(--bg-error) 12%, transparent);
 		}
+		.dangerSoft:not(:disabled):not([aria-disabled]):hover {
+			background: color-mix(in srgb, var(--bg-error) 22%, transparent);
+		}
 		.deny:not(:disabled):not([aria-disabled]):hover {
 			background: var(--bg-clear);
+		}
+		.dark:not(:disabled):not([aria-disabled]):hover {
+			background: color-mix(in srgb, var(--bg-primary) 85%, var(--bg-card));
 		}
 		.ghost:not(:disabled):not([aria-disabled]):hover {
 			background: color-mix(in srgb, var(--bg-ink) 7%, transparent);
