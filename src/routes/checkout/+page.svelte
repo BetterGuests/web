@@ -23,12 +23,16 @@
 	import { describeApiError, describeCardError, formatCents } from '#lib/checkout/errors.ts';
 	import { findOverlapping, findSameStay, isPaidTrip } from '#lib/checkout/otherTrip.ts';
 	import { guestsLabel, nightsBetween } from '#lib/checkout/nights.ts';
+	import { checkoutQuery, datesProblem, isoDay, keepsDates } from '#lib/checkout/tripChange.ts';
+	import { keepTrip, trackRelease } from '#lib/checkout/tripMemory.ts';
+	import { loadBooked } from '#lib/api/availability.ts';
+	import type { BookedRange } from '#lib/stays/availability.ts';
 	import { brandAppearance } from '#lib/checkout/stripeAppearance.ts';
 	import { PAYMENT_ELEMENT_OPTIONS } from '#lib/checkout/paymentElement.ts';
 	import { PENDING_BOOKING_KEY } from '#lib/checkout/redirectReturn.ts';
 	import { bookingCancelledNotice, REQUEST_CANCELLED } from '#lib/trips/notices.ts';
 	import { tripCardPath } from '#lib/trips/trips.ts';
-	import { showToast } from '#lib/ui/toast.svelte.ts';
+	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
 	import { trackConversion } from '#lib/analytics/conversions.ts';
 	import type { ErrorMessage } from '#lib/checkout/types.ts';
 	import {
@@ -38,7 +42,9 @@
 	} from '#lib/checkout/paymentResult.ts';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import type { CancellationOptions } from '#lib/trips/types.ts';
+	import DatesSheet from '#lib/components/DatesSheet.svelte';
 	import Footer from '#lib/components/Footer.svelte';
+	import GuestsSheet from '#lib/components/GuestsSheet.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import OtherTripModal from '#lib/components/OtherTripModal.svelte';
 	import PaymentStatus from '#lib/components/PaymentStatus.svelte';
@@ -80,6 +86,13 @@
 	let stripe: Stripe | null = null;
 	let elements: StripeElements | null = null;
 	let paymentElement: StripePaymentElement | null = null;
+	let booked = $state<BookedRange[]>([]);
+	let datesOpen = $state(false);
+	let guestsOpen = $state(false);
+	let draftStart = $state<Date | null>(null);
+	let draftEnd = $state<Date | null>(null);
+	const draftProblem = $derived(datesProblem(draftStart, draftEnd, data.stay.minimumNights));
+	const changeLocked = $derived(phase === 'preparing' || result !== null);
 
 	const cleaningFee = $derived(hold ? hold.cleaning_fee_cents / 100 : data.stay.cleaningFee);
 	const maxBack = $derived(
@@ -113,8 +126,10 @@
 
 	async function releaseDates(id: string) {
 		if (!id) return;
+		const cancel = actOnBooking(id, 'cancel');
+		trackRelease(cancel);
 		try {
-			await actOnBooking(id, 'cancel');
+			await cancel;
 		} catch {
 			return;
 		}
@@ -221,12 +236,17 @@
 		cardError = '';
 		result = null;
 		phase = 'preparing';
+		keepTrip(currentTrip());
 
 		if (!(await requireAccount())) {
 			await goto(resolve('/stays/[id]', { id: stay.id }));
 			return;
 		}
 		await releaseLeftover();
+		booked = await loadBooked(stay.id).catch((failure: unknown) => {
+			console.warn('Could not load booked dates', failure);
+			return [];
+		});
 
 		try {
 			const booking = await api('/api/v1/bookings', {
@@ -331,9 +351,51 @@
 		await goto(resolve('/stays/[id]', { id: stay.id }));
 	}
 
-	beforeNavigate(({ willUnload }) => {
+	function currentTrip() {
+		return { listing: stay.id, start: data.start, end: data.end, guests: data.guests };
+	}
+
+	async function showTrip(change: { start?: string; end?: string; guests?: number }) {
+		const trip = { ...currentTrip(), ...change };
+		keepTrip(trip);
+		const query = checkoutQuery(trip);
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		await goto(`${resolve('/checkout')}?${query}`, { replace: true });
+	}
+
+	function openDates() {
+		draftStart = new Date(`${data.start}T00:00`);
+		draftEnd = new Date(`${data.end}T00:00`);
+		datesOpen = true;
+	}
+
+	async function changeDates() {
+		if (!draftStart || !draftEnd || changeLocked) return;
+		const start = isoDay(draftStart);
+		const end = isoDay(draftEnd);
+		if (start === data.start && end === data.end) return;
+		const before = phase;
+		phase = 'preparing';
+		if (bookingId) {
+			try {
+				await actOnBooking(bookingId, 'cancel');
+			} catch (error) {
+				phase = before;
+				showToast(toastMessage(error));
+				return;
+			}
+			bookingId = '';
+			sessionStorage.removeItem(PENDING_BOOKING_KEY);
+		}
+		await showTrip({ start, end });
+		await begin();
+	}
+
+	beforeNavigate(({ to, willUnload }) => {
 		const leavingForProvider = willUnload && result === 'processing';
 		if (confirmed || leavingForProvider || !bookingId) return;
+		const stayingPut = !willUnload && to?.url.pathname === page.url.pathname;
+		if (stayingPut && keepsDates(to.url.searchParams, currentTrip())) return;
 		const id = bookingId;
 		bookingId = '';
 		sessionStorage.removeItem(PENDING_BOOKING_KEY);
@@ -375,6 +437,27 @@
 		onkeep={keepOtherTrip}
 	/>
 {/if}
+
+<DatesSheet
+	bind:open={datesOpen}
+	bind:start={draftStart}
+	bind:end={draftEnd}
+	{booked}
+	doneLabel="Save dates"
+	problem={draftProblem}
+	ondone={() => {
+		void changeDates();
+	}}
+/>
+
+<GuestsSheet
+	bind:open={guestsOpen}
+	guests={data.guests}
+	maxGuests={stay.guests}
+	onsave={(guests: number) => {
+		void showTrip({ guests });
+	}}
+/>
 
 <div class="shell">
 	<SiteBar />
@@ -495,13 +578,31 @@
 							No automatic refund after check-in.
 						</p>
 					</div>
-					<div class="block">
-						<h3>Dates</h3>
-						<p>{formatRange(data.start, data.end)}</p>
+					<div class="block changeable">
+						<div>
+							<h3>Dates</h3>
+							<p>{formatRange(data.start, data.end)}</p>
+						</div>
+						<Button
+							variant="secondary"
+							size="sm"
+							aria-label="Change dates"
+							disabled={changeLocked}
+							onclick={openDates}>Change</Button
+						>
 					</div>
-					<div class="block">
-						<h3>Guests</h3>
-						<p>{guestsLabel(data.guests)}</p>
+					<div class="block changeable">
+						<div>
+							<h3>Guests</h3>
+							<p>{guestsLabel(data.guests)}</p>
+						</div>
+						<Button
+							variant="secondary"
+							size="sm"
+							aria-label="Change guests"
+							disabled={changeLocked}
+							onclick={() => (guestsOpen = true)}>Change</Button
+						>
 					</div>
 					<div class="block">
 						<h3>Price details</h3>
@@ -693,6 +794,12 @@
 	.block {
 		padding-top: 14px;
 		border-top: 1px solid var(--bg-hairline);
+	}
+	.changeable {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
 	}
 	.block h3 {
 		margin: 0 0 4px;

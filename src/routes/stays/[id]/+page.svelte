@@ -31,7 +31,9 @@
 	import MoneyBackCard from '#lib/components/MoneyBackCard.svelte';
 	import PhotoTour from '#lib/components/PhotoTour.svelte';
 	import BookingFields from '#lib/components/BookingFields.svelte';
-	import RangeCalendar from '#lib/components/RangeCalendar.svelte';
+	import DatesSheet from '#lib/components/DatesSheet.svelte';
+	import { checkoutQuery, isoDay } from '#lib/checkout/tripChange.ts';
+	import { keepTrip, keptTrip, releaseSettled } from '#lib/checkout/tripMemory.ts';
 	import { loadBooked } from '#lib/api/availability.ts';
 	import { defaultSelection, type BookedRange } from '#lib/stays/availability.ts';
 	import SiteBar from '#lib/components/SiteBar.svelte';
@@ -168,11 +170,23 @@
 		({ start, end } = defaultSelection({ start, end }, new Date(), ranges, stay.minimumNights));
 	}
 
+	function restoreTrip(listingId: string) {
+		const kept = keptTrip(listingId);
+		if (!kept) return;
+		start = localDay(kept.start);
+		end = localDay(kept.end);
+		guests = { ...kept.party };
+	}
+
 	$effect(() => {
 		const listingId = stay.id;
 		let stale = false;
 		booked = [];
-		untrack(() => loadBooked(listingId))
+		untrack(() => {
+			restoreTrip(listingId);
+		});
+		releaseSettled()
+			.then(() => loadBooked(listingId))
 			.then((ranges) => {
 				if (!stale) showBooked(ranges);
 			})
@@ -225,8 +239,6 @@
 	const charge = $derived(stayCharge(stay, nights));
 	const backLimit = $derived(earnableBack(subtotal, offeredBack(stay.cashBack), stay.cleaningFee));
 	const memberSavings = $derived(was > 0 ? (was - nightly) * nights : 0);
-	const isoDay = (day: Date) =>
-		`${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
 	const listingTrip = useListingTrip(
 		() => stay.id,
 		() => isoDay(new Date())
@@ -262,14 +274,16 @@
 			reserveHint = 'We could not reach the server. Check your connection and try again.';
 			return;
 		}
-		const params = new URLSearchParams({
+		const trip = {
 			listing: stay.id,
 			start: isoDay(start),
 			end: isoDay(end),
-			guests: String(guests.adults + guests.children)
-		});
+			guests: guests.adults + guests.children
+		};
+		keepTrip(trip, guests);
+		const query = checkoutQuery(trip);
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		await goto(`${resolve('/checkout')}?${params.toString()}`);
+		await goto(`${resolve('/checkout')}?${query}`);
 	}
 	const dateSummary = $derived(
 		start && end ? `${formatShort(start)} – ${formatShort(end)}` : 'Add dates'
@@ -949,24 +963,7 @@
 	</ul>
 </Modal>
 
-<Modal bind:open={datesOpen} title="Select dates">
-	<div class="dates-sheet">
-		<RangeCalendar bind:start bind:end {booked} stacked />
-	</div>
-	<div class="dates-foot">
-		<Button
-			variant="ghost"
-			size="md"
-			onclick={() => {
-				start = null;
-				end = null;
-			}}
-		>
-			Clear dates
-		</Button>
-		<Button size="md" onclick={() => (datesOpen = false)}>Done</Button>
-	</div>
-</Modal>
+<DatesSheet bind:open={datesOpen} bind:start bind:end {booked} />
 
 <Modal bind:open={rulesOpen} title="House rules">
 	<ul class="amenity-list">
@@ -1847,17 +1844,6 @@
 
 	.reserve-bar {
 		display: none;
-	}
-	.dates-sheet {
-		display: flex;
-		flex-direction: column;
-		height: 64dvh;
-	}
-	.dates-foot {
-		display: flex;
-		justify-content: space-between;
-		gap: 12px;
-		padding-top: 16px;
 	}
 
 	.prose {

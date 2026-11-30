@@ -9,6 +9,7 @@
 		narrow?: boolean;
 		small?: boolean;
 		bare?: boolean;
+		seamless?: boolean;
 		children: Snippet;
 		footer?: Snippet;
 		canClose?: () => boolean;
@@ -23,6 +24,7 @@
 		narrow = false,
 		small = false,
 		bare = false,
+		seamless = false,
 		children,
 		footer,
 		canClose,
@@ -76,6 +78,7 @@
 	class:wide
 	class:narrow
 	class:bare
+	class:seamless
 	aria-label={title}
 	onclose={handleClose}
 	oncancel={handleCancel}
@@ -167,6 +170,9 @@
 		min-height: 64px;
 		padding: 0 64px;
 		border-bottom: 1px solid var(--bg-hairline);
+	}
+	.modal.seamless .head {
+		border-bottom: 0;
 	}
 	.head h2 {
 		margin: 0;
