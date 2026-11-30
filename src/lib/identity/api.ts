@@ -1,14 +1,11 @@
-// Native ID check client. Talks only to the main API's /api/v1/identity
-// routes. Nothing here is written to browser storage: these paths are on the
-// never-cached list (readCachePolicy.ts), photos are sent as request bodies and
-// never kept, and the phone link token only ever lives in memory.
 import { api, apiAbsoluteUrl, ApiError, authToken } from '#lib/api/api.ts';
 import { isRecord, readArray, readBoolean, readNumber, readString } from '#lib/api/json.ts';
-import { POLICY_VERSION } from '#lib/identity/disclosure.ts';
+import { DOCUMENT_ONLY, parseFaceMatch, requirementsFrom } from '#lib/identity/face.ts';
 import type {
 	DocumentType,
 	IdSession,
 	PhotoQuality,
+	Requirements,
 	ReviewDocument,
 	ReviewItem,
 	SessionState,
@@ -37,7 +34,8 @@ export function parseSession(raw: unknown): IdSession {
 		documentsDeleted: readBoolean(raw, 'documents_deleted'),
 		issuingCountry: readString(raw, 'issuing_country'),
 		issuingRegion: readString(raw, 'issuing_region'),
-		documentExpiresMonth: readString(raw, 'document_expires_month')
+		documentExpiresMonth: readString(raw, 'document_expires_month'),
+		selfieRequired: readBoolean(raw, 'selfie_required')
 	};
 }
 
@@ -45,10 +43,19 @@ function parseQuality(raw: unknown): PhotoQuality {
 	return { problems: isRecord(raw) ? strings(raw, 'Problems') : [] };
 }
 
-export async function startSession(consent: boolean): Promise<Started> {
+export async function idRequirements(): Promise<Requirements> {
+	try {
+		return requirementsFrom(await api(`${BASE}/requirements`));
+	} catch (error) {
+		if (error instanceof ApiError && error.status === 404) return DOCUMENT_ONLY;
+		throw error;
+	}
+}
+
+export async function startSession(consent: boolean, policyVersion: string): Promise<Started> {
 	const raw = await api(`${BASE}/sessions`, {
 		method: 'POST',
-		body: { consent, policy_version: POLICY_VERSION }
+		body: { consent, policy_version: policyVersion }
 	});
 	const session = isRecord(raw) ? raw.session : undefined;
 	return {
@@ -94,17 +101,10 @@ async function authorizedFetch(path: string, init: RequestInit): Promise<Respons
 }
 
 async function failure(response: Response, fallback: string): Promise<ApiError> {
-	let message = fallback;
-	try {
-		const json: unknown = await response.json();
-		message = readString(json, 'error') || fallback;
-	} catch {
-		// keep the fallback
-	}
-	return new ApiError(response.status, message);
+	const json: unknown = await response.json().catch(() => null);
+	return new ApiError(response.status, readString(json, 'error') || fallback);
 }
 
-/** Sends one photo. The server re-encodes it and removes any metadata. */
 export async function uploadSide(
 	id: string,
 	documentType: DocumentType,
@@ -123,8 +123,6 @@ export async function uploadSide(
 		quality: parseQuality(isRecord(json) ? json.quality : undefined)
 	};
 }
-
-// Team review.
 
 export async function reviewQueue(): Promise<IdSession[]> {
 	return readArray(await api(ADMIN), 'reviews').map(parseSession);
@@ -145,11 +143,11 @@ export async function reviewItem(id: string): Promise<ReviewItem> {
 	const raw = await api(`${ADMIN}/${encodeURIComponent(id)}`);
 	return {
 		session: parseSession(isRecord(raw) ? raw.session : undefined),
-		documents: readArray(raw, 'documents').map(parseDocument)
+		documents: readArray(raw, 'documents').map(parseDocument),
+		faceMatch: parseFaceMatch(isRecord(raw) ? raw.face_match : undefined)
 	};
 }
 
-/** One photo for a reviewer. Every view is recorded by the server. */
 export async function reviewPhoto(id: string, documentId: string): Promise<Blob> {
 	const response = await authorizedFetch(
 		`${ADMIN}/${encodeURIComponent(id)}/documents/${encodeURIComponent(documentId)}`,

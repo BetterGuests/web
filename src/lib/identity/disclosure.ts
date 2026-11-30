@@ -1,20 +1,12 @@
-// The words a person agrees to before the native ID check starts. The
-// server records POLICY_VERSION with their consent and refuses any other
-// version, so change both (here and internal/identity/domain.go on the
-// server) whenever this text changes.
-//
-// STATUS: DRAFT WORDING, NOT REVIEWED BY A LAWYER, NOT LEGAL ADVICE.
-// Must be approved before NATIVE_ID_CHECK is turned on
-// (server docs/identity/LEGAL_REVIEW_CHECKLIST.md, question 6).
-// The feature flag NATIVE_ID_CHECK keeps this page off until counsel approves.
-export const POLICY_VERSION = 'native-id-2026-11-29';
+export const DOCUMENT_ONLY_VERSION = 'native-id-2026-11-29';
+export const FACE_VERSION = 'native-id-face-2026-11-29';
 
 export interface DisclosureItem {
 	readonly heading: string;
 	readonly body: string;
 }
 
-export const DISCLOSURE: readonly DisclosureItem[] = [
+const DOCUMENT_ITEMS: readonly DisclosureItem[] = [
 	{
 		heading: 'Why we ask',
 		body: 'BetterGuest asks guests and hosts to show a government ID before booking or hosting, so everyone knows a real person is on the other side.'
@@ -45,5 +37,46 @@ export const DISCLOSURE: readonly DisclosureItem[] = [
 	}
 ];
 
-export const CONSENT_LABEL =
-	'I agree to BetterGuest collecting and reviewing photos of my ID as described above.';
+const FACE_CHANGES: Record<string, string> = {
+	'What we collect':
+		'Photos of your driver’s license or state ID (front and back), or your passport photo page, and a selfie. The back of a license is needed for its barcode.',
+	'How it’s checked':
+		'Our own server reads the barcode or the passport’s machine-readable lines. It also measures the face in your selfie and the face on your ID, and scores how alike they are. A BetterGuest team member looks at the photos and the score and makes the decision. The score never passes or fails you by itself. We don’t send your ID or selfie to any other company or to AI services.',
+	'What we keep':
+		'The result and the document type. For a passport, also the issuing country and the month it expires. The face measurements are used for one comparison and not saved. We keep the similarity score, whether a comparison was possible and whether more than one face was in the selfie, until your account is deleted or 3 years after the check started, longer if the law requires us to hold it. We don’t keep your name, document number, birth date or anything read from a license barcode.',
+	'When photos are deleted':
+		'Your ID photos and selfie are deleted within minutes of a decision, or if you cancel or the check expires. If no one has reviewed them within 7 days, they’re deleted and you can try again. A legal hold can require us to keep them longer. Copies in backups remain until the backups expire.'
+};
+
+const FACE_ITEMS: readonly DisclosureItem[] = [
+	{
+		heading: 'Your face is biometric information',
+		body: 'Comparing your selfie with your ID means measuring your face. We use it only to help check your ID. We don’t sell it or profit from it. If you don’t agree, don’t continue.'
+	},
+	...DOCUMENT_ITEMS.map((item) => ({
+		heading: item.heading,
+		body: FACE_CHANGES[item.heading] ?? item.body
+	}))
+];
+
+export interface Disclosure {
+	readonly items: readonly DisclosureItem[];
+	readonly consentLabel: string;
+}
+
+const DISCLOSURES: Record<string, Disclosure> = {
+	[DOCUMENT_ONLY_VERSION]: {
+		items: DOCUMENT_ITEMS,
+		consentLabel:
+			'I agree to BetterGuest collecting and reviewing photos of my ID as described above.'
+	},
+	[FACE_VERSION]: {
+		items: FACE_ITEMS,
+		consentLabel:
+			'I give my written consent for BetterGuest to collect my ID photos and selfie, measure and compare the faces in them, and keep the result as described above.'
+	}
+};
+
+export function disclosureFor(policyVersion: string): Disclosure | null {
+	return Object.hasOwn(DISCLOSURES, policyVersion) ? (DISCLOSURES[policyVersion] ?? null) : null;
+}

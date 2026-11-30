@@ -9,9 +9,9 @@
 	import IdHandoff from '#lib/components/identity/IdHandoff.svelte';
 	import IdResult from '#lib/components/identity/IdResult.svelte';
 	import { failureOf } from '#lib/api/api.ts';
-	import { latestStatus, sessionStatus, startSession } from '#lib/identity/api.ts';
+	import { idRequirements, latestStatus, sessionStatus, startSession } from '#lib/identity/api.ts';
 	import { currentDevice, type Device } from '#lib/identity/device.ts';
-	import { CONSENT_LABEL, DISCLOSURE } from '#lib/identity/disclosure.ts';
+	import { disclosureFor } from '#lib/identity/disclosure.ts';
 	import { codeExpired, handoffLink, stopsPolling } from '#lib/identity/flow.ts';
 	import type { IdSession } from '#lib/identity/types.ts';
 	import { leaveIdCheckTo } from '#lib/trips/pageAccess.ts';
@@ -23,6 +23,7 @@
 	let view = $state<View>('loading');
 	let device = $state<Device>('phone');
 	let consented = $state(false);
+	let policyVersion = $state('');
 	let starting = $state(false);
 	let message = $state('');
 	let session = $state<IdSession | null>(null);
@@ -35,6 +36,7 @@
 	const asked = $derived(safeNextPath(page.url.searchParams.get('next')));
 	const next = $derived(asked ?? '/');
 	const onward = $derived(leaveIdCheckTo(asked));
+	const disclosure = $derived(disclosureFor(policyVersion));
 	const roomy = $derived(
 		view === 'disclosure' || view === 'handoff' || (view === 'capture' && device !== 'phone')
 	);
@@ -61,8 +63,29 @@
 		} catch {
 			session = null;
 		}
-		view = 'disclosure';
+		await showDisclosure();
 	});
+
+	async function showDisclosure() {
+		consented = false;
+		try {
+			const { policyVersion: wanted } = await idRequirements();
+			policyVersion = wanted;
+			if (!disclosureFor(wanted)) message = 'Refresh the page to see the latest ID check terms.';
+		} catch (error) {
+			policyVersion = '';
+			message = failureOf(error).message || 'We couldn’t load the ID check. Try again.';
+		}
+		view = 'disclosure';
+	}
+
+	async function termsChanged(): Promise<boolean> {
+		const latest = await idRequirements().catch(() => null);
+		if (!latest || latest.policyVersion === policyVersion) return false;
+		await showDisclosure();
+		message ||= 'The ID check terms changed. Review them again.';
+		return true;
+	}
 
 	function poll() {
 		clearTimeout(timer);
@@ -94,7 +117,7 @@
 		starting = true;
 		message = '';
 		try {
-			const started = await startSession(true);
+			const started = await startSession(true, policyVersion);
 			session = started.session;
 			linkExpiresAt = Date.parse(started.handoffExpiresAt);
 			linkExpired = false;
@@ -102,6 +125,7 @@
 			view = target;
 			if (target === 'handoff') poll();
 		} catch (error) {
+			if (await termsChanged()) return;
 			message = failureOf(error).message || 'We couldn’t start the check. Try again.';
 		} finally {
 			starting = false;
@@ -128,10 +152,11 @@
 		if (!['awaiting_document', 'document_received'].includes(changed.state)) view = 'result';
 	}
 
-	function retry() {
+	async function retry() {
 		session = null;
-		consented = false;
-		view = 'disclosure';
+		message = '';
+		view = 'loading';
+		await showDisclosure();
 	}
 </script>
 
@@ -145,10 +170,10 @@
 
 	{#if view === 'loading'}
 		<BrandLoader />
-	{:else if view === 'disclosure'}
+	{:else if view === 'disclosure' && disclosure}
 		<h1>Before you start</h1>
 		<dl class="disclosure">
-			{#each DISCLOSURE as item (item.heading)}
+			{#each disclosure.items as item (item.heading)}
 				<div>
 					<dt>{item.heading}</dt>
 					<dd>{item.body}</dd>
@@ -157,7 +182,7 @@
 		</dl>
 		<div class="agree">
 			<Checkbox checked={consented} onchange={(value: boolean) => (consented = value)}
-				>{CONSENT_LABEL}</Checkbox
+				>{disclosure.consentLabel}</Checkbox
 			>
 			{#if message}<p class="problem" role="alert">{message}</p>{/if}
 			<Button
@@ -173,6 +198,9 @@
 				Agreeing here is separate from our Terms. You can cancel at any time before sending.
 			</p>
 		</div>
+	{:else if view === 'disclosure'}
+		<p class="problem" role="alert">{message}</p>
+		<Button variant="primary" fullWidth onclick={retry}>Try again</Button>
 	{:else if view === 'handoff' && session}
 		{#if message}<p class="problem" role="alert">{message}</p>{/if}
 		<IdHandoff

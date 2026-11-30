@@ -3,7 +3,8 @@
 	import { BrandLoader, Button, TopBar } from '#lib/brand/index.ts';
 	import { failureOf } from '#lib/api/api.ts';
 	import { decide, reviewItem, reviewPhoto, reviewQueue } from '#lib/identity/api.ts';
-	import { DOCUMENT_LABELS } from '#lib/identity/flow.ts';
+	import { faceSummary } from '#lib/identity/face.ts';
+	import { DOCUMENT_LABELS, SIDE_NAMES } from '#lib/identity/flow.ts';
 	import type { IdSession, ReviewItem } from '#lib/identity/types.ts';
 
 	const REASON_LABELS: Record<string, string> = {
@@ -60,7 +61,6 @@
 		}
 	}
 
-	// Each photo is fetched only when asked for; the server records every view.
 	async function showPhoto(documentId: string) {
 		if (!open) return;
 		try {
@@ -131,20 +131,32 @@
 				covered, details matching across the sides. Don’t judge by appearance or name.
 			</p>
 
+			{#if open.faceMatch}
+				<section class="face" aria-labelledby="face-title">
+					<h2 id="face-title">Face comparison: a hint only</h2>
+					{#each faceSummary(open.faceMatch) as line (line)}<p>{line}</p>{/each}
+					<p class="small">
+						Accuracy against printed ID photos is unmeasured and nothing checks that a live person
+						took the selfie. Compare the photos yourself.
+					</p>
+				</section>
+			{/if}
+
 			<div class="photos">
 				{#each open.documents as document (document.id)}
 					<figure>
 						{#if photos[document.id]}
-							<img src={photos[document.id]} alt="{document.side} of the submitted document" />
+							<img src={photos[document.id]} alt="{SIDE_NAMES[document.side]} photo as submitted" />
 						{:else if document.deleted}
 							<p>Deleted</p>
 						{:else}
 							<Button variant="secondary" size="sm" onclick={() => showPhoto(document.id)}
-								>Show {document.side}</Button
+								>Show {SIDE_NAMES[document.side].toLowerCase()}</Button
 							>
 						{/if}
 						<figcaption>
-							{document.side} · {document.width}×{document.height}{document.problems.length
+							{SIDE_NAMES[document.side]} · {document.width}×{document.height}{document.problems
+								.length
 								? ' · ' + document.problems.join(', ')
 								: ''}
 						</figcaption>
@@ -213,6 +225,17 @@
 	img {
 		width: 100%;
 		border-radius: 8px;
+	}
+	.face {
+		display: grid;
+		gap: 4px;
+		padding: 12px 16px;
+		border-radius: 12px;
+		background: var(--bg-sunken);
+	}
+	h2 {
+		margin: 0;
+		font-size: 1rem;
 	}
 	.queue {
 		display: grid;

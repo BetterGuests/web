@@ -4,7 +4,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import type { Side } from '#lib/identity/types.ts';
 	import { SIDE_PROMPTS } from '#lib/identity/flow.ts';
-	import { aspectFor, cropRect, guideRect, type Rect } from '#lib/identity/framing.ts';
+	import { aspectFor, cropRect, guideRect, largeEnough, type Rect } from '#lib/identity/framing.ts';
 
 	interface Props {
 		side: Side;
@@ -43,6 +43,7 @@
 	let attempt = 0;
 
 	const prompt = $derived(SIDE_PROMPTS[side]);
+	const selfie = $derived(side === 'selfie');
 	const stage = $derived({ width: stageWidth, height: stageHeight });
 	const guide = $derived(guideRect(stage, aspectFor(side)));
 
@@ -94,9 +95,9 @@
 		try {
 			const opened = await navigator.mediaDevices.getUserMedia({
 				video: {
-					facingMode: { ideal: 'environment' },
-					width: { ideal: 3840 },
-					height: { ideal: 2160 }
+					facingMode: { ideal: selfie ? 'user' : 'environment' },
+					width: { ideal: selfie ? 1920 : 3840 },
+					height: { ideal: selfie ? 1080 : 2160 }
 				},
 				audio: false
 			});
@@ -166,8 +167,13 @@
 			problem = 'The camera is still starting. Try again in a moment.';
 			return;
 		}
+		const area = cropRect(size, stage, guide);
+		if (!largeEnough(area)) {
+			problem = 'This camera’s picture is too small. Choose a photo instead.';
+			return;
+		}
 		try {
-			review(await toJpeg(video, cropRect(size, stage, guide)), true);
+			review(await toJpeg(video, area), true);
 		} catch {
 			problem = 'We couldn’t take that photo. Try again, or choose a photo instead.';
 		}
@@ -235,7 +241,11 @@
 		<div>
 			<h2 id="capture-title">{prompt.title}</h2>
 			<p class="hint">
-				{phase === 'review' ? 'Is every detail sharp and easy to read?' : prompt.hint}
+				{phase !== 'review'
+					? prompt.hint
+					: selfie
+						? 'Is your face clear and well lit?'
+						: 'Is every detail sharp and easy to read?'}
 			</p>
 		</div>
 		{#if onclose}
@@ -257,13 +267,20 @@
 		}}
 		ondrop={dropped}
 	>
-		<video bind:this={video} playsinline muted class:on={phase === 'live'} aria-hidden="true"
+		<video
+			bind:this={video}
+			playsinline
+			muted
+			class:on={phase === 'live'}
+			class:mirrored={selfie}
+			aria-hidden="true"
 		></video>
 		{#if preview}
 			<img src={preview} alt="Check before sending" />
 		{:else}
 			<div
 				class="frame"
+				class:oval={selfie}
 				style:left="{guide.x}px"
 				style:top="{guide.y}px"
 				style:width="{guide.width}px"
@@ -405,6 +422,12 @@
 		border-radius: 12px;
 		box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.4);
 		pointer-events: none;
+	}
+	video.mirrored {
+		transform: scaleX(-1);
+	}
+	.frame.oval {
+		border-radius: 50%;
 	}
 	.drop {
 		position: absolute;

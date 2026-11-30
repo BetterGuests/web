@@ -25,14 +25,16 @@ export const DOCUMENT_LABELS: Record<DocumentType, string> = {
 	passport: 'Passport'
 };
 
-export function sidesFor(kind: DocumentType): Side[] {
-	return kind === 'passport' ? ['passport'] : ['front', 'back'];
+export function sidesFor(kind: DocumentType, selfieRequired = false): Side[] {
+	const document: Side[] = kind === 'passport' ? ['passport'] : ['front', 'back'];
+	return selfieRequired ? [...document, 'selfie'] : document;
 }
 
 export const SIDE_NAMES: Record<Side, string> = {
 	front: 'Front',
 	back: 'Back',
-	passport: 'Photo page'
+	passport: 'Photo page',
+	selfie: 'Selfie'
 };
 
 export const SIDE_PROMPTS: Record<Side, { title: string; hint: string }> = {
@@ -41,6 +43,10 @@ export const SIDE_PROMPTS: Record<Side, { title: string; hint: string }> = {
 	passport: {
 		title: 'Passport photo page',
 		hint: 'Include the two lines of letters and arrows at the bottom.'
+	},
+	selfie: {
+		title: 'Take a selfie',
+		hint: 'Look at the camera with your whole face inside the outline.'
 	}
 };
 
@@ -50,13 +56,22 @@ const PROBLEM_TIPS: Record<string, string> = {
 	too_dark: 'It’s a bit dark. Try somewhere brighter.'
 };
 
-export function photoTips(problems: readonly string[]): string[] {
-	return problems.map((problem) => PROBLEM_TIPS[problem]).filter((tip): tip is string => !!tip);
+const SELFIE_TIPS: Record<string, string> = {
+	...PROBLEM_TIPS,
+	blurry: 'It looks a little blurry. Hold still and try again.',
+	glare: 'There’s glare. Turn away from the bright light.'
+};
+
+export function photoTips(problems: readonly string[], side?: Side): string[] {
+	const tips = side === 'selfie' ? SELFIE_TIPS : PROBLEM_TIPS;
+	return problems.map((problem) => tips[problem]).filter((tip): tip is string => !!tip);
 }
 
 export function readyToSend(session: IdSession): boolean {
 	if (!session.documentType) return false;
-	return sidesFor(session.documentType).every((side) => session.sidesUploaded.includes(side));
+	return sidesFor(session.documentType, session.selfieRequired).every((side) =>
+		session.sidesUploaded.includes(side)
+	);
 }
 
 export type DesktopStep =

@@ -12,13 +12,19 @@ export interface Rect extends Size {
 
 const CARD_ASPECT = 85.6 / 54;
 const PASSPORT_ASPECT = 125 / 88;
+const SELFIE_ASPECT = 3 / 4;
 const GUIDE_MAX_WIDTH = 0.92;
 const GUIDE_MAX_HEIGHT = 0.86;
 const CROP_MARGIN = 0.08;
 export const MIN_PHOTO_SHORT_SIDE = 600;
 
 export function aspectFor(side: Side): number {
+	if (side === 'selfie') return SELFIE_ASPECT;
 	return side === 'passport' ? PASSPORT_ASPECT : CARD_ASPECT;
+}
+
+export function largeEnough(photo: Size): boolean {
+	return Math.min(photo.width, photo.height) >= MIN_PHOTO_SHORT_SIDE;
 }
 
 export function guideRect(stage: Size, aspect: number): Rect {
