@@ -5,11 +5,17 @@
 	import { untrack } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import NotificationBadge from '#lib/components/NotificationBadge.svelte';
-	import { navAlerts, tabBarNav } from '#lib/content/navigation.ts';
+	import { navAlerts, tabBarNav, type NavKey } from '#lib/content/navigation.ts';
 	import { notificationState } from '#lib/notifications/notificationState.svelte.ts';
 	import { hostState, refreshHosting } from '#lib/stays/hostState.svelte.ts';
 
-	const LINE_HEIGHT = 20;
+	const ICON_SIZE = 24;
+	const SOLID_ICONS: Partial<Record<NavKey, string>> = {
+		trips: 'cal-solid',
+		messages: 'chat-solid',
+		hosting: 'house-solid',
+		profile: 'profile-solid'
+	};
 	const HIDDEN_PREFIXES = [
 		'/stays/',
 		'/book',
@@ -63,7 +69,7 @@
 			{#each tabs as tab (tab.key)}
 				{@const active = isActive(tab.href)}
 				<a class="tab" class:active href={tab.href} aria-current={active ? 'page' : undefined}>
-					<Icon name={tab.icon} size={LINE_HEIGHT} />
+					<Icon name={SOLID_ICONS[tab.key] ?? tab.icon} size={ICON_SIZE} />
 					<span class="label">{tab.label}</span>
 					<span class="corner"><NotificationBadge count={alerts[tab.key] ?? 0} /></span>
 				</a>
@@ -95,8 +101,8 @@
 	}
 
 	.bottom-bar {
-		--dock-pad: 2px;
-		--dock-radius: 18px;
+		--dock-pad: 4px;
+		--dock-radius: var(--bg-radius-pill);
 		position: relative;
 		display: grid;
 		grid-template-columns: repeat(var(--count), minmax(0, 1fr));
@@ -118,8 +124,8 @@
 		bottom: var(--dock-pad);
 		left: var(--dock-pad);
 		width: calc((100% - 2 * var(--dock-pad)) / var(--count));
-		border-radius: calc(var(--dock-radius) - var(--dock-pad));
-		background: var(--bg-primary);
+		border-radius: var(--dock-radius);
+		background: color-mix(in srgb, var(--bg-ink) 12%, transparent);
 		transform: translateX(calc(var(--index) * 100%));
 		transition:
 			transform var(--motion-slow) var(--ease-out),
@@ -140,9 +146,9 @@
 		justify-content: center;
 		gap: 2px;
 		box-sizing: border-box;
-		height: 52px;
+		height: 54px;
 		padding: 0 2px;
-		border-radius: calc(var(--dock-radius) - var(--dock-pad));
+		border-radius: var(--dock-radius);
 		color: var(--bg-ink);
 		text-decoration: none;
 		user-select: none;
@@ -151,13 +157,13 @@
 			color var(--motion-base) var(--ease-out),
 			background-color var(--motion-fast) var(--ease-out);
 	}
-	.tab.active {
-		color: var(--bg-on-primary);
-	}
 	@media (prefers-reduced-motion: reduce) {
 		.pill {
 			transition: opacity var(--motion-quick) linear;
 		}
+	}
+	.active .label {
+		font-weight: 600;
 	}
 	.corner {
 		position: absolute;
@@ -168,9 +174,9 @@
 		overflow: hidden;
 		max-width: 100%;
 		font-family: var(--bg-sans);
-		font-size: 13px;
+		font-size: 11px;
 		font-weight: 500;
-		line-height: 20px;
+		line-height: 14px;
 		text-align: center;
 		text-overflow: ellipsis;
 	}

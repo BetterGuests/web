@@ -78,4 +78,20 @@
 		color: var(--bg-ink-2);
 		font-size: 14px;
 	}
+	@media (max-width: 720px) {
+		.row {
+			grid-auto-columns: 244px;
+			gap: 12px;
+		}
+		.stay {
+			padding: 16px;
+			border-left: 0;
+			border-radius: 18px;
+			background: var(--bg-card);
+			box-shadow: var(--bg-shadow-rest);
+		}
+		.name {
+			font-size: 16px;
+		}
+	}
 </style>

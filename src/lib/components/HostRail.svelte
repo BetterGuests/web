@@ -75,25 +75,21 @@
 			</li>
 		{/each}
 		<li>
-			<a class="tile" href={resolve('/hosting/new')} draggable="false">
-				<span class="face glyph">
-					<span class="plus" aria-hidden="true">+</span>
-					<span>New listing</span>
-				</span>
+			<a class="tile action" href={resolve('/hosting/new')} draggable="false">
+				<span class="face"><Icon name="plus" size={22} /></span>
+				<span class="name">New listing</span>
 			</a>
 		</li>
 		<li>
 			<a
-				class="tile"
+				class="tile action"
 				class:active={managing}
 				aria-current={managing ? 'page' : undefined}
 				href={resolve('/hosting/listings')}
 				draggable="false"
 			>
-				<span class="face glyph">
-					<Icon name="sliders" size={22} />
-					<span>Manage listings</span>
-				</span>
+				<span class="face"><Icon name="sliders" size={22} /></span>
+				<span class="name">Manage<span class="rest"> listings</span></span>
 			</a>
 		</li>
 	</ul>
@@ -144,15 +140,26 @@
 		width: 48%;
 		height: auto;
 	}
-	.glyph {
-		display: flex;
+	.action {
+		flex-direction: row;
 		align-items: center;
 		justify-content: center;
 		gap: 8px;
-		aspect-ratio: auto;
 		min-height: 52px;
+		background: var(--bg-card);
 		color: var(--bg-ink);
+	}
+	.action .face {
+		aspect-ratio: auto;
+		border: 0;
+		background: transparent;
+	}
+	.action .name {
+		padding: 0;
 		font-size: 14px;
+	}
+	.action.active {
+		box-shadow: inset 0 0 0 2px var(--bg-ink);
 	}
 	.mosaic {
 		box-sizing: border-box;
@@ -174,10 +181,6 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-	}
-	.plus {
-		font-size: 22px;
-		line-height: 1;
 	}
 	.corner {
 		position: absolute;
@@ -201,18 +204,53 @@
 	@media (max-width: 900px) {
 		ul {
 			flex-direction: row;
+			align-items: flex-start;
 			overflow-x: auto;
 			scrollbar-width: none;
 		}
 		li {
-			flex: 0 0 132px;
+			flex: 0 0 80px;
+			min-width: 0;
 		}
-		.glyph {
-			flex-direction: column;
-			aspect-ratio: 3 / 2;
-			min-height: 0;
+		.face,
+		.action .face {
+			aspect-ratio: 1;
+			border-radius: 22px;
+		}
+		.photo {
+			border-radius: 20px;
+		}
+		.house {
+			width: 56%;
+		}
+		.corner {
+			top: 2px;
+			right: 2px;
+		}
+		.name,
+		.action .name {
+			padding: 0;
+			font-size: 12px;
 			text-align: center;
-			font-size: 13px;
+		}
+		.action {
+			flex-direction: column;
+			align-items: stretch;
+			gap: 6px;
+			min-height: 0;
+			background: transparent;
+		}
+		.action .face {
+			background: var(--bg-sunken);
+		}
+		.action.active {
+			box-shadow: none;
+		}
+		.action.active .face {
+			box-shadow: inset 0 0 0 2px var(--bg-ink);
+		}
+		.rest {
+			display: none;
 		}
 	}
 </style>

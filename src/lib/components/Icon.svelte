@@ -122,6 +122,17 @@
 		],
 		chat: [{ t: 'path', d: 'M4 5h16v11H9l-5 4z', m: true }],
 		back: [{ t: 'path', d: 'M15 5l-7 7 7 7', m: true }],
+		'cal-solid': [
+			{ t: 'path', d: 'M4 10h16v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z', fill: true },
+			{ t: 'path', d: 'M4 8V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1z', fill: true },
+			{ t: 'path', d: 'M9 3v4M15 3v4', m: true }
+		],
+		'chat-solid': [{ t: 'path', d: 'M4 5h16v11H9l-5 4z', fill: true }],
+		'house-solid': [{ t: 'path', d: 'M4 11l8-7 8 7v9h-5.5v-5h-5v5H4z', fill: true }],
+		'profile-solid': [
+			{ t: 'circle', cx: 12, cy: 8, r: 4, fill: true },
+			{ t: 'path', d: 'M4.5 20c1.2-4 4.3-5.8 7.5-5.8s6.3 1.8 7.5 5.8z', fill: true }
+		],
 		sliders: [
 			{ t: 'path', d: 'M4 8h9M17 8h3M4 16h3M11 16h9' },
 			{ t: 'circle', cx: 15, cy: 8, r: 2 },
