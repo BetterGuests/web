@@ -21,6 +21,7 @@
 	import { earnableBack, offeredBack } from '#lib/cashback/constants.ts';
 	import { nightlyPrice } from '#lib/stays/stayPricing.ts';
 	import { describeApiError, describeCardError, formatCents } from '#lib/checkout/errors.ts';
+	import { basicsPath } from '#lib/trust/status.ts';
 	import { findOverlapping, findSameStay, isPaidTrip } from '#lib/checkout/otherTrip.ts';
 	import { guestsLabel, nightsBetween } from '#lib/checkout/nights.ts';
 	import { brandAppearance } from '#lib/checkout/stripeAppearance.ts';
@@ -391,7 +392,14 @@
 						<h2>{problem.title}</h2>
 						<p class="muted">{problem.body}</p>
 						<div class="actions">
-							{#if problem.needsIdCheck}
+							{#if problem.needsBasics}
+								<Button
+									fullWidth
+									href={resolve(basicsPath(`${page.url.pathname}${page.url.search}`) as '/')}
+								>
+									Finish my account
+								</Button>
+							{:else if problem.needsIdCheck}
 								<Button
 									fullWidth
 									href={resolve(idCheckPath(`${page.url.pathname}${page.url.search}`) as '/')}
