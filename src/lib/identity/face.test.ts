@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DOCUMENT_ONLY_VERSION, FACE_VERSION, disclosureFor } from './disclosure.ts';
-import { faceSummary, parseFaceMatch } from './face.ts';
+import { faceOffered, faceSummary, parseFaceMatch, requirementsFrom } from './face.ts';
 
 void test('an unknown policy version has no consent screen', () => {
 	assert.equal(disclosureFor('native-id-2099-01-01'), null);
@@ -35,4 +35,50 @@ void test('a score is shown only when the faces were compared', () => {
 	assert.match(text, /0\.514/);
 	assert.match(text, /More than one face/);
 	assert.doesNotMatch(text, /pass|match|verified/i);
+});
+
+const OFFERED = {
+	policyVersion: DOCUMENT_ONLY_VERSION,
+	selfieRequired: false,
+	faceAvailable: true,
+	facePolicyVersion: FACE_VERSION,
+	faceExcludedRegions: ['CO', 'IL', 'MD', 'TX', 'WA']
+};
+
+void test('the selfie is offered only with both answers in allowed states', () => {
+	assert.equal(faceOffered(OFFERED, 'MO', 'MO'), true);
+	for (const [residence, current] of [
+		['IL', 'MO'],
+		['MO', 'IL'],
+		['TX', 'TX'],
+		['WA', 'OR'],
+		['CO', 'KS'],
+		['MD', 'VA'],
+		['XX', 'MO'],
+		['', 'MO'],
+		['MO', '']
+	] as [string, string][]) {
+		assert.equal(faceOffered(OFFERED, residence, current), false, `${residence}/${current}`);
+	}
+	assert.equal(faceOffered({ ...OFFERED, faceAvailable: false }, 'MO', 'MO'), false);
+});
+
+void test('the server announces the optional selfie without requiring it', () => {
+	const parsed = requirementsFrom({
+		policy_version: DOCUMENT_ONLY_VERSION,
+		selfie_required: false,
+		face_available: true,
+		face_policy_version: FACE_VERSION,
+		face_excluded_regions: ['CO', 'IL', 'MD', 'TX', 'WA', 7]
+	});
+	assert.deepEqual(parsed, OFFERED);
+	assert.equal(requirementsFrom({ policy_version: DOCUMENT_ONLY_VERSION }).faceAvailable, false);
+});
+
+void test('the selfie terms say it is optional, where it is not offered, and when results are erased', () => {
+	const text = JSON.stringify(disclosureFor(FACE_VERSION));
+	assert.match(text, /optional/i);
+	assert.match(text, /Colorado, Illinois, Maryland, Texas or Washington/);
+	assert.match(text, /until a team member decides your check, then erased/);
+	assert.doesNotMatch(text, /3 years/);
 });

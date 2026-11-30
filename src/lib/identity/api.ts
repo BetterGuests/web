@@ -52,10 +52,28 @@ export async function idRequirements(): Promise<Requirements> {
 	}
 }
 
-export async function startSession(consent: boolean, policyVersion: string): Promise<Started> {
+export interface FaceRegions {
+	readonly residence: string;
+	readonly current: string;
+}
+
+// startSession begins a check. With regions, it opts in to the selfie
+// comparison; the server checks the answers again and never stores them.
+export async function startSession(
+	consent: boolean,
+	policyVersion: string,
+	regions?: FaceRegions
+): Promise<Started> {
 	const raw = await api(`${BASE}/sessions`, {
 		method: 'POST',
-		body: { consent, policy_version: policyVersion }
+		body: regions
+			? {
+					consent,
+					policy_version: policyVersion,
+					residence_region: regions.residence,
+					current_region: regions.current
+				}
+			: { consent, policy_version: policyVersion }
 	});
 	const session = isRecord(raw) ? raw.session : undefined;
 	return {

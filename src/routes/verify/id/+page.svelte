@@ -4,7 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { safeNextPath } from '#lib/auth/paths.ts';
-	import { BrandLoader, Button, Checkbox, TopBar } from '#lib/brand/index.ts';
+	import { BrandLoader, Button, Checkbox, Toggle, TopBar } from '#lib/brand/index.ts';
 	import IdCapture from '#lib/components/identity/IdCapture.svelte';
 	import IdHandoff from '#lib/components/identity/IdHandoff.svelte';
 	import IdResult from '#lib/components/identity/IdResult.svelte';
@@ -14,8 +14,9 @@
 	import { idRequirements, latestStatus, sessionStatus, startSession } from '#lib/identity/api.ts';
 	import { currentDevice, type Device } from '#lib/identity/device.ts';
 	import { disclosureFor } from '#lib/identity/disclosure.ts';
+	import { DOCUMENT_ONLY, faceOffered, US_REGIONS } from '#lib/identity/face.ts';
 	import { codeExpired, handoffLink, stopsPolling } from '#lib/identity/flow.ts';
-	import type { IdSession } from '#lib/identity/types.ts';
+	import type { IdSession, Requirements } from '#lib/identity/types.ts';
 	import { leaveIdCheckTo, verifiedReturnPath } from '#lib/trips/pageAccess.ts';
 
 	const POLL_MS = 3000;
@@ -25,7 +26,23 @@
 	let view = $state<View>('loading');
 	let device = $state<Device>('phone');
 	let consented = $state(false);
-	let policyVersion = $state('');
+	let requirements = $state<Requirements | null>(null);
+	// The optional selfie comparison. Off unless the person turns it on and
+	// both answers are states where it's offered; the server checks again.
+	let wantsSelfie = $state(false);
+	let residence = $state('');
+	let current = $state('');
+	const selfieOK = $derived(
+		wantsSelfie && requirements !== null && faceOffered(requirements, residence, current)
+	);
+	const selfieRefused = $derived(wantsSelfie && residence !== '' && current !== '' && !selfieOK);
+	const policyVersion = $derived(
+		requirements === null
+			? ''
+			: selfieOK
+				? requirements.facePolicyVersion
+				: requirements.policyVersion
+	);
 	let starting = $state(false);
 	let message = $state('');
 	let session = $state<IdSession | null>(null);
@@ -72,11 +89,12 @@
 	async function showDisclosure() {
 		consented = false;
 		try {
-			const { policyVersion: wanted } = await idRequirements();
-			policyVersion = wanted;
-			if (!disclosureFor(wanted)) message = 'Refresh the page to see the latest ID check terms.';
+			const wanted = await idRequirements();
+			requirements = wanted;
+			if (!disclosureFor(wanted.policyVersion))
+				message = 'Refresh the page to see the latest ID check terms.';
 		} catch (error) {
-			policyVersion = '';
+			requirements = null;
 			message = failureOf(error).message || 'We couldn’t load the ID check. Try again.';
 		}
 		view = 'disclosure';
@@ -84,7 +102,13 @@
 
 	async function termsChanged(): Promise<boolean> {
 		const latest = await idRequirements().catch(() => null);
-		if (!latest || latest.policyVersion === policyVersion) return false;
+		const known = requirements ?? DOCUMENT_ONLY;
+		if (
+			!latest ||
+			(latest.policyVersion === known.policyVersion &&
+				latest.facePolicyVersion === known.facePolicyVersion)
+		)
+			return false;
 		await showDisclosure();
 		message ||= 'The ID check terms changed. Review them again.';
 		return true;
@@ -120,7 +144,11 @@
 		starting = true;
 		message = '';
 		try {
-			const started = await startSession(true, policyVersion);
+			const started = await startSession(
+				true,
+				policyVersion,
+				selfieOK ? { residence, current } : undefined
+			);
 			session = started.session;
 			linkExpiresAt = Date.parse(started.handoffExpiresAt);
 			linkExpired = false;
@@ -175,6 +203,51 @@
 		<BrandLoader />
 	{:else if view === 'disclosure' && disclosure}
 		<h1>Before you start</h1>
+		{#if requirements?.faceAvailable}
+			<section class="selfie" aria-label="Optional selfie">
+				<Toggle
+					label="Add a selfie (optional)"
+					sub="A team member compares it with your ID photo. Your ID alone works too."
+					checked={wantsSelfie}
+					onchange={(value: boolean) => {
+						wantsSelfie = value;
+						consented = false;
+					}}
+				/>
+				{#if wantsSelfie}
+					<label class="where">
+						<span>The state you live in</span>
+						<select
+							bind:value={residence}
+							onchange={() => {
+								consented = false;
+							}}
+						>
+							<option value="">Choose</option>
+							{#each US_REGIONS as [code, name] (code)}<option value={code}>{name}</option>{/each}
+						</select>
+					</label>
+					<label class="where">
+						<span>The state you're in right now</span>
+						<select
+							bind:value={current}
+							onchange={() => {
+								consented = false;
+							}}
+						>
+							<option value="">Choose</option>
+							{#each US_REGIONS as [code, name] (code)}<option value={code}>{name}</option>{/each}
+						</select>
+					</label>
+					{#if selfieRefused}
+						<p class="small" role="status">
+							The selfie isn't offered there, so we'll check your ID only. That works just as well
+							for booking and hosting.
+						</p>
+					{/if}
+				{/if}
+			</section>
+		{/if}
 		<dl class="disclosure">
 			{#each disclosure.items as item (item.heading)}
 				<div>
@@ -240,6 +313,26 @@
 	h1,
 	p {
 		margin: 0;
+	}
+	.selfie {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		margin-bottom: 16px;
+	}
+	.where {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		font-size: 14px;
+	}
+	.where select {
+		padding: 10px;
+		border-radius: 10px;
+		border: 1px solid var(--bg-hairline);
+		background: transparent;
+		color: inherit;
+		font: inherit;
 	}
 	.disclosure {
 		display: grid;

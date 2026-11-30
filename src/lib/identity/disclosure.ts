@@ -43,7 +43,7 @@ const FACE_CHANGES: Record<string, string> = {
 	'How it’s checked':
 		'Our own server reads the barcode or the passport’s machine-readable lines. It also measures the face in your selfie and the face on your ID, and scores how alike they are. A BetterGuest team member looks at the photos and the score and makes the decision. The score never passes or fails you by itself. We don’t send your ID or selfie to any other company or to AI services.',
 	'What we keep':
-		'The result and the document type. For a passport, also the issuing country and the month it expires. The face measurements are used for one comparison and not saved. We keep the similarity score, whether a comparison was possible and whether more than one face was in the selfie, until your account is deleted or 3 years after the check started, longer if the law requires us to hold it. We don’t keep your name, document number, birth date or anything read from a license barcode.',
+		'The result and the document type. For a passport, also the issuing country and the month it expires. The face measurements are used for one comparison and never saved. The similarity score, whether a comparison was possible and whether more than one face was in the selfie are kept only until a team member decides your check, then erased, unless the law requires us to hold them. We don’t keep your name, document number, birth date or anything read from a license barcode.',
 	'When photos are deleted':
 		'Your ID photos and selfie are deleted within minutes of a decision, or if you cancel or the check expires. If no one has reviewed them within 7 days, they’re deleted and you can try again. A legal hold can require us to keep them longer. Copies in backups remain until the backups expire.'
 };
@@ -51,7 +51,15 @@ const FACE_CHANGES: Record<string, string> = {
 const FACE_ITEMS: readonly DisclosureItem[] = [
 	{
 		heading: 'Your face is biometric information',
-		body: 'Comparing your selfie with your ID means measuring your face. We use it only to help check your ID. We don’t sell it or profit from it. If you don’t agree, don’t continue.'
+		body: 'Comparing your selfie with your ID means measuring your face. We use it only to help check your ID. We don’t sell, lease, trade or otherwise profit from it, and we don’t share it except as the law requires.'
+	},
+	{
+		heading: 'It’s optional',
+		body: 'You can verify with your ID alone. Choosing not to add a selfie never stops you from booking or hosting. You can switch to ID only at any time before you send.'
+	},
+	{
+		heading: 'Where it’s offered',
+		body: 'Not if you live in or are in Colorado, Illinois, Maryland, Texas or Washington, or outside the United States. If your ID is from one of those states, we don’t compare faces and we delete your selfie unread.'
 	},
 	...DOCUMENT_ITEMS.map((item) => ({
 		heading: item.heading,
