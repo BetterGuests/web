@@ -402,7 +402,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 			{
 				heading: 'How it is checked',
 				body: [
-					'Our own server reads the barcode or the passport’s machine-readable lines, then a member of our team looks at the photos. We do not scan or measure your face, we do not ask for a selfie, and we do not send your ID to another verification company or to AI services.'
+					'Our own server reads the barcode or the passport’s machine-readable lines, then a member of our team looks at the photos. We don’t read the barcode if you ask us not to, or for a license from a state that limits barcode reading (Texas, Virginia, Oregon and Nebraska); New Hampshire and Rhode Island licenses can’t be used, so we ask for a passport instead. We do not scan or measure your face, we do not ask for a selfie, and we do not send your ID to another verification company or to AI services.'
 				]
 			},
 			{
