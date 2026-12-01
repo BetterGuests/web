@@ -37,10 +37,23 @@ export interface CashbackMoney {
 	readonly cashbackRefund?: CashbackRefund;
 }
 
+export type PhotoState = 'not_eligible' | 'before_checkout' | 'open' | 'closed';
+export type PhotoReason = 'verification_required' | 'not_paid' | 'no_chores';
+
+/** The server's answer to "may this guest send cash back photos now?" */
+export interface PhotoAccess {
+	readonly state: PhotoState;
+	readonly reason?: PhotoReason;
+	readonly checkedOut: boolean;
+	readonly submitted: boolean;
+}
+
 export interface CashbackTrip extends CashbackMoney {
 	readonly id: string;
 	readonly verified: boolean;
 	readonly canEarn: boolean;
+	/** Missing only from servers older than the photo-state change. */
+	readonly photos?: PhotoAccess;
 	readonly bundles: readonly CashbackBundle[];
 }
 

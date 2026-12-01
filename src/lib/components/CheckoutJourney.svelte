@@ -10,6 +10,7 @@
 	import ReviewSteps from '#lib/components/ReviewSteps.svelte';
 	import TaskGhost from '#lib/components/TaskGhost.svelte';
 	import { formatMoney } from '#lib/cashback/bundles.ts';
+	import { canSendPhotos, photoAccess } from '#lib/cashback/photoAccess.ts';
 	import { cashbackDeliveryNote, cashbackUndelivered } from '#lib/cashback/refunds.ts';
 	import { describeError } from '#lib/cashback/cashbackErrors.ts';
 	import type { CashbackTrip } from '#lib/cashback/types.ts';
@@ -19,7 +20,6 @@
 		isOnTrackApproved,
 		onTrackAmount,
 		photoQueue,
-		photosSent,
 		type QueuedPhoto
 	} from '#lib/checkout/photoQueue.ts';
 	import { openingStep } from '#lib/checkout/openingStep.ts';
@@ -45,13 +45,14 @@
 
 	const CLOCK_TICK_MS = 30_000;
 	const BUNDLE_CHEER_MS = 2_400;
-	const STAGES = ['Checklist', 'Photos', 'Check out', 'Review'] as const;
+	// Photos come after check out: the server opens them only once the stay ends.
+	const STAGES = ['Checklist', 'Check out', 'Photos', 'Review'] as const;
 	const STAGE_OF_STEP: Partial<Record<Step, number>> = {
 		items: 0,
-		offer: 1,
-		coach: 1,
-		photos: 1,
-		leave: 2,
+		leave: 1,
+		offer: 2,
+		coach: 2,
+		photos: 2,
 		review: 3
 	};
 	const COACH_TIPS = [
@@ -94,8 +95,13 @@
 	const reviewed = $derived(reviewSent || !!reviews?.mine);
 
 	const windowState = $derived(checkoutWindow(stay, now));
-	const sentOnArrival = untrack(() => photosSent(initialCashback?.bundles ?? []).sent);
-	const firstStep = $derived(openingStep(windowState, sentOnArrival));
+	const photosOnArrival = untrack(
+		() =>
+			photoQueue(initialCashback?.bundles ?? []).length > 0 &&
+			(canSendPhotos(photoAccess(initialCashback, initialStay.phase)) ||
+				initialCashback?.verified === false)
+	);
+	const firstStep = $derived(openingStep(windowState, photosOnArrival));
 	const step = $derived<Step>((page.state.checkoutStep as Step | undefined) ?? firstStep);
 	const stage = $derived(STAGE_OF_STEP[step]);
 	const checklist = $derived(checkoutChecklist(stay.arrival?.checkoutInstructions ?? ''));
@@ -130,11 +136,9 @@
 		if (paidOut) return 'It was sent to your card.';
 		return "It goes back to your card once your host's 72 hours to check the photos end.";
 	});
-	const sent = $derived(photosSent(bundles));
 	const todo = $derived(photoQueue(bundles));
-	const canOffer = $derived(
-		!!cashback && todo.length > 0 && (cashback.canEarn || !cashback.verified)
-	);
+	const photosOpen = $derived(canSendPhotos(photoAccess(cashback, stay.phase)));
+	const canOffer = $derived(!!cashback && todo.length > 0 && (photosOpen || !cashback.verified));
 	const current = $derived(queue[photoIndex]);
 	const checkedOut = $derived(windowState === 'done');
 
@@ -152,20 +156,20 @@
 	}
 
 	function afterChecklist() {
-		go(canOffer ? 'offer' : 'leave');
+		go('leave');
 	}
 
 	function startPhotos() {
 		queue = todo;
 		photoIndex = 0;
 		sendError = '';
-		go(queue.length ? 'coach' : 'leave');
+		go(queue.length ? 'coach' : 'review');
 	}
 
 	function advancePhoto() {
 		sendError = '';
 		if (photoIndex + 1 < queue.length) photoIndex += 1;
-		else go('leave');
+		else go('review');
 	}
 
 	async function usePhoto(file: File) {
@@ -194,7 +198,7 @@
 	async function checkOut() {
 		if (leaving) return;
 		if (checkedOut) {
-			go('review');
+			go(canOffer ? 'offer' : 'review');
 			return;
 		}
 		leaving = true;
@@ -202,7 +206,8 @@
 		try {
 			stay = await actions.checkOut();
 			showToast(CHECKED_OUT, { tone: 'info' });
-			go('review');
+			cashback = (await actions.reloadCashback()) ?? cashback;
+			go(canOffer ? 'offer' : 'review');
 		} catch (error) {
 			leaveError = toastMessage(error);
 		} finally {
@@ -370,8 +375,8 @@
 					variant="ghost"
 					size="sm"
 					onclick={() => {
-						go('leave');
-					}}>No thanks, just check out</Button
+						go('review');
+					}}>No thanks</Button
 				>
 			</div>
 		{:else if step === 'coach'}
@@ -420,12 +425,9 @@
 				<div class="row">
 					<span>Checklist</span><strong>{tickedCount} of {checklist.length}</strong>
 				</div>
-				{#if bundles.length}
+				{#if bundles.length && maxBack > 0 && !checkedOut}
 					<div class="row">
-						<span>Photos sent</span><strong>{sent.sent} of {sent.total}</strong>
-					</div>
-					<div class="row">
-						<span>{backName} on track</span><strong class="green">{formatMoney(onTrack)}</strong>
+						<span>{backName} photos</span><strong>After you check out</strong>
 					</div>
 				{/if}
 			</div>
@@ -434,11 +436,6 @@
 				<Button fullWidth loading={leaving} onclick={checkOut}>
 					{checkedOut ? 'Next' : 'Check out'}
 				</Button>
-				{#if todo.length && cashback?.canEarn && !checkedOut}
-					<Button variant="ghost" size="sm" onclick={startPhotos}
-						>{sent.sent ? 'Finish the photos first' : 'Take the photos first'}</Button
-					>
-				{/if}
 			</div>
 		{:else if step === 'review'}
 			{#if reviews && reviewing === 'open'}
@@ -638,9 +635,6 @@
 	.row strong {
 		font-weight: 600;
 		text-align: right;
-	}
-	.green {
-		color: var(--bg-verified-ink);
 	}
 	.checklist,
 	.bundles,

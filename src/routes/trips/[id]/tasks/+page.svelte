@@ -81,7 +81,7 @@
 	const windowNotice = $derived.by(() => {
 		if (!trip) return '';
 		if (timing === 'before')
-			return `Photos open on checkout day, ${formatWhen(trip.photosOpenAt)}.`;
+			return `Photos open after you check out, from ${formatWhen(trip.photosOpenAt)}.`;
 		if (timing === 'open') return `Send photos by ${formatWhen(trip.photosCloseAt)}.`;
 		return 'The photo window for this stay has closed.';
 	});
