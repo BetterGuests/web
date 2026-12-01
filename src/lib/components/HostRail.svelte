@@ -173,6 +173,9 @@
 		ul {
 			flex-direction: row;
 			align-items: flex-start;
+			margin-inline: calc(-1 * var(--bg-page-x));
+			padding-inline: var(--bg-page-x);
+			scroll-padding-inline: var(--bg-page-x);
 			overflow-x: auto;
 			scrollbar-width: none;
 		}

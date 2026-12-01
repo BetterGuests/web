@@ -194,6 +194,10 @@
 		.chat {
 			min-height: auto;
 		}
+		.automatic {
+			--gutter: var(--bg-page-x);
+			margin-right: -6px;
+		}
 		.inbox {
 			overflow-y: visible;
 			padding-bottom: calc(92px + env(safe-area-inset-bottom));

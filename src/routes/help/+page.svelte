@@ -183,7 +183,8 @@
 		box-sizing: border-box;
 		width: 100%;
 		max-width: 880px;
-		padding: 32px clamp(16px, 4vw, 40px) 64px;
+		padding: 32px var(--gutter) 64px;
+		--gutter: clamp(16px, 4vw, 40px);
 	}
 	.head {
 		display: flex;
@@ -348,7 +349,9 @@
 	.cards {
 		display: flex;
 		gap: 12px;
-		padding-top: 8px;
+		margin-inline: calc(-1 * var(--gutter));
+		padding: 8px var(--gutter) 0;
+		scroll-padding-inline: var(--gutter);
 		overflow-x: auto;
 		scroll-snap-type: x mandatory;
 		scrollbar-width: none;
@@ -397,6 +400,7 @@
 	@media (max-width: 720px) {
 		main {
 			padding: 12px 20px 48px;
+			--gutter: 20px;
 		}
 		h1 {
 			font-size: 34px;

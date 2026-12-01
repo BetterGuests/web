@@ -50,7 +50,10 @@
 		gap: 14px;
 		min-width: 0;
 		margin: 0;
-		padding: 4px 2px 14px;
+		padding: 4px 0 14px;
+		margin-inline: calc(-1 * var(--gutter, var(--bg-page-x)));
+		padding-inline: var(--gutter, var(--bg-page-x));
+		scroll-padding-inline: var(--gutter, var(--bg-page-x));
 		overflow-x: auto;
 		list-style: none;
 		scrollbar-width: none;

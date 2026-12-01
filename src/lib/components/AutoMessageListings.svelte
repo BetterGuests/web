@@ -61,8 +61,6 @@
 	}
 	.listings {
 		--stay-column: clamp(200px, 60vw, 240px);
-		margin-inline: 0;
-		padding-inline: 0;
 	}
 	a {
 		display: flex;

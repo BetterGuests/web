@@ -290,7 +290,6 @@
 	.bg-stay-list {
 		--stay-column: clamp(240px, 24vw, 300px);
 		--stay-column-gap: 16px;
-		--gutter: var(--sheet-gutter, 20px);
 		overscroll-behavior-x: auto;
 	}
 	.ideas {

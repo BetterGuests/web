@@ -102,7 +102,7 @@
 
 <style>
 	.tool {
-		--sheet-gutter: 28px;
+		--gutter: 28px;
 		display: flex;
 		flex-direction: column;
 		min-width: 0;
@@ -110,7 +110,7 @@
 	}
 	@media (max-width: 720px) {
 		.tool {
-			--sheet-gutter: 16px;
+			--gutter: 16px;
 		}
 	}
 	.tool :global(.screen) {
