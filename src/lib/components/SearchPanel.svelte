@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { WHERE_PLACEHOLDER, isDescription } from '#lib/stays/smartSearch.ts';
 	import { fade } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
 	import { motionMs } from '#lib/ui/motion.ts';
@@ -88,6 +89,7 @@
 		PLACES.some((place) => place.value.toLowerCase() === typedWhere.toLowerCase())
 	);
 	const offerTypedSearch = $derived(typedWhere !== '' && !typedIsSuggestion);
+	const typedIsDescription = $derived(isDescription(typedWhere));
 </script>
 
 {#snippet tile(art: CityArt)}
@@ -117,7 +119,11 @@
 						{@render tile(SEARCH_TYPED_ART)}
 						<span class="place-text">
 							<span class="place-name">Search “{typedWhere}”</span>
-							<span class="place-hint">See every stay that matches</span>
+							<span class="place-hint">
+								{typedIsDescription
+									? 'We’ll set the dates, guests and filters'
+									: 'See every stay that matches'}
+							</span>
 						</span>
 					</button>
 				</li>
@@ -148,7 +154,7 @@
 		{#if visiblePlaces.length}
 			<span class="suggested">Suggested destinations</span>
 		{/if}
-		{#if visiblePlaces.length || !offerTypedSearch}
+		{#if visiblePlaces.length || (!offerTypedSearch && !typedIsDescription)}
 			<ul class="places">
 				{#each visiblePlaces as place, index (place.label)}
 					<li style:--i={index}>
@@ -328,7 +334,7 @@
 							<input
 								class="where-input"
 								form={formId}
-								placeholder="Search locations…"
+								placeholder={WHERE_PLACEHOLDER}
 								aria-label="Search locations"
 								autocomplete="off"
 								bind:value={criteria.where}

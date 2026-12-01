@@ -74,7 +74,26 @@ export interface StayFilters {
 	minNightly: number;
 	maxNightly: number;
 	type: StayTypeFilter;
+	propertyType: StayType | 'Any';
 	amenities: string[];
+}
+
+export interface Interpretation {
+	readonly place: string;
+	readonly checkIn: string;
+	readonly checkOut: string;
+	readonly flexibleLength: string;
+	readonly flexibleMonths: readonly number[];
+	readonly adults: number;
+	readonly children: number;
+	readonly infants: number;
+	readonly pets: number;
+	readonly minNightly: number;
+	readonly maxNightly: number;
+	readonly stayType: string;
+	readonly propertyType: string;
+	readonly amenities: readonly string[];
+	readonly unmatched: readonly string[];
 }
 
 export interface FilterAmenity {
