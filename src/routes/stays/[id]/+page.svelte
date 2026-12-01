@@ -402,7 +402,7 @@
 <svelte:window onscroll={trackScroll} />
 
 <div class="page" class:over-gallery={!pastGallery}>
-	<SiteBar hideOnMobile hidden={barScroll.tucked} />
+	<SiteBar hideOnMobile back hidden={barScroll.tucked} />
 
 	{#snippet heartGlyph()}
 		<span class="heart">

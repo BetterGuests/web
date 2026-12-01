@@ -43,6 +43,8 @@
 		overlay?: boolean;
 		clearOver?: HTMLElement;
 		statusTint?: string | null;
+		back?: boolean;
+		backHome?: boolean;
 		contained?: boolean;
 		detailed?: boolean;
 		below?: Snippet;
@@ -87,6 +89,8 @@
 		overlay = false,
 		clearOver,
 		statusTint = null,
+		back = false,
+		backHome = false,
 		contained = false,
 		detailed = false,
 		below,
@@ -212,6 +216,12 @@
 		flipping = false;
 	}
 
+	function goBack() {
+		if (backHome) void goto(resolve('/'));
+		else if (window.history.length > 1) window.history.back();
+		else window.location.assign(resolve('/'));
+	}
+
 	function closeOnOutsideClick(event: PointerEvent) {
 		const target = event.target;
 		if (!search || !(target instanceof Element) || !target.isConnected) return;
@@ -300,7 +310,12 @@
 	class:raised
 	inert={barHidden}
 >
-	<div class="site-row" class:detailed>
+	<div class="site-row" class:has-back={back} class:detailed>
+		{#if back}
+			<button type="button" class="back" aria-label="Back" onclick={goBack}>
+				<Icon name="back" size={22} />
+			</button>
+		{/if}
 		<a
 			class="brand"
 			class:flipping
@@ -621,6 +636,23 @@
 			display: none;
 		}
 	}
+	.back {
+		display: none;
+		align-items: center;
+		justify-content: center;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		border: 0;
+		border-radius: var(--bg-radius-pill);
+		background: transparent;
+		color: var(--bg-ink);
+		cursor: pointer;
+	}
+	.back:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 3px;
+	}
 	.menu-btn {
 		position: relative;
 		display: none;
@@ -718,15 +750,20 @@
 	.menu-cta.log-out:active {
 		background: color-mix(in srgb, var(--bg-error) 12%, transparent);
 	}
+	.back,
 	.menu-btn {
 		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
 	}
 	@media (hover: hover) {
+		.back:hover,
 		.menu-btn:hover {
 			background: var(--bg-sunken);
 		}
 	}
 	@media (prefers-reduced-motion: no-preference) {
+		.back:active {
+			scale: 0.9;
+		}
 		.menu-links > * {
 			animation: menu-item-in var(--spring-smooth-time) var(--spring-smooth) both;
 			animation-delay: calc(90ms + var(--i, 0) * 55ms);
@@ -963,6 +1000,7 @@
 		background-color: transparent;
 		box-shadow: 0 1px 0 transparent;
 	}
+	.over-photo .back,
 	.over-photo .menu-btn,
 	.over-photo .brand,
 	.over-photo .wordmark {
@@ -1051,6 +1089,7 @@
 			justify-content: flex-start;
 			gap: 8px;
 		}
+		.site-row.has-back:has(.start-search) .brand,
 		.row-actions,
 		.wordmark {
 			display: none;
@@ -1063,7 +1102,6 @@
 			display: grid;
 			grid-template-columns: 1fr auto;
 			align-items: center;
-			justify-content: space-between;
 		}
 		.no-search .brand {
 			grid-column: 1;
@@ -1074,6 +1112,20 @@
 			grid-column: 2;
 			justify-self: end;
 			margin-left: 0;
+		}
+		.no-search .site-row.has-back {
+			grid-template-columns: 1fr auto 1fr;
+		}
+		.no-search .has-back .brand {
+			grid-column: 2;
+			justify-self: center;
+		}
+		.no-search .back {
+			grid-column: 1;
+			justify-self: start;
+		}
+		.no-search .has-back .menu-btn {
+			grid-column: 3;
 		}
 		.menu-btn {
 			display: flex;
@@ -1087,6 +1139,10 @@
 			justify-content: center;
 			width: 44px;
 			height: 44px;
+		}
+		.back {
+			display: flex;
+			flex: 0 0 auto;
 		}
 		.search-slot {
 			flex: 1 1 auto;
@@ -1133,6 +1189,17 @@
 	.condensed .menu-btn {
 		visibility: hidden;
 		opacity: 0;
+	}
+	.condensed .back {
+		display: flex;
+		grid-column: 1;
+		grid-row: 1;
+		justify-self: start;
+		border: 1px solid var(--bg-glass-edge);
+		background: var(--bg-glass);
+		backdrop-filter: blur(22px) saturate(1.5);
+		box-shadow: var(--bg-shadow-floating);
+		pointer-events: auto;
 	}
 	.condensed .brand,
 	.condensed .center,
