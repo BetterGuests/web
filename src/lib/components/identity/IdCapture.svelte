@@ -222,7 +222,7 @@
 		</div>
 
 		{#if handheld}
-			{#if missing}
+			{#if missing && !issuerBlocks}
 				<Button
 					variant="accent"
 					fullWidth
