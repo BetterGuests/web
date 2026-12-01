@@ -796,8 +796,6 @@
 		{search}
 		placement="fixed"
 		tucked={barTucked}
-		back
-		backHome
 		mobileQuery={NARROW_QUERY}
 		onsearch={onSearchSubmit}
 		onclear={onSearchClear}

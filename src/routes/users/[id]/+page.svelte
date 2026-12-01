@@ -29,6 +29,8 @@
 
 	let publicTab = $state('listings');
 	let copied = $state(false);
+	const ACCENT_STATUS_TINT = '#ea580c';
+
 	let cover = $state<HTMLElement>();
 	let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 	const filters = $state({ ...DEFAULT_FILTERS });
@@ -96,7 +98,7 @@
 
 <div class="page">
 	<span class="toolbar-ground" aria-hidden="true"></span>
-	<SiteBar back placement="fixed" overlay clearOver={cover} />
+	<SiteBar placement="fixed" overlay clearOver={cover} statusTint={ACCENT_STATUS_TINT} />
 
 	<main class="content">
 		<section class="hero" aria-label={profile.name}>
@@ -285,13 +287,6 @@
 		pointer-events: none;
 	}
 	@media (max-width: 720px) {
-		:global(html:has(.site-bar.over-photo):has(.cover)) {
-			background: linear-gradient(var(--bg-ground), var(--bg-ground)) 0 120px / 100% 100% no-repeat
-				var(--bg-accent);
-		}
-		:global(html:has(.site-bar.over-photo):has(.cover) body) {
-			background-color: transparent;
-		}
 		.cover::before {
 			background: linear-gradient(180deg, var(--bg-accent), transparent);
 		}

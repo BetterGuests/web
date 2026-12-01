@@ -44,7 +44,6 @@
 		clearOver?: HTMLElement;
 		statusTint?: string | null;
 		back?: boolean;
-		brandStart?: boolean;
 		backHome?: boolean;
 		contained?: boolean;
 		detailed?: boolean;
@@ -91,7 +90,6 @@
 		clearOver,
 		statusTint = null,
 		back = false,
-		brandStart = false,
 		backHome = false,
 		contained = false,
 		detailed = false,
@@ -307,7 +305,6 @@
 	class:gated={Boolean(gate)}
 	class:wide-search={mobileQuery !== DEFAULT_MOBILE_QUERY}
 	class:has-center={center}
-	class:brand-start={brandStart}
 	class:condensed
 	class:contained
 	class:raised
@@ -1103,30 +1100,32 @@
 		}
 		.no-search .site-row {
 			display: grid;
-			grid-template-columns: 1fr auto 1fr;
+			grid-template-columns: 1fr auto;
 			align-items: center;
 		}
 		.no-search .brand {
+			grid-column: 1;
+			justify-self: start;
+			width: auto;
+		}
+		.no-search .menu-btn {
+			grid-column: 2;
+			justify-self: end;
+			margin-left: 0;
+		}
+		.no-search .site-row.has-back {
+			grid-template-columns: 1fr auto 1fr;
+		}
+		.no-search .has-back .brand {
 			grid-column: 2;
 			justify-self: center;
-			width: auto;
 		}
 		.no-search .back {
 			grid-column: 1;
 			justify-self: start;
 		}
-		.no-search .menu-btn {
+		.no-search .has-back .menu-btn {
 			grid-column: 3;
-			justify-self: end;
-			margin-left: 0;
-		}
-		.brand-start.no-search .site-row {
-			display: flex;
-			justify-content: space-between;
-		}
-		.brand-start.no-search .brand {
-			justify-content: flex-start;
-			justify-self: auto;
 		}
 		.menu-btn {
 			display: flex;

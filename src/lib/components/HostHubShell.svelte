@@ -16,6 +16,7 @@
 	import type { BlockedDates } from '#lib/stays/calendarSync.ts';
 	import { HOST_RUST } from '#lib/stays/hostTint.ts';
 	import { setHostHub } from '#lib/stays/hostHub.ts';
+	import { hubSkeletonIsWide, hubSkeletonView } from '#lib/stays/hubSkeleton.ts';
 	import type { HostListing } from '#lib/stays/hostListings.ts';
 	import { pmsImports } from '#lib/stays/pmsImports.svelte.ts';
 
@@ -34,18 +35,13 @@
 	let failure = $state<unknown>(null);
 	let heroEl = $state<HTMLElement>();
 
-	const wide = $derived(
-		page.route.id === '/hosting/payouts' || page.route.id === '/hosting/reviews'
+	const skeletonView = $derived(hubSkeletonView(page.route.id, page.params));
+	const railed = $derived(!hubSkeletonIsWide(skeletonView));
+	const tabbed = $derived(
+		['/hosting', '/hosting/reviews', '/hosting/payouts'].includes(page.route.id ?? '')
 	);
-	const railed = $derived(!wide);
-	const tabbed = $derived(wide || page.route.id === '/hosting');
 	const overview = $derived(page.route.id === '/hosting');
 	const tinted = $derived(overview && phase === 'ready');
-	const skeletonView = $derived.by(() => {
-		if (wide) return 'payouts';
-		if (page.params.bookingId) return 'reservation';
-		return page.params.listingId ? 'listing' : 'overview';
-	});
 	const stayListingId = $derived(
 		bookings.find((booking) => booking.id === page.params.bookingId)?.listingId
 	);
@@ -149,14 +145,13 @@
 	{/snippet}
 	{#if tabbed}
 		<SiteBar
-			brandStart
 			placement={tinted ? 'fixed' : 'sticky'}
 			overlay={tinted}
 			statusTint={tinted ? HOST_RUST : null}
 			clearOver={tinted ? heroEl : undefined}
 		/>
 	{:else}
-		<SiteBar back condense center={hostTabs} />
+		<SiteBar condense center={hostTabs} />
 	{/if}
 	{#if phase === 'loading'}
 		<HubSkeleton view={skeletonView} />

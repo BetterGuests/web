@@ -29,7 +29,7 @@
 	</div>
 {:else}
 	<div class="shell">
-		<SiteBar back />
+		<SiteBar />
 		<main class:narrow class={column}>
 			<div class="heading-row">
 				<h1>{heading}</h1>

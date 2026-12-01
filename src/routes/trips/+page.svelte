@@ -1,24 +1,33 @@
 <script lang="ts">
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { onMount } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { listMyBookings, type BookingDetail } from '#lib/api/bookings.ts';
+	import { dependOn } from '#lib/ui/dependOn.ts';
 	import { subscribeRealtime } from '#lib/api/realtime.svelte.ts';
 	import { listPendingReviews } from '#lib/api/reviews.ts';
-	import { Segmented, Skeleton } from '#lib/brand/index.ts';
+	import { Button, Segmented, Skeleton } from '#lib/brand/index.ts';
+	import BottomSheet from '#lib/components/BottomSheet.svelte';
 	import CancelledTrips from '#lib/components/CancelledTrips.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import TripMap from '#lib/components/TripMap.svelte';
 	import TripRow from '#lib/components/TripRow.svelte';
 	import { localDay } from '#lib/stays/hostDashboard.ts';
 	import { isMappable, tripPlace, type TripSpot } from '#lib/trips/tripPlaces.svelte.ts';
 	import { groupTrips, tripCardPath } from '#lib/trips/trips.ts';
 	import type { PendingReview } from '#lib/trips/types.ts';
+	import type { SheetStage } from '#lib/ui/bottomSheet.ts';
 	import Footer from '#lib/components/Footer.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
 
 	const SKELETON_CARDS = [1, 2, 3];
+	const DEFAULT_BAR_HEIGHT = 80;
+	const DOCK_CLEARANCE = 92;
+	const PEEK_HEIGHT = 84;
+	const SHEET_TOP_GAP = 8;
 
 	const TRIP_TABS = [
 		{ value: 'upcoming', label: 'Upcoming' },
@@ -26,6 +35,15 @@
 	];
 
 	let tripsTab = $state('upcoming');
+
+	const narrow = new MediaQuery('max-width: 960px', false);
+	const phone = new MediaQuery('max-width: 720px', false);
+	let viewportHeight = $state(800);
+	let viewportWidth = $state(1280);
+	let pageEl = $state<HTMLElement>();
+	let barHeight = $state(DEFAULT_BAR_HEIGHT);
+	let sheetStage = $state<SheetStage>('half');
+	let sheetTops = $state<Record<SheetStage, number>>();
 
 	let phase = $state<'loading' | 'ready' | 'error'>('loading');
 	let bookings = $state<BookingDetail[]>([]);
@@ -50,6 +68,17 @@
 		})
 	);
 	let focusedTrip = $state<string | null>(null);
+	const dockClearance = $derived(phone.current ? DOCK_CLEARANCE : 0);
+	const mapInsetBottom = $derived.by(() => {
+		if (!narrow.current || !sheetTops) return 0;
+		return viewportHeight - sheetTops[sheetStage === 'full' ? 'half' : sheetStage];
+	});
+	const sheetTitle = $derived.by(() => {
+		if (phase !== 'ready') return 'Trips';
+		const count = shownTrips.length;
+		const kind = tripsTab === 'upcoming' ? 'upcoming' : 'past';
+		return `${count} ${kind} ${count === 1 ? 'trip' : 'trips'}`;
+	});
 
 	function focusTrip(tripId: string | null) {
 		focusedTrip = tripId;
@@ -87,96 +116,145 @@
 	});
 
 	$effect(() => {
+		dependOn(viewportWidth, narrow.current);
+		if (pageEl) barHeight = pageEl.offsetTop || DEFAULT_BAR_HEIGHT;
+	});
+
+	$effect(() => {
+		if (phase === 'error') sheetStage = 'full';
+	});
+
+	$effect(() => {
 		const anchor = page.url.hash.slice(1);
 		if (TRIP_TABS.some((tab) => tab.value === anchor)) tripsTab = anchor;
 	});
 </script>
+
+{#snippet list(inSheet: boolean)}
+	<header class="head" class:in-sheet={inSheet}>
+		{#if !inSheet}<h3 class="heading">Trips</h3>{/if}
+		<Segmented
+			label="Trips"
+			options={TRIP_TABS}
+			bind:value={tripsTab}
+			mode="radio"
+			fullWidth={inSheet}
+		/>
+	</header>
+	<div class="trips">
+		{#if pending.length}
+			<ul class="nudges" aria-label="Reviews to write">
+				{#each pending as item (item.bookingId)}
+					<li>
+						<a href={resolve('/reviews/[bookingId]', { bookingId: item.bookingId })}>
+							<strong>Review {item.role === 'guest' ? item.listingTitle : item.subjectName}</strong>
+							{#if item.role !== 'guest'}<span>{item.listingTitle}</span>{/if}
+						</a>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+		{#if phase === 'loading'}
+			<div class="card-skeletons" aria-busy="true" aria-label="Loading trips">
+				{#each SKELETON_CARDS as card (card)}
+					<Skeleton height="138px" radius="var(--bg-radius-chip)" />
+				{/each}
+			</div>
+		{:else if phase === 'error'}
+			<ProblemScreen error={failure} onretry={load} />
+		{:else if tripsTab === 'upcoming'}
+			{#if upcomingCount === 0}
+				<ProfileEmpty
+					image="/icons/leather-suitcase.png"
+					title="No upcoming trips"
+					actionLabel="Find a stay"
+					href="/"
+				/>
+			{:else}
+				{#if groups.now.length}<TripRow
+						title="Staying now"
+						trips={groups.now}
+						onfocus={focusTrip}
+					/>{/if}
+				{#if groups.upcoming.length}<TripRow
+						label="Coming up"
+						trips={groups.upcoming}
+						onfocus={focusTrip}
+					/>{/if}
+			{/if}
+		{:else if groups.past.length === 0}
+			<ProfileEmpty image="/icons/leather-suitcase.png" title="No past trips" reserveAction />
+		{:else}
+			<TripRow label="Past stays" trips={groups.past} onfocus={focusTrip} />
+		{/if}
+		{#if phase === 'ready' && groups.cancelled.length}
+			<CancelledTrips trips={groups.cancelled} />
+		{/if}
+	</div>
+{/snippet}
+
+{#snippet mapPanel()}
+	{#if phase === 'loading'}
+		<div class="map-column" aria-hidden="true">
+			<Skeleton height="100%" radius={narrow.current ? '0' : 'var(--bg-radius-card)'} />
+		</div>
+	{:else if phase === 'ready'}
+		<aside class="map-column" aria-label="Trip map">
+			<TripMap {spots} focused={focusedTrip} bleed={narrow.current} insetBottom={mapInsetBottom} />
+		</aside>
+	{/if}
+{/snippet}
 
 <svelte:head>
 	<title>Trips · Better Guests</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<div class="shell">
+<svelte:window bind:innerHeight={viewportHeight} bind:innerWidth={viewportWidth} />
+
+<div class="shell" class:sheeted={narrow.current}>
 	<SiteBar />
-	<main class="trips-page">
-		<div class="list-column">
-			<header class="head">
-				<h3 class="heading">Trips</h3>
-				<Segmented
-					label="Trips"
-					options={TRIP_TABS}
-					bind:value={tripsTab}
-					mode="radio"
-					fullWidth={false}
-				/>
-			</header>
-			<div class="trips">
-				{#if pending.length}
-					<ul class="nudges" aria-label="Reviews to write">
-						{#each pending as item (item.bookingId)}
-							<li>
-								<a href={resolve('/reviews/[bookingId]', { bookingId: item.bookingId })}>
-									<strong
-										>Review {item.role === 'guest' ? item.listingTitle : item.subjectName}</strong
-									>
-									{#if item.role !== 'guest'}<span>{item.listingTitle}</span>{/if}
-								</a>
-							</li>
-						{/each}
-					</ul>
-				{/if}
-				{#if phase === 'loading'}
-					<div class="card-skeletons" aria-busy="true" aria-label="Loading trips">
-						{#each SKELETON_CARDS as card (card)}
-							<Skeleton height="138px" radius="var(--bg-radius-chip)" />
-						{/each}
-					</div>
-				{:else if phase === 'error'}
-					<ProblemScreen error={failure} onretry={load} />
-				{:else if tripsTab === 'upcoming'}
-					{#if upcomingCount === 0}
-						<ProfileEmpty
-							image="/icons/leather-suitcase.png"
-							title="No upcoming trips"
-							actionLabel="Find a stay"
-							href="/"
-						/>
-					{:else}
-						{#if groups.now.length}<TripRow
-								title="Staying now"
-								trips={groups.now}
-								onfocus={focusTrip}
-							/>{/if}
-						{#if groups.upcoming.length}<TripRow
-								label="Coming up"
-								trips={groups.upcoming}
-								onfocus={focusTrip}
-							/>{/if}
-					{/if}
-				{:else if groups.past.length === 0}
-					<ProfileEmpty image="/icons/leather-suitcase.png" title="No past trips" reserveAction />
-				{:else}
-					<TripRow label="Past stays" trips={groups.past} onfocus={focusTrip} />
-				{/if}
-				{#if phase === 'ready' && groups.cancelled.length}
-					<CancelledTrips trips={groups.cancelled} />
-				{/if}
+	<main class="trips-page" style:--site-bar-height="{barHeight}px" bind:this={pageEl}>
+		{#if narrow.current}
+			{@render mapPanel()}
+			<BottomSheet
+				bind:stage={sheetStage}
+				bind:tops={sheetTops}
+				label="Trips"
+				title={sheetTitle}
+				fullTop={barHeight + SHEET_TOP_GAP}
+				bottomInset={dockClearance}
+				peekHeight={PEEK_HEIGHT}
+			>
+				{@render list(true)}
+				<Footer />
+			</BottomSheet>
+			{#if sheetStage === 'full' && phase === 'ready'}
+				<div class="map-pill" style:--dock-clearance="{dockClearance}px">
+					<Button
+						variant="dark"
+						size="md"
+						onclick={() => {
+							sheetStage = 'half';
+						}}
+					>
+						Map
+						{#snippet trailing()}<Icon name="map" size={18} />{/snippet}
+					</Button>
+				</div>
+			{/if}
+		{:else}
+			<div class="list-column">
+				{@render list(false)}
 			</div>
-		</div>
-		{#if phase === 'loading'}
-			<div class="map-column" aria-hidden="true">
-				<Skeleton height="100%" radius="var(--bg-radius-card)" />
-			</div>
-		{:else if phase === 'ready'}
-			<aside class="map-column" aria-label="Trip map">
-				<TripMap {spots} focused={focusedTrip} />
-			</aside>
+			{@render mapPanel()}
 		{/if}
 	</main>
-	<div class="foot">
-		<Footer />
-	</div>
+	{#if !narrow.current}
+		<div class="foot">
+			<Footer />
+		</div>
+	{/if}
 </div>
 
 <style>
@@ -200,7 +278,6 @@
 		display: grid;
 		grid-template-columns: minmax(320px, 480px) minmax(0, 1fr);
 		align-items: start;
-		--site-bar-height: 80px;
 		--page-top: 32px;
 		gap: 48px;
 		width: 100%;
@@ -279,21 +356,34 @@
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}
-	@media (max-width: 960px) {
-		.trips-page {
-			grid-template-columns: minmax(0, 1fr);
-			gap: 24px;
-		}
-		.map-column {
-			position: static;
-			order: -1;
-			height: 320px;
-			min-height: 0;
-		}
+	.head.in-sheet {
+		margin-bottom: 12px;
 	}
-	@media (max-width: 720px) {
-		.foot {
+	.map-pill {
+		position: fixed;
+		bottom: calc(var(--dock-clearance) + 16px + env(safe-area-inset-bottom));
+		left: 50%;
+		z-index: 35;
+		translate: -50% 0;
+	}
+	@media (max-width: 960px) {
+		.shell.sheeted {
+			height: 100dvh;
+			overflow: hidden;
+		}
+		:global(body:has(.shell.sheeted)) {
+			padding-bottom: 0;
+		}
+		.sheeted .trips-page {
+			display: block;
 			padding: 0;
+		}
+		.sheeted .map-column {
+			position: fixed;
+			inset: var(--site-bar-height) 0 0;
+			z-index: 1;
+			height: auto;
+			min-height: 0;
 		}
 	}
 </style>

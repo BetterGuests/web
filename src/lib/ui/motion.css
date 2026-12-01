@@ -335,23 +335,23 @@
 	}
 }
 
-:root[data-nav] .site-bar {
+:root[data-nav]:not([data-sheet]) .site-bar {
 	view-transition-name: site-bar;
 }
 
-:root[data-nav] .bottom-bar {
+:root[data-nav]:not([data-sheet]) .bottom-bar {
 	view-transition-name: bottom-bar;
 }
 
-:root[data-nav] .bg-top-bar {
+:root[data-nav]:not([data-sheet]) .bg-top-bar {
 	view-transition-name: bg-top-bar;
 }
 
-:root[data-nav] .listing-bar {
+:root[data-nav]:not([data-sheet]) .listing-bar {
 	view-transition-name: listing-bar;
 }
 
-:root[data-nav] .step-bar {
+:root[data-nav]:not([data-sheet]) .step-bar {
 	view-transition-name: step-bar;
 }
 
@@ -386,4 +386,14 @@
 ::view-transition-old(listing-bar),
 ::view-transition-old(step-bar) {
 	display: none;
+}
+
+:root[data-sheet]::view-transition-old(root),
+:root[data-sheet]::view-transition-new(root) {
+	animation: none;
+	mix-blend-mode: normal;
+}
+
+:root[data-sheet='drop']::view-transition-old(root) {
+	z-index: 2;
 }

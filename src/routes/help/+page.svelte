@@ -79,7 +79,7 @@
 </svelte:head>
 
 <div class="shell">
-	<SiteBar back />
+	<SiteBar />
 	<main>
 		<header class="head">
 			<h1>Help and support</h1>
