@@ -216,7 +216,7 @@
 
 <div class="page" class:still={publicTab === 'reviews'}>
 	<span class="toolbar-ground" aria-hidden="true"></span>
-	<SiteBar back placement="fixed" overlay clearOver={cover} />
+	<SiteBar placement="fixed" overlay clearOver={cover} />
 
 	<main class="content">
 		{#if !ready}

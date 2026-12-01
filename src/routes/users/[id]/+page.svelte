@@ -96,7 +96,7 @@
 
 <div class="page">
 	<span class="toolbar-ground" aria-hidden="true"></span>
-	<SiteBar back placement="fixed" overlay clearOver={cover} />
+	<SiteBar placement="fixed" overlay clearOver={cover} />
 
 	<main class="content">
 		<section class="hero" aria-label={profile.name}>
