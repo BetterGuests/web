@@ -68,11 +68,11 @@
 	}
 	.hero {
 		--chart-line: #fff4ec;
+		--chart-axis: rgba(255, 244, 236, 0.55);
 		--chart-ring: color-mix(in srgb, var(--bg-accent) 66%, #1f0a00);
 		box-sizing: border-box;
 		width: 100%;
-		padding: calc(env(safe-area-inset-top) + 88px) var(--bg-page-x) 24px;
-		border-radius: 0 0 28px 28px;
+		padding: calc(env(safe-area-inset-top) + 88px) var(--bg-page-x) 0;
 		background:
 			radial-gradient(120% 140% at 0% 0%, rgba(255, 140, 70, 0.28), transparent 60%),
 			color-mix(in srgb, var(--bg-accent) 66%, #1f0a00);
@@ -119,7 +119,7 @@
 	}
 	.chart {
 		min-width: 0;
-		margin-inline: -6px;
+		margin-inline: calc(-1 * var(--bg-page-x));
 	}
 	@media (prefers-color-scheme: dark) {
 		:global(:root:not([data-theme='light'])) .hero {
@@ -139,7 +139,10 @@
 	}
 	@media (min-width: 720px) {
 		.hero {
-			padding-bottom: 32px;
+			padding-bottom: 8px;
+		}
+		.chart {
+			margin-inline: 0;
 		}
 		.inner {
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);

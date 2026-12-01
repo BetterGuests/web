@@ -21,10 +21,10 @@
 
 	const gradient = $props.id();
 
-	const HEIGHT = $derived(compact ? 96 : 220);
+	const HEIGHT = $derived(compact ? 120 : 220);
 	const MARGIN = $derived(
 		compact
-			? { left: 6, right: 6, top: 10, bottom: 6 }
+			? { left: 0, right: 0, top: 12, bottom: 28 }
 			: { left: 48, right: 14, top: 16, bottom: 28 }
 	);
 	const LABEL_OFFSET = 8;
@@ -94,10 +94,17 @@
 					>{axisMoney(tick.cents, currency)}</text
 				>
 			{/each}
-			{#each compact ? [] : chart.points as item, index (item.month)}
+			{#each chart.points as item, index (item.month)}
 				{#if showsMonthLabel(index, chart.points.length, width - MARGIN.left - MARGIN.right)}
-					<text class="axis" x={item.x} y={HEIGHT - LABEL_OFFSET} text-anchor="middle"
-						>{shortMonth(item.month)}</text
+					<text
+						class="axis"
+						x={item.x}
+						y={HEIGHT - LABEL_OFFSET}
+						text-anchor={compact && index === 0
+							? 'start'
+							: compact && index === chart.points.length - 1
+								? 'end'
+								: 'middle'}>{shortMonth(item.month)}</text
 					>
 				{/if}
 			{/each}
@@ -146,7 +153,7 @@
 		stroke-width: 1;
 	}
 	.axis {
-		fill: var(--bg-ink-3);
+		fill: var(--chart-axis, var(--bg-ink-3));
 		font-size: 12px;
 		font-variant-numeric: tabular-nums;
 	}
