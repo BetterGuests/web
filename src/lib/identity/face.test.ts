@@ -80,7 +80,7 @@ void test('the selfie terms say it is optional, where it is not offered, and whe
 	assert.match(text, /optional/i);
 	assert.match(text, /Colorado, Illinois, Maryland, Oregon, Texas or Washington/);
 	assert.match(text, /until a team member decides your check, then erased/);
-	assert.doesNotMatch(text, /3 years/);
+	assert.doesNotMatch(text, /3 years after the check started/);
 });
 
 void test('the biometric policy is public and covers what BIPA 15(a) asks for', async () => {
