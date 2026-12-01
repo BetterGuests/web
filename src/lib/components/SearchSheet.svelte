@@ -6,6 +6,9 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import SearchPanel from '#lib/components/SearchPanel.svelte';
 	import { recordSearch } from '#lib/stays/recentSearches.ts';
+	import { wherePlaceholder } from '#lib/stays/smartSearch.ts';
+	import { describesTrip, smartSearchFlag } from '#lib/stays/smartSearchFlag.svelte.ts';
+	import { smartSearch } from '#lib/stays/smartSearch.svelte.ts';
 	import type { Search, SearchPanel as PanelName } from '#lib/stays/types.ts';
 	import { morph } from '#lib/ui/morph.ts';
 	import { motionMs } from '#lib/ui/motion.ts';
@@ -100,8 +103,10 @@
 	});
 
 	function submitSearch(event: SubmitEvent) {
-		recordSearch({ where: criteria.where, when: search.whenText });
-		void shareInterest({ place: criteria.where });
+		if (!describesTrip(criteria.where)) {
+			recordSearch({ where: criteria.where, when: search.whenText });
+			void shareInterest({ place: criteria.where });
+		}
 		onsearch?.(event);
 	}
 </script>
@@ -173,9 +178,10 @@
 						<input
 							class="where-input"
 							name="where"
-							placeholder="Search locations…"
+							placeholder={wherePlaceholder(smartSearchFlag.on)}
 							aria-label="Search locations"
 							autocomplete="off"
+							enterkeyhint="search"
 							bind:value={criteria.where}
 							bind:this={whereInput}
 						/>
@@ -192,6 +198,7 @@
 				<div
 					class="scroll"
 					class:fixed={active.key === 'when'}
+					class:aligned={active.key !== 'where'}
 					bind:this={scroller}
 					onscroll={measureScroll}
 				>
@@ -227,7 +234,7 @@
 					search.clearAll();
 				}}>Clear all</button
 			>
-			<Button type="submit" size="md" class="go">
+			<Button type="submit" size="md" class="go" loading={smartSearch.busy}>
 				{#snippet leading()}<Icon name="search" size="lh" />{/snippet}
 				Search
 			</Button>
@@ -240,6 +247,15 @@
 		top: var(--viewport-top);
 		bottom: auto;
 		height: var(--viewport-height);
+	}
+	:global(:root[data-keyboard-open]) .veil {
+		bottom: -100lvh;
+	}
+	:global(:root[data-keyboard-open]) .foot {
+		display: none;
+	}
+	:global(:root[data-keyboard-open]) .card {
+		margin-bottom: 12px;
 	}
 	.sheet {
 		position: fixed;
@@ -362,12 +378,16 @@
 		color: var(--bg-ink-3);
 	}
 	.scroll {
+		--sheet-inset: 12px;
 		flex: 1 1 auto;
-		padding: 8px 12px;
+		padding: 8px var(--sheet-inset);
 		min-height: 0;
 		overflow-y: auto;
 		overscroll-behavior: contain;
 		scrollbar-width: none;
+	}
+	.scroll.aligned {
+		--sheet-inset: 20px;
 	}
 	.scroll::-webkit-scrollbar {
 		display: none;

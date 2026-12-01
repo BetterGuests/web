@@ -4,8 +4,30 @@
 	import { onDestroy, onMount } from 'svelte';
 	import { Button } from '#lib/brand/index.ts';
 	import type { Side } from '#lib/identity/types.ts';
-	import { SIDE_PROMPTS } from '#lib/identity/flow.ts';
-	import { aspectFor, cropRect, guideRect, largeEnough, type Rect } from '#lib/identity/framing.ts';
+	import { SIDE_PROMPTS, photoTips } from '#lib/identity/flow.ts';
+	import {
+		SAMPLE_EVERY_MS,
+		SAMPLE_MARGIN,
+		SAMPLE_WIDTH,
+		SETTLE_MS,
+		captureHint,
+		framesNeeded,
+		lumaFrame,
+		photoProblems,
+		sighting,
+		steadyCount,
+		type Frame,
+		type Sighting,
+		type Subject
+	} from '#lib/identity/autoCapture.ts';
+	import {
+		aspectFor,
+		cropRect,
+		guideRect,
+		largeEnough,
+		sourceRect,
+		type Rect
+	} from '#lib/identity/framing.ts';
 
 	interface Props {
 		side: Side;
@@ -40,16 +62,26 @@
 	let photo = $state.raw<Blob | null>(null);
 	let preview = $state('');
 	let fromCamera = false;
+	let seen = $state<Sighting>('searching');
+	let rejected = $state('');
+	let steady = $state(0);
 	let stream: MediaStream | null = null;
 	let attempt = 0;
+	let watching: ReturnType<typeof setTimeout> | undefined;
 
 	const prompt = $derived(SIDE_PROMPTS[side]);
 	const selfie = $derived(side === 'selfie');
 	const stage = $derived({ width: stageWidth, height: stageHeight });
 	const guide = $derived(guideRect(stage, aspectFor(side)));
+	const subject = $derived<Subject>(selfie ? 'selfie' : 'card');
+	const coach = $derived(rejected || captureHint(subject, seen, steady));
 
 	function releaseCamera() {
 		attempt += 1;
+		clearTimeout(watching);
+		seen = 'searching';
+		steady = 0;
+		rejected = '';
 		stream?.getTracks().forEach((track) => {
 			track.stop();
 		});
@@ -112,6 +144,7 @@
 			if (video) {
 				video.srcObject = opened;
 				await video.play();
+				if (mine === attempt) watch(mine);
 			}
 		} catch {
 			if (mine !== attempt) return;
@@ -121,13 +154,13 @@
 		}
 	}
 
-	function toJpeg(source: CanvasImageSource, area: Rect): Promise<Blob> {
+	function draw(source: CanvasImageSource, area: Rect): HTMLCanvasElement | null {
 		const scale = Math.min(1, MAX_SIDE / Math.max(area.width, area.height));
 		const canvas = document.createElement('canvas');
 		canvas.width = Math.round(area.width * scale);
 		canvas.height = Math.round(area.height * scale);
 		const context = canvas.getContext('2d');
-		if (!context) return Promise.reject(new Error('no canvas'));
+		if (!context) return null;
 		context.drawImage(
 			source,
 			area.x,
@@ -139,6 +172,10 @@
 			canvas.width,
 			canvas.height
 		);
+		return canvas;
+	}
+
+	function encode(canvas: HTMLCanvasElement): Promise<Blob> {
 		return new Promise((done, fail) => {
 			canvas.toBlob(
 				(blob) => {
@@ -149,6 +186,84 @@
 				JPEG_QUALITY
 			);
 		});
+	}
+
+	async function toJpeg(source: CanvasImageSource, area: Rect): Promise<Blob> {
+		const canvas = draw(source, area);
+		if (!canvas) throw new Error('no canvas');
+		return encode(canvas);
+	}
+
+	function pixels(canvas: HTMLCanvasElement): Frame | null {
+		const context = canvas.getContext('2d');
+		if (!context) return null;
+		const size = { width: canvas.width, height: canvas.height };
+		return lumaFrame(context.getImageData(0, 0, size.width, size.height).data, size);
+	}
+
+	function watch(mine: number) {
+		const sample = document.createElement('canvas');
+		const context = sample.getContext('2d', { willReadFrequently: true });
+		if (!context) return;
+		let previous: Frame | null = null;
+
+		function look() {
+			if (mine !== attempt || !video || !context) return;
+			const size = { width: video.videoWidth, height: video.videoHeight };
+			const area = size.width > 0 ? sourceRect(size, stage, guide, SAMPLE_MARGIN) : null;
+			if (area && area.width > 0) {
+				sample.width = SAMPLE_WIDTH;
+				sample.height = Math.round((SAMPLE_WIDTH * area.height) / area.width);
+				context.drawImage(
+					video,
+					area.x,
+					area.y,
+					area.width,
+					area.height,
+					0,
+					0,
+					sample.width,
+					sample.height
+				);
+				const next = pixels(sample);
+				if (next) {
+					seen = sighting(previous, next, subject);
+					if (seen !== 'steady') rejected = '';
+					steady = steadyCount(steady, seen);
+					previous = next;
+				}
+				if (steady >= framesNeeded(subject)) {
+					steady = 0;
+					void captureWhenClear(mine);
+				}
+			}
+			watching = setTimeout(look, SAMPLE_EVERY_MS);
+		}
+
+		watching = setTimeout(look, SETTLE_MS);
+	}
+
+	async function captureWhenClear(mine: number) {
+		if (!video) return;
+		const size = { width: video.videoWidth, height: video.videoHeight };
+		const area = cropRect(size, stage, guide);
+		if (!largeEnough(area)) return;
+		const canvas = draw(video, area);
+		const frame = canvas && pixels(canvas);
+		if (!canvas || !frame) return;
+		const found = photoProblems(frame);
+		if (found.length > 0) {
+			rejected = photoTips(found, side)[0] ?? '';
+			return;
+		}
+		try {
+			const taken = await encode(canvas);
+			if (mine === attempt) review(taken, true);
+		} catch {
+			if (mine === attempt) {
+				problem = 'We couldn’t take that photo. Try again, or choose a photo instead.';
+			}
+		}
 	}
 
 	function review(taken: Blob, camera: boolean) {
@@ -281,6 +396,7 @@
 			<div
 				class="frame"
 				class:oval={selfie}
+				class:locked={phase === 'live' && seen === 'steady' && !rejected}
 				style:left="{guide.x}px"
 				style:top="{guide.y}px"
 				style:width="{guide.width}px"
@@ -291,6 +407,9 @@
 		{#if phase === 'ready' && !immersive}
 			<p class="drop">Drag a photo here</p>
 		{/if}
+		<p class="coach" role="status">
+			{#if phase === 'live'}<span>{coach}</span>{/if}
+		</p>
 	</div>
 
 	<div class="controls">
@@ -411,6 +530,24 @@
 	}
 	.frame.oval {
 		border-radius: 50%;
+	}
+	.frame.locked {
+		border-color: var(--bg-accent);
+	}
+	.coach {
+		position: absolute;
+		inset: auto 12px 12px;
+		display: flex;
+		justify-content: center;
+		margin: 0;
+		pointer-events: none;
+	}
+	.coach span {
+		padding: 8px 16px;
+		border-radius: 999px;
+		background: rgba(0, 0, 0, 0.7);
+		color: #fff;
+		text-align: center;
 	}
 	.drop {
 		position: absolute;

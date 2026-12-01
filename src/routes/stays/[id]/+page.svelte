@@ -842,7 +842,6 @@
 				<aside id="booking" class="booking" aria-label="Book this stay">
 					{#if hasPrice}
 						<div class="price-row">
-							<span class="muted-line">From</span>
 							<span class="serif price">{formatUsd(nightly)}</span>
 							<span class="muted-line">
 								night{#if was > 0}

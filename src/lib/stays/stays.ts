@@ -20,6 +20,7 @@ import type {
 	StayCategory,
 	StayType
 } from '#lib/stays/types.ts';
+import { amenityLabel } from '#lib/stays/stayFilters.ts';
 
 const CENTS_PER_DOLLAR = 100;
 const PARAGRAPH_BREAK = /\n{2,}/;
@@ -42,11 +43,6 @@ function stayCategory(listing: unknown): StayCategory {
 	if (type && type !== 'entire_place') return 'Room';
 	if (readOptionalString(listing, 'property_type') === 'unique') return 'Unique stay';
 	return 'House';
-}
-
-function amenityLabel(key: string): string {
-	const words = key.replaceAll('_', ' ');
-	return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 export function hostId(name: string): string {

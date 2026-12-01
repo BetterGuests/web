@@ -1,5 +1,13 @@
 <script lang="ts">
-	import { FILTER_AMENITIES, STAY_TYPES, toggledAmenity } from '#lib/stays/stayFilters.ts';
+	import {
+		DEFAULT_FILTERS,
+		FILTER_AMENITIES,
+		STAY_TYPES,
+		amenityLabel,
+		toggledAmenity
+	} from '#lib/stays/stayFilters.ts';
+	import { formatUsd } from '#lib/stays/stayPricing.ts';
+	import { smartSearchFlag } from '#lib/stays/smartSearchFlag.svelte.ts';
 	import type { StayFilters, StayTypeFilter } from '#lib/stays/types.ts';
 
 	interface Props {
@@ -10,12 +18,64 @@
 
 	const TYPE_CHIPS = STAY_TYPES.filter((type) => type !== 'Any');
 
+	const extraAmenities = $derived(
+		filters.amenities.filter((key) => !FILTER_AMENITIES.some((option) => option.key === key))
+	);
+	const priceLabel = $derived.by(() => {
+		const { minNightly, maxNightly } = filters;
+		const hasMax = maxNightly < DEFAULT_FILTERS.maxNightly;
+		if (minNightly && hasMax) return `${formatUsd(minNightly)} – ${formatUsd(maxNightly)} a night`;
+		if (hasMax) return `Under ${formatUsd(maxNightly)} a night`;
+		return minNightly ? `Over ${formatUsd(minNightly)} a night` : '';
+	});
+
+	function clearPrice() {
+		filters.minNightly = DEFAULT_FILTERS.minNightly;
+		filters.maxNightly = DEFAULT_FILTERS.maxNightly;
+	}
+
 	function toggleType(type: StayTypeFilter) {
 		filters.type = filters.type === type ? 'Any' : type;
 	}
 </script>
 
 <div class="chips" role="group" aria-label="Quick filters">
+	{#if smartSearchFlag.on && filters.guests > DEFAULT_FILTERS.guests}
+		<button
+			type="button"
+			aria-pressed="true"
+			onclick={() => {
+				filters.guests = DEFAULT_FILTERS.guests;
+			}}
+		>
+			{filters.guests}+ guests
+		</button>
+	{/if}
+	{#if smartSearchFlag.on && priceLabel}
+		<button type="button" aria-pressed="true" onclick={clearPrice}>{priceLabel}</button>
+	{/if}
+	{#if filters.propertyType !== 'Any'}
+		<button
+			type="button"
+			aria-pressed="true"
+			onclick={() => {
+				filters.propertyType = 'Any';
+			}}
+		>
+			{filters.propertyType}
+		</button>
+	{/if}
+	{#each extraAmenities as key (key)}
+		<button
+			type="button"
+			aria-pressed="true"
+			onclick={() => {
+				filters.amenities = toggledAmenity(filters.amenities, key);
+			}}
+		>
+			{amenityLabel(key)}
+		</button>
+	{/each}
 	{#each FILTER_AMENITIES as option (option.key)}
 		<button
 			type="button"

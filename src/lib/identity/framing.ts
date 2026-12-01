@@ -33,19 +33,27 @@ export function guideRect(stage: Size, aspect: number): Rect {
 	return { x: (stage.width - width) / 2, y: (stage.height - height) / 2, width, height };
 }
 
-export function cropRect(video: Size, stage: Size, guide: Rect): Rect {
+export function sourceRect(video: Size, stage: Size, guide: Rect, margin: number): Rect | null {
 	const scale = Math.max(stage.width / video.width, stage.height / video.height);
-	if (!Number.isFinite(scale) || scale <= 0) return { x: 0, y: 0, ...video };
+	if (!Number.isFinite(scale) || scale <= 0) return null;
 	const hiddenX = (video.width * scale - stage.width) / 2;
 	const hiddenY = (video.height * scale - stage.height) / 2;
 	const centerX = (guide.x + guide.width / 2 + hiddenX) / scale;
 	const centerY = (guide.y + guide.height / 2 + hiddenY) / scale;
-	const grow = 1 + CROP_MARGIN * 2;
-	const width = fit((guide.width * grow) / scale, video.width);
-	const height = fit((guide.height * grow) / scale, video.height);
+	const grow = 1 + margin * 2;
+	const width = (guide.width * grow) / scale;
+	const height = (guide.height * grow) / scale;
+	return { x: centerX - width / 2, y: centerY - height / 2, width, height };
+}
+
+export function cropRect(video: Size, stage: Size, guide: Rect): Rect {
+	const wanted = sourceRect(video, stage, guide, CROP_MARGIN);
+	if (!wanted) return { x: 0, y: 0, ...video };
+	const width = fit(wanted.width, video.width);
+	const height = fit(wanted.height, video.height);
 	return {
-		x: within(centerX - width / 2, video.width - width),
-		y: within(centerY - height / 2, video.height - height),
+		x: within(wanted.x + (wanted.width - width) / 2, video.width - width),
+		y: within(wanted.y + (wanted.height - height) / 2, video.height - height),
 		width,
 		height
 	};

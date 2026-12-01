@@ -25,6 +25,8 @@
 	import SearchBar from '#lib/components/SearchBar.svelte';
 	import SearchGoo from '#lib/components/SearchGoo.svelte';
 	import SearchSheet from '#lib/components/SearchSheet.svelte';
+	import { takeDescribedSearch } from '#lib/stays/smartSearch.svelte.ts';
+	import { loadSmartSearchFlag } from '#lib/stays/smartSearchFlag.svelte.ts';
 	import BurgerIcon from '#lib/components/BurgerIcon.svelte';
 	import { morph } from '#lib/ui/morph.ts';
 	import { tintRoot } from '#lib/ui/rootTint.ts';
@@ -103,6 +105,15 @@
 		condense = false,
 		gate: givenGate = null
 	}: Props = $props();
+
+	function submitSearch(event: SubmitEvent) {
+		if (search && takeDescribedSearch(event, search)) return;
+		onsearch?.(event);
+	}
+
+	$effect(() => {
+		if (search) void loadSmartSearchFlag();
+	});
 
 	const ctx = useClerkContext();
 	const signedIn = $derived(Boolean(ctx.auth.userId));
@@ -269,7 +280,7 @@
 		open={sheetOpen}
 		from={() => startButton}
 		onclosed={() => (returning = true)}
-		{onsearch}
+		onsearch={submitSearch}
 	/>
 {/if}
 {#if expanded}
@@ -401,7 +412,7 @@
 						class="search-drop morph"
 						role="presentation"
 						data-search-host
-						onsubmit={onsearch}
+						onsubmit={submitSearch}
 						transition:morph={{
 							from: () => miniSearch,
 							radius: DROP_RADIUS_PX

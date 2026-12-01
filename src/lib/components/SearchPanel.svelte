@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { wherePlaceholder } from '#lib/stays/smartSearch.ts';
+	import { describesTrip, smartSearchFlag } from '#lib/stays/smartSearchFlag.svelte.ts';
 	import { fade } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
 	import { motionMs } from '#lib/ui/motion.ts';
@@ -88,6 +90,7 @@
 		PLACES.some((place) => place.value.toLowerCase() === typedWhere.toLowerCase())
 	);
 	const offerTypedSearch = $derived(typedWhere !== '' && !typedIsSuggestion);
+	const typedIsDescription = $derived(describesTrip(typedWhere));
 </script>
 
 {#snippet tile(art: CityArt)}
@@ -117,7 +120,11 @@
 						{@render tile(SEARCH_TYPED_ART)}
 						<span class="place-text">
 							<span class="place-name">Search “{typedWhere}”</span>
-							<span class="place-hint">See every stay that matches</span>
+							<span class="place-hint">
+								{typedIsDescription
+									? 'We’ll set the dates, guests and filters'
+									: 'See every stay that matches'}
+							</span>
 						</span>
 					</button>
 				</li>
@@ -148,7 +155,7 @@
 		{#if visiblePlaces.length}
 			<span class="suggested">Suggested destinations</span>
 		{/if}
-		{#if visiblePlaces.length || !offerTypedSearch}
+		{#if visiblePlaces.length || (!offerTypedSearch && !typedIsDescription)}
 			<ul class="places">
 				{#each visiblePlaces as place, index (place.label)}
 					<li style:--i={index}>
@@ -328,7 +335,7 @@
 							<input
 								class="where-input"
 								form={formId}
-								placeholder="Search locations…"
+								placeholder={wherePlaceholder(smartSearchFlag.on)}
 								aria-label="Search locations"
 								autocomplete="off"
 								bind:value={criteria.where}
@@ -572,8 +579,8 @@
 	.embedded .flexible {
 		flex: 1 1 auto;
 		min-height: 0;
-		margin: 0 -12px;
-		padding: 18px 12px 8px;
+		margin: 0 calc(-1 * var(--sheet-inset));
+		padding: 18px var(--sheet-inset) 8px;
 		overflow-y: auto;
 		overscroll-behavior: contain;
 		scrollbar-width: none;
@@ -850,8 +857,8 @@
 	.chips-bar {
 		flex: none;
 		flex-wrap: nowrap;
-		margin: 0 -16px;
-		padding: 10px 16px 6px;
+		margin: 0 calc(-1 * var(--sheet-inset));
+		padding: 10px var(--sheet-inset) 6px;
 		overflow-x: auto;
 		border-top: 1px solid var(--bg-hairline);
 		scrollbar-width: none;

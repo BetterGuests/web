@@ -55,7 +55,7 @@ export interface ReviewItem {
 }
 
 export type FaceMatchStatus =
-	'compared' | 'no_face_on_document' | 'no_face_in_selfie' | 'unavailable' | 'not_offered_region';
+	'compared' | 'no_face_on_document' | 'no_face_in_selfie' | 'unavailable';
 
 export interface FaceMatch {
 	readonly status: FaceMatchStatus;
@@ -66,10 +66,6 @@ export interface FaceMatch {
 
 export interface Requirements {
 	readonly policyVersion: string;
-	readonly selfieRequired: boolean;
-	// The optional selfie comparison: offered only when available, and never
-	// to anyone in faceExcludedRegions (the server checks again).
-	readonly faceAvailable: boolean;
-	readonly facePolicyVersion: string;
-	readonly faceExcludedRegions: readonly string[];
+	readonly selfiePolicyVersion: string;
+	readonly askState: boolean;
 }

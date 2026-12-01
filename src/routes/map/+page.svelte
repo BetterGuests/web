@@ -33,6 +33,7 @@
 	import { SPIN_MAX_ZOOM, spinGlobe, type GlobeSpin } from '#lib/stays/globeSpin.ts';
 	import { MapTilt } from '#lib/stays/mapTilt.svelte.ts';
 	import { DEFAULT_FILTERS, countActiveFilters, matchesFilters } from '#lib/stays/stayFilters.ts';
+	import { filterKey, filtersFromParams } from '#lib/stays/smartSearch.ts';
 	import { formatMoney } from '#lib/cashback/bundles.ts';
 	import { formatUsd, nightlyPrice, nightlyWas, savingLabel } from '#lib/stays/stayPricing.ts';
 
@@ -271,6 +272,15 @@
 	$effect(() => {
 		Object.assign(search.state, whenFromText(rawWhen, new Date()), {
 			guests: guestsFromText(rawGuests)
+		});
+	});
+
+	const urlFilters = $derived(filterKey(page.url.searchParams));
+
+	$effect(() => {
+		dependOn(urlFilters);
+		untrack(() => {
+			Object.assign(filters, filtersFromParams(page.url.searchParams));
 		});
 	});
 

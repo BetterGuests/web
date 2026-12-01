@@ -5,7 +5,9 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { safeNextPath } from '#lib/auth/paths.ts';
-	import { BrandLoader, Button, Checkbox, Toggle, TopBar } from '#lib/brand/index.ts';
+	import { BrandLoader, Button, Checkbox, TopBar } from '#lib/brand/index.ts';
+	import ChoiceTiles from '#lib/components/ChoiceTiles.svelte';
+	import Dropdown from '#lib/components/Dropdown.svelte';
 	import IdCapture from '#lib/components/identity/IdCapture.svelte';
 	import IdHandoff from '#lib/components/identity/IdHandoff.svelte';
 	import IdResult from '#lib/components/identity/IdResult.svelte';
@@ -15,35 +17,29 @@
 	import { idRequirements, latestStatus, sessionStatus, startSession } from '#lib/identity/api.ts';
 	import { currentDevice, type Device } from '#lib/identity/device.ts';
 	import { disclosureFor } from '#lib/identity/disclosure.ts';
-	import { DOCUMENT_ONLY, faceOffered, US_REGIONS } from '#lib/identity/face.ts';
 	import { codeExpired, handoffLink, openingStep, stopsPolling } from '#lib/identity/flow.ts';
-	import type { IdSession, Requirements } from '#lib/identity/types.ts';
+	import type { IdSession } from '#lib/identity/types.ts';
+	import { US_STATES } from '#lib/stays/macroRegions.ts';
 	import { leaveIdCheckTo } from '#lib/trips/pageAccess.ts';
 
 	const POLL_MS = 3000;
+	const OUTSIDE_US = 'none';
+	const CHECK_OPTIONS = [
+		{ value: 'document', label: 'ID only' },
+		{ value: 'selfie', label: 'ID and selfie' }
+	];
+	const RESIDENCE_OPTIONS = [...US_STATES, { value: OUTSIDE_US, label: 'I live outside the US' }];
 
 	type View = 'loading' | 'disclosure' | 'handoff' | 'capture' | 'result';
 
 	let view = $state<View>('loading');
 	let device = $state<Device>('phone');
 	let consented = $state(false);
-	let requirements = $state<Requirements | null>(null);
-	// The optional selfie comparison. Off unless the person turns it on and
-	// both answers are states where it's offered; the server checks again.
-	let wantsSelfie = $state(false);
+	let documentVersion = $state('');
+	let selfieVersion = $state('');
+	let checkChoice = $state<string>('document');
+	let askState = $state(false);
 	let residence = $state('');
-	let current = $state('');
-	const selfieOK = $derived(
-		wantsSelfie && requirements !== null && faceOffered(requirements, residence, current)
-	);
-	const selfieRefused = $derived(wantsSelfie && residence !== '' && current !== '' && !selfieOK);
-	const policyVersion = $derived(
-		requirements === null
-			? ''
-			: selfieOK
-				? requirements.facePolicyVersion
-				: requirements.policyVersion
-	);
 	let starting = $state(false);
 	let message = $state('');
 	let session = $state<IdSession | null>(null);
@@ -59,7 +55,12 @@
 	const onward = $derived(leaveIdCheckTo(asked));
 	const updating = $derived(page.url.searchParams.has('update'));
 	const title = $derived(replacing ? 'Update your ID' : 'Verify your ID');
+	const policyVersion = $derived(
+		checkChoice === 'selfie' && selfieVersion ? selfieVersion : documentVersion
+	);
 	const disclosure = $derived(disclosureFor(policyVersion));
+	const declared = $derived(askState && residence !== OUTSIDE_US ? residence : '');
+	const awaitingResidence = $derived(askState && !residence);
 	const roomy = $derived(
 		view === 'disclosure' || view === 'handoff' || (view === 'capture' && device !== 'phone')
 	);
@@ -90,27 +91,38 @@
 
 	async function showDisclosure() {
 		consented = false;
+		checkChoice = 'document';
 		try {
-			const wanted = await idRequirements();
-			requirements = wanted;
-			if (!disclosureFor(wanted.policyVersion))
+			const wanted = await idRequirements(residence === OUTSIDE_US ? '' : residence);
+			documentVersion = wanted.policyVersion;
+			selfieVersion = wanted.selfiePolicyVersion;
+			askState = wanted.askState;
+			if (!disclosureFor(documentVersion)) {
 				message = 'Refresh the page to see the latest ID check terms.';
+			}
 		} catch (error) {
-			requirements = null;
+			documentVersion = '';
+			selfieVersion = '';
 			message = failureOf(error).message || 'We couldn’t load the ID check. Try again.';
 		}
 		view = 'disclosure';
 	}
 
+	async function chooseResidence() {
+		message = '';
+		await showDisclosure();
+	}
+
+	function chooseCheck(choice: string) {
+		checkChoice = choice;
+		consented = false;
+	}
+
 	async function termsChanged(): Promise<boolean> {
-		const latest = await idRequirements().catch(() => null);
-		const known = requirements ?? DOCUMENT_ONLY;
-		if (
-			!latest ||
-			(latest.policyVersion === known.policyVersion &&
-				latest.facePolicyVersion === known.facePolicyVersion)
-		)
-			return false;
+		const latest = await idRequirements(declared).catch(() => null);
+		const unchanged =
+			latest?.policyVersion === documentVersion && latest.selfiePolicyVersion === selfieVersion;
+		if (!latest || unchanged) return false;
 		await showDisclosure();
 		message ||= 'The ID check terms changed. Review them again.';
 		return true;
@@ -142,15 +154,11 @@
 	}
 
 	async function start(target: 'handoff' | 'capture') {
-		if (!consented || starting) return;
+		if (!consented || starting || awaitingResidence) return;
 		starting = true;
 		message = '';
 		try {
-			const started = await startSession(
-				true,
-				policyVersion,
-				selfieOK ? { residence, current } : undefined
-			);
+			const started = await startSession(true, policyVersion, declared);
 			session = started.session;
 			linkExpiresAt = Date.parse(started.handoffExpiresAt);
 			linkExpired = false;
@@ -208,77 +216,54 @@
 		{#if replacing}
 			<p>Your current ID stays verified until we’ve reviewed the new one.</p>
 		{/if}
-		{#if requirements?.faceAvailable}
-			<section class="selfie" aria-label="Optional selfie">
-				<Toggle
-					label="Add a selfie (optional)"
-					sub="A team member compares it with your ID photo. Your ID alone works too."
-					checked={wantsSelfie}
-					onchange={(value: boolean) => {
-						wantsSelfie = value;
-						consented = false;
-					}}
+		{#if askState}
+			<div class="residence">
+				<span aria-hidden="true">State you live in</span>
+				<Dropdown
+					label="State you live in"
+					placeholder="Choose your state"
+					options={RESIDENCE_OPTIONS}
+					bind:value={residence}
+					onchange={chooseResidence}
 				/>
-				{#if wantsSelfie}
-					<label class="where">
-						<span>The state you live in</span>
-						<select
-							bind:value={residence}
-							onchange={() => {
-								consented = false;
-							}}
-						>
-							<option value="">Choose</option>
-							{#each US_REGIONS as [code, name] (code)}<option value={code}>{name}</option>{/each}
-						</select>
-					</label>
-					<label class="where">
-						<span>The state you're in right now</span>
-						<select
-							bind:value={current}
-							onchange={() => {
-								consented = false;
-							}}
-						>
-							<option value="">Choose</option>
-							{#each US_REGIONS as [code, name] (code)}<option value={code}>{name}</option>{/each}
-						</select>
-					</label>
-					{#if selfieRefused}
-						<p class="small" role="status">
-							The selfie isn't offered there, so we'll check your ID only. That works just as well
-							for booking and hosting.
-						</p>
-					{/if}
-				{/if}
-			</section>
+			</div>
 		{/if}
-		<dl class="disclosure">
-			{#each disclosure.items as item (item.heading)}
-				<div>
-					<dt>{item.heading}</dt>
-					<dd>{item.body}</dd>
-				</div>
-			{/each}
-		</dl>
-		<div class="agree">
-			<Checkbox checked={consented} onchange={(value: boolean) => (consented = value)}
-				>{disclosure.consentLabel}</Checkbox
-			>
-			<ErrorToast {message} />
-			<Button
-				variant="accent"
-				fullWidth
-				disabled={!consented}
-				loading={starting}
-				onclick={() => start(device === 'desktop' ? 'handoff' : 'capture')}
-			>
-				Continue
-			</Button>
-			<p class="small">
-				Agreeing here is separate from our Terms. You can cancel at any time before sending.
-			</p>
-		</div>
+		{#if !awaitingResidence}
+			{#if selfieVersion}
+				<ChoiceTiles
+					legend="How should we check your ID?"
+					name="id-check"
+					options={CHECK_OPTIONS}
+					bind:value={() => checkChoice, chooseCheck}
+				/>
+			{/if}
+			<dl class="disclosure">
+				{#each disclosure.items as item (item.heading)}
+					<div>
+						<dt>{item.heading}</dt>
+						<dd>{item.body}</dd>
+					</div>
+				{/each}
+			</dl>
+			<div class="agree">
+				<Checkbox checked={consented} onchange={(value: boolean) => (consented = value)}
+					>{disclosure.consentLabel}</Checkbox
+				>
+				<ErrorToast {message} />
+				<Button
+					variant="accent"
+					fullWidth
+					disabled={!consented}
+					loading={starting}
+					onclick={() => start(device === 'desktop' ? 'handoff' : 'capture')}
+				>
+					Continue
+				</Button>
+				<p class="small">
+					Agreeing here is separate from our Terms. You can cancel at any time before sending.
+				</p>
+			</div>
+		{/if}
 	{:else if view === 'disclosure'}
 		<p class="problem" role="alert">{message}</p>
 		<Button variant="primary" fullWidth onclick={retry}>Try again</Button>
@@ -319,26 +304,6 @@
 	p {
 		margin: 0;
 	}
-	.selfie {
-		display: flex;
-		flex-direction: column;
-		gap: 12px;
-		margin-bottom: 16px;
-	}
-	.where {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		font-size: 14px;
-	}
-	.where select {
-		padding: 10px;
-		border-radius: 10px;
-		border: 1px solid var(--bg-hairline);
-		background: transparent;
-		color: inherit;
-		font: inherit;
-	}
 	.disclosure {
 		display: grid;
 		gap: 12px;
@@ -350,9 +315,13 @@
 	.disclosure dd {
 		margin: 4px 0 0;
 	}
-	.agree {
+	.agree,
+	.residence {
 		display: grid;
 		gap: 12px;
+	}
+	.residence {
+		gap: 8px;
 	}
 	.problem {
 		color: var(--bg-error);

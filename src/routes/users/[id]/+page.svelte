@@ -119,7 +119,7 @@
 				</div>
 			</div>
 
-			<div class="bar">
+			<div class="bar" class:solo={section !== 'listings'}>
 				<div class="bar-left">
 					{#if section === 'listings'}
 						<button
@@ -131,6 +131,7 @@
 							}}
 						>
 							<Icon name="sliders" size={20} />
+							<span class="filter-label" aria-hidden="true">Filters</span>
 							{#if activeFilterCount}
 								<span class="filter-badge" aria-hidden="true">{activeFilterCount}</span>
 							{/if}
@@ -409,7 +410,7 @@
 		display: grid;
 		grid-template-columns: 1fr auto 1fr;
 		align-items: center;
-		gap: 8px;
+		gap: 12px;
 	}
 	.bar-left {
 		display: flex;
@@ -459,7 +460,8 @@
 		cursor: pointer;
 		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
 	}
-	.share-label {
+	.share-label,
+	.filter-label {
 		display: none;
 	}
 	@media (min-width: 641px) {
@@ -484,26 +486,28 @@
 	@media (max-width: 640px) {
 		.cover {
 			width: calc(100% + 2 * var(--bg-page-x));
-			height: 220px;
+			height: calc(150px + env(safe-area-inset-top));
 			margin: -8px calc(-1 * var(--bg-page-x)) 0;
 			border-radius: 0;
 		}
 		.id {
 			gap: 12px;
-			margin: -27px 0 0 0;
+			margin: -27px 0 0 -4px;
 		}
 		.ring :global(.bg-avatar) {
-			width: 72px;
-			height: 72px;
-			font-size: 32px;
+			width: 80px;
+			height: 80px;
+			font-size: 34px;
 		}
 		.who {
-			flex: 1 1 auto;
+			flex: 1 1 0;
 		}
 		.name {
 			flex-wrap: nowrap;
 			gap: 8px;
-			font-size: 20px;
+			font-size: 24px;
+			font-weight: 600;
+			letter-spacing: -0.03em;
 		}
 		.name-text {
 			min-width: 0;
@@ -512,30 +516,101 @@
 			white-space: nowrap;
 		}
 		.meta {
-			font-size: 12px;
+			font-size: 13px;
 		}
 		.content {
-			gap: 56px;
+			gap: 20px;
 		}
 		.bar {
-			grid-template-columns: 52px 1fr 52px;
-			grid-template-areas: 'left mid right';
-			gap: 12px;
+			gap: 20px 8px;
+			grid-template-columns: 1fr auto;
+			grid-template-areas:
+				'left right'
+				'mid mid';
 		}
 		.bar-left {
 			grid-area: left;
-			grid-column: auto;
-			justify-content: flex-start;
-		}
-		.bar-mid {
-			grid-area: mid;
-			grid-column: auto;
-			display: flex;
-			justify-content: center;
 		}
 		.bar-right {
 			grid-area: right;
-			grid-column: auto;
+		}
+		.bar .round {
+			position: relative;
+			width: 40px;
+			height: 40px;
+			font-size: 15px;
+			font-weight: 600;
+		}
+		.bar .round::after {
+			content: '';
+			position: absolute;
+			inset: -3px;
+		}
+		.bar .bar-left .round,
+		.bar.solo .round.share {
+			gap: 8px;
+			width: 100%;
+		}
+		.filter-label,
+		.bar.solo .share-label {
+			display: inline;
+		}
+		.bar .filter-badge {
+			position: static;
+		}
+		.bar.solo .bar-left {
+			display: none;
+		}
+		.bar.solo .bar-right {
+			grid-column: 1 / -1;
+			grid-row: 1;
+		}
+		.bar.solo .round.share {
+			flex: 1;
+		}
+		.bar-mid {
+			grid-area: mid;
+			display: flex;
+			justify-content: center;
+			margin-inline: calc(-1 * var(--bg-page-x));
+		}
+		.bar-mid:empty {
+			display: none;
+		}
+		.bar-mid :global(.bg-segmented) {
+			display: grid;
+			gap: 0;
+			width: 100%;
+			padding: 0;
+			border-radius: 0;
+			box-shadow: inset 0 -1px 0 var(--bg-hairline);
+		}
+		.bar-mid :global(.bg-segmented .thumb) {
+			top: auto;
+			height: 2px;
+			bottom: 0;
+			border-radius: 0;
+			background: var(--bg-ink);
+		}
+		.bar-mid :global(.bg-segmented button) {
+			border-radius: 0;
+			background: transparent;
+			color: var(--bg-ink-2);
+		}
+		.bar-mid :global(.bg-segmented button.selected) {
+			background: transparent;
+			color: var(--bg-ink);
+			font-weight: 600;
+		}
+		.bar-mid :global(.bg-segmented:not(.has-thumb) button.selected) {
+			box-shadow: inset 0 -2px 0 var(--bg-ink);
+		}
+		.bar-mid :global(.bg-segmented button:focus-visible) {
+			outline: 2px solid var(--bg-focus);
+			outline-offset: -4px;
+		}
+		.public {
+			--bg-state-min-height: 0;
 		}
 	}
 	.public {

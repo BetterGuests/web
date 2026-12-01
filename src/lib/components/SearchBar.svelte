@@ -3,6 +3,8 @@
 	import { shareInterest } from '#lib/api/emailPreferences.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import { recordSearch } from '#lib/stays/recentSearches.ts';
+	import { describesTrip } from '#lib/stays/smartSearchFlag.svelte.ts';
+	import { smartSearch } from '#lib/stays/smartSearch.svelte.ts';
 	import SearchPanel from '#lib/components/SearchPanel.svelte';
 	import type { Search, SearchPanel as PanelName } from '#lib/stays/types.ts';
 
@@ -48,6 +50,7 @@
 	method="GET"
 	action="/map"
 	onsubmit={() => {
+		if (describesTrip(search.state.where)) return;
 		recordSearch({ where: search.state.where, when: search.whenText });
 		void shareInterest({ place: search.state.where });
 	}}
@@ -99,7 +102,7 @@
 		<span>Who</span>
 		<span class="xvalue" class:empty={!search.whoText}>{search.whoText || 'Add guests'}</span>
 	</button>
-	<Button type="submit" size="md" class="xsearch">
+	<Button type="submit" size="md" class="xsearch" loading={smartSearch.busy}>
 		{#snippet leading()}<Icon name="search" size="lh" />{/snippet}
 		Search
 	</Button>
