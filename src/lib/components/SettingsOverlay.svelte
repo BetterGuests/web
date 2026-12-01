@@ -27,6 +27,8 @@
 		readProfileDetails
 	} from '#lib/auth/profileDetails.ts';
 	import type { Provider } from '#lib/auth/types.ts';
+	import { latestStatus } from '#lib/identity/api.ts';
+	import { UPDATE_ID_PATH, updateStanding, type UpdateStanding } from '#lib/identity/flow.ts';
 	import {
 		loadVerification,
 		loadVerificationFor,
@@ -111,6 +113,8 @@
 	let prefs = $state({ booking: true, tasks: true, messages: true });
 	let prefsError = $state('');
 
+	let idUpdate = $state<UpdateStanding | null>(null);
+
 	let addOpen = $state(false);
 	let linkingProvider = $state('');
 	let linkError = $state('');
@@ -188,6 +192,21 @@
 	$effect(() => {
 		const userId = ctx.auth.userId;
 		if (userId && settingsOverlay.open) loadVerificationFor(userId);
+	});
+
+	$effect(() => {
+		if (!settingsOverlay.open || settingsOverlay.tab !== 'verification') return;
+		if (!ctx.auth.userId || verification.phase !== 'verified') return;
+		let current = true;
+		idUpdate = null;
+		void latestStatus()
+			.catch(() => null)
+			.then((latest) => {
+				if (current) idUpdate = updateStanding(latest);
+			});
+		return () => {
+			current = false;
+		};
 	});
 
 	beforeNavigate(closeSettings);
@@ -418,6 +437,18 @@
 									Verified
 								</p>
 								<p class="body">You can earn money back on your stays.</p>
+								{#if idUpdate === 'pending'}
+									<p class="body">
+										Your new ID is in review. Your current one stays verified while we check.
+									</p>
+								{:else if idUpdate}
+									{#if idUpdate === 'declined'}
+										<p class="body">
+											We couldn’t accept your new ID. Your current one is still verified.
+										</p>
+									{/if}
+									<Button href={UPDATE_ID_PATH} variant="secondary" size="md">Update my ID</Button>
+								{/if}
 							{:else if verification.phase === 'review'}
 								<p class="status">In review</p>
 								<p class="body">
