@@ -119,7 +119,11 @@
 		left: 0;
 		z-index: 50;
 		height: var(--viewport-height);
+		overflow: hidden;
 		background: var(--bg-ground);
+	}
+	:global(:root[data-keyboard-open]) .screen.reading :is(.panes, .chat) {
+		min-height: 0;
 	}
 	.panes {
 		display: flex;
@@ -181,7 +185,17 @@
 		}
 	}
 	@media (max-width: 720px) {
+		.screen {
+			height: auto;
+			min-height: 100dvh;
+			overflow: visible;
+		}
+		.panes,
+		.chat {
+			min-height: auto;
+		}
 		.inbox {
+			overflow-y: visible;
 			padding-bottom: calc(92px + env(safe-area-inset-bottom));
 		}
 		.reading .panes {
