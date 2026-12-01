@@ -46,6 +46,7 @@
 		MAX_SEND_ATTEMPTS,
 		groupReactions,
 		isMissingConversation,
+		isRefusedContent,
 		isRetryable,
 		mergeMessages,
 		reconcileLatest,
@@ -312,8 +313,22 @@
 				if (hasEnded() || !outbox.has(outgoing.id)) return;
 				return deliver(outgoing, attempt + 1);
 			}
+			if (isRefusedContent(status)) {
+				handBack(outgoing, message);
+				return;
+			}
 			messages = withStatus(messages, outgoing.id, 'failed', message);
 		}
+	}
+
+	function handBack(outgoing: OutgoingMessage, reason: string) {
+		outbox.delete(outgoing.id);
+		messages = withoutMessage(messages, outgoing.id);
+		if (!hasEnded() && !draft.trim()) {
+			draft = outgoing.body;
+			rememberDraft();
+		}
+		showToast(reason);
 	}
 
 	function retry(id: string) {
