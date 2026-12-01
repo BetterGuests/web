@@ -172,7 +172,6 @@
 	{:else if !overview || !guide}
 		<FormSkeleton />
 	{:else}
-		<p class="meta">{overview.listingTitle}</p>
 		{#if !guide.saved}
 			<p class="meta">
 				Messages with codes or entry steps wait until you save your
