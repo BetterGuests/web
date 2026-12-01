@@ -41,7 +41,7 @@ const FACE_CHANGES: Record<string, string> = {
 	'What we collect':
 		'Photos of your driver’s license or state ID (front and back), or your passport photo page, and a selfie. The back of a license is needed for its barcode.',
 	'How it’s checked':
-		'Our own server reads the barcode or the passport’s machine-readable lines. It also measures the face in your selfie and the face on your ID, and scores how alike they are. A BetterGuest team member looks at the photos and the score and makes the decision. The score never passes or fails you by itself. We don’t send your ID or selfie to any other company or to AI services.',
+		'Our own server reads the barcode or the passport’s machine-readable lines. It also measures the face in your selfie and the face on your ID, and scores how alike they are. A BetterGuest team member looks at the photos and the score and makes the decision. The score never passes or fails you by itself. If your license is from a state where we don’t offer this, we don’t measure your face. We don’t send your ID or selfie to any other company or to AI services.',
 	'What we keep':
 		'The result and the document type. For a passport, also the issuing country and the month it expires. The face measurements are used for one comparison and not saved. We keep the similarity score, whether a comparison was possible and whether more than one face was in the selfie, until your account is deleted or 3 years after the check started, longer if the law requires us to hold it. We don’t keep your name, document number, birth date or anything read from a license barcode.',
 	'When photos are deleted':
@@ -51,7 +51,7 @@ const FACE_CHANGES: Record<string, string> = {
 const FACE_ITEMS: readonly DisclosureItem[] = [
 	{
 		heading: 'Your face is biometric information',
-		body: 'Comparing your selfie with your ID means measuring your face. We use it only to help check your ID. We don’t sell it or profit from it. If you don’t agree, don’t continue.'
+		body: 'Comparing your selfie with your ID means measuring your face. We use it only to help check your ID. We don’t sell it or profit from it. This check is optional. If you don’t agree, choose ID only.'
 	},
 	...DOCUMENT_ITEMS.map((item) => ({
 		heading: item.heading,

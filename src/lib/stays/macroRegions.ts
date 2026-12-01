@@ -64,6 +64,12 @@ const STATES: Readonly<Record<string, readonly StatePair[]>> = {
 	]
 };
 
+export const US_STATES: readonly { readonly value: string; readonly label: string }[] =
+	Object.values(STATES)
+		.flat()
+		.map(([value, label]) => ({ value, label }))
+		.sort((first, second) => first.label.localeCompare(second.label));
+
 const MACRO_REGIONS: readonly Omit<MacroRegionGroup<never>, 'items'>[] = [
 	{ name: 'West Coast', title: 'Stays on the West Coast' },
 	{ name: 'Midwest', title: 'Stays in the Midwest' },
