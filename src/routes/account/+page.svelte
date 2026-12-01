@@ -52,6 +52,9 @@
 	let staysLoaded = $state(false);
 	let publicTab = $state('wishlists');
 	let copied = $state(false);
+	const ACCENT_STATUS_TINT = '#ea580c';
+	const PHOTO_STATUS_TINT = '#1f1b16';
+
 	let cover = $state<HTMLElement>();
 	let bannerOpen = $state(false);
 	let hintDismissed = $state(true);
@@ -216,7 +219,12 @@
 
 <div class="page" class:still={publicTab === 'reviews'}>
 	<span class="toolbar-ground" aria-hidden="true"></span>
-	<SiteBar placement="fixed" overlay clearOver={cover} />
+	<SiteBar
+		placement="fixed"
+		overlay
+		clearOver={cover}
+		statusTint={banner.src ? PHOTO_STATUS_TINT : ACCENT_STATUS_TINT}
+	/>
 
 	<main class="content">
 		{#if !ready}
@@ -443,16 +451,6 @@
 		pointer-events: none;
 	}
 	@media (max-width: 720px) {
-		:global(html:has(.site-bar.over-photo):has(.cover)) {
-			background: linear-gradient(var(--bg-ground), var(--bg-ground)) 0 120px / 100% 100% no-repeat
-				var(--bg-accent);
-		}
-		:global(html:has(.site-bar.over-photo):has(.cover) body) {
-			background-color: transparent;
-		}
-		:global(html:has(.site-bar.over-photo):has(.cover.pictured)) {
-			background-color: #1f1b16;
-		}
 		.cover::before {
 			background: linear-gradient(180deg, var(--bg-accent), transparent);
 		}
