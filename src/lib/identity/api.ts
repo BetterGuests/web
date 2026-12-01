@@ -57,11 +57,17 @@ export async function idRequirements(state = ''): Promise<Requirements> {
 export async function startSession(
 	consent: boolean,
 	policyVersion: string,
-	state = ''
+	state = '',
+	currentState = ''
 ): Promise<Started> {
 	const raw = await api(`${BASE}/sessions`, {
 		method: 'POST',
-		body: { consent, policy_version: policyVersion, ...(state ? { state } : {}) }
+		body: {
+			consent,
+			policy_version: policyVersion,
+			...(state ? { state } : {}),
+			...(currentState ? { current_state: currentState } : {})
+		}
 	});
 	const session = isRecord(raw) ? raw.session : undefined;
 	return {

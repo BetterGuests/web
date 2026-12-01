@@ -29,6 +29,7 @@
 		{ value: 'selfie', label: 'ID and selfie' }
 	];
 	const RESIDENCE_OPTIONS = [...US_STATES, { value: OUTSIDE_US, label: 'I live outside the US' }];
+	const HERE_OPTIONS = [...US_STATES, { value: OUTSIDE_US, label: 'I’m outside the US' }];
 
 	type View = 'loading' | 'disclosure' | 'handoff' | 'capture' | 'result';
 
@@ -40,6 +41,11 @@
 	let checkChoice = $state<string>('document');
 	let askState = $state(false);
 	let residence = $state('');
+	// Where the person is right now. The selfie needs both this and where
+	// they live to be listed states: Illinois's BIPA and Washington's law
+	// cover a face captured in the state, whatever the home state. Checked by
+	// the server, never stored.
+	let here = $state('');
 	let starting = $state(false);
 	let message = $state('');
 	let session = $state<IdSession | null>(null);
@@ -61,6 +67,7 @@
 	const disclosure = $derived(disclosureFor(policyVersion));
 	const declared = $derived(askState && residence !== OUTSIDE_US ? residence : '');
 	const awaitingResidence = $derived(askState && !residence);
+	const awaitingHere = $derived(checkChoice === 'selfie' && !here);
 	const roomy = $derived(
 		view === 'disclosure' || view === 'handoff' || (view === 'capture' && device !== 'phone')
 	);
@@ -116,6 +123,22 @@
 	function chooseCheck(choice: string) {
 		checkChoice = choice;
 		consented = false;
+		here = '';
+	}
+
+	// The selfie isn't offered where the person is now: fall back to ID only.
+	async function chooseHere() {
+		message = '';
+		consented = false;
+		const offered =
+			here !== OUTSIDE_US &&
+			((await idRequirements(here).catch(() => null))?.selfiePolicyVersion ?? '') !== '';
+		if (!offered) {
+			checkChoice = 'document';
+			here = '';
+			message =
+				'The selfie check isn’t offered where you are right now, so we’ll check your ID only.';
+		}
 	}
 
 	async function termsChanged(): Promise<boolean> {
@@ -154,11 +177,16 @@
 	}
 
 	async function start(target: 'handoff' | 'capture') {
-		if (!consented || starting || awaitingResidence) return;
+		if (!consented || starting || awaitingResidence || awaitingHere) return;
 		starting = true;
 		message = '';
 		try {
-			const started = await startSession(true, policyVersion, declared);
+			const started = await startSession(
+				true,
+				policyVersion,
+				declared,
+				checkChoice === 'selfie' ? here : ''
+			);
 			session = started.session;
 			linkExpiresAt = Date.parse(started.handoffExpiresAt);
 			linkExpired = false;
@@ -236,6 +264,18 @@
 					options={CHECK_OPTIONS}
 					bind:value={() => checkChoice, chooseCheck}
 				/>
+				{#if checkChoice === 'selfie'}
+					<div class="residence">
+						<span aria-hidden="true">State you’re in right now</span>
+						<Dropdown
+							label="State you’re in right now"
+							placeholder="Choose where you are"
+							options={HERE_OPTIONS}
+							bind:value={here}
+							onchange={chooseHere}
+						/>
+					</div>
+				{/if}
 			{/if}
 			<dl class="disclosure">
 				{#each disclosure.items as item (item.heading)}
@@ -253,7 +293,7 @@
 				<Button
 					variant="accent"
 					fullWidth
-					disabled={!consented}
+					disabled={!consented || awaitingHere}
 					loading={starting}
 					onclick={() => start(device === 'desktop' ? 'handoff' : 'capture')}
 				>
