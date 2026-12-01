@@ -4,6 +4,7 @@
 	import { describeError } from '#lib/cashback/cashbackErrors.ts';
 	import { startPayoutOnboarding, type PayoutStatus } from '#lib/cashback/payouts.ts';
 	import { Button, Skeleton } from '#lib/brand/index.ts';
+	import HubDetailSkeleton from '#lib/components/HubDetailSkeleton.svelte';
 	import HubPage from '#lib/components/HubPage.svelte';
 	import PayoutMoney from '#lib/components/PayoutMoney.svelte';
 	import PayoutSteps from '#lib/components/PayoutSteps.svelte';
@@ -39,8 +40,8 @@
 
 <HubPage title="Payouts">
 	{#if !loaded}
-		<div class="layout" role="status" aria-label="Loading payouts">
-			<Skeleton height="248px" radius="var(--bg-radius-chip)" />
+		<div role="status" aria-label="Loading payouts">
+			<HubDetailSkeleton view="payouts" heading={false} />
 		</div>
 	{:else if !payouts}
 		<ProblemScreen error={loaded.error} onretry={refreshAll} />
