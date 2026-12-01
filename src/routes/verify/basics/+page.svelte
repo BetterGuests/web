@@ -1,12 +1,19 @@
 <script lang="ts">
-	// Progressive verification basics: a verified mobile number and the guest
-	// agreement. The server decides when they're needed and checks them again
-	// on every booking; this page only collects them.
 	import { onMount } from 'svelte';
 	import { useClerkContext } from 'svelte-clerk';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import { Banner, BrandLoader, Button, OtpInput, TextField, TopBar } from '#lib/brand/index.ts';
+	import {
+		Banner,
+		BrandLoader,
+		Button,
+		Checkbox,
+		OtpInput,
+		TextField,
+		TopBar
+	} from '#lib/brand/index.ts';
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
+	import IdArt from '#lib/components/identity/IdArt.svelte';
 	import { CODE_LENGTH } from '#lib/auth/auth.ts';
 	import { clerkMessage } from '#lib/auth/errors.ts';
 	import { safeNextPath } from '#lib/auth/paths.ts';
@@ -45,7 +52,6 @@
 	onMount(async () => {
 		try {
 			const loaded = await getTrustStatus();
-			// A number already verified in Clerk only needs reporting.
 			const user = ctx.user;
 			status =
 				!loaded.phoneVerified && user && verifiedPhone(user) ? await syncVerifiedPhone() : loaded;
@@ -124,19 +130,29 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<TopBar title="Finish your account" backHref={next} />
-
 <main class="basics">
+	<TopBar title="Finish your account" backHref={next} />
+
 	{#if loadFailed}
-		<Banner tone="error">We couldn’t load your account. Reload the page to try again.</Banner>
+		<ErrorToast message="We couldn’t load your account. Reload the page to try again." />
+		<Button
+			variant="secondary"
+			fullWidth
+			onclick={() => {
+				window.location.reload();
+			}}>Reload</Button
+		>
 	{:else if !status || done}
 		<BrandLoader />
 	{:else}
 		<p class="lead">Two quick steps before your first booking. Hosts see that you’ve done both.</p>
-		{#if problem}<Banner tone="error">{problem}</Banner>{/if}
+		<ErrorToast message={problem} />
 
 		<section class="step" aria-labelledby="phone-heading">
-			<h2 id="phone-heading">1. Your mobile number</h2>
+			<div class="step-head">
+				<div class="step-art"><IdArt name="phone" done={status.phoneVerified} /></div>
+				<h2 id="phone-heading">1. Your mobile number</h2>
+			</div>
 			{#if status.phoneVerified}
 				<p class="done">Verified.</p>
 			{:else if !pending}
@@ -188,7 +204,10 @@
 		</section>
 
 		<section class="step" aria-labelledby="agreement-heading">
-			<h2 id="agreement-heading">2. The guest agreement</h2>
+			<div class="step-head">
+				<div class="step-art"><IdArt name="agreement" done={status.agreementAccepted} /></div>
+				<h2 id="agreement-heading">2. The guest agreement</h2>
+			</div>
 			{#if status.agreementAccepted}
 				<p class="done">Accepted.</p>
 			{:else if !versionMatches}
@@ -208,10 +227,9 @@
 						<a href={resolve('/[slug]', { slug: 'privacy' })} target="_blank">privacy policy</a>.
 					</p>
 				</article>
-				<label class="check">
-					<input type="checkbox" bind:checked={agreed} disabled={busy !== ''} />
-					<span>I have read and agree to the BetterGuests guest agreement.</span>
-				</label>
+				<Checkbox bind:checked={agreed} disabled={busy !== ''}>
+					I have read and agree to the BetterGuests guest agreement.
+				</Checkbox>
 				<Button
 					fullWidth
 					loading={busy === 'agree'}
@@ -229,7 +247,7 @@
 	.basics {
 		max-width: 560px;
 		margin: 0 auto;
-		padding: 16px 20px 48px;
+		padding: 16px 16px 48px;
 		display: flex;
 		flex-direction: column;
 		gap: 20px;
@@ -282,13 +300,13 @@
 		font-size: 14px;
 		line-height: 1.5;
 	}
-	.check {
+	.step-head {
 		display: flex;
-		gap: 10px;
-		align-items: flex-start;
-		font-size: 14px;
+		align-items: center;
+		gap: 16px;
 	}
-	.check input {
-		margin-top: 3px;
+	.step-art {
+		width: 88px;
+		flex: 0 0 auto;
 	}
 </style>

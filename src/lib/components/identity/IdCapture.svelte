@@ -2,9 +2,11 @@
 	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { showDialog } from '#lib/ui/showDialog.ts';
 	import { onDestroy } from 'svelte';
-	import { Button } from '#lib/brand/index.ts';
+	import { Button, Checkbox } from '#lib/brand/index.ts';
 	import ChoiceTiles from '#lib/components/ChoiceTiles.svelte';
 	import DocumentCamera from '#lib/components/identity/DocumentCamera.svelte';
+	import Dropdown from '#lib/components/Dropdown.svelte';
+	import IdArt from '#lib/components/identity/IdArt.svelte';
 	import { failureOf } from '#lib/api/api.ts';
 	import { cancelSession, sessionStatus, submitSession, uploadSide } from '#lib/identity/api.ts';
 	import type { Device } from '#lib/identity/device.ts';
@@ -29,6 +31,7 @@
 
 	const KINDS: DocumentType[] = ['drivers_license', 'state_id', 'passport'];
 	const KIND_OPTIONS = KINDS.map((value) => ({ value, label: DOCUMENT_LABELS[value] }));
+	const ISSUER_OPTIONS = ISSUERS.map(([value, label]) => ({ value, label }));
 
 	let chosenKind = $state<string>('drivers_license');
 	let pinned = $state<Side | null>(null);
@@ -47,9 +50,9 @@
 	let skipBarcode = $state(false);
 	const askIssuer = $derived(needsIssuer(kind));
 	const frontOnly = $derived(askIssuer && !readsBarcode(issuer, skipBarcode));
-	// A license can't be photographed until its state is chosen, and never
-	// for passport-only states.
-	const issuerBlocks = $derived(askIssuer && (issuer === '' || passportOnly(issuer)));
+	const needsPassport = $derived(askIssuer && passportOnly(issuer));
+	const issuerBlocks = $derived(askIssuer && (issuer === '' || needsPassport));
+	const issuerName = $derived(ISSUER_OPTIONS.find(({ value }) => value === issuer)?.label ?? '');
 	const sides = $derived(sidesFor(kind, session.selfieRequired, frontOnly));
 	const missing = $derived(sides.find((side) => !session.sidesUploaded.includes(side)) ?? null);
 	const current = $derived(
@@ -170,55 +173,77 @@
 				<p class="using">Using your {DOCUMENT_LABELS[kind].toLowerCase()}</p>
 			{/if}
 			{#if askIssuer}
-				<label class="issuer">
-					<span>Which state issued it?</span>
-					<select bind:value={issuer} disabled={busy}>
-						<option value="">Choose</option>
-						{#each ISSUERS as [code, name] (code)}<option value={code}>{name}</option>{/each}
-					</select>
-				</label>
-				{#if passportOnly(issuer)}
-					<p class="problem" role="status">
-						Your state's law limits recording driver's licenses, so please use your passport for
-						this check.
-					</p>
+				<div class="issuer">
+					<span aria-hidden="true">State that issued it</span>
+					<Dropdown
+						label="State that issued it"
+						placeholder="Choose a state"
+						options={ISSUER_OPTIONS}
+						bind:value={issuer}
+					/>
+				</div>
+				{#if needsPassport}
+					<div class="notice" role="status">
+						<div class="notice-art"><IdArt name="passport" /></div>
+						<div>
+							<p class="notice-title">Use your passport</p>
+							<p>{issuerName} law limits recording driver’s licenses.</p>
+						</div>
+						{#if !locked}
+							<Button
+								variant="secondary"
+								size="md"
+								disabled={busy}
+								onclick={() => {
+									chosenKind = 'passport';
+								}}
+							>
+								Switch to passport
+							</Button>
+						{/if}
+					</div>
+				{:else if issuer !== '' && readsBarcode(issuer, false)}
+					<Checkbox bind:checked={skipBarcode} disabled={busy}>
+						Don’t read my barcode. Review the front instead.
+					</Checkbox>
 				{:else if issuer !== ''}
-					<label class="skip">
-						<input type="checkbox" bind:checked={skipBarcode} disabled={busy} />
-						<span>Don't read the barcode on my ID (we'll review the front instead)</span>
-					</label>
+					<p class="front-only">Front only. We don’t read {issuerName} barcodes.</p>
 				{/if}
 			{/if}
 
-			<ol class="sides" class:wide={device === 'tablet'} aria-label="Photos needed">
-				{#each sides as side (side)}
-					{@const added = session.sidesUploaded.includes(side)}
-					<li class:added>
-						{#if previews[side]}
-							<img src={previews[side]} alt="" />
-						{/if}
-						<div class="about">
-							<span class="name">{SIDE_NAMES[side]}</span>
-							<span class="state">{added ? 'Added' : 'Needed'}</span>
-							{#each tips[side] ?? [] as tip (tip)}
-								<span class="tip">{tip}</span>
-							{/each}
-						</div>
-						{#if added}
-							<Button
-								variant="ghost"
-								size="sm"
-								disabled={busy || sending}
-								onclick={() => {
-									shoot(side);
-								}}
-							>
-								Retake<span class="sr-only"> {SIDE_NAMES[side].toLowerCase()}</span>
-							</Button>
-						{/if}
-					</li>
-				{/each}
-			</ol>
+			{#if !needsPassport}
+				<ol class="sides" class:wide={device === 'tablet'} aria-label="Photos needed">
+					{#each sides as side (side)}
+						{@const added = session.sidesUploaded.includes(side)}
+						<li class:added>
+							{#if previews[side]}
+								<img src={previews[side]} alt="" />
+							{:else}
+								<div class="side-art"><IdArt name={side} done={added} /></div>
+							{/if}
+							<div class="about">
+								<span class="name">{SIDE_NAMES[side]}</span>
+								<span class="state">{added ? 'Added' : 'Needed'}</span>
+								{#each tips[side] ?? [] as tip (tip)}
+									<span class="tip">{tip}</span>
+								{/each}
+							</div>
+							{#if added}
+								<Button
+									variant="ghost"
+									size="sm"
+									disabled={busy || sending}
+									onclick={() => {
+										shoot(side);
+									}}
+								>
+									Retake<span class="sr-only"> {SIDE_NAMES[side].toLowerCase()}</span>
+								</Button>
+							{/if}
+						</li>
+					{/each}
+				</ol>
+			{/if}
 		</div>
 
 		{#if handheld}
@@ -331,24 +356,43 @@
 		text-align: center;
 	}
 	.issuer {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		font-size: 14px;
-	}
-	.skip {
-		display: flex;
+		display: grid;
 		gap: 8px;
-		align-items: flex-start;
 		font-size: 14px;
 	}
-	.issuer select {
-		padding: 10px;
-		border-radius: 10px;
-		border: 1px solid var(--bg-hairline);
-		background: transparent;
-		color: inherit;
-		font: inherit;
+	.notice {
+		display: grid;
+		justify-items: center;
+		gap: 12px;
+		padding: 16px;
+		border-radius: 40px;
+		background: var(--bg-card);
+		box-shadow: inset 0 0 0 1px var(--bg-hairline);
+		text-align: center;
+	}
+	.notice-art {
+		width: 120px;
+	}
+	.notice p,
+	.front-only {
+		margin: 0;
+	}
+	.notice p {
+		color: var(--bg-ink-2);
+	}
+	.notice p.notice-title {
+		color: var(--bg-ink);
+		font-weight: 600;
+	}
+	.notice :global(.bg-btn) {
+		justify-self: stretch;
+	}
+	.front-only {
+		color: var(--bg-ink-2);
+		font-size: 14px;
+	}
+	.side-art {
+		width: 72px;
 	}
 	.sides {
 		display: grid;
