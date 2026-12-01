@@ -27,7 +27,7 @@
 
 <span class="chip">
 	{#if kind === 'verified'}
-		<Stamp size={14} color="var(--bg-bubble-sent)" />
+		<Stamp size={14} color="var(--bg-trust)" />
 	{:else}
 		<svg
 			width="14"
