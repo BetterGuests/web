@@ -8,7 +8,7 @@
 	import { macroRegionNamed, placeAround, staysInMacroRegion } from '#lib/stays/macroRegions.ts';
 	import { fade, fly, scale } from 'svelte/transition';
 	import { cubicOut, cubicInOut } from 'svelte/easing';
-	import { afterNavigate, goto, refreshAll } from '$app/navigation';
+	import { afterNavigate, goto, refreshAll, snapshot } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { MediaQuery, SvelteSet, SvelteURLSearchParams } from 'svelte/reactivity';
@@ -36,6 +36,15 @@
 	import { filterKey, filtersFromParams } from '#lib/stays/smartSearch.ts';
 	import { formatMoney } from '#lib/cashback/bundles.ts';
 	import { formatUsd, nightlyPrice, nightlyWas, savingLabel } from '#lib/stays/stayPricing.ts';
+	import {
+		boundsParam,
+		emptyState,
+		parseBounds,
+		type Bounds,
+		type DestinationResult
+	} from '#lib/stays/destinationSearch.ts';
+	import { searchDestination } from '#lib/stays/destinationSearchApi.ts';
+	import { toStay } from '#lib/stays/stays.ts';
 
 	interface Props {
 		data: PageData;
@@ -80,6 +89,8 @@
 	const search = createSearch();
 	const NARROW_QUERY = '(max-width: 899px)';
 	const rawWhere = $derived((page.url.searchParams.get('where') ?? '').trim());
+	const rawWhen = $derived(page.url.searchParams.get('dates') ?? '');
+	const rawGuests = $derived(page.url.searchParams.get('guests') ?? '');
 	const where = $derived(rawWhere.toLowerCase());
 	let narrow = $state(false);
 	let mapFailed = $state<boolean>(false);
@@ -92,21 +103,111 @@
 		regionIds
 			? regionIds.has(stay.id)
 			: !where || placeFound || stay.location.toLowerCase().includes(where);
+
+	// The server decides which homes a place or map box holds
+	// (GET /api/v1/listings/search). The page only applies the filter chips.
+	const rawBbox = $derived(page.url.searchParams.get('bbox'));
+	const areaBox = $derived(parseBounds(rawBbox));
+	let result = $state<DestinationResult | null>(null);
+	let serverSearch = $state(true);
+	let searching = $state(false);
+	let searchFailed = $state(false);
+	let retryTick = $state(0);
+	const resultStays = $derived(result ? result.listings.map((listing) => toStay(listing)) : []);
+	const searchActive = $derived(serverSearch && !macroRegion && (!!rawWhere || !!areaBox));
 	const visible = $derived(
-		stays.filter((stay) => matchesWhere(stay) && matchesFilters(stay, filters))
+		result && searchActive
+			? resultStays.filter((stay) => matchesFilters(stay, filters))
+			: stays.filter((stay) => matchesWhere(stay) && matchesFilters(stay, filters))
 	);
 	let areaIds = $state<ReadonlySet<string> | null>(null);
-	const listed = $derived(areaIds ? visible.filter((stay) => areaIds?.has(stay.id)) : visible);
+	const listed = $derived(
+		areaIds && !(result && searchActive) ? visible.filter((stay) => areaIds?.has(stay.id)) : visible
+	);
+	const empty = $derived(
+		emptyState(result, rawWhere, !!result && result.listings.length > 0 && visible.length === 0)
+	);
+	let searchSeq = 0;
+
+	$effect(() => {
+		const query = rawWhere;
+		const box = areaBox;
+		const when = rawWhen;
+		const who = rawGuests;
+		dependOn(retryTick);
+		if (!searchActive) {
+			result = null;
+			searchFailed = false;
+			searching = false;
+			return;
+		}
+		const controller = new AbortController();
+		const seq = ++searchSeq;
+		searching = true;
+		searchFailed = false;
+		const dates = whenFromText(when, new Date());
+		const exact = dates.dateMode === 'dates' && dates.flex === 'exact';
+		const party = guestsFromText(who);
+		searchDestination(
+			{
+				where: query,
+				...(box ? { bbox: box } : {}),
+				guests: party.adults + party.children,
+				checkIn: exact ? dates.start : null,
+				checkOut: exact ? dates.end : null
+			},
+			controller.signal
+		)
+			.then((found) => {
+				if (seq !== searchSeq) return;
+				if (found === null) {
+					serverSearch = false;
+					return;
+				}
+				result = found;
+			})
+			.catch(() => {
+				if (seq !== searchSeq || controller.signal.aborted) return;
+				searchFailed = true;
+			})
+			.finally(() => {
+				if (seq === searchSeq) searching = false;
+			});
+		return () => {
+			controller.abort();
+		};
+	});
 	let resultsLimit = $state(RESULTS_PAGE_SIZE);
 	let moreSentinel = $state<HTMLElement>();
 	const shownResults = $derived(listed.slice(0, resultsLimit));
 	const hasMoreResults = $derived(resultsLimit < listed.length);
 
+	let pendingRestore: { scroll: number; limit: number } | null = null;
+
 	$effect(() => {
 		dependOn(listed);
 		untrack(() => {
-			resultsLimit = RESULTS_PAGE_SIZE;
+			const restore = pendingRestore;
+			if (restore && listed.length > 0) {
+				pendingRestore = null;
+				resultsLimit = Math.max(restore.limit, RESULTS_PAGE_SIZE);
+				requestAnimationFrame(() => {
+					if (resultsEl) resultsEl.scrollTop = restore.scroll;
+				});
+				return;
+			}
+			if (!restore) resultsLimit = RESULTS_PAGE_SIZE;
 		});
+	});
+
+	// Coming back from a stay restores the list scroll, list size and tray.
+	snapshot<{ scroll: number; limit: number; stage: TrayStage }>({
+		id: 'map-results',
+		capture: () => ({ scroll: resultsEl?.scrollTop ?? 0, limit: resultsLimit, stage: trayStage }),
+		restore: (saved) => {
+			trayStage = saved.stage;
+			pendingRestore = { scroll: saved.scroll, limit: saved.limit };
+		}
 	});
 
 	$effect(() => {
@@ -132,8 +233,11 @@
 		if (count <= EXACT_COUNT_LIMIT) return `${count} ${count === 1 ? 'stay' : 'stays'}`;
 		return `${EXACT_COUNT_LIMIT}+ stays`;
 	}
+	const placeName = $derived(
+		areaBox ? 'this map area' : (result?.destination?.name ?? '') || rawWhere
+	);
 	const trayHeading = $derived(
-		`${staysCountLabel(listed.length)}${rawWhere ? ` in ${rawWhere}` : ''}`
+		`${staysCountLabel(listed.length)}${placeName ? ` in ${placeName}` : ''}`
 	);
 	let filtersOpen = $state(false);
 
@@ -262,9 +366,6 @@
 		});
 	});
 
-	const rawWhen = $derived(page.url.searchParams.get('dates') ?? '');
-	const rawGuests = $derived(page.url.searchParams.get('guests') ?? '');
-
 	$effect(() => {
 		search.state.where = rawWhere;
 	});
@@ -309,16 +410,83 @@
 		}
 		search.closePanel();
 		openForQuery(params.get('where') ?? '');
+		framedFor = '';
+		movedByUser = false;
 		const target = params.size ? resolve(`/map?${params.toString()}`) : resolve('/map');
-		void goto(target, { replace: true });
+		// A new place is a new history entry, so Back returns to the last search.
+		void goto(target, { replace: !params.get('where') });
 	}
 
 	function onSearchClear() {
 		search.clearAll();
 		search.closePanel();
 		openForQuery('');
+		movedByUser = false;
 		void goto(resolve('/map'), { replace: true });
 	}
+
+	function withParams(change: (params: URLSearchParams) => void) {
+		const params = new URLSearchParams(page.url.search);
+		change(params);
+		return resolve(params.size ? `/map?${params.toString()}` : '/map');
+	}
+
+	function searchThisArea() {
+		const map = coetMap?.map;
+		if (!map) return;
+		// Only the part of the map the guest can see: not under the list or the bar.
+		const canvas = map.getCanvas();
+		const padding = mapPadding();
+		const corner = map.unproject([padding.left, padding.top]);
+		const far = map.unproject([canvas.clientWidth, canvas.clientHeight]);
+		const area: Bounds = {
+			west: Math.min(corner.lng, far.lng),
+			south: Math.min(corner.lat, far.lat),
+			east: Math.max(corner.lng, far.lng),
+			north: Math.max(corner.lat, far.lat)
+		};
+		movedByUser = false;
+		void goto(
+			withParams((params) => {
+				params.delete('where');
+				params.delete('map');
+				params.set('bbox', boundsParam(area));
+			})
+		);
+	}
+
+	function runEmptyAction() {
+		switch (empty.action) {
+			case 'clear_filters':
+				clearFilters();
+				break;
+			case 'clear_dates':
+				void goto(
+					withParams((params) => {
+						params.delete('dates');
+					}),
+					{ replace: true }
+				);
+				break;
+			case 'fewer_guests':
+				search.openPanel('who');
+				break;
+			case 'zoom_out':
+				coetMap?.map.zoomOut();
+				break;
+			case 'retry':
+				retryTick += 1;
+				break;
+		}
+	}
+
+	const EMPTY_ACTION_LABELS = {
+		clear_filters: 'Clear filters',
+		clear_dates: 'Change dates',
+		fewer_guests: 'Change guests',
+		zoom_out: 'Zoom out',
+		retry: 'Try again'
+	} as const;
 
 	interface Preview {
 		id: string;
@@ -705,6 +873,7 @@
 			}
 			return;
 		}
+		if (serverSearch) return;
 		const lookup = new AbortController();
 		findPlace(query, lookup.signal)
 			.then((place) => {
@@ -718,6 +887,85 @@
 		return () => {
 			lookup.abort();
 		};
+	});
+
+	// Back from a stay keeps the map where the guest left it.
+	const restoredCamera = untrack(() => {
+		const [lat, lon, zoom] = (page.url.searchParams.get('map') ?? '').split(',').map(Number);
+		return [lat, lon, zoom].every((value) => Number.isFinite(value))
+			? { lat: lat ?? 0, lon: lon ?? 0, zoom: zoom ?? MAP_MIN_ZOOM, bearing: 0, pitch: 0 }
+			: null;
+	});
+	let framedFor = '';
+	let skipFirstFrame = restoredCamera !== null;
+	let movedByUser = $state(false);
+	const CAMERA_WRITE_MS = 500;
+	let cameraTimer: ReturnType<typeof setTimeout> | undefined;
+
+	$effect(() => {
+		const map = coetMap;
+		const found = result;
+		if (!map || !found || areaBox || !searchActive) return;
+		const destination = found.destination;
+		const key = `${destination?.id ?? ''}|${found.listings.length}`;
+		if (key === framedFor) return;
+		framedFor = key;
+		if (skipFirstFrame) {
+			skipFirstFrame = false;
+			return;
+		}
+		const points = resultStays.map((stay) => stay.coords);
+		const box = destination?.bounds;
+		const west = Math.min(...points.map((point) => point.lon), box?.west ?? Infinity);
+		const east = Math.max(...points.map((point) => point.lon), box?.east ?? -Infinity);
+		const south = Math.min(...points.map((point) => point.lat), box?.south ?? Infinity);
+		const north = Math.max(...points.map((point) => point.lat), box?.north ?? -Infinity);
+		if (![west, east, south, north].every(Number.isFinite)) return;
+		untrack(() => {
+			flyToPlace(map, {
+				lat: (south + north) / 2,
+				lon: (west + east) / 2,
+				bounds: [west, south, east, north]
+			});
+		});
+	});
+
+	$effect(() => {
+		const map = coetMap;
+		if (!map) return;
+		const onMoveEnd = (event: { originalEvent?: unknown }) => {
+			if (!event.originalEvent) return;
+			movedByUser = true;
+			clearTimeout(cameraTimer);
+			cameraTimer = setTimeout(() => {
+				const center = map.map.getCenter();
+				const camera = [center.lat, center.lng, map.map.getZoom()]
+					.map((value) => value.toFixed(4))
+					.join(',');
+				void goto(
+					withParams((params) => {
+						params.set('map', camera);
+					}),
+					{ state: page.state, shallow: true, replace: true }
+				);
+			}, CAMERA_WRITE_MS);
+		};
+		map.map.on('moveend', onMoveEnd);
+		return () => {
+			clearTimeout(cameraTimer);
+			map.map.off('moveend', onMoveEnd);
+		};
+	});
+
+	$effect(() => {
+		const map = coetMap;
+		if (!map) return;
+		for (const stay of resultStays) {
+			if (pins[stay.id]) continue;
+			const pin = pinFor(stay);
+			pins[stay.id] = pin;
+			map.addMarker({ ...stay.coords, element: markerHolder(pin), anchor: 'center' });
+		}
 	});
 
 	async function recenter() {
@@ -775,7 +1023,7 @@
 >
 	<div class="map">
 		<BaseMap
-			camera={globeCamera()}
+			camera={restoredCamera ?? globeCamera()}
 			zoomRange={[Math.min(MAP_MIN_ZOOM, globeFitZoom(mapPadding())), MAP_MAX_ZOOM]}
 			label="Map of stays"
 			bind:failed={mapFailed}
@@ -805,6 +1053,18 @@
 			<StayFilterChips {filters} />
 		{/snippet}
 	</SiteBar>
+
+	{#if movedByUser && searchActive && !mapFailed}
+		<button
+			type="button"
+			class="search-area"
+			onclick={searchThisArea}
+			transition:fly={{ y: -8, duration: motionMs(200), easing: cubicOut }}
+		>
+			<Icon name="search" size={16} />
+			Search this area
+		</button>
+	{/if}
 
 	<div class="controls">
 		<div class="bar-actions">
@@ -892,6 +1152,7 @@
 			</div>
 		</div>
 		<ul
+			class:stale={searching && !!result}
 			class="results"
 			{@attach holdListForPull}
 			bind:this={resultsEl}
@@ -899,6 +1160,20 @@
 			aria-busy={!resultsReady}
 			inert={peeking}
 		>
+			{#if searchFailed}
+				<li class="map-failed">
+					<Banner tone="error" title="Search did not load"
+						>Check your connection and try again.</Banner
+					>
+					<Button
+						variant="secondary"
+						size="sm"
+						onclick={() => {
+							retryTick += 1;
+						}}>Try again</Button
+					>
+				</li>
+			{/if}
 			{#if mapFailed}
 				<li class="map-failed">
 					<Banner tone="error" title="The map did not load">You can still browse stays here.</Banner
@@ -906,14 +1181,14 @@
 					<Button variant="secondary" size="sm" onclick={reloadPage}>Try again</Button>
 				</li>
 			{/if}
-			{#if !resultsReady}
+			{#if !resultsReady || (searching && !result)}
 				{#each SKELETON_CARDS as n (n)}
 					<li aria-hidden="true">
 						<ListingCardSkeleton />
 					</li>
 				{/each}
 			{/if}
-			{#each resultsReady ? shownResults : [] as stay, index (stay.id)}
+			{#each resultsReady && !(searching && !result) ? shownResults : [] as stay, index (stay.id)}
 				<li
 					id="stay-{stay.id}"
 					class="result"
@@ -930,15 +1205,28 @@
 			{#if resultsReady && hasMoreResults}
 				<li class="more-sentinel" bind:this={moreSentinel} aria-hidden="true"></li>
 			{/if}
-			{#if resultsReady && listed.length === 0}
+			{#if resultsReady && !searching && !searchFailed && listed.length === 0}
 				<li class="empty">
 					<StateScreen
 						fill={false}
-						title="No stays here yet"
-						message="Try a different place or loosen your filters."
-						actionLabel={activeFilterCount > 0 ? 'Clear filters' : undefined}
-						onaction={clearFilters}
+						title={empty.title}
+						message={empty.message}
+						actionLabel={empty.action ? EMPTY_ACTION_LABELS[empty.action] : undefined}
+						onaction={runEmptyAction}
 					/>
+					{#if result?.suggestions.length}
+						<ul class="did-you-mean" aria-label="Places with stays">
+							{#each result.suggestions as suggestion (suggestion.id)}
+								<li>
+									<a href={resolve(`/map?where=${encodeURIComponent(suggestion.name)}`)}>
+										{suggestion.label || suggestion.name}
+										<span>{suggestion.listings} {suggestion.listings === 1 ? 'stay' : 'stays'}</span
+										>
+									</a>
+								</li>
+							{/each}
+						</ul>
+					{/if}
 				</li>
 			{/if}
 		</ul>
@@ -1719,6 +2007,55 @@
 		.page .tray.peek:not(.dragging) .results {
 			visibility: hidden;
 		}
+	}
+	.search-area {
+		position: fixed;
+		top: calc(var(--site-bar-height) + 12px);
+		left: 50%;
+		z-index: 6;
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		height: 40px;
+		padding: 0 18px;
+		border: 0;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-raised);
+		color: var(--bg-ink);
+		font: inherit;
+		font-size: 14px;
+		font-weight: 500;
+		transform: translateX(-50%);
+		cursor: pointer;
+	}
+	.search-area:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 3px;
+	}
+	.results.stale {
+		opacity: 0.6;
+		transition: opacity 160ms ease-out;
+	}
+	.did-you-mean {
+		display: grid;
+		gap: 8px;
+		margin: 16px 0 0;
+		padding: 0;
+		list-style: none;
+	}
+	.did-you-mean a {
+		display: flex;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 12px 16px;
+		border-radius: var(--bg-radius-field, 16px);
+		background: var(--bg-sunken);
+		color: var(--bg-ink);
+		text-decoration: none;
+	}
+	.did-you-mean span {
+		color: var(--bg-ink-2);
 	}
 	.map-failed {
 		grid-column: 1 / -1;

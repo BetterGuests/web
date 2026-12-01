@@ -9,6 +9,8 @@
 	import { debounce } from '#lib/ui/debounce.ts';
 	import { CITY_PLACES, artFor } from '#lib/stays/cityArt.ts';
 	import { loadRecentSearches } from '#lib/stays/recentSearches.ts';
+	import type { DestinationSuggestion } from '#lib/stays/destinationSearch.ts';
+	import { suggestDestinations } from '#lib/stays/destinationSearchApi.ts';
 	import { FLEX_OPTIONS, GUEST_KINDS, STAY_LENGTHS } from '#lib/stays/search.svelte.ts';
 	import { upcomingMonthTiles } from '#lib/stays/calendar.ts';
 	import type { CityArt, Search, SearchPanel } from '#lib/stays/types.ts';
@@ -79,6 +81,29 @@
 		return commitQuery.cancel;
 	});
 	const shownRecents = $derived(query ? [] : recents.slice(0, MAX_RECENTS));
+	// Places with stays come from the server, which knows regions, parks and
+	// misspellings ("Smokey Mountains"). The typed text is already debounced, and
+	// each new keystroke cancels the last request.
+	let serverPlaces = $state<DestinationSuggestion[]>([]);
+	$effect(() => {
+		const text = query;
+		if (!text.trim()) {
+			serverPlaces = [];
+			return;
+		}
+		const controller = new AbortController();
+		suggestDestinations(text, controller.signal)
+			.then((found) => {
+				if (!controller.signal.aborted) serverPlaces = found;
+			})
+			.catch(() => {
+				if (!controller.signal.aborted) serverPlaces = [];
+			});
+		return () => {
+			controller.abort();
+		};
+	});
+	const plural = (count: number) => `${count} ${count === 1 ? 'stay' : 'stays'}`;
 	const visiblePlaces = $derived(
 		(query
 			? PLACES.filter((place) => place.value.toLowerCase().includes(query.toLowerCase()))
@@ -128,6 +153,29 @@
 						</span>
 					</button>
 				</li>
+			</ul>
+		{/if}
+		{#if serverPlaces.length}
+			<span class="suggested">Places with stays</span>
+			<ul class="places">
+				{#each serverPlaces as place, index (place.id)}
+					<li style:--i={index}>
+						<button
+							type="button"
+							class="place"
+							class:on={criteria.where === place.name}
+							onclick={() => {
+								search.pickPlace(place.name);
+							}}
+						>
+							{@render tile(artFor(place.name))}
+							<span class="place-text">
+								<span class="place-name">{place.label || place.name}</span>
+								<span class="place-hint">{plural(place.listings)}</span>
+							</span>
+						</button>
+					</li>
+				{/each}
 			</ul>
 		{/if}
 		{#if shownRecents.length}
