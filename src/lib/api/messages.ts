@@ -236,12 +236,6 @@ export async function toggleReaction(
 	return parseReactions(readArray(raw, 'reactions'));
 }
 
-export async function sendTyping(conversationId: string): Promise<void> {
-	await api(`/api/v1/conversations/${encodeURIComponent(conversationId)}/typing`, {
-		method: 'POST'
-	});
-}
-
 export async function markRead(id: string): Promise<void> {
 	await api(`/api/v1/conversations/${encodeURIComponent(id)}/read`, { method: 'POST' });
 }

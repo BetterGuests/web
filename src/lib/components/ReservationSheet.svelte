@@ -60,7 +60,7 @@
 	}
 </script>
 
-<Modal bind:open {title} grab onclose={closed}>
+<Modal bind:open {title} onclose={closed}>
 	{#if data}
 		{#key data.bookingId}
 			<ReservationDetail {data} sheet onreload={reload} ontitle={showTitle} />

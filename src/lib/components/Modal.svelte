@@ -12,7 +12,6 @@
 		narrow?: boolean;
 		bare?: boolean;
 		sheet?: boolean;
-		grab?: boolean;
 		compact?: boolean;
 		confirm?: boolean;
 		even?: boolean;
@@ -31,7 +30,6 @@
 		narrow = false,
 		bare = false,
 		sheet = false,
-		grab = false,
 		compact = false,
 		confirm = false,
 		even = false,
@@ -72,7 +70,7 @@
 	});
 
 	function startPull(event: PointerEvent) {
-		if (!grab || !(event.currentTarget instanceof HTMLElement)) return;
+		if (narrow || !(event.currentTarget instanceof HTMLElement)) return;
 		if (event.target instanceof Element && event.target.closest('button')) return;
 		pullStart = event.clientY;
 		pulled = 0;
@@ -141,7 +139,7 @@
 	class:compact
 	class:confirm
 	class:even
-	class:grab
+	class:grab={!narrow}
 	class:solo-back={backReplacesClose && !!onback}
 	aria-label={title}
 	onclose={handleClose}
@@ -159,7 +157,7 @@
 			onpointerup={endPull}
 			onpointercancel={endPull}
 		>
-			{#if grab}<span class="grabber" aria-hidden="true"></span>{/if}
+			{#if !narrow}<span class="grabber" aria-hidden="true"></span>{/if}
 			{#if !compact && !(backReplacesClose && onback)}
 				<div class="dismiss">
 					<CloseButton tone={confirm ? 'bare' : 'solid'} onclick={requestClose} />
