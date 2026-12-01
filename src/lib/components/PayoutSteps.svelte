@@ -34,7 +34,7 @@
 	]);
 </script>
 
-<section class="block" aria-labelledby="steps-title">
+<section class="block bg-panel" aria-labelledby="steps-title">
 	<h2 id="steps-title">How your money gets sent</h2>
 	<ol>
 		{#each steps as step (step.title)}
@@ -57,8 +57,6 @@
 
 <style>
 	.block {
-		display: flex;
-		flex-direction: column;
 		gap: 14px;
 	}
 	h2 {

@@ -61,8 +61,10 @@
 		gap: 4px;
 		height: 100%;
 		box-sizing: border-box;
-		padding-left: 14px;
-		border-left: 2px solid var(--bg-hairline);
+		padding: 16px 20px;
+		border-radius: 22px;
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-rest);
 		color: inherit;
 		text-decoration: none;
 	}
@@ -82,13 +84,6 @@
 		.row {
 			grid-auto-columns: 244px;
 			gap: 12px;
-		}
-		.stay {
-			padding: 16px;
-			border-left: 0;
-			border-radius: 18px;
-			background: var(--bg-card);
-			box-shadow: var(--bg-shadow-rest);
 		}
 		.name {
 			font-size: 16px;

@@ -8,14 +8,19 @@
 	import type { PendingSubmission, ReviewDecision } from '#lib/cashback/types.ts';
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Button } from '#lib/brand/index.ts';
+	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
+	import { queueOrder } from '#lib/trips/swipe.ts';
 
 	let { data }: PageProps = $props();
 
 	let reviewedIds = $state<string[]>([]);
 	let outcome = $state('');
+	let skipped = $state<string[]>([]);
 
 	const queue = $derived(reviewQueue(data.items, reviewedIds));
+	const current = $derived(
+		queue.state === 'waiting' ? queueOrder(queue.items, skipped)[0] : undefined
+	);
 
 	function when(iso: string) {
 		const date = new Date(iso);
@@ -33,6 +38,10 @@
 		reviewedIds = [...reviewedIds, item.id];
 		outcome = reviewOutcome(item.taskLabel, decision);
 	}
+
+	function skip(id: string) {
+		skipped = [...skipped.filter((other) => other !== id), id];
+	}
 </script>
 
 {#if data.error}
@@ -45,75 +54,63 @@
 {:else}
 	<QueuePage title={queue.title} backHref="/hosting">
 		<p class="status" role="status">{outcome}</p>
-		{#if queue.state === 'waiting'}
+		{#if queue.state === 'waiting' && current}
 			<p class="lede">{queue.summary}</p>
-			<ul class="row">
-				{#each queue.items as item (item.id)}
-					<li class="entry">
-						<PhotoReviewCard
-							submissionId={item.id}
-							label={item.taskLabel}
-							meta={photoMeta(item, when(item.createdAt))}
-							photoUrl={item.photoUrl}
-							onreviewed={(decision: ReviewDecision) => {
-								reviewed(item, decision);
-							}}
-						/>
-						<a
-							class="stay-link"
-							href={resolve('/hosting/reservations/[bookingId]', { bookingId: item.bookingId })}
-							>See the reservation</a
-						>
-					</li>
-				{/each}
-			</ul>
+			{#key current.id}
+				<PhotoReviewCard
+					submissionId={current.id}
+					label={current.taskLabel}
+					meta={photoMeta(current, when(current.createdAt))}
+					photoUrl={current.photoUrl}
+					onreviewed={(decision: ReviewDecision) => {
+						reviewed(current, decision);
+					}}
+					onskip={queue.items.length > 1
+						? () => {
+								skip(current.id);
+							}
+						: undefined}
+				/>
+				<a
+					class="stay-link"
+					href={resolve('/hosting/reservations/[bookingId]', { bookingId: current.bookingId })}
+					>See the reservation</a
+				>
+			{/key}
 		{:else}
-			<p class="lede">No photos waiting.</p>
+			<ProfileEmpty
+				image="/icons/cash-stack.webp"
+				title="No photos waiting"
+				message="New chore photos from your guests show up here."
+				actionLabel="Payouts"
+				href={resolve('/hosting/payouts')}
+			/>
 		{/if}
-		<div class="next">
-			<Button variant="secondary" size="md" href={resolve('/hosting/payouts')}>Payouts</Button>
-		</div>
 	</QueuePage>
 {/if}
 
 <style>
-	.lede {
-		margin: 0;
-		color: var(--bg-ink-2);
-		font-size: 15px;
-		line-height: 1.45;
-	}
+	.lede,
 	.status {
 		margin: 0;
+		font-size: 15px;
+		line-height: 1.45;
+		text-align: center;
+		text-wrap: pretty;
+	}
+	.lede {
+		color: var(--bg-ink-2);
+	}
+	.status {
 		color: var(--bg-ink);
-		font-size: 14px;
 	}
 	.status:empty {
 		display: none;
 	}
-	.row {
-		display: grid;
-		grid-auto-flow: column;
-		grid-auto-columns: min(360px, 85%);
-		align-items: start;
-		gap: 16px;
-		margin: 0;
-		padding: 4px 0 12px;
-		overflow-x: auto;
-		list-style: none;
-		scrollbar-width: none;
-	}
-	.entry {
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-		min-width: 0;
-	}
 	.stay-link {
-		align-self: flex-start;
-		padding: 0 4px;
+		align-self: center;
 		color: var(--bg-ink-2);
-		font-size: 13px;
+		font-size: 14px;
 		text-decoration: none;
 	}
 	.stay-link:hover {
@@ -123,8 +120,5 @@
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 		border-radius: 4px;
-	}
-	.next {
-		align-self: flex-start;
 	}
 </style>

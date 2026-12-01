@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
+	import FormSkeleton from '#lib/components/FormSkeleton.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -18,7 +19,7 @@
 	import { trackConversion } from '#lib/analytics/conversions.ts';
 	import { idCheckPath, needsIdCheck } from '#lib/auth/hostGate.ts';
 	import { getVerificationStatus } from '#lib/api/verificationStatus.ts';
-	import { BrandLoader, Button } from '#lib/brand/index.ts';
+	import { Button } from '#lib/brand/index.ts';
 	import { fireworks } from '#lib/brand/components/celebrate.ts';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import ChoreEditor from '#lib/components/ChoreEditor.svelte';
@@ -166,7 +167,7 @@
 	<ListingTopBar onexit={exit} />
 	<main class="content">
 		{#if phase === 'loading'}
-			<BrandLoader />
+			<FormSkeleton />
 		{:else if phase === 'id'}
 			<h1>First, verify your ID</h1>
 			<p class="lede">

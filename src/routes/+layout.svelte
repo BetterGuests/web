@@ -11,6 +11,8 @@
 	import '#lib/ui/leather.css';
 	import '#lib/ui/state-fill.css';
 	import '#lib/ui/focus-ring.css';
+	import '#lib/ui/panel.css';
+	import '#lib/ui/panel.css';
 	import '#lib/ui/status-bleed.css';
 	import { ClerkProvider } from 'svelte-clerk';
 	import { setApiBaseUrl } from '#lib/api/api.ts';

@@ -6,13 +6,14 @@
 	import StayPayoutCard from '#lib/components/StayPayoutCard.svelte';
 	import type { PageProps } from './$types';
 	import type { ReviewDecision } from '#lib/cashback/types.ts';
-	import { refreshAll } from '$app/navigation';
+	import { goto, refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { BookingDetail } from '#lib/api/bookings.ts';
 	import { Avatar, Button, TextField } from '#lib/brand/index.ts';
 	import GuestRating from '#lib/components/GuestRating.svelte';
 	import HostTripCard from '#lib/components/HostTripCard.svelte';
 	import PageShell from '#lib/components/PageShell.svelte';
+	import ReservationSkeleton from '#lib/components/ReservationSkeleton.svelte';
 	import { formatMoney, formatWhen, isReviewOpen } from '#lib/cashback/bundles.ts';
 	import { reviewSubmission } from '#lib/cashback/cashback.ts';
 	import { stayPhotos } from '#lib/cashback/reviewQueue.ts';
@@ -21,9 +22,24 @@
 
 	let { data }: PageProps = $props();
 
-	const trip = $derived(data.trip);
+	let loaded = $state.raw<Awaited<PageProps['data']['screen']> | null>(null);
+	const view = $derived(loaded?.bookingId === data.bookingId ? loaded : null);
+
+	$effect(() => {
+		const pending = data.screen;
+		void pending.then((screen) => {
+			if (pending !== data.screen) return;
+			if (screen.booking?.role === 'guest') {
+				void goto(resolve('/trips/[id]', { id: screen.bookingId }), { replace: true });
+				return;
+			}
+			loaded = screen;
+		});
+	});
+
+	const trip = $derived(view?.trip ?? null);
 	let changed = $state.raw<BookingDetail | null>(null);
-	const booking = $derived(changed?.id === data.bookingId ? changed : data.booking);
+	const booking = $derived(changed?.id === data.bookingId ? changed : (view?.booking ?? null));
 
 	function showBooking(updated: BookingDetail) {
 		changed = updated;
@@ -105,9 +121,13 @@
 	{/if}
 {/snippet}
 
-{#if !booking}
+{#if !view}
+	<PageShell title="Reservation" column="split">
+		<ReservationSkeleton />
+	</PageShell>
+{:else if !booking}
 	<PageShell title="Reservation" narrow>
-		<ProblemScreen error={data.error} onretry={refreshAll} backHref="/hosting" />
+		<ProblemScreen error={view.error} onretry={refreshAll} backHref="/hosting" />
 	</PageShell>
 {:else if booking.status === 'requested'}
 	<PageShell title="Booking request" narrow>
@@ -122,7 +142,8 @@
 			</div>
 
 			<div class="content">
-				<div class="guest">
+				<section class="guest bg-panel" aria-labelledby="guest-title">
+					<h2 id="guest-title">Guest</h2>
 					{@render guestProfileLink(booking)}
 					<p class="meta">
 						{booking.listingTitle}{booking.listingPlace ? ` · ${booking.listingPlace}` : ''}
@@ -136,10 +157,10 @@
 						<GuestRating bookingId={booking.id} guestName={booking.guestName} />
 						<ReviewSummary source="guest" id={booking.id} />
 					{/key}
-				</div>
+				</section>
 
 				{#if trip && (waiting.length || trip.bundles.length)}
-					<section class="photos" aria-labelledby="photos-title">
+					<section class="photos bg-panel" aria-labelledby="photos-title">
 						<h2 id="photos-title">Chore photos</h2>
 						<p class="lede">
 							{#if !reviewOpen}
@@ -162,76 +183,83 @@
 							</section>
 						{/if}
 
-						{#each reviewOpen ? waiting : [] as t (t.key)}
-							<section class="item" aria-label={t.label}>
-								<div class="frame">
-									{#if t.photoUrl && !brokenPhotos[t.photoUrl]}
-										<img
-											src={t.photoUrl}
-											alt="Guest photo of {t.label.toLowerCase()}"
-											onerror={() => t.photoUrl && (brokenPhotos[t.photoUrl] = true)}
-										/>
-									{:else}
-										<span class="meta nophoto">Photo preview is not available.</span>
-									{/if}
-								</div>
-								<div class="body">
-									<h3>{t.label}</h3>
-									<p class="meta">{t.bundleLabel} · {t.hint}</p>
-
-									{#if !t.submissionId}
-										<p class="error" role="alert">
-											We cannot review this photo yet. Reload the page and try again.
-										</p>
-									{:else if noteKey === t.key}
-										<form
-											class="note"
-											onsubmit={(e) => {
-												e.preventDefault();
-												void review(t, 'reject');
-											}}
-										>
-											<TextField
-												label="Why are you rejecting this photo?"
-												bind:value={note}
-												error={noteError}
-												maxlength={500}
-												required
-											/>
-											<div class="actions">
-												<Button variant="danger" type="submit" size="md" loading={busyKey === t.key}
-													>Reject photo</Button
-												>
-												<Button
-													variant="ghost"
-													size="sm"
-													disabled={busyKey === t.key}
-													onclick={() => (noteKey = null)}>Cancel</Button
-												>
-											</div>
-										</form>
-									{:else}
-										<div class="actions">
-											<Button
-												size="md"
-												loading={busyKey === t.key}
-												disabled={!!busyKey}
-												onclick={() => review(t, 'approve')}>Accept</Button
-											>
-											<Button
-												size="md"
-												variant="danger"
-												disabled={!!busyKey}
-												onclick={() => {
-													openNote(t.key);
-												}}>Reject</Button
-											>
+						{#if reviewOpen && waiting.length}
+							<div class="shots">
+								{#each waiting as t (t.key)}
+									<section class="item" aria-label={t.label}>
+										<div class="frame">
+											{#if t.photoUrl && !brokenPhotos[t.photoUrl]}
+												<img
+													src={t.photoUrl}
+													alt="Guest photo of {t.label.toLowerCase()}"
+													onerror={() => t.photoUrl && (brokenPhotos[t.photoUrl] = true)}
+												/>
+											{:else}
+												<span class="meta nophoto">Photo preview is not available.</span>
+											{/if}
 										</div>
-									{/if}
-									<ErrorToast message={errors[t.key]} />
-								</div>
-							</section>
-						{/each}
+										<div class="body">
+											<h3>{t.label}</h3>
+											<p class="meta">{t.bundleLabel} · {t.hint}</p>
+
+											{#if !t.submissionId}
+												<p class="error" role="alert">
+													We cannot review this photo yet. Reload the page and try again.
+												</p>
+											{:else if noteKey === t.key}
+												<form
+													class="note"
+													onsubmit={(e) => {
+														e.preventDefault();
+														void review(t, 'reject');
+													}}
+												>
+													<TextField
+														label="Why are you rejecting this photo?"
+														bind:value={note}
+														error={noteError}
+														maxlength={500}
+														required
+													/>
+													<div class="actions">
+														<Button
+															variant="danger"
+															type="submit"
+															size="md"
+															loading={busyKey === t.key}>Reject photo</Button
+														>
+														<Button
+															variant="ghost"
+															size="sm"
+															disabled={busyKey === t.key}
+															onclick={() => (noteKey = null)}>Cancel</Button
+														>
+													</div>
+												</form>
+											{:else}
+												<div class="actions">
+													<Button
+														size="md"
+														loading={busyKey === t.key}
+														disabled={!!busyKey}
+														onclick={() => review(t, 'approve')}>Accept</Button
+													>
+													<Button
+														size="md"
+														variant="danger"
+														disabled={!!busyKey}
+														onclick={() => {
+															openNote(t.key);
+														}}>Reject</Button
+													>
+												</div>
+											{/if}
+											<ErrorToast message={errors[t.key]} />
+										</div>
+									</section>
+								{/each}
+							</div>
+						{/if}
 
 						<p class="row">
 							<span>
@@ -249,7 +277,7 @@
 								)} of {formatMoney(trip.cap)}
 							</span>
 						</p>
-						{#if !data.payout}
+						{#if !view.payout}
 							<Button variant="secondary" size="md" href={resolve('/hosting/payouts')}>
 								Payouts
 							</Button>
@@ -257,10 +285,10 @@
 					</section>
 				{/if}
 
-				{#if data.payout}
-					<StayPayoutCard payout={data.payout} />
-				{:else if data.payout === undefined}
-					<div class="payout-problem" role="alert">
+				{#if view.payout}
+					<StayPayoutCard payout={view.payout} />
+				{:else if view.payout === undefined}
+					<div class="payout-problem bg-panel" role="alert">
 						<p class="lede">We could not load your payout for this stay.</p>
 						<Button variant="secondary" size="md" onclick={() => refreshAll()}>Try again</Button>
 					</div>
@@ -283,7 +311,7 @@
 		grid-column: 1;
 		grid-row: 1;
 		flex-direction: column;
-		gap: 40px;
+		gap: 16px;
 		min-width: 0;
 	}
 	.card-column {
@@ -294,14 +322,7 @@
 	.guest,
 	.photos,
 	.payout-problem {
-		display: flex;
-		flex-direction: column;
 		align-items: flex-start;
-		gap: 12px;
-	}
-	.photos {
-		padding-top: 32px;
-		border-top: 1px solid var(--bg-hairline);
 	}
 	h2,
 	h3,
@@ -354,10 +375,27 @@
 		font-size: 14px;
 		line-height: 1.45;
 	}
-	.notice,
-	.item {
+	.notice {
 		width: 100%;
 		max-width: 480px;
+	}
+	.shots {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: min(280px, 82%);
+		align-self: stretch;
+		align-items: start;
+		gap: 14px;
+		min-width: 0;
+		padding: 4px;
+		margin-inline: -4px;
+		overflow-x: auto;
+		scroll-snap-type: x proximity;
+		scrollbar-width: none;
+	}
+	.item {
+		min-width: 0;
+		scroll-snap-align: start;
 	}
 	.notice {
 		display: flex;

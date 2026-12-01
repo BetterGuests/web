@@ -6,6 +6,7 @@
 	import HostStayRow from '#lib/components/HostStayRow.svelte';
 	import ListingCalendar from '#lib/components/ListingCalendar.svelte';
 	import ListingToolSheet from '#lib/components/ListingToolSheet.svelte';
+	import PanelEmpty from '#lib/components/PanelEmpty.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import type { BlockedDates } from '#lib/stays/calendarSync.ts';
 	import { hostCover } from '#lib/stays/hostCovers.svelte.ts';
@@ -112,11 +113,14 @@
 	{#if board.requests.length > 0}
 		<HostStayRow title="Booking requests" stays={board.requests} showListing={false} />
 	{/if}
+	{#if current.length > 0}
+		<HostStayRow title="Stays" stays={current} showListing={false} />
+	{/if}
 	{#key listingId}
 		<div class="columns">
-			<div class="column">
+			<section class="bg-panel" aria-label="Calendar">
 				<ListingCalendar {bookings} blocks={hub.blocks[listingId] ?? []} />
-				<div class="date-tools">
+				<div class="date-tools bg-panel-flush">
 					<Button
 						variant="secondary"
 						size="md"
@@ -132,20 +136,17 @@
 						}}>Sync calendars</Button
 					>
 				</div>
-			</div>
-			<div class="column">
-				<section class="group" aria-labelledby="listing-messages">
-					<h2 id="listing-messages">Messages</h2>
-					{#if conversations.length > 0}
+			</section>
+			<section class="bg-panel messages" aria-labelledby="listing-messages">
+				<h2 id="listing-messages">Messages</h2>
+				{#if conversations.length > 0}
+					<div class="conversations bg-panel-flush">
 						<ConversationList {conversations} flat onchange={hub.refresh} />
-					{:else}
-						<p class="quiet">No messages yet</p>
-					{/if}
-				</section>
-				{#if current.length > 0}
-					<HostStayRow title="Stays" stays={current} showListing={false} />
+					</div>
+				{:else}
+					<PanelEmpty image="/icons/chat-bubble.webp" message="No messages yet" />
 				{/if}
-			</div>
+			</section>
 		</div>
 	{/key}
 {/if}
@@ -215,36 +216,40 @@
 		outline-offset: 2px;
 	}
 	.columns {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-start;
-		gap: 32px;
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+		align-items: start;
+		gap: 16px;
 	}
-	.column {
-		display: flex;
-		flex: 1 1 360px;
-		flex-direction: column;
-		gap: 20px;
-		min-width: 0;
+	.columns :global(.calendar) {
+		width: 100%;
+		max-width: 520px;
+		align-self: center;
+		margin-inline: auto;
 	}
-	.group {
-		display: flex;
-		flex-direction: column;
-		gap: 12px;
+	.columns :global(.day.free) {
+		border-color: var(--bg-hairline);
+		background: transparent;
+	}
+	.columns :global(.day.free.today) {
+		border-color: var(--bg-accent);
 	}
 	.date-tools {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 10px;
 	}
+	.conversations :global(.row) {
+		--row-surface: var(--bg-card);
+		padding-inline: 8px;
+		box-shadow: none;
+	}
+	.conversations :global(.row:hover) {
+		--row-surface: var(--bg-sunken);
+	}
 	h2 {
 		margin: 0;
 		font-size: 19px;
 		font-weight: 500;
-	}
-	.quiet {
-		margin: 0;
-		color: var(--bg-ink-2);
-		font-size: 14px;
 	}
 </style>

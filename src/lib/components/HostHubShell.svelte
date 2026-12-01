@@ -6,9 +6,9 @@
 	import { listHostBookings, listHostListings } from '#lib/api/hosting.ts';
 	import { listConversations, type Conversation } from '#lib/api/messages.ts';
 	import { subscribeRealtime } from '#lib/api/realtime.svelte.ts';
-	import { Skeleton } from '#lib/brand/index.ts';
 	import DashboardTabs from '#lib/components/DashboardTabs.svelte';
 	import HostRail from '#lib/components/HostRail.svelte';
+	import HubSkeleton from '#lib/components/HubSkeleton.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
 	import { HOST_TABS } from '#lib/content/dashboardTabs.ts';
@@ -32,6 +32,9 @@
 	let failure = $state<unknown>(null);
 
 	const railed = $derived(page.route.id !== '/hosting/payouts');
+	const skeletonView = $derived(
+		!railed ? 'payouts' : page.params.listingId ? 'listing' : 'overview'
+	);
 
 	async function loadBlocks(places: readonly HostListing[]) {
 		await Promise.all(
@@ -132,9 +135,7 @@
 	{/snippet}
 	<SiteBar back condense center={hostTabs} />
 	{#if phase === 'loading'}
-		<div class="waiting bg-state-fill" aria-busy="true">
-			<Skeleton height="320px" radius="22px" />
-		</div>
+		<HubSkeleton view={skeletonView} />
 	{:else if phase === 'error'}
 		<div class="waiting"><ProblemScreen error={failure} onretry={load} /></div>
 	{:else}

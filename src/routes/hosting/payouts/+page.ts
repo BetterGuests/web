@@ -4,11 +4,15 @@ import type { PageLoad } from './$types';
 
 export const ssr = false;
 
-export const load: PageLoad = async ({ fetch }) => {
-	const activity = getPayoutActivity({ fetch }).catch(() => null);
+async function status(fetchImpl: typeof fetch) {
 	try {
-		return { payouts: await getPayoutStatus({ fetch }), activity, error: null };
+		return { payouts: await getPayoutStatus({ fetch: fetchImpl }), error: null };
 	} catch (error) {
-		return { payouts: null, activity, error: failureOf(error) };
+		return { payouts: null, error: failureOf(error) };
 	}
-};
+}
+
+export const load: PageLoad = ({ fetch }) => ({
+	status: status(fetch),
+	activity: getPayoutActivity({ fetch }).catch(() => null)
+});

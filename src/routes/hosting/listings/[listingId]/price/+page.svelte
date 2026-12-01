@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
+	import FormSkeleton from '#lib/components/FormSkeleton.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -15,7 +16,7 @@
 	} from '#lib/api/listingMedia.ts';
 	import { CLEANING_FEE_PROBLEM, cleaningFeeCents } from '#lib/stays/cleaningFee.ts';
 	import { MINIMUM_NIGHTS_PROBLEM, minimumNights } from '#lib/stays/minimumStay.ts';
-	import { BrandLoader, Button } from '#lib/brand/index.ts';
+	import { Button } from '#lib/brand/index.ts';
 	import ListingStepBar from '#lib/components/ListingStepBar.svelte';
 	import ListingTopBar from '#lib/components/ListingTopBar.svelte';
 	import { mediaFills } from '#lib/stays/listingBar.ts';
@@ -145,7 +146,7 @@
 		{#if phase !== 'error' && phase !== 'loading'}<h1>Set your price</h1>{/if}
 
 		{#if phase === 'loading'}
-			<BrandLoader />
+			<FormSkeleton />
 		{:else if phase === 'error' || !setup}
 			<ProblemScreen error={failure} onretry={load} />
 		{:else}

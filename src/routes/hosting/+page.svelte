@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { MediaQuery } from 'svelte/reactivity';
 	import GuestsToReview from '#lib/components/GuestsToReview.svelte';
 	import HostStayRow from '#lib/components/HostStayRow.svelte';
@@ -24,25 +25,48 @@
 </svelte:head>
 
 <h1 class="bg-visually-hidden">Overview</h1>
-<PhotosWaitingCard />
-<GuestsToReview />
 <PmsPrompt showPrompt={hub.listings.length === 0} onimported={() => void hub.refresh()} />
 {#if requests.length > 0}
 	<HostStayRow title="Booking requests" stays={requests} />
 {/if}
+<div class="todo">
+	<PhotosWaitingCard />
+	<GuestsToReview />
+</div>
 {#if timeline.rows.length > 0 && phone.current}
 	<HostWeek {timeline} blocks={hub.blocks} {today} />
 {:else if timeline.rows.length > 0}
 	<HostTimeline {timeline} blocks={hub.blocks} {today} />
+{:else if hub.listings.length === 0}
+	<ProfileEmpty
+		image="/icons/house.webp"
+		minHeight="360px"
+		title="No listings yet"
+		message="Publish a listing and bookings will show up here."
+		actionLabel="Create listing"
+		href={resolve('/hosting/new')}
+	/>
 {:else}
 	<ProfileEmpty
 		image="/icons/guests.png"
+		minHeight="360px"
 		title="Nothing booked yet"
 		message="Publish a listing and bookings will show up here."
+		actionLabel="Manage listings"
+		href={resolve('/hosting/listings')}
 	/>
 {/if}
 
 <style>
+	.todo {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+		align-items: start;
+		gap: 16px;
+	}
+	.todo:not(:has(*)) {
+		display: none;
+	}
 	.bg-visually-hidden {
 		position: absolute;
 		width: 1px;

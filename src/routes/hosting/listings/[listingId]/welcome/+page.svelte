@@ -11,12 +11,13 @@
 	} from '#lib/api/autoMessages.ts';
 	import { fetchListingSetup, type ListingSetup } from '#lib/api/listingMedia.ts';
 	import { getArrivalGuide } from '#lib/api/stays.ts';
-	import { BrandLoader, Button } from '#lib/brand/index.ts';
+	import { Button } from '#lib/brand/index.ts';
 	import AutoMessageOverlay from '#lib/components/AutoMessageOverlay.svelte';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import ListingStepBar from '#lib/components/ListingStepBar.svelte';
 	import ListingTopBar from '#lib/components/ListingTopBar.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
+	import FormSkeleton from '#lib/components/FormSkeleton.svelte';
 	import SummaryCard from '#lib/components/SummaryCard.svelte';
 	import { overviewAfter, withSaved, withoutMessage } from '#lib/stays/autoMessageOverview.ts';
 	import { fillIn, triggerLabel, type AutoMessageDraft } from '#lib/stays/autoMessages.ts';
@@ -148,7 +149,7 @@
 	<ListingTopBar onexit={exit} />
 	<main class="content">
 		{#if phase === 'loading'}
-			<BrandLoader />
+			<FormSkeleton />
 		{:else if phase === 'error' || !overview || !guide}
 			<ProblemScreen error={failure} onretry={load} />
 		{:else}

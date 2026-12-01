@@ -69,8 +69,10 @@
 		display: flex;
 		align-items: center;
 		gap: 14px;
-		max-width: 720px;
-		border-radius: 12px;
+		min-height: 80px;
+		padding: 16px 20px 16px 24px;
+		border-radius: var(--bg-radius-action-card);
+		background: var(--bg-card);
 		color: var(--bg-ink);
 		text-decoration: none;
 	}
@@ -86,7 +88,7 @@
 		width: 44px;
 		height: 44px;
 		overflow: hidden;
-		border: 2px solid var(--bg-ground);
+		border: 2px solid var(--bg-card);
 		border-radius: 12px;
 		background: var(--bg-sunken);
 	}

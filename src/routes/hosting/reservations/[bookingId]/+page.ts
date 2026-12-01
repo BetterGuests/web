@@ -1,4 +1,3 @@
-import { redirect } from '@sveltejs/kit';
 import { failureOf } from '#lib/api/api.ts';
 import { getBooking } from '#lib/api/bookings.ts';
 import { getHostBooking } from '#lib/cashback/cashback.ts';
@@ -7,16 +6,20 @@ import type { PageLoad } from './$types';
 
 export const ssr = false;
 
-export const load: PageLoad = async ({ params, fetch }) => {
-	const { bookingId } = params;
+async function reservation(bookingId: string, fetchImpl: typeof fetch) {
+	const options = { fetch: fetchImpl };
 	const [found, trip, payout] = await Promise.all([
-		getBooking(bookingId, { fetch }).then(
+		getBooking(bookingId, options).then(
 			(booking) => ({ booking, error: null }),
 			(error: unknown) => ({ booking: null, error: failureOf(error) })
 		),
-		getHostBooking(bookingId, { fetch }).catch(() => null),
-		getStayPayout(bookingId, { fetch }).catch(() => undefined)
+		getHostBooking(bookingId, options).catch(() => null),
+		getStayPayout(bookingId, options).catch(() => undefined)
 	]);
-	if (found.booking?.role === 'guest') redirect(307, `/trips/${encodeURIComponent(bookingId)}`);
 	return { bookingId, trip, payout, ...found };
-};
+}
+
+export const load: PageLoad = ({ params, fetch }) => ({
+	bookingId: params.bookingId,
+	screen: reservation(params.bookingId, fetch)
+});
