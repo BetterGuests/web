@@ -14,6 +14,7 @@
 	import SiteBar from '#lib/components/SiteBar.svelte';
 	import { HOST_TABS } from '#lib/content/dashboardTabs.ts';
 	import type { BlockedDates } from '#lib/stays/calendarSync.ts';
+	import { HOST_RUST } from '#lib/stays/hostTint.ts';
 	import { setHostHub } from '#lib/stays/hostHub.ts';
 	import type { HostListing } from '#lib/stays/hostListings.ts';
 	import { pmsImports } from '#lib/stays/pmsImports.svelte.ts';
@@ -151,6 +152,7 @@
 			brandStart
 			placement={tinted ? 'fixed' : 'sticky'}
 			overlay={tinted}
+			statusTint={tinted ? HOST_RUST : null}
 			clearOver={tinted ? heroEl : undefined}
 		/>
 	{:else}

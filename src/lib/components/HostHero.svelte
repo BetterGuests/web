@@ -4,6 +4,7 @@
 	import { getPayoutActivity } from '#lib/cashback/payouts.ts';
 	import PayoutLine from '#lib/components/PayoutLine.svelte';
 	import { viewSeries, type MonthEarned } from '#lib/payouts/earnings.ts';
+	import { HOST_RUST } from '#lib/stays/hostTint.ts';
 	import { localDay } from '#lib/stays/hostDashboard.ts';
 	import { pastMonth } from '#lib/stays/hostSummary.ts';
 
@@ -42,7 +43,12 @@
 	});
 </script>
 
-<section class="hero host-hero" bind:this={el} aria-label="Earnings in the past month">
+<section
+	class="hero host-hero"
+	bind:this={el}
+	style:--rust={HOST_RUST}
+	aria-label="Earnings in the past month"
+>
 	<div class="inner">
 		<div class="figure">
 			<p class="amount">
@@ -64,19 +70,16 @@
 	:global(html:has(.site-bar.over-photo):has(.host-hero)) {
 		background:
 			linear-gradient(var(--bg-ground), var(--bg-ground)) 0 240px / 100% 100% no-repeat,
-			color-mix(in srgb, var(--bg-accent) 66%, #1f0a00);
+			#a23c08;
 	}
 	.hero {
 		--chart-line: #fff4ec;
 		--chart-axis: rgba(255, 244, 236, 0.55);
-		--chart-ring: color-mix(in srgb, var(--bg-accent) 66%, #1f0a00);
+		--chart-ring: var(--rust);
 		box-sizing: border-box;
 		width: 100%;
 		padding: calc(env(safe-area-inset-top) + 88px) var(--bg-page-x) 0;
-		background:
-			radial-gradient(120% 140% at 0% 0%, rgba(255, 140, 70, 0.28), transparent 60%),
-			color-mix(in srgb, var(--bg-accent) 66%, #1f0a00);
-		box-shadow: inset 0 1px 0 rgba(255, 226, 205, 0.22);
+		background: var(--rust);
 		color: #fff4ec;
 	}
 	.inner {
@@ -120,22 +123,6 @@
 	.chart {
 		min-width: 0;
 		margin-inline: calc(-1 * var(--bg-page-x));
-	}
-	@media (prefers-color-scheme: dark) {
-		:global(:root:not([data-theme='light'])) .hero {
-			--chart-ring: color-mix(in srgb, var(--bg-accent) 52%, #140700);
-			background:
-				radial-gradient(120% 140% at 0% 0%, rgba(255, 140, 70, 0.2), transparent 60%),
-				color-mix(in srgb, var(--bg-accent) 52%, #140700);
-			box-shadow: inset 0 1px 0 rgba(255, 226, 205, 0.16);
-		}
-	}
-	:global(:root[data-theme='dark']) .hero {
-		--chart-ring: color-mix(in srgb, var(--bg-accent) 52%, #140700);
-		background:
-			radial-gradient(120% 140% at 0% 0%, rgba(255, 140, 70, 0.2), transparent 60%),
-			color-mix(in srgb, var(--bg-accent) 52%, #140700);
-		box-shadow: inset 0 1px 0 rgba(255, 226, 205, 0.16);
 	}
 	@media (min-width: 720px) {
 		.hero {
