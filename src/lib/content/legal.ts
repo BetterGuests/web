@@ -14,6 +14,7 @@ const DOCUMENT_POLICY_UPDATED = 'November 29, 2026';
 const ANALYTICS_UPDATED = 'November 27, 2026';
 const PICKS_UPDATED = 'November 29, 2026';
 const CLEANING_FEE_UPDATED = 'November 29, 2026';
+const HEALTH_DATA_UPDATED = 'November 30, 2026';
 
 export const pages: Readonly<Record<string, LegalPage>> = {
 	privacy: {
@@ -437,6 +438,54 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 			{ heading: 'Contact', body: [`Questions or deletion requests: ${CONTACT_PRIVACY}`] }
 		]
 	},
+	'consumer-health-data': {
+		title: 'Consumer health data privacy policy',
+		lead: 'For Washington and Nevada residents: how we handle data their laws treat as consumer health data.',
+		legal: true,
+		updated: HEALTH_DATA_UPDATED,
+		sections: [
+			{
+				heading: 'What this covers',
+				body: [
+					'Washington’s My Health My Data Act and Nevada’s consumer health data law can treat images of a face, such as the photo on a driver’s license or passport, as biometric data. We collect such images only for the ID check. We never collect health information, and we never measure faces for anyone in Washington.'
+				]
+			},
+			{
+				heading: 'What we collect and why',
+				list: [
+					'Photos of your ID, only when a booking needs an ID check, so a member of our team can confirm a real government ID was shown for your account.',
+					'We do not collect any other consumer health data.'
+				]
+			},
+			{
+				heading: 'Your consent',
+				body: [
+					'We ask for your separate consent on screen before you add any ID photo. You can withdraw it before you send your check, and your photos are deleted.'
+				]
+			},
+			{
+				heading: 'Sharing',
+				body: [
+					'We do not sell this data and do not share it with anyone outside BetterGuests, except when the law, a valid warrant or a subpoena requires it. Hosts see only a confirmation that an ID was reviewed.'
+				]
+			},
+			{
+				heading: 'How long we keep it',
+				body: [
+					'ID photos are deleted within minutes of a decision, after 7 days if no one has reviewed them, or when you cancel.'
+				]
+			},
+			{
+				heading: 'Your rights',
+				list: [
+					`Ask whether we hold consumer health data about you, get a copy, or have it deleted, at ${CONTACT_PRIVACY}.`,
+					'Withdraw your consent at any time; we will not refuse to serve you for doing so beyond what the ID check itself needs.',
+					`If we decline your request, you can appeal by replying to our answer or writing to ${CONTACT_PRIVACY}; a different person reviews it. You can also contact your state attorney general.`
+				]
+			},
+			{ heading: 'Contact', body: [`Questions: ${CONTACT_PRIVACY}`] }
+		]
+	},
 	'email-preferences': {
 		title: 'Email preferences and unsubscribe',
 		lead: 'You decide which emails you get.',
@@ -531,5 +580,6 @@ export const legalFooterLinks: readonly FooterLink[] = [
 	{ href: '/dmca', label: 'Copyright' },
 	{ href: '/accessibility', label: 'Accessibility' },
 	{ href: '/identity-verification', label: 'Identity verification' },
+	{ href: '/consumer-health-data', label: 'Consumer health data' },
 	{ href: '/email-preferences', label: 'Email preferences' }
 ];

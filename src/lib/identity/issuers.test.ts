@@ -43,3 +43,12 @@ void test('without a barcode read only the front is asked for', () => {
 		'/b/sessions/x/submit?issuing_region=MO&barcode=skip'
 	);
 });
+
+void test('the ID notice explains the barcode choice and the state rules', async () => {
+	const { disclosureFor, DOCUMENT_ONLY_VERSION } = await import('./disclosure.ts');
+	const text = JSON.stringify(disclosureFor(DOCUMENT_ONLY_VERSION));
+	assert.match(text, /choose not to have your barcode read/);
+	assert.match(text, /New Hampshire and Rhode Island/);
+	const { pages } = await import('#lib/content/legal.ts');
+	assert.ok(pages['consumer-health-data']?.legal);
+});

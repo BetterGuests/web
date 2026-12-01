@@ -17,7 +17,7 @@ const DOCUMENT_ITEMS: readonly DisclosureItem[] = [
 	},
 	{
 		heading: 'How it’s checked',
-		body: 'Our own server reads the barcode or the passport’s machine-readable lines, then a BetterGuest team member looks at the photos. We don’t scan or measure your face, we don’t ask for a selfie, and we don’t send your ID to any other company or to AI services.'
+		body: 'Our own server reads the barcode or the passport’s machine-readable lines, then a BetterGuest team member looks at the photos. You can choose not to have your barcode read; we then review the front of your ID instead, and that never stops you from booking. Some states’ IDs are never read (Nebraska, Oregon, Texas, Virginia), and New Hampshire and Rhode Island residents use a passport. We don’t scan or measure your face, we don’t ask for a selfie, and we don’t send your ID to any other company or to AI services.'
 	},
 	{
 		heading: 'What we keep',
