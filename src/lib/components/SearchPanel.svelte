@@ -579,8 +579,8 @@
 	.embedded .flexible {
 		flex: 1 1 auto;
 		min-height: 0;
-		margin: 0 -12px;
-		padding: 18px 12px 8px;
+		margin: 0 calc(-1 * var(--sheet-inset));
+		padding: 18px var(--sheet-inset) 8px;
 		overflow-y: auto;
 		overscroll-behavior: contain;
 		scrollbar-width: none;
@@ -857,8 +857,8 @@
 	.chips-bar {
 		flex: none;
 		flex-wrap: nowrap;
-		margin: 0 -16px;
-		padding: 10px 16px 6px;
+		margin: 0 calc(-1 * var(--sheet-inset));
+		padding: 10px var(--sheet-inset) 6px;
 		overflow-x: auto;
 		border-top: 1px solid var(--bg-hairline);
 		scrollbar-width: none;
