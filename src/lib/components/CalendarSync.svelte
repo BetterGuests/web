@@ -123,14 +123,11 @@
 <section class="sync" aria-labelledby="calendar-sync-title">
 	<header>
 		<h2 id="calendar-sync-title">Calendar sync</h2>
-		<p>
-			Share booked dates with your other sites. They can take a few hours to pick up changes, so
-			check new bookings.
-		</p>
+		<p>Other sites can take a few hours to update. Check new bookings.</p>
 	</header>
 
 	{#if loading}
-		<Skeleton height="160px" radius="22px" />
+		<Skeleton height="160px" radius="var(--bg-radius-card)" />
 	{:else if unavailable}
 		<p role="status">{unavailable}</p>
 		<Button variant="secondary" size="sm" onclick={load}>Try again</Button>
@@ -148,7 +145,7 @@
 
 		<div class="step">
 			<h3>1. Give this link to your other sites</h3>
-			<p>Anyone with the link can see which dates are booked. Guest names are not in it.</p>
+			<p>Anyone with the link can see booked dates, not guest names.</p>
 			{#if copyFailed}
 				<input
 					class="link"
@@ -176,7 +173,7 @@
 
 		<div class="step">
 			<h3>2. Add their calendar links here</h3>
-			<p>We block those dates and check each calendar about every 15 minutes.</p>
+			<p>Their dates are blocked here. Checked about every 15 minutes.</p>
 			{#if overview.feeds.length > 0}
 				<ul class="feeds">
 					{#each overview.feeds as feed (feed.id)}
@@ -343,8 +340,8 @@
 		display: flex;
 		flex-direction: column;
 		gap: 6px;
-		padding: 14px 16px;
-		border-radius: var(--bg-radius-input);
+		padding: 16px;
+		border-radius: var(--bg-radius-card);
 		background: color-mix(in srgb, var(--bg-error) 12%, var(--bg-card));
 		color: var(--bg-error);
 		font-size: 14px;

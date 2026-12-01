@@ -56,5 +56,5 @@
 	blocked={!reason.trim()}
 	onconfirm={ban}
 >
-	<TextField label="Reason (only the team sees this)" bind:value={reason} maxlength={MAX_REASON} />
+	<TextField label="Reason (team only)" bind:value={reason} maxlength={MAX_REASON} />
 </ConfirmDelete>

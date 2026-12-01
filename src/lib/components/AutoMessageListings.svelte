@@ -44,7 +44,6 @@
 						}}
 					>
 						<span class="name">{listing.title}</span>
-						<span class="hint">Edit check-in and checkout messages</span>
 					</a>
 				</li>
 			{/each}
@@ -88,11 +87,6 @@
 		font-weight: 600;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-	}
-	.hint {
-		color: var(--bg-ink-2);
-		font-size: 13px;
-		line-height: 1.4;
 	}
 	.problem {
 		margin: 0;

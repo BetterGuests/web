@@ -32,8 +32,7 @@
 
 	const STEP_ORDER: Step[] = ['welcome', 'choose', 'code'];
 	const LOAD_TIMEOUT_MS = 10000;
-	const SLOW_LOAD_MESSAGE =
-		'This is taking longer than usual. Refresh the page if it does not finish.';
+	const SLOW_LOAD_MESSAGE = 'Still loading? Refresh the page.';
 	const TICK_MS = 250;
 	const INVALID_EMAIL = 'Enter an email like name@example.com.';
 
@@ -61,9 +60,7 @@
 	const secondsLeft = $derived(cooldownSecondsLeft(readyAt, now));
 	const sentTo = $derived(maskSent(verification));
 	const working = $derived(busy !== '');
-	const welcomeName = $derived(
-		remembered && remembered.firstName !== '' ? remembered.firstName : 'back'
-	);
+	const welcomeName = $derived(remembered?.firstName ?? '');
 
 	$effect(() => {
 		if (verification) step = 'code';
@@ -192,7 +189,7 @@
 	async function askForRememberedIdentifier() {
 		if (!remembered) return;
 		showWelcome = false;
-		showToast(`Enter the email ${remembered.masked} to get your code.`, { tone: 'info' });
+		showToast(`Enter ${remembered.masked} to get a code.`, { tone: 'info' });
 		await focusField();
 	}
 
@@ -237,7 +234,7 @@
 			{#if current === 'welcome' && remembered}
 				<div class="welcome">
 					<Avatar name={remembered.firstName} src={remembered.avatarUrl || undefined} size="lg" />
-					<h3 class="serif">Welcome back, {welcomeName}</h3>
+					{#if welcomeName}<h3 class="serif">{welcomeName}</h3>{/if}
 					<p class="lead"><strong>{remembered.masked}</strong></p>
 				</div>
 				<div class="stack">
@@ -309,7 +306,7 @@
 				</div>
 			{:else}
 				<p class="lead">
-					We sent a code to <strong>{sentTo}</strong>. It expires in {CODE_LIFETIME_MINUTES} minutes.
+					Code sent to <strong>{sentTo}</strong>. Expires in {CODE_LIFETIME_MINUTES} minutes.
 				</p>
 
 				<div class="stack">

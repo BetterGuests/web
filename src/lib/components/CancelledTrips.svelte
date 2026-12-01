@@ -32,9 +32,9 @@
 		gap: 16px;
 		width: 100%;
 		min-height: 64px;
-		padding: 0 20px;
+		padding: 0 16px;
 		border: 0;
-		border-radius: 22px;
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-sunken);
 		color: inherit;
 		font: inherit;

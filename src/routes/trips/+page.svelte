@@ -120,7 +120,7 @@
 									<strong
 										>Review {item.role === 'guest' ? item.listingTitle : item.subjectName}</strong
 									>
-									<span>{item.role === 'guest' ? 'Your stay is finished' : item.listingTitle}</span>
+									{#if item.role !== 'guest'}<span>{item.listingTitle}</span>{/if}
 								</a>
 							</li>
 						{/each}
@@ -129,7 +129,7 @@
 				{#if phase === 'loading'}
 					<div class="card-skeletons" aria-busy="true" aria-label="Loading trips">
 						{#each SKELETON_CARDS as card (card)}
-							<Skeleton height="138px" radius="22px" />
+							<Skeleton height="138px" radius="var(--bg-radius-chip)" />
 						{/each}
 					</div>
 				{:else if phase === 'error'}
@@ -139,7 +139,6 @@
 						<ProfileEmpty
 							image="/icons/leather-suitcase.png"
 							title="No upcoming trips"
-							message="When you book a stay, your dates, door code and host live here."
 							actionLabel="Find a stay"
 							href="/"
 						/>
@@ -156,12 +155,7 @@
 							/>{/if}
 					{/if}
 				{:else if groups.past.length === 0}
-					<ProfileEmpty
-						image="/icons/leather-suitcase.png"
-						title="No past trips"
-						message="Stays you have finished will be listed here."
-						reserveAction
-					/>
+					<ProfileEmpty image="/icons/leather-suitcase.png" title="No past trips" reserveAction />
 				{:else}
 					<TripRow label="Past stays" trips={groups.past} onfocus={focusTrip} />
 				{/if}
@@ -172,7 +166,7 @@
 		</div>
 		{#if phase === 'loading'}
 			<div class="map-column" aria-hidden="true">
-				<Skeleton height="100%" radius="var(--bg-radius-card, 24px)" />
+				<Skeleton height="100%" radius="var(--bg-radius-card)" />
 			</div>
 		{:else if phase === 'ready'}
 			<aside class="map-column" aria-label="Trip map">
@@ -275,8 +269,8 @@
 		gap: 4px;
 		box-sizing: border-box;
 		height: 100%;
-		padding: 18px;
-		border-radius: 22px;
+		padding: 16px;
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-sand);
 		color: var(--bg-sand-ink);
 		text-decoration: none;

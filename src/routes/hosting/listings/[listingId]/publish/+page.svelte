@@ -169,11 +169,8 @@
 		{#if phase === 'loading'}
 			<FormSkeleton />
 		{:else if phase === 'id'}
-			<h1>First, verify your ID</h1>
-			<p class="lede">
-				We check who is listing the home, so a current ID check comes first. It lasts a year. Your
-				listing draft is saved.
-			</p>
+			<h1>Verify your ID</h1>
+			<p class="lede">Publishing needs an ID check. It lasts a year.</p>
 			<Button href={resolve(idCheckPath(page.url.pathname))}>Verify my ID</Button>
 			<Button
 				variant="secondary"
@@ -191,9 +188,7 @@
 				<section class="refused" aria-label="Photos we cannot use">
 					<h2>{refused.length === 1 ? 'A photo we can’t use' : 'Photos we can’t use'}</h2>
 					<p class="lede">
-						Listings can only show your place, inside or out. Remove {refused.length === 1
-							? 'this photo'
-							: 'these photos'} to publish.
+						Remove {refused.length === 1 ? 'this photo' : 'these photos'} to publish.
 					</p>
 					<ul>
 						{#each refused as photo (photo.id)}
@@ -223,8 +218,6 @@
 					href={resolve('/hosting/listings/[listingId]/photos', { listingId })}
 					>Go to photos and price</Button
 				>
-			{:else}
-				<p class="lede">Guests can find and book it as soon as you publish.</p>
 			{/if}
 			{#if setup}
 				{#if setup.photos.length}<ListingPreview {setup} />{/if}
@@ -368,7 +361,7 @@
 		align-items: center;
 		gap: 12px;
 		padding: 10px;
-		border-radius: 18px;
+		border-radius: var(--bg-radius-chip);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 		font-size: 14px;

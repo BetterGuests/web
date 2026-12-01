@@ -38,8 +38,6 @@
 		{#if failure}
 			<Banner tone="error">{failure}</Banner>
 			<Button fullWidth href={SIGN_IN_PATH}>Try again</Button>
-		{:else}
-			<p class="lead" role="status">One moment. We are finishing up with your account.</p>
 		{/if}
 		<div id="clerk-captcha"></div>
 	</main>
@@ -74,11 +72,5 @@
 		font-weight: 500;
 		line-height: 1;
 		letter-spacing: -0.06em;
-	}
-	.lead {
-		margin: 0 0 8px;
-		color: var(--bg-ink-2);
-		font-size: 15px;
-		line-height: 1.45;
 	}
 </style>

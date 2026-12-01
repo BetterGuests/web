@@ -163,7 +163,7 @@
 	function cardFormProblem(): ErrorMessage {
 		return {
 			title: 'Payments are not ready.',
-			body: 'We could not load the card form. Please try again in a moment.',
+			body: 'The card form didn’t load. Try again.',
 			canRetry: true
 		};
 	}
@@ -180,7 +180,7 @@
 	function datesTaken() {
 		fail({
 			title: 'Those dates are taken.',
-			body: 'Pick other dates for this stay.',
+			body: 'Pick other dates.',
 			canRetry: false
 		});
 	}
@@ -591,8 +591,8 @@
 							<ErrorToast message={cardError} />
 						</section>
 						<p class="muted note">
-							We hold {total || 'the total'} now. You are charged only if your host approves. If they
-							do not, the hold is released.
+							{total || 'The total'} is held now. Charged only if your host approves; otherwise the hold
+							is released.
 						</p>
 						<p class="muted note">
 							By selecting the button, I agree to the
@@ -689,14 +689,11 @@
 							</dl>
 							{#if hold.cleaning_fee_cents > 0}
 								<p class="muted">
-									Send a photo of each chore from checkout day, within 24 hours of checkout, to get
-									the cleaning fee back. It counts unless your host rejects it. Your host keeps the
-									share for a chore with no photo or a rejected one.
+									Send a photo of each chore within 24 hours of checkout to get the cleaning fee
+									back. Your host keeps the share for missing or rejected photos.
 								</p>
 							{/if}
-						{:else if phase === 'error'}
-							<p class="muted">Your total will show here.</p>
-						{:else}
+						{:else if phase !== 'error'}
 							<div class="lines" role="status" aria-label="Working out your total">
 								<div class="line">
 									<Skeleton width="45%" height="14px" />
@@ -798,7 +795,7 @@
 		flex-direction: column;
 		gap: 14px;
 		padding: 16px;
-		border-radius: var(--bg-radius-action-card);
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}
@@ -814,8 +811,8 @@
 		justify-content: center;
 		gap: 14px;
 		margin: 0;
-		padding: 12px 16px;
-		border-radius: var(--bg-radius-photo);
+		padding: 16px;
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-verified-bg);
 		color: var(--bg-primary);
 		font-size: 16px;

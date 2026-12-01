@@ -39,7 +39,7 @@
 		<Laurel side="right" size={112} />
 	</div>
 	<strong class="title">{badge ?? 'Guest rating'}</strong>
-	<span class="note">Average from {count} {count === 1 ? 'review' : 'reviews'}</span>
+	<span class="note">{count} {count === 1 ? 'review' : 'reviews'}</span>
 </div>
 
 {#if spread.length || rated.length}

@@ -487,7 +487,7 @@
 		const row = rows.get(id);
 		const bubble = bubbles.get(id);
 		if (!row || !bubble) {
-			showToast('That message is further back. Load earlier messages to see it.', { tone: 'info' });
+			showToast('Load earlier messages to see it.', { tone: 'info' });
 			return;
 		}
 		row.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
@@ -836,9 +836,7 @@
 								height="146"
 								draggable="false"
 							/>
-							<p>
-								No messages yet. Say hello to {conversation.counterpartyName.replace(/\.$/, '')}.
-							</p>
+							<p>No messages yet</p>
 						</div>
 					{/if}
 					<ol

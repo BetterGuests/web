@@ -164,9 +164,9 @@
 			placePin(latitude, longitude);
 			const found = await lookUpAddress(latitude, longitude).catch(() => null);
 			if (found) Object.assign(form, found);
-			else message = 'We found your spot but not the address. Type it below.';
+			else message = 'Address not found. Type it below.';
 		} catch {
-			message = 'We could not read your location. Search for your address instead.';
+			message = 'Could not read your location. Search for your address.';
 		} finally {
 			typingAddress = true;
 			locating = false;
@@ -286,7 +286,7 @@
 					{/key}
 				{/if}
 				<h1 bind:this={heading} tabindex="-1">{current.heading}</h1>
-				<p class="lede">{current.lede}</p>
+				{#if current.lede}<p class="lede">{current.lede}</p>{/if}
 				<PmsPrompt showPrompt={current.id === 'pms'} headed={false} onfinish={fillFromImport} />
 			</header>
 

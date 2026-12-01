@@ -113,7 +113,7 @@
 			gap: 12px;
 			width: calc(100% - 32px);
 			padding: 16px;
-			border-radius: var(--bg-radius-compact-card);
+			border-radius: var(--bg-radius-card);
 		}
 		.actions button,
 		.actions :global(.accept) {

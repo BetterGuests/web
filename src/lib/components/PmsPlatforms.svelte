@@ -25,14 +25,14 @@
 </script>
 
 <section class="platforms" aria-label="Property systems">
-	<p>Bring your places across as private drafts. We do not save your key.</p>
+	<p>We do not save your key.</p>
 	<ul class="grid">
 		{#each PMS_PROVIDERS as system (system.id)}
 			{@const connectable = canConnect(system, pmsSignIns.ready)}
 			<li class="card">
 				<img src={system.art} alt="" width="56" height="56" style:background={system.fill} />
 				<h3>{system.name}</h3>
-				<p>{connectable ? 'Import places, photos and details.' : 'Not available yet.'}</p>
+				{#if !connectable}<p>Not available yet.</p>{/if}
 				<Button
 					variant={connectable ? 'dark' : 'secondary'}
 					size="sm"
@@ -88,7 +88,7 @@
 		gap: 10px;
 		box-sizing: border-box;
 		padding: 16px;
-		border-radius: var(--bg-radius-compact-card);
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-sunken);
 	}
 	.card img {
@@ -96,7 +96,7 @@
 		object-fit: contain;
 		box-shadow: var(--bg-shadow-rest);
 	}
-	.card p {
+	.card h3 {
 		flex: 1;
 	}
 </style>

@@ -23,7 +23,7 @@
 			stay.endsOn
 		)}{waiting ? `. ${waiting}` : ''}"
 	>
-		<Avatar name={stay.guestName} size="sm" />
+		<Avatar name={stay.guestName} src={stay.guestAvatarUrl} size="sm" />
 		<span class="text">
 			<span class="name">{stay.guestName}</span>
 			<span class="listing">{stay.listingTitle}</span>
@@ -40,8 +40,8 @@
 		display: flex;
 		align-items: center;
 		gap: 10px;
-		padding: 12px 12px 12px 14px;
-		border-radius: var(--bg-radius-input);
+		padding: 12px;
+		border-radius: var(--bg-radius-chip);
 		background: var(--bg-sunken);
 	}
 	.stay {

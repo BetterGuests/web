@@ -318,7 +318,7 @@
 			return;
 		}
 		if (!start || !end) {
-			reserveHint = 'Add your dates to continue.';
+			reserveHint = 'Add your dates.';
 			if (window.matchMedia(PHONE_QUERY).matches) datesOpen = true;
 			else document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth' });
 			return;
@@ -551,11 +551,7 @@
 								<strong>{stay.badge ?? 'Guest rated'}</strong>
 								<Laurel side="right" />
 							</span>
-							<span class="fav-label">
-								{stay.badge
-									? 'One of the most loved stays on Better Guests'
-									: 'Rated by guests who stayed here'}
-							</span>
+
 							<span class="fav-stat">
 								<strong>{oneDecimal(stay.rating)}</strong>
 								<span class="fav-stars">
@@ -579,7 +575,6 @@
 							<span class="hl-icon"><Icon name="trophy" size={26} /></span>
 							<span class="hl-text">
 								<strong>Top {stay.topPercent}% of stays</strong>
-								<span class="muted-line">Ranked by guest ratings on Better Guests.</span>
 							</span>
 						</li>
 					{/if}
@@ -588,7 +583,6 @@
 							<span class="hl-icon"><Icon name={praise.icon} size={26} /></span>
 							<span class="hl-text">
 								<strong>{praise.title}</strong>
-								<span class="muted-line">{praise.detail}</span>
 							</span>
 						</li>
 					{/each}
@@ -596,7 +590,6 @@
 						<span class="hl-icon"><Stamp size={26} color="var(--bg-bubble-sent)" /></span>
 						<span class="hl-text">
 							<strong>Verified host</strong>
-							<span class="muted-line">Identity checked by Better Guests.</span>
 						</span>
 					</li>
 					{#if stay.host.replies}
@@ -604,7 +597,6 @@
 							<span class="hl-icon"><Icon name="chat" size={26} /></span>
 							<span class="hl-text">
 								<strong>Quick replies</strong>
-								<span class="muted-line">Host {stay.host.replies}.</span>
 							</span>
 						</li>
 					{/if}
@@ -615,7 +607,6 @@
 							</span>
 							<span class="hl-text">
 								<strong>{highlight.label}</strong>
-								<span class="muted-line">Listed by your host.</span>
 							</span>
 						</li>
 					{/each}
@@ -732,9 +723,9 @@
 							</Button>
 						{/if}
 					{:else if hasRating}
-						<p class="muted-line">Reviews didn’t load. Refresh the page to try again.</p>
+						<p class="muted-line">Reviews didn’t load. Refresh to try again.</p>
 					{:else}
-						<p class="muted-line">No reviews yet. They show up here after a guest’s stay.</p>
+						<p class="muted-line">No reviews yet</p>
 					{/if}
 				</section>
 				<hr />
@@ -745,9 +736,7 @@
 					{#key stay.id}
 						<NearbyMap {stay} embedded />
 					{/key}
-					<span class="muted-line">
-						The exact address shows on your trip once your booking is confirmed.
-					</span>
+					<span class="muted-line">Exact address shows after booking.</span>
 				</section>
 				<hr />
 
@@ -773,7 +762,7 @@
 							</ul>
 							{#if !ownership.owned}
 								<Button size="md" disabled={openingChat} onclick={messageHost}>Message host</Button>
-								<span class="muted-line">Keep messages and payments on Better Guests.</span>
+								<span class="muted-line">Keep payments on Better Guests.</span>
 								{#key stay.id}
 									<ReportButton
 										target="host"
@@ -908,8 +897,8 @@
 							</dl>
 							{#if stay.cleaningFee > 0}
 								<p class="center muted-line">
-									Get the cleaning fee back by sending a photo of each chore from checkout day. Your
-									host keeps the share for a chore with no photo or a rejected one.
+									Send a photo of each chore from checkout day to get the cleaning fee back. Your
+									host keeps the share for missing or rejected photos.
 								</p>
 							{/if}
 						{/if}
@@ -927,10 +916,7 @@
 						<hr />
 						<div class="assurance">
 							<Stamp size={22} color="var(--bg-bubble-sent)" />
-							<span>
-								Your host approves each request, and you are charged only if they say yes. A team
-								member reviews your ID, usually within a day. Hosts never see it.
-							</span>
+							<span>Charged only if your host approves.</span>
 						</div>
 					{/if}
 				</aside>
@@ -986,7 +972,7 @@
 		<p class="rare-find">
 			<RareGem />
 			<span>
-				<strong>Rare find!</strong> Most nights in the next two months are taken
+				<strong>Rare find!</strong> Most nights in the next two months are booked
 			</span>
 		</p>
 	{/if}
@@ -1422,7 +1408,7 @@
 	}
 	.highlights li {
 		display: flex;
-		align-items: flex-start;
+		align-items: center;
 		gap: 20px;
 	}
 	.hl-icon {
@@ -1505,9 +1491,9 @@
 		gap: 8px;
 		box-sizing: border-box;
 		width: 100%;
-		padding: 20px;
+		padding: 16px;
 		border: 1px solid var(--bg-secondary-border);
-		border-radius: var(--bg-radius-photo);
+		border-radius: var(--bg-radius-card);
 		background: transparent;
 		color: inherit;
 		font: inherit;
@@ -1653,7 +1639,7 @@
 		flex-direction: column;
 		gap: 24px;
 		padding: 16px;
-		border-radius: var(--bg-radius-action-card);
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-raised);
 	}
@@ -1735,7 +1721,7 @@
 		justify-content: center;
 		gap: 16px;
 		margin: 0;
-		padding: 14px 20px;
+		padding: 16px;
 		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-raised);
@@ -1749,7 +1735,7 @@
 		box-sizing: border-box;
 		min-width: 0;
 		padding: 16px;
-		border-radius: var(--bg-radius-action-card);
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
 		scroll-margin-top: 96px;
@@ -1772,8 +1758,8 @@
 	}
 	.free-cancel {
 		margin: 0;
-		padding: 14px 16px;
-		border-radius: var(--bg-radius-photo);
+		padding: 16px;
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-sunken);
 		font-size: 14px;
 		line-height: 1.4;
@@ -1858,7 +1844,7 @@
 	}
 	.favorite {
 		display: grid;
-		grid-template-columns: auto minmax(0, 1fr) auto auto;
+		grid-template-columns: minmax(0, 1fr) auto auto;
 		align-items: center;
 		gap: 24px;
 		margin-top: 16px;
@@ -1882,11 +1868,6 @@
 	.fav-crest strong {
 		max-width: 6em;
 		font-weight: 600;
-	}
-	.fav-label {
-		font-size: 16px;
-		font-weight: 500;
-		text-wrap: balance;
 	}
 	.fav-stat {
 		display: flex;

@@ -122,7 +122,6 @@
 	</div>
 	<div class="footer-bottom">
 		<div class="footer-meta">
-			<span>Where guests and hosts trust each other</span>
 			<span>© {copyrightYear} Better Guests</span>
 		</div>
 	</div>

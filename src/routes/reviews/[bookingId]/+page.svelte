@@ -72,7 +72,9 @@
 	{#if failed}
 		<ProblemScreen error={failure} onretry={load} />
 	{:else if !reviews}
-		<div class="bg-state-fill" aria-busy="true"><Skeleton height="180px" radius="22px" /></div>
+		<div class="bg-state-fill" aria-busy="true">
+			<Skeleton height="180px" radius="var(--bg-radius-card)" />
+		</div>
 	{:else}
 		{#if !reviews.canReview}<p class="meta">{reviews.listingTitle}</p>{/if}
 		{#if reviews.canReview}
@@ -103,9 +105,7 @@
 			</section>
 		{:else}
 			<p class="meta">
-				{reviews.windowClosesAt
-					? 'The time to review this stay has passed.'
-					: 'You can review this stay after checkout.'}
+				{reviews.windowClosesAt ? 'Reviews are closed.' : 'Reviews open after checkout.'}
 			</p>
 		{/if}
 		<Button variant="ghost" href="/trips/{bookingId}">Back to the stay</Button>
@@ -123,8 +123,8 @@
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
-		padding: 20px;
-		border-radius: 22px;
+		padding: 16px;
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}

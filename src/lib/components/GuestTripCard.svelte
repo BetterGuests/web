@@ -45,6 +45,7 @@
 		phase === 'checked_in' || phase === 'checked_out' || phase === 'completed'
 	);
 	const open = $derived(booking.status === 'requested' || booking.status === 'pending');
+	const photosHref = $derived(`${resolve('/trips/[id]/checkout', { id: booking.id })}?from=photos`);
 
 	async function loadMaxBack(bookingId: string) {
 		const trip = await getCashbackTrip(bookingId).catch(() => null);
@@ -121,20 +122,20 @@
 	{/snippet}
 	{#snippet extras()}
 		{#if details.failed}
-			<Button variant="secondary" fullWidth onclick={details.reload}>
+			<Button size="md" variant="secondary" fullWidth onclick={details.reload}>
 				Load check-in details again
 			</Button>
 		{/if}
 		{#if photos}
-			<Button variant="secondary" fullWidth href={resolve('/trips/[id]/tasks', { id: booking.id })}>
-				Cash back photos
-			</Button>
+			<Button size="md" variant="secondary" fullWidth href={photosHref}>Cash back photos</Button>
 		{:else if earning && maxBack}
-			<Button variant="link" href={resolve('/trips/[id]/tasks', { id: booking.id })}>
+			<Button size="md" variant="link" href={photosHref}>
 				Get up to {formatMoney(maxBack)} back
 			</Button>
 		{:else if open && !booking.guestVerified}
-			<Button variant="link" href={resolve('/verify')}>Verify your ID to earn money back</Button>
+			<Button size="md" variant="link" href={resolve('/verify')}
+				>Verify your ID to earn money back</Button
+			>
 		{/if}
 		{#if !open}
 			{#key booking.id}

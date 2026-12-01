@@ -76,7 +76,7 @@
 			minHeight="70vh"
 			image="/icons/guests.png"
 			title="Your account is suspended"
-			message="You cannot use Better Guests with this account. If you think this is a mistake, email {CONTACT_SUPPORT}."
+			message="If this is a mistake, email {CONTACT_SUPPORT}."
 			actionLabel="Sign out"
 			onaction={() => void browserClerk()?.signOut()}
 		/>
@@ -101,7 +101,7 @@
 			<BrandLoader />
 		{:else}
 			<div role="status" aria-label="Checking your sign in">
-				<Skeleton height="240px" radius="18px" />
+				<Skeleton height="240px" radius="var(--bg-radius-card)" />
 			</div>
 		{/if}
 	</main>

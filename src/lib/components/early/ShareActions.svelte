@@ -60,7 +60,7 @@
 		min-height: 108px;
 		padding: 16px 8px;
 		border: 1px solid var(--bg-secondary-border);
-		border-radius: 24px;
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 		color: var(--bg-ink);

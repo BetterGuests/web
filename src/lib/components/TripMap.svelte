@@ -105,7 +105,7 @@
 	/>
 	{#if !failed}
 		<div class="loading" class:gone={drawn} aria-hidden="true">
-			<Skeleton height="100%" radius="var(--bg-radius-card, 24px)" />
+			<Skeleton height="100%" radius="var(--bg-radius-card)" />
 		</div>
 	{/if}
 	{#if failed}
@@ -150,7 +150,7 @@
 		position: relative;
 		height: 100%;
 		overflow: hidden;
-		border-radius: var(--bg-radius-card, 24px);
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-sunken);
 		isolation: isolate;
 	}

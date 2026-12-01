@@ -101,22 +101,18 @@
 <HubPage title="Booking requests">
 	{#if phase === 'loading'}
 		<div class="deck" role="status" aria-label="Loading booking requests">
-			<Skeleton height="330px" radius="var(--bg-radius-action-card)" />
+			<Skeleton height="330px" radius="var(--bg-radius-card)" />
 		</div>
 	{:else if phase === 'error'}
 		<ProblemScreen error={failure} onretry={load} />
 	{:else}
 		{#if requests.length > 0}
-			<p class="lede" role="status">
-				{requests.length}
-				{requests.length === 1 ? 'request' : 'requests'} waiting. Guests are not charged until you approve.
-			</p>
+			<p class="lede" role="status">Guests aren’t charged until you approve.</p>
 		{:else}
 			<ProfileEmpty
 				image="/icons/desk-bell.webp"
 				minHeight="360px"
 				title="No requests waiting"
-				message="New booking requests show up here."
 				actionLabel="Go to overview"
 				href={resolve('/hosting')}
 			/>

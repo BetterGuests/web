@@ -152,9 +152,6 @@
 			<div class="overlay" class:over-video={mode === 'live'}>
 				<TaskGhost {taskKey} tone={mode === 'live' ? 'light' : 'ink'} />
 			</div>
-			{#if mode === 'live'}
-				<p class="align">Line it up with the outline</p>
-			{/if}
 		{/if}
 	</div>
 
@@ -239,19 +236,6 @@
 	}
 	.overlay:not(.over-video) {
 		opacity: 0.75;
-	}
-	.align {
-		position: absolute;
-		bottom: 12px;
-		left: 50%;
-		margin: 0;
-		padding: 6px 12px;
-		border-radius: var(--bg-radius-pill);
-		background: rgba(21, 18, 15, 0.55);
-		color: #fff;
-		font-size: 13px;
-		white-space: nowrap;
-		transform: translateX(-50%);
 	}
 	.chosen {
 		color: var(--bg-sand-ink);

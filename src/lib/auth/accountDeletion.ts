@@ -17,8 +17,8 @@ export interface DeletionPreview {
 
 const BLOCKER_ADVICE: Readonly<Record<BlockerReason, string>> = {
 	payment_open: 'A payment is not finished. Wait for it to finish, or cancel the request.',
-	refund_failed: 'A refund to you did not go through. Contact support so we can pay you.',
-	payout_owed: 'We still owe you a payout. Finish payout setup so we can send it.'
+	refund_failed: 'A refund to you failed. Contact support.',
+	payout_owed: 'You are owed a payout. Finish payout setup.'
 };
 
 function parseReason(value: string): BlockerReason {

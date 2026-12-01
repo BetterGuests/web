@@ -9,7 +9,7 @@ import { BUNDLE_AMOUNT, MAX_BACK } from '#lib/cashback/constants.ts';
 import type { FooterLink, LegalPage } from '#lib/content/types.ts';
 
 export const UPDATED = 'November 22, 2026';
-const TASK_POLICY_UPDATED = 'November 29, 2026';
+const TASK_POLICY_UPDATED = 'December 1, 2026';
 const DOCUMENT_POLICY_UPDATED = 'November 29, 2026';
 const ANALYTICS_UPDATED = 'November 27, 2026';
 const PICKS_UPDATED = 'November 29, 2026';
@@ -217,7 +217,9 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 			},
 			{
 				heading: 'The tasks',
-				body: ['This is the full list. Hosts cannot add tasks or change what a bundle earns.'],
+				body: [
+					'Your host picks the tasks for each of the three bundles, can add their own, up to 10 in a bundle, and sets what each bundle earns. Your listing shows them before you book. Every task must follow the rules below. The standard tasks are:'
+				],
 				list: [
 					'Kitchen: run the dishwasher, empty the fridge and wipe the counters.',
 					'Beds & towels: strip the beds and put the used towels in the hamper.',

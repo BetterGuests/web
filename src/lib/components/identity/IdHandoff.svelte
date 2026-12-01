@@ -19,7 +19,7 @@
 
 	const STEP_COPY: Record<DesktopStep, string> = {
 		waiting: 'Waiting for your other device…',
-		connected: 'Connected. Take the photos on your other device.',
+		connected: 'Connected. Take the photos there.',
 		capturing: 'Taking photos…',
 		processing: 'Checking your document…',
 		review: 'Sent for review.',
@@ -63,12 +63,12 @@
 	<div class="guide">
 		<h1>{device === 'desktop' ? 'Continue on your phone' : 'Continue on another device'}</h1>
 		{#if away}
-			<p>Keep this page open. It updates by itself.</p>
+			<p>Keep this page open.</p>
 		{:else}
 			<ol>
-				<li>On your {other}, sign in to BetterGuest with this account.</li>
-				<li>Open its camera and scan the code.</li>
-				<li>Take the photos there. This page updates by itself.</li>
+				<li>Sign in to BetterGuest on your {other} with this account.</li>
+				<li>Scan the code with its camera.</li>
+				<li>Take the photos there.</li>
 			</ol>
 		{/if}
 		<p class="status" role="status" aria-live="polite">{STEP_COPY[step]}</p>

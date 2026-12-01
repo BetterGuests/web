@@ -37,9 +37,8 @@
 {#if failed}
 	<RetryCard message="We could not load guests to review." busy={loading} onretry={load} />
 {:else if guests.length}
-	<section class="guests bg-panel" aria-labelledby="guests-to-review">
+	<section class="guests" aria-labelledby="guests-to-review">
 		<h2 id="guests-to-review">Review your guests</h2>
-		<p class="sub">Your ratings are shown to other hosts.</p>
 		<ul>
 			{#each guests as guest (guest.bookingId)}
 				<li>
@@ -69,17 +68,15 @@
 
 <style>
 	.guests {
+		display: flex;
+		flex-direction: column;
 		gap: 4px;
+		max-width: 720px;
 	}
 	h2 {
 		margin: 0;
 		font-size: 19px;
-		font-weight: 500;
-	}
-	.sub {
-		margin: 0 0 6px;
-		color: var(--bg-ink-2);
-		font-size: 14px;
+		font-weight: 600;
 	}
 	ul {
 		margin: 0;

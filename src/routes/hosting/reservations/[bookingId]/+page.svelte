@@ -12,7 +12,7 @@
 	import { Avatar, Button, TextField } from '#lib/brand/index.ts';
 	import GuestRating from '#lib/components/GuestRating.svelte';
 	import HostTripCard from '#lib/components/HostTripCard.svelte';
-	import PageShell from '#lib/components/PageShell.svelte';
+	import HubPage from '#lib/components/HubPage.svelte';
 	import ReservationSkeleton from '#lib/components/ReservationSkeleton.svelte';
 	import { formatMoney, formatWhen, isReviewOpen } from '#lib/cashback/bundles.ts';
 	import { reviewSubmission } from '#lib/cashback/cashback.ts';
@@ -115,195 +115,204 @@
 {#snippet guestProfileLink(shown: BookingDetail)}
 	{#if shown.guestId}
 		<a class="profile-link" href={resolve('/users/[id]', { id: shown.guestId })}>
-			<Avatar name={shown.guestName} />
-			<span>View {shown.guestName}’s profile</span>
+			<Avatar name={shown.guestName} src={shown.guestAvatarUrl} />
+			<span>View profile</span>
 		</a>
 	{/if}
 {/snippet}
 
 {#if !view}
-	<PageShell title="Reservation" column="split">
+	<HubPage title="Reservation">
 		<ReservationSkeleton />
-	</PageShell>
+	</HubPage>
 {:else if !booking}
-	<PageShell title="Reservation" narrow>
+	<HubPage title="Reservation">
 		<ProblemScreen error={view.error} onretry={refreshAll} backHref="/hosting" />
-	</PageShell>
+	</HubPage>
 {:else if booking.status === 'requested'}
-	<PageShell title="Booking request" narrow>
-		<HostTripCard {booking} onrefresh={refreshBooking} onchange={showBooking} />
-		{@render guestProfileLink(booking)}
-	</PageShell>
+	<HubPage title="Booking request">
+		<div class="request">
+			<HostTripCard {booking} onrefresh={refreshBooking} onchange={showBooking} />
+			{@render guestProfileLink(booking)}
+		</div>
+	</HubPage>
 {:else}
-	<PageShell title="Reservation" heading={booking.guestName} column="split">
-		<div class="reservation">
-			<div class="card-column">
-				<HostTripCard {booking} onrefresh={refreshBooking} onchange={showBooking} />
-			</div>
+	<HubPage title={booking.guestName}>
+		<div class="frame">
+			<div class="reservation">
+				<div class="card-column">
+					<HostTripCard {booking} onrefresh={refreshBooking} onchange={showBooking} />
+				</div>
 
-			<div class="content">
-				<section class="guest bg-panel" aria-labelledby="guest-title">
-					<h2 id="guest-title">Guest</h2>
-					{@render guestProfileLink(booking)}
-					<p class="meta">
-						{booking.listingTitle}{booking.listingPlace ? ` · ${booking.listingPlace}` : ''}
-					</p>
-					{#if booking.guestVerified}<p class="verified">
-							ID reviewed
-						</p>{:else if booking.verificationLevel === 'basic'}<p class="verified">
-							Phone verified
-						</p>{/if}
-					{#key booking.id}
-						<GuestRating bookingId={booking.id} guestName={booking.guestName} />
-						<ReviewSummary source="guest" id={booking.id} />
-					{/key}
-				</section>
-
-				{#if trip && (waiting.length || trip.bundles.length)}
-					<section class="photos bg-panel" aria-labelledby="photos-title">
-						<h2 id="photos-title">Chore photos</h2>
-						<p class="lede">
-							{#if !reviewOpen}
-								Review closed on {formatWhen(trip.settlesAt)}.
-							{:else if waiting.length}
-								Reject anything not done by {formatWhen(trip.settlesAt)}. After that, photos you
-								have not rejected count and their {charged
-									? 'share of the cleaning fee goes back to your guest.'
-									: 'cash back comes out of your payout.'}
-							{:else if stayPhotos(trip.bundles) === 'reviewed'}
-								All photos reviewed.
-							{:else}
-								No photos sent yet.
-							{/if}
+				<div class="content">
+					<div class="guest">
+						{@render guestProfileLink(booking)}
+						<p class="meta">
+							{booking.listingTitle}{booking.listingPlace ? ` · ${booking.listingPlace}` : ''}
 						</p>
-						{#if result}
-							<section class="notice" role="status">
-								<p class="lede"><b>{result.label}.</b> {result.text}</p>
-								<Button variant="ghost" size="sm" onclick={() => (result = null)}>Dismiss</Button>
-							</section>
-						{/if}
+						{#if booking.guestVerified}<p class="verified">
+								ID reviewed
+							</p>{:else if booking.verificationLevel === 'basic'}<p class="verified">
+								Phone verified
+							</p>{/if}
+						{#key booking.id}
+							<GuestRating bookingId={booking.id} guestName={booking.guestName} />
+							<ReviewSummary source="guest" id={booking.id} />
+						{/key}
+					</div>
 
-						{#if reviewOpen && waiting.length}
-							<div class="shots">
-								{#each waiting as t (t.key)}
-									<section class="item" aria-label={t.label}>
-										<div class="frame">
-											{#if t.photoUrl && !brokenPhotos[t.photoUrl]}
-												<img
-													src={t.photoUrl}
-													alt="Guest photo of {t.label.toLowerCase()}"
-													onerror={() => t.photoUrl && (brokenPhotos[t.photoUrl] = true)}
-												/>
-											{:else}
-												<span class="meta nophoto">Photo preview is not available.</span>
-											{/if}
-										</div>
-										<div class="body">
-											<h3>{t.label}</h3>
-											<p class="meta">{t.bundleLabel} · {t.hint}</p>
+					{#if trip && (waiting.length || trip.bundles.length)}
+						<section class="photos" aria-labelledby="photos-title">
+							<h2 id="photos-title">Chore photos</h2>
+							<p class="lede">
+								{#if !reviewOpen}
+									Review closed {formatWhen(trip.settlesAt)}.
+								{:else if waiting.length}
+									Reject by {formatWhen(trip.settlesAt)}. Photos you don’t reject {charged
+										? 'refund that share of the cleaning fee.'
+										: 'come out of your payout.'}
+								{:else if stayPhotos(trip.bundles) === 'reviewed'}
+									All photos reviewed.
+								{:else}
+									No photos yet.
+								{/if}
+							</p>
+							{#if result}
+								<section class="notice" role="status">
+									<p class="lede"><b>{result.label}.</b> {result.text}</p>
+									<Button variant="ghost" size="sm" onclick={() => (result = null)}>Dismiss</Button>
+								</section>
+							{/if}
 
-											{#if !t.submissionId}
-												<p class="error" role="alert">
-													We cannot review this photo yet. Reload the page and try again.
-												</p>
-											{:else if noteKey === t.key}
-												<form
-													class="note"
-													onsubmit={(e) => {
-														e.preventDefault();
-														void review(t, 'reject');
-													}}
-												>
-													<TextField
-														label="Why are you rejecting this photo?"
-														bind:value={note}
-														error={noteError}
-														maxlength={500}
-														required
+							{#if reviewOpen && waiting.length}
+								<div class="shots">
+									{#each waiting as t (t.key)}
+										<section class="item" aria-label={t.label}>
+											<div class="frame">
+												{#if t.photoUrl && !brokenPhotos[t.photoUrl]}
+													<img
+														src={t.photoUrl}
+														alt="Guest photo of {t.label.toLowerCase()}"
+														onerror={() => t.photoUrl && (brokenPhotos[t.photoUrl] = true)}
 													/>
+												{:else}
+													<span class="meta nophoto">Photo preview is not available.</span>
+												{/if}
+											</div>
+											<div class="body">
+												<h3>{t.label}</h3>
+												<p class="meta">{t.bundleLabel} · {t.hint}</p>
+
+												{#if !t.submissionId}
+													<p class="error" role="alert">
+														We cannot review this photo yet. Reload the page and try again.
+													</p>
+												{:else if noteKey === t.key}
+													<form
+														class="note"
+														onsubmit={(e) => {
+															e.preventDefault();
+															void review(t, 'reject');
+														}}
+													>
+														<TextField
+															label="Why are you rejecting this photo?"
+															bind:value={note}
+															error={noteError}
+															maxlength={500}
+															required
+														/>
+														<div class="actions">
+															<Button
+																variant="danger"
+																type="submit"
+																size="md"
+																loading={busyKey === t.key}>Reject photo</Button
+															>
+															<Button
+																variant="ghost"
+																size="sm"
+																disabled={busyKey === t.key}
+																onclick={() => (noteKey = null)}>Cancel</Button
+															>
+														</div>
+													</form>
+												{:else}
 													<div class="actions">
 														<Button
-															variant="danger"
-															type="submit"
 															size="md"
-															loading={busyKey === t.key}>Reject photo</Button
+															loading={busyKey === t.key}
+															disabled={!!busyKey}
+															onclick={() => review(t, 'approve')}>Accept</Button
 														>
 														<Button
-															variant="ghost"
-															size="sm"
-															disabled={busyKey === t.key}
-															onclick={() => (noteKey = null)}>Cancel</Button
+															size="md"
+															variant="danger"
+															disabled={!!busyKey}
+															onclick={() => {
+																openNote(t.key);
+															}}>Reject</Button
 														>
 													</div>
-												</form>
-											{:else}
-												<div class="actions">
-													<Button
-														size="md"
-														loading={busyKey === t.key}
-														disabled={!!busyKey}
-														onclick={() => review(t, 'approve')}>Accept</Button
-													>
-													<Button
-														size="md"
-														variant="danger"
-														disabled={!!busyKey}
-														onclick={() => {
-															openNote(t.key);
-														}}>Reject</Button
-													>
-												</div>
-											{/if}
-											<ErrorToast message={errors[t.key]} />
-										</div>
-									</section>
-								{/each}
-							</div>
-						{/if}
+												{/if}
+												<ErrorToast message={errors[t.key]} />
+											</div>
+										</section>
+									{/each}
+								</div>
+							{/if}
 
-						<p class="row">
-							<span>
-								{trip.settlement !== 'settled'
-									? `${backName} on track`
-									: cashbackUndelivered(trip)
-										? `${backName} not yet delivered`
-										: `${backName} returned`}
-							</span>
-							<span>
-								{formatMoney(
-									trip.settlement === 'settled' && !cashbackUndelivered(trip)
-										? trip.earned
-										: trip.expected
-								)} of {formatMoney(trip.cap)}
-							</span>
-						</p>
-						{#if !view.payout}
-							<Button variant="secondary" size="md" href={resolve('/hosting/payouts')}>
-								Payouts
-							</Button>
-						{/if}
-					</section>
-				{/if}
+							<p class="row">
+								<span>
+									{trip.settlement !== 'settled'
+										? `${backName} on track`
+										: cashbackUndelivered(trip)
+											? `${backName} not yet delivered`
+											: `${backName} returned`}
+								</span>
+								<span>
+									{formatMoney(
+										trip.settlement === 'settled' && !cashbackUndelivered(trip)
+											? trip.earned
+											: trip.expected
+									)} of {formatMoney(trip.cap)}
+								</span>
+							</p>
+						</section>
+					{/if}
 
-				{#if view.payout}
-					<StayPayoutCard payout={view.payout} />
-				{:else if view.payout === undefined}
-					<div class="payout-problem bg-panel" role="alert">
-						<p class="lede">We could not load your payout for this stay.</p>
-						<Button variant="secondary" size="md" onclick={() => refreshAll()}>Try again</Button>
-					</div>
-				{/if}
+					{#if view.payout}
+						<StayPayoutCard payout={view.payout} />
+					{:else if view.payout === undefined}
+						<div class="payout-problem" role="alert">
+							<p class="lede">We could not load your payout for this stay.</p>
+							<Button variant="secondary" size="md" onclick={() => refreshAll()}>Try again</Button>
+						</div>
+					{/if}
+				</div>
 			</div>
 		</div>
-	</PageShell>
+	</HubPage>
 {/if}
 
 <style>
+	.frame {
+		container-type: inline-size;
+		width: 100%;
+		max-width: var(--bg-detail-max);
+	}
+	.request {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 20px;
+		max-width: 600px;
+	}
 	.reservation {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) minmax(300px, var(--bg-trip-card-width));
 		align-items: start;
-		gap: clamp(24px, 5vw, 64px);
+		gap: clamp(24px, 4cqi, 64px);
 		width: 100%;
 	}
 	.content {
@@ -311,7 +320,9 @@
 		grid-column: 1;
 		grid-row: 1;
 		flex-direction: column;
-		gap: 16px;
+		gap: 32px;
+		width: 100%;
+		max-width: 640px;
 		min-width: 0;
 	}
 	.card-column {
@@ -322,7 +333,14 @@
 	.guest,
 	.photos,
 	.payout-problem {
+		display: flex;
+		flex-direction: column;
 		align-items: flex-start;
+		gap: 12px;
+	}
+	.photos {
+		padding-top: 32px;
+		border-top: 1px solid var(--bg-hairline);
 	}
 	h2,
 	h3,
@@ -443,7 +461,7 @@
 		font-size: 15px;
 		font-variant-numeric: tabular-nums;
 	}
-	@media (max-width: 900px) {
+	@container (max-width: 720px) {
 		.reservation {
 			grid-template-columns: minmax(0, 1fr);
 		}

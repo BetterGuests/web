@@ -11,11 +11,12 @@
 	interface Props {
 		listings: readonly HostListing[];
 		conversations: readonly Conversation[];
+		stayListingId?: string;
 	}
 
-	let { listings, conversations }: Props = $props();
+	let { listings, conversations, stayListingId }: Props = $props();
 
-	const activeId = $derived(page.params.listingId);
+	const activeId = $derived(page.params.listingId ?? stayListingId);
 	const onOverview = $derived(page.url.pathname === resolve('/hosting'));
 	const managing = $derived(page.url.pathname === resolve('/hosting/listings'));
 
@@ -99,7 +100,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 6px;
-		border-radius: 18px;
+		border-radius: var(--bg-radius-card);
 		color: var(--bg-ink-2);
 		text-decoration: none;
 	}
@@ -113,7 +114,7 @@
 		place-items: center;
 		aspect-ratio: 3 / 2;
 		border: 2px solid transparent;
-		border-radius: 18px;
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 	}
 	.photo {
@@ -121,7 +122,7 @@
 		inset: 0;
 		width: 100%;
 		height: 100%;
-		border-radius: 16px;
+		border-radius: 14px;
 		object-fit: cover;
 	}
 	.house {
@@ -182,10 +183,10 @@
 		.face,
 		.action .face {
 			aspect-ratio: 1;
-			border-radius: 22px;
+			border-radius: var(--bg-radius-card);
 		}
 		.photo {
-			border-radius: 20px;
+			border-radius: 14px;
 		}
 		.house {
 			width: 56%;

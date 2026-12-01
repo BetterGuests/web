@@ -168,18 +168,15 @@
 	{:else if !overview || !guide}
 		<FormSkeleton />
 	{:else}
-		<p class="meta">
-			{overview.listingTitle}. These go to each confirmed guest as messages from you, once per
-			booking, in the listing’s time zone. A new or switched-on message only goes out at times still
-			ahead.
-		</p>
-		<p class="meta">
-			{guide.saved
-				? 'Codes, Wi-Fi and steps fill in from your'
-				: 'Messages that use codes or entry steps wait until you save your'}
-			<a href={resolve('/hosting/listings/[listingId]/arrival', { listingId })}>check-in details</a
-			>.
-		</p>
+		<p class="meta">{overview.listingTitle}</p>
+		{#if !guide.saved}
+			<p class="meta">
+				Messages with codes or entry steps wait until you save your
+				<a href={resolve('/hosting/listings/[listingId]/arrival', { listingId })}
+					>check-in details</a
+				>.
+			</p>
+		{/if}
 		{#if overview.messages.length > 0}
 			<section class="bg-stay-row" aria-labelledby="yours">
 				<h2 id="yours">Your messages</h2>

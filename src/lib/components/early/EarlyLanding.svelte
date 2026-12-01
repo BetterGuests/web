@@ -45,18 +45,15 @@
 	const promises = [
 		{
 			art: '/icons/verified-shield.png',
-			title: 'Know who’s coming.',
-			detail: 'Guest ID verification built in.'
+			title: 'Guest ID verification'
 		},
 		{
 			art: '/icons/cash-stack.webp',
-			title: 'An easier checkout.',
-			detail: 'Guests can earn cash back for the kitchen, the beds and the trash.'
+			title: 'Cash back at checkout'
 		},
 		{
 			art: '/icons/house.webp',
-			title: 'Your home, your call.',
-			detail: 'Only vetted guests. Make your own house rules.'
+			title: 'Your house rules'
 		}
 	];
 </script>
@@ -72,23 +69,16 @@
 				<div role="status">
 					<p class="lead">{listMessage}</p>
 				</div>
-				<p class="lead">Now bring someone. Send them the link.</p>
 				<ShareActions />
 			{:else}
 				<p class="badge"><span>New</span>Early access is open</p>
 				<h1>Better guests get <ShineWord word="rewarded" /></h1>
-				<p class="lead">
-					Guest ID verification built in. Get on the list now and bring the friends you travel with.
-				</p>
 				<div class="pledge">
-					<p>
-						<strong>{EXAMPLE_PERCENT}% off when you stay.*</strong> Only vetted guests. Make your own
-						house rules.
-					</p>
-					<p><strong>Paid a cleaning fee? Chore photos earn it back.</strong></p>
+					<p><strong>{EXAMPLE_PERCENT}% off when you stay.*</strong></p>
+					<p><strong>Chore photos earn back your cleaning fee.</strong></p>
 					<small>
-						*Example: ${EXAMPLE_BACK_DOLLARS} cash back on a ${EXAMPLE_STAY_DOLLARS} stay, for finishing
-						one checkout bundle your host accepts.
+						*Example: ${EXAMPLE_BACK_DOLLARS} cash back on a ${EXAMPLE_STAY_DOLLARS} stay for one accepted
+						checkout bundle.
 					</small>
 				</div>
 				<div class="actions">
@@ -100,16 +90,11 @@
 
 		<HeroReel />
 
-		<section class="heard" aria-labelledby="heard-title">
-			<h2 id="heard-title">We hear you</h2>
-			<p class="lead">Opening your door takes trust. We listened, and built for it.</p>
-		</section>
-
 		<ul class="promises">
 			{#each promises as promise (promise.title)}
 				<li>
 					<img src={promise.art} alt="" width="64" height="64" loading="lazy" />
-					<p><strong>{promise.title}</strong> {promise.detail}</p>
+					<p><strong>{promise.title}</strong></p>
 				</li>
 			{/each}
 		</ul>
@@ -120,8 +105,7 @@
 
 		<section class="invite" aria-labelledby="invite-title">
 			<FloatingHouse size={180} lazy />
-			<h2 id="invite-title">Know a good guest?</h2>
-			<p class="lead">Or a friend with a great place. Send them this page.</p>
+			<h2 id="invite-title">Invite a friend</h2>
 			<ShareActions />
 			{#if !signedIn}
 				<Button variant="leather" size="lg" onclick={onstart}>Create your account</Button>
@@ -188,7 +172,6 @@
 		margin-inline: auto;
 	}
 	.hero,
-	.heard,
 	.invite {
 		display: flex;
 		flex-direction: column;
@@ -262,9 +245,6 @@
 	}
 	.actions {
 		margin-top: 8px;
-	}
-	.heard {
-		margin-bottom: -104px;
 	}
 	.promises {
 		display: grid;
@@ -370,9 +350,6 @@
 		.hero {
 			margin-bottom: -56px;
 			padding-top: 0;
-		}
-		.heard {
-			margin-bottom: -72px;
 		}
 		.promises {
 			grid-template-columns: minmax(0, 1fr);

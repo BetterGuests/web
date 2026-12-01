@@ -83,7 +83,7 @@ export async function confirmAddEmail(email: EmailResource, code: string): Promi
 	const result = await email.attemptVerification({ code });
 	const status = result.verification.status;
 	if (status && status !== 'verified') {
-		throw clerkFailure('That code is not right. Check it and try again.');
+		throw clerkFailure('Wrong code. Try again.');
 	}
 }
 

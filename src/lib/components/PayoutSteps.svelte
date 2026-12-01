@@ -2,7 +2,7 @@
 	import type { PayoutStatus } from '#lib/cashback/payouts.ts';
 	import { CONTACT_SUPPORT } from '#lib/content/contacts.ts';
 	import type { PayoutActivity } from '#lib/payouts/activity.ts';
-	import { bankWords, scheduleWords, sendsAutomatically } from '#lib/payouts/words.ts';
+	import { bankWords, scheduleWords } from '#lib/payouts/words.ts';
 
 	interface Props {
 		payouts: PayoutStatus;
@@ -15,48 +15,39 @@
 		activity?.schedule ?? { interval: '', weeklyDays: [], monthlyDays: [] }
 	);
 	const steps = $derived([
-		{
-			title: 'The stay ends',
-			detail: 'Photo review stays open for 72 hours after checkout.'
-		},
+		{ title: 'The stay ends', detail: 'Photo review lasts 72 hours.' },
 		{
 			title: 'We send your payout to Stripe',
-			detail: `It is what the guest paid, minus any cash back or cleaning fee they earned back and our ${payouts.feePercent}% + ${payouts.feeFixedCents}¢ fee. Guests pay no service fee.`
+			detail: `The guest’s payment, minus money they earned back and our ${payouts.feePercent}% + ${payouts.feeFixedCents}¢ fee.`
 		},
-		{
-			title: 'Stripe clears the money',
-			detail: 'Until it clears, it shows as clearing under Pending.'
-		},
+		{ title: 'Stripe clears the money', detail: '' },
 		{
 			title: 'It goes to your bank',
-			detail: `${scheduleWords(schedule)} It goes to ${bankWords(activity?.bank ?? null)}. Your bank may take a few business days to show it.`
+			detail: `${scheduleWords(schedule)} It goes to ${bankWords(activity?.bank ?? null)}.`
 		}
 	]);
 </script>
 
-<section class="block bg-panel" aria-labelledby="steps-title">
+<section class="block" aria-labelledby="steps-title">
 	<h2 id="steps-title">How your money gets sent</h2>
 	<ol>
 		{#each steps as step (step.title)}
 			<li>
 				<strong>{step.title}</strong>
-				<span>{step.detail}</span>
+				{#if step.detail}<span>{step.detail}</span>{/if}
 			</li>
 		{/each}
 	</ol>
-	{#if payouts.ready && sendsAutomatically(schedule)}
-		<p>There is nothing to press. Payouts go out on their own.</p>
-	{/if}
 	<p>
-		You set cash back or a cleaning fee for each listing. Cash back is never more than 25% of what
-		the guest paid, and our fee is worked out before it. A cleaning fee goes back to the guest for
-		each chore photo you do not reject, and our fee applies only to what you keep. Questions about a
-		payout? Email <a href="mailto:{CONTACT_SUPPORT}">{CONTACT_SUPPORT}</a>.
+		Cash back is capped at 25% of what the guest paid. Support:
+		<a href="mailto:{CONTACT_SUPPORT}">{CONTACT_SUPPORT}</a>
 	</p>
 </section>
 
 <style>
 	.block {
+		display: flex;
+		flex-direction: column;
 		gap: 14px;
 	}
 	h2 {

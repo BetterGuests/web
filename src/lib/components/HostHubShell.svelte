@@ -31,9 +31,17 @@
 	let blocks = $state<Record<string, BlockedDates[]>>({});
 	let failure = $state<unknown>(null);
 
-	const railed = $derived(page.route.id !== '/hosting/payouts');
-	const skeletonView = $derived(
-		!railed ? 'payouts' : page.params.listingId ? 'listing' : 'overview'
+	const wide = $derived(
+		page.route.id === '/hosting/payouts' || page.route.id === '/hosting/reviews'
+	);
+	const railed = $derived(!wide);
+	const skeletonView = $derived.by(() => {
+		if (wide) return 'payouts';
+		if (page.params.bookingId) return 'reservation';
+		return page.params.listingId ? 'listing' : 'overview';
+	});
+	const stayListingId = $derived(
+		bookings.find((booking) => booking.id === page.params.bookingId)?.listingId
 	);
 
 	async function loadBlocks(places: readonly HostListing[]) {
@@ -142,7 +150,7 @@
 		<div class="hub" class:railed>
 			{#if railed}
 				<div class="side">
-					<HostRail {listings} {conversations} />
+					<HostRail {listings} {conversations} {stayListingId} />
 				</div>
 			{/if}
 			<main class="detail">

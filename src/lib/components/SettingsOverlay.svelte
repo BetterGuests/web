@@ -61,12 +61,11 @@
 	interface NotificationRow {
 		key: PreferenceKey;
 		label: string;
-		sub: string;
 	}
 
 	const DELETE_PHRASE = 'delete';
-	const DELETE_CHECK_FAILURE = 'We could not check your account. Close this and try again.';
-	const DELETE_FAILURE = 'We could not delete your account. Try again in a moment.';
+	const DELETE_CHECK_FAILURE = 'Account check failed. Close this and try again.';
+	const DELETE_FAILURE = 'Account not deleted. Try again.';
 	const VERIFY_URL = '/verify?next=/account';
 	const SAVED_NOTICE_MS = 4000;
 	const CONNECTABLE_PROVIDERS: Provider[] = ['google', 'facebook'];
@@ -80,17 +79,9 @@
 	];
 
 	const NOTIFICATION_ROWS: NotificationRow[] = [
-		{
-			key: 'booking',
-			label: 'Booking updates',
-			sub: 'Confirmations, changes and check-in details.'
-		},
-		{
-			key: 'tasks',
-			label: 'Task approvals',
-			sub: 'When a host approves or asks about your clean-up.'
-		},
-		{ key: 'messages', label: 'Messages', sub: 'New messages from hosts.' }
+		{ key: 'booking', label: 'Booking updates' },
+		{ key: 'tasks', label: 'Task approvals' },
+		{ key: 'messages', label: 'Messages' }
 	];
 
 	const ctx = useClerkContext();
@@ -237,7 +228,7 @@
 		profileSaved = false;
 		profileError = '';
 		if (!firstName.trim() || !lastName.trim()) {
-			profileError = 'Add your first and last name so hosts know who is coming.';
+			profileError = 'Add your first and last name.';
 			return;
 		}
 		saving = true;
@@ -408,17 +399,13 @@
 								<span>About you</span>
 								<span class="count">{bio.length}/{BIO_MAX}</span>
 							</span>
-							<textarea
-								rows="4"
-								maxlength={BIO_MAX}
-								placeholder="A line or two for hosts and guests."
-								bind:value={bio}></textarea>
+							<textarea rows="4" maxlength={BIO_MAX} bind:value={bio}></textarea>
 						</label>
 						<TextField label="My work" maxlength={DETAIL_MAX} bind:value={work} />
 						<TextField label="Where I live" maxlength={DETAIL_MAX} bind:value={lives} />
 
 						{#if profileError}<Banner tone="error">{profileError}</Banner>{/if}
-						{#if profileSaved}<Banner tone="success">Your profile is saved.</Banner>{/if}
+						{#if profileSaved}<Banner tone="success">Profile saved</Banner>{/if}
 						<div class="actions">
 							<Button type="submit" loading={saving} disabled={!dirty}>Save changes</Button>
 						</div>
@@ -427,7 +414,7 @@
 					<div class="stack">
 						<div class="card pad">
 							{#if verification.phase === 'loading'}
-								<p class="body" role="status">Checking your verification.</p>
+								<p class="body" role="status">Checking…</p>
 							{:else if verification.phase === 'error'}
 								<Banner tone="error" title="We could not load this">{verification.error}</Banner>
 								<Button variant="secondary" size="md" onclick={loadVerification}>Try again</Button>
@@ -436,38 +423,27 @@
 									<Stamp size={20} color="var(--bg-bubble-sent)" />
 									Verified
 								</p>
-								<p class="body">You can earn money back on your stays.</p>
 								{#if idUpdate === 'pending'}
-									<p class="body">
-										Your new ID is in review. Your current one stays verified while we check.
-									</p>
+									<p class="body">New ID in review. Your current ID stays verified.</p>
 								{:else if idUpdate}
 									{#if idUpdate === 'declined'}
-										<p class="body">
-											We couldn’t accept your new ID. Your current one is still verified.
-										</p>
+										<p class="body">New ID not accepted. Your current ID is still verified.</p>
 									{/if}
 									<Button href={UPDATE_ID_PATH} variant="secondary" size="md">Update my ID</Button>
 								{/if}
 							{:else if verification.phase === 'review'}
 								<p class="status">In review</p>
-								<p class="body">
-									We are looking at your ID. This can take a day or so. You do not need to do
-									anything.
-								</p>
+								<p class="body">Usually takes about a day.</p>
 							{:else if verification.phase === 'stale'}
 								<p class="status">Time to verify again</p>
-								<p class="body">
-									Your last ID check is more than a year old. Check your ID again to keep booking.
-								</p>
+								<p class="body">Required to keep booking.</p>
 								<Button href={VERIFY_URL} size="md">Verify again</Button>
 							{:else if verification.phase === 'failed'}
-								<p class="status bad">We could not check your ID</p>
-								<p class="body">Use a clear photo in good light, then try again.</p>
+								<p class="status bad">ID check failed</p>
+								<p class="body">Use a clear photo in good light.</p>
 								<Button href={VERIFY_URL} size="md">Try again</Button>
 							{:else}
 								<p class="status">Not verified</p>
-								<p class="body">Verify to earn money back on your stays.</p>
 								<Button href={VERIFY_URL} size="md">Verify my ID</Button>
 							{/if}
 						</div>
@@ -511,7 +487,7 @@
 								</Row>
 							{/each}
 							{#if !hasSignInMethods}
-								<Row divider={false} label="No sign-in methods yet" sub="Add one below." />
+								<Row divider={false} label="No sign-in methods yet" />
 							{/if}
 						</div>
 
@@ -522,7 +498,6 @@
 									<Row
 										divider={false}
 										label="Add an email"
-										sub="Sign in with a code sent to it."
 										onclick={() => {
 											openAdd();
 										}}
@@ -534,7 +509,6 @@
 									<Row
 										divider={canAddEmail || index > 0}
 										label="Connect {providerLabel(provider)}"
-										sub="Sign in with one tap."
 										disabled={linkingProvider !== ''}
 										onclick={() => connect(provider)}
 									>
@@ -544,25 +518,15 @@
 							</div>
 						{/if}
 						{#if linkError}<Banner tone="error">{linkError}</Banner>{/if}
-						<p class="note">
-							Every method you add signs in to this same account. To remove your email, contact
-							support.
-						</p>
+						<p class="note">To remove your email, contact support.</p>
 
 						<div class="card list">
 							{#if canDelete}
 								<button type="button" class="delete-row" onclick={openDelete}>
-									<span class="delete-text">
-										<span class="delete-label">Delete account</span>
-										<span class="delete-sub">Remove your profile and sign-in for good.</span>
-									</span>
+									<span class="delete-label">Delete account</span>
 								</button>
 							{:else}
-								<Row
-									divider={false}
-									label="Delete account"
-									sub="This is turned off for your account. Contact support to remove it."
-								/>
+								<Row divider={false} label="Delete account" sub="Contact support to delete it." />
 							{/if}
 						</div>
 					</div>
@@ -577,7 +541,6 @@
 								<Toggle
 									divider={index > 0}
 									label={row.label}
-									sub={row.sub}
 									bind:checked={prefs[row.key]}
 									onchange={(checked: boolean) => savePreference(row.key, checked)}
 								/>
@@ -599,7 +562,7 @@
 <ConfirmDelete
 	bind:open={disconnectOpen}
 	title="Disconnect {disconnectName}?"
-	message="Are you sure? You will no longer be able to sign in with {disconnectName}. You can connect it again later."
+	message="You will no longer be able to sign in with {disconnectName}."
 	confirmLabel="Disconnect"
 	busyLabel="Disconnecting…"
 	busy={disconnecting}
@@ -670,7 +633,7 @@
 		min-height: 52px;
 		padding: 0 16px;
 		border: 0;
-		border-radius: 18px;
+		border-radius: var(--bg-radius-chip);
 		background: transparent;
 		color: var(--bg-ink-2);
 		font: inherit;
@@ -790,11 +753,11 @@
 		justify-content: flex-end;
 	}
 	.card {
-		border-radius: 22px;
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-sunken);
 	}
 	.card.pad {
-		border-radius: var(--bg-radius-action-card);
+		border-radius: var(--bg-radius-card);
 	}
 	.pad {
 		display: flex;
@@ -850,17 +813,8 @@
 		text-align: left;
 		cursor: pointer;
 	}
-	.delete-text {
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-	}
 	.delete-label {
 		font-size: 15px;
-	}
-	.delete-sub {
-		color: var(--bg-ink-2);
-		font-size: 13px;
 	}
 
 	@media (max-width: 720px) {

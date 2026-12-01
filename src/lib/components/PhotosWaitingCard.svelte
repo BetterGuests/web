@@ -45,10 +45,7 @@
 				{photos.length}
 				{photos.length === 1 ? 'photo' : 'photos'} to review
 			</strong>
-			<span
-				>From {guests}
-				{guests === 1 ? 'guest' : 'guests'}. Accept them so they get their cash back.</span
-			>
+			<span>From {guests} {guests === 1 ? 'guest' : 'guests'}</span>
 		</span>
 		<svg
 			width="18"
@@ -69,10 +66,8 @@
 		display: flex;
 		align-items: center;
 		gap: 14px;
-		min-height: 80px;
-		padding: 16px 20px 16px 24px;
-		border-radius: var(--bg-radius-action-card);
-		background: var(--bg-card);
+		max-width: 720px;
+		border-radius: 12px;
 		color: var(--bg-ink);
 		text-decoration: none;
 	}
@@ -88,7 +83,7 @@
 		width: 44px;
 		height: 44px;
 		overflow: hidden;
-		border: 2px solid var(--bg-card);
+		border: 2px solid var(--bg-ground);
 		border-radius: 12px;
 		background: var(--bg-sunken);
 	}

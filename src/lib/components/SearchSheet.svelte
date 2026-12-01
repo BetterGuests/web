@@ -24,7 +24,6 @@
 	interface Section {
 		key: PanelName;
 		label: string;
-		title: string;
 	}
 
 	const CARD_RADIUS_PX = 20;
@@ -35,9 +34,9 @@
 	let { search, open, from, onclosed, onsearch }: Props = $props();
 
 	const SECTIONS: [Section, ...Section[]] = [
-		{ key: 'where', label: 'Where', title: 'Where?' },
-		{ key: 'when', label: 'When', title: 'When’s your trip?' },
-		{ key: 'who', label: 'Who', title: 'Who’s coming?' }
+		{ key: 'where', label: 'Where' },
+		{ key: 'when', label: 'When' },
+		{ key: 'who', label: 'Who' }
 	];
 
 	const criteria = $derived(search.state);
@@ -134,6 +133,7 @@
 
 		<div
 			class="tabs"
+			data-theme="light"
 			role="tablist"
 			aria-label="Search sections"
 			in:fade|global={{ delay: motionMs(SETTLE_DELAY_MS), duration: motionMs(SETTLE_MS) }}
@@ -167,7 +167,8 @@
 
 		<section
 			class="card morph"
-			aria-label={active.title}
+			data-theme="light"
+			aria-label={active.label}
 			transition:morph|global={{ from, radius: CARD_RADIUS_PX }}
 			onoutroend={onclosed}
 		>
@@ -186,7 +187,7 @@
 							bind:this={whereInput}
 						/>
 					{:else}
-						<h2>{active.title}</h2>
+						<h2>{active.label}</h2>
 					{/if}
 					<CloseButton
 						label="Close search"
@@ -279,7 +280,7 @@
 		margin: calc(env(safe-area-inset-top) + 12px) 12px 12px;
 		padding: 3px;
 		border-radius: var(--bg-radius-pill);
-		background: var(--bg-ground);
+		background: var(--bg-card);
 		box-shadow:
 			inset 0 0 0 1px var(--bg-hairline),
 			var(--bg-shadow-raised);
@@ -318,8 +319,7 @@
 		top: 3px;
 		bottom: 3px;
 		border-radius: var(--bg-radius-pill);
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-raised);
+		background: var(--bg-sunken);
 		opacity: 0;
 		pointer-events: none;
 		scale: 0.92;

@@ -56,7 +56,7 @@
 		<BrandLoader />
 	{:else if view === 'signin'}
 		<h1>Sign in on this device</h1>
-		<p>Sign in with the same account you used on your other screen, then scan the code again.</p>
+		<p>Use the same account, then scan the code again.</p>
 		<Button
 			variant="primary"
 			fullWidth
@@ -70,7 +70,6 @@
 		</p>
 	{:else if view === 'capture' && session}
 		<IdCapture {session} {device} onsession={updated} />
-		<p class="small">You can also finish on the screen that showed the code.</p>
 	{:else if view === 'result' && session}
 		<IdResult {session} />
 	{/if}
@@ -88,10 +87,5 @@
 	h1,
 	p {
 		margin: 0;
-	}
-	.small {
-		color: var(--bg-ink-2);
-		font-size: 0.875rem;
-		text-align: center;
 	}
 </style>

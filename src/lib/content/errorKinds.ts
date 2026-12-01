@@ -14,46 +14,46 @@ const CLIENT_COPY: Readonly<Record<number, ErrorCopy | undefined>> = {
 		message: ''
 	},
 	403: {
-		title: 'That door is locked',
+		title: 'Access denied',
 		message: ''
 	},
 	404: {
-		title: 'That page does not exist',
+		title: 'Page not found',
 		message: ''
 	},
 	410: {
-		title: 'This one is gone',
+		title: 'No longer available',
 		message: ''
 	},
 	429: {
-		title: 'Easy there',
-		message: 'Try again in a moment.'
+		title: 'Too many requests',
+		message: ''
 	}
 };
 
 const SERVER_COPY: Readonly<Record<number, ErrorCopy | undefined>> = {
 	502: {
-		title: 'Our server is catching its breath',
-		message: 'Try again in a moment.'
+		title: 'Server unavailable',
+		message: ''
 	},
 	503: {
-		title: 'Back in a moment',
-		message: 'Try again in a moment.'
+		title: 'Server unavailable',
+		message: ''
 	},
 	504: {
-		title: 'That took too long',
-		message: 'Try again in a moment.'
+		title: 'Request timed out',
+		message: ''
 	}
 };
 
 const OFFLINE_COPY: ErrorCopy = {
-	title: 'You seem to be offline',
+	title: 'You are offline',
 	message: 'Check your connection.'
 };
 
 const CLIENT_FALLBACK: ErrorCopy = {
-	title: 'That did not work',
-	message: 'Head back and try again.'
+	title: 'Something went wrong',
+	message: ''
 };
 
 export function errorFamily(status: number): ErrorFamily {
@@ -71,7 +71,7 @@ export function errorKind(status: number, offline = false): ErrorKind {
 		return {
 			family,
 			...COMPASS,
-			title: 'This page has moved',
+			title: 'Page moved',
 			message: '',
 			retry: false,
 			offline: false
@@ -89,8 +89,8 @@ export function errorKind(status: number, offline = false): ErrorKind {
 	return {
 		family,
 		...TRAIL_SIGN,
-		title: 'Something broke',
-		message: 'Try again in a moment.',
+		title: 'Something went wrong',
+		message: '',
 		...SERVER_COPY[status],
 		retry: true,
 		offline: false

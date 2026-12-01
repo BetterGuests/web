@@ -17,35 +17,26 @@
 	{#if session.state === 'verified'}
 		<CheckMark checked size={40} />
 		<h2>ID reviewed</h2>
-		<p>
-			A BetterGuest team member reviewed a government ID for your account. Your photos have been
-			deleted.
-		</p>
+		<p>Your photos have been deleted.</p>
 		<Button variant="primary" fullWidth href={doneHref}>Continue</Button>
 	{:else if session.state === 'manual_review' || session.state === 'processing'}
 		<h2>Sent for review</h2>
-		<p>
-			A BetterGuest team member will look at your photos, usually within a day. We’ll let you know.
-			You can close this page.
-		</p>
+		<p>Usually reviewed within a day.</p>
 		{#if replacing}<p>Your current ID stays verified while we check.</p>{/if}
 		<Button variant="secondary" fullWidth href={doneHref}>Done</Button>
 	{:else if session.state === 'rejected' || session.state === 'revoked'}
-		<h2>We couldn’t accept this ID</h2>
+		<h2>ID not accepted</h2>
 		<p>
 			{DECISION_COPY[session.decisionReason] ?? 'Your check wasn’t accepted.'} Your photos have been or
 			will shortly be deleted.
 		</p>
 		{#if replacing}<p>Your current ID is still verified.</p>{/if}
-		<p>
-			You can try again with a clearer photo or a different ID, or contact us if you think this is
-			wrong.
-		</p>
+		<p>Try a clearer photo or a different ID.</p>
 		{#if onretry}<Button variant="primary" fullWidth onclick={onretry}>Try again</Button>{/if}
 		<Button variant="link" href="/help">Contact us</Button>
 	{:else}
 		<h2>This check has ended</h2>
-		<p>It was cancelled or ran out of time, and any photos were deleted.</p>
+		<p>Any photos were deleted.</p>
 		{#if onretry}<Button variant="primary" fullWidth onclick={onretry}>Start again</Button>{/if}
 	{/if}
 </section>

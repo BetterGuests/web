@@ -13,9 +13,9 @@
 	});
 
 	const highlights = [
-		{ art: '/icons/id-card.webp', title: 'Guest ID verification', detail: 'Built in' },
-		{ art: '/icons/money-bag.webp', title: 'Up to $150 back', detail: 'For small checkout jobs' },
-		{ art: '/icons/key-tag.png', title: 'Hosts decide', detail: 'You approve each request' }
+		{ art: '/icons/id-card.webp', title: 'Guest ID verification' },
+		{ art: '/icons/money-bag.webp', title: 'Up to $150 back', detail: 'For checkout jobs' },
+		{ art: '/icons/key-tag.png', title: 'Hosts approve each request' }
 	];
 </script>
 
@@ -39,7 +39,7 @@
 				<img src={item.art} alt="" width="48" height="48" />
 				<span>
 					<strong>{item.title}</strong>
-					<small>{item.detail}</small>
+					{#if item.detail}<small>{item.detail}</small>{/if}
 				</span>
 			</li>
 		{/each}
@@ -87,8 +87,8 @@
 		display: flex;
 		align-items: center;
 		gap: 12px;
-		padding: 14px 16px;
-		border-radius: 20px;
+		padding: 16px;
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
 		text-align: left;

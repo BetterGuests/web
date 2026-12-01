@@ -106,13 +106,12 @@
 		</details>
 
 		<p class="note">
-			Gross is what guests paid for their stays, after refunds. Net is what is left after our fee
-			and money back to guests, which covers cash back and returned cleaning fees. Stays count in
-			the month the guest checked out. Stays not yet sent are estimates, and stays on hold are left
-			out.
+			Gross is guest payments after refunds. Net subtracts our fee, cash back and returned cleaning
+			fees. Stays count in their checkout month. Unsent stays are estimates. Held stays are
+			excluded.
 		</p>
 	{:else}
-		<p class="note">Your chart starts with your first finished stay.</p>
+		<p class="note">No finished stays yet.</p>
 	{/if}
 </div>
 

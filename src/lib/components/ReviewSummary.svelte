@@ -44,9 +44,9 @@
 		flex-direction: column;
 		gap: 6px;
 		margin: 0;
-		padding: 12px 14px;
+		padding: 12px;
 		border: 1px solid var(--bg-hairline);
-		border-radius: var(--bg-radius-card);
+		border-radius: var(--bg-radius-chip);
 		background: var(--bg-sunken);
 	}
 	figcaption {

@@ -44,9 +44,9 @@
 		gap: 14px;
 		box-sizing: border-box;
 		width: 100%;
-		max-width: calc(var(--bg-detail-max) + 2 * var(--bg-page-x));
+		max-width: 520px;
 		min-width: 0;
 		margin: 0 auto;
-		padding: 0 var(--bg-page-x);
+		padding: 0 20px;
 	}
 </style>

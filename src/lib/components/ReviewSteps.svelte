@@ -98,7 +98,7 @@
 		<div class="actions"><Button fullWidth disabled={!rating} onclick={next}>Next</Button></div>
 	{:else if step === 'details'}
 		<h2 class="ask">Rate a few details</h2>
-		<p class="sub">Optional. Skip any you like.</p>
+		<p class="sub">Optional</p>
 		<div class="details">
 			{#each REVIEW_CATEGORIES as category (category.key)}
 				<StarInput label={category.label} bind:value={scores[category.key]} size={24} />
@@ -110,9 +110,8 @@
 		</div>
 	{:else}
 		<h2 class="ask">
-			{role === 'guest' ? 'Say a few words' : `A few words about ${subjectName}`}
+			{role === 'guest' ? 'Write a review' : `Review ${subjectName}`}
 		</h2>
-		<p class="sub">Tap to add, then make it yours.</p>
 		<div class="chips">
 			{#each prompts as text (text)}
 				<button
@@ -126,18 +125,9 @@
 		</div>
 		<label class="field">
 			<span class="sr-only">Your review</span>
-			<textarea
-				bind:value={comment}
-				rows="4"
-				maxlength={MAX_COMMENT}
-				disabled={sending}
-				placeholder={role === 'guest'
-					? 'What should the next guest know?'
-					: 'What should other hosts know?'}></textarea>
+			<textarea bind:value={comment} rows="4" maxlength={MAX_COMMENT} disabled={sending}></textarea>
 		</label>
-		<p class="note">
-			You cannot edit this after sending. It shows once you both review, or after 14 days.
-		</p>
+		<p class="note">Can’t be edited. Shows once you both review, or after 14 days.</p>
 		<ErrorToast message={problem} />
 		<div class="actions">
 			<Button fullWidth loading={sending} disabled={!comment.trim()} onclick={send}>
@@ -213,7 +203,7 @@
 		flex-direction: column;
 		gap: 2px;
 		padding: 8px 16px;
-		border-radius: 22px;
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}

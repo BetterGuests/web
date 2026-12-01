@@ -27,7 +27,7 @@ void test('server and unexpected failures can be retried', () => {
 
 void test('a missing page says so in one line', () => {
 	const problem = problemFor(404);
-	assert.equal(problem.title, 'That page does not exist');
+	assert.equal(problem.title, 'Page not found');
 	assert.equal(problem.message, '');
 });
 

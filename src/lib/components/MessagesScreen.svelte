@@ -56,11 +56,10 @@
 	});
 </script>
 
-{#snippet emptyInbox(title: string, message: string, minHeight?: string)}
+{#snippet emptyInbox(title: string, minHeight?: string)}
 	<ProfileEmpty
 		image="/icons/guests.png"
 		{title}
-		{message}
 		{minHeight}
 		actionLabel={hostState.hosting ? undefined : 'Find a stay'}
 		href={hostState.hosting ? undefined : '/'}
@@ -68,11 +67,7 @@
 {/snippet}
 
 {#snippet noCurrentMessages()}
-	{@render emptyInbox(
-		'No current messages',
-		'Conversations about current and upcoming stays will show up here.',
-		'0'
-	)}
+	{@render emptyInbox('No current messages', '0')}
 {/snippet}
 
 <div class="screen" class:reading={activeId}>
@@ -86,16 +81,13 @@
 			{#if phase === 'loading'}
 				<div class="bg-state-fill placeholders" aria-busy="true">
 					{#each [1, 2, 3] as placeholder (placeholder)}
-						<Skeleton height="72px" radius="18px" />
+						<Skeleton height="72px" radius="var(--bg-radius-chip)" />
 					{/each}
 				</div>
 			{:else if phase === 'error'}
 				<ProblemScreen error={failure} onretry={load} />
 			{:else if conversations.length === 0}
-				{@render emptyInbox(
-					'No messages yet',
-					'Conversations with your hosts and guests will show up here.'
-				)}
+				{@render emptyInbox('No messages yet')}
 			{:else}
 				<ConversationList {conversations} {activeId} empty={noCurrentMessages} onchange={refresh} />
 			{/if}

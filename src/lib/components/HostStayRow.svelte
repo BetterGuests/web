@@ -61,8 +61,8 @@
 		gap: 4px;
 		height: 100%;
 		box-sizing: border-box;
-		padding: 16px 20px;
-		border-radius: 22px;
+		padding: 16px;
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 		color: inherit;

@@ -42,12 +42,12 @@ export function showToast(
 export function toastMessage(error: unknown): string {
 	if (error && typeof error === 'object' && 'status' in error) {
 		const status = Number(error.status);
-		if (status === 0) return 'You seem to be offline. Check your connection and try again.';
-		if (status >= HTTP_SERVER_ERROR) return 'Something broke on our side. Try again in a moment.';
-		if (status === 401) return 'Please sign in to do that.';
+		if (status === 0) return 'You are offline. Check your connection.';
+		if (status >= HTTP_SERVER_ERROR) return 'Something went wrong. Try again.';
+		if (status === 401) return 'Sign in to do that.';
 		if (status === 403) return 'You do not have access to that.';
 		if (status === 404) return 'We could not find that.';
-		if (status === 429) return 'Too many requests. Give it a moment.';
+		if (status === 429) return 'Too many requests. Wait a moment.';
 	}
 	if (error instanceof Error && error.message) return error.message;
 	return 'Something went wrong. Try again.';

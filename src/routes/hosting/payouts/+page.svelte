@@ -40,7 +40,7 @@
 <HubPage title="Payouts">
 	{#if !loaded}
 		<div class="layout" role="status" aria-label="Loading payouts">
-			<Skeleton height="248px" radius="var(--bg-radius-action-card)" />
+			<Skeleton height="248px" radius="var(--bg-radius-chip)" />
 		</div>
 	{:else if !payouts}
 		<ProblemScreen error={loaded.error} onretry={refreshAll} />
@@ -51,9 +51,9 @@
 			{#await data.activity}
 				{#if payouts.hasAccount}
 					<div class="money" aria-busy="true">
-						<p class="hidden" role="status">Loading your money from Stripe</p>
-						<Skeleton height="248px" radius="var(--bg-radius-action-card)" />
-						<Skeleton height="332px" radius="var(--bg-radius-action-card)" />
+						<p class="hidden" role="status">Loading your Stripe balance</p>
+						<Skeleton height="248px" radius="var(--bg-radius-chip)" />
+						<Skeleton height="332px" radius="var(--bg-radius-chip)" />
 					</div>
 				{/if}
 				{#if payouts.ready}{@render account(payouts)}{/if}
@@ -64,8 +64,8 @@
 						{#if activity}
 							<PayoutMoney {activity} ready={payouts.ready} />
 						{:else}
-							<section class="block bg-panel" role="alert">
-								<p>We could not get your money from Stripe just now.</p>
+							<section class="block" role="alert">
+								<p>We could not load your Stripe payouts.</p>
 								<Button variant="secondary" size="md" onclick={() => refreshAll()}>Try again</Button
 								>
 							</section>
@@ -80,33 +80,25 @@
 </HubPage>
 
 {#snippet account(status: PayoutStatus)}
-	<section class="block account bg-panel" aria-labelledby="account-title">
+	<section class="block account" aria-labelledby="account-title">
 		<h2 id="account-title">
 			{#if status.ready}Payouts are on{:else}Get paid{/if}
 		</h2>
-		<p>
-			{#if status.ready}
-				Stripe holds your bank details and sends your money.
-			{:else if status.hasAccount}
-				Stripe still needs some details before it can pay you. We hold your payouts until then.
-			{:else}
-				Set up your account with Stripe so we can send your money. We hold your payouts until then.
-			{/if}
-		</p>
-		<div class="bg-panel-flush">
-			<Button
-				variant={status.ready ? 'secondary' : 'primary'}
-				size="md"
-				loading={opening}
-				onclick={setUp}
-			>
-				{status.ready
-					? 'Update payout details'
-					: status.hasAccount
-						? 'Finish setup'
-						: 'Set up payouts'}
-			</Button>
-		</div>
+		{#if !status.ready}
+			<p>We hold your payouts until Stripe has your details.</p>
+		{/if}
+		<Button
+			variant={status.ready ? 'secondary' : 'primary'}
+			size="md"
+			loading={opening}
+			onclick={setUp}
+		>
+			{status.ready
+				? 'Update payout details'
+				: status.hasAccount
+					? 'Finish setup'
+					: 'Set up payouts'}
+		</Button>
 		<ErrorToast message={error} />
 	</section>
 {/snippet}
@@ -115,7 +107,7 @@
 	.layout {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		gap: 16px;
+		gap: 32px;
 		width: 100%;
 		max-width: 1120px;
 	}
@@ -125,11 +117,14 @@
 	.money {
 		display: flex;
 		flex-direction: column;
-		gap: 16px;
+		gap: 32px;
 		min-width: 0;
 	}
 	.block {
+		display: flex;
+		flex-direction: column;
 		align-items: flex-start;
+		gap: 10px;
 	}
 	h2 {
 		margin: 0;
@@ -143,6 +138,11 @@
 		font-size: 15px;
 		line-height: 1.45;
 	}
+	.money ~ .account,
+	.steps {
+		padding-top: 32px;
+		border-top: 1px solid var(--bg-hairline);
+	}
 	.hidden {
 		position: absolute;
 		width: 1px;
@@ -155,7 +155,7 @@
 			grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
 			grid-template-rows: auto 1fr;
 			grid-template-areas: 'money account' 'money steps';
-			column-gap: 16px;
+			column-gap: 64px;
 			align-items: start;
 		}
 		.layout:has(.money) .money {
@@ -163,6 +163,8 @@
 		}
 		.layout:has(.money) .account {
 			grid-area: account;
+			padding-top: 0;
+			border-top: 0;
 		}
 		.layout:has(.money) .steps {
 			grid-area: steps;

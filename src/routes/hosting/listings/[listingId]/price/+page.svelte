@@ -150,7 +150,6 @@
 		{:else if phase === 'error' || !setup}
 			<ProblemScreen error={failure} onretry={load} />
 		{:else}
-			<p class="lede intro">What a guest pays for one night. You can change it later.</p>
 			<form id="price-form" class="block" onsubmit={toProof} novalidate>
 				<label class="amount">
 					<span class="currency" aria-hidden="true">$</span>
@@ -166,7 +165,7 @@
 						oninput={() => (priceMessage = '')}
 					/>
 				</label>
-				<p class="lede">per night, in US dollars</p>
+				<p class="lede">per night</p>
 				<ErrorToast message={priceMessage} />
 				<label class="field">
 					<span>Minimum stay in nights</span>
@@ -195,11 +194,8 @@
 					/>
 				</label>
 				<p class="lede" id="fee-terms">
-					Guests pay it with their booking and get it back for chore photos. It splits evenly across
-					your chores and replaces cash back amounts. A photo counts unless you reject it within 72
-					hours of checkout. You keep the share for a chore with no photo or a rejected one, minus
-					our fee. If a stay is cancelled, the guest gets the whole fee back. Changes apply to new
-					bookings.
+					Replaces cash back. Guests earn it back with chore photos, and you keep the share for any
+					missing or rejected within 72 hours, minus our fee. Refunded if cancelled.
 				</p>
 				<ErrorToast message={feeMessage} />
 			</form>
@@ -347,8 +343,5 @@
 		font-size: 15px;
 		line-height: 1.45;
 		text-align: center;
-	}
-	.lede.intro {
-		text-align: start;
 	}
 </style>

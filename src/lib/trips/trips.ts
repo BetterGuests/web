@@ -74,7 +74,8 @@ export function notificationPath(
 			: '/hosting/requests';
 	}
 	if (notification.kind.startsWith('payout_')) return '/hosting/payouts';
-	if (notification.kind === 'photo_retake') return `/trips/${notification.bookingId}/tasks`;
+	if (notification.kind === 'photo_retake')
+		return `/trips/${notification.bookingId}/checkout?from=photos`;
 	if (notification.kind === 'photos_waiting') return '/hosting/reviews-waiting';
 	if (notification.kind === 'review_invite' || notification.kind === 'review_published') {
 		return `/reviews/${notification.bookingId}`;

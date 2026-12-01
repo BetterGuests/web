@@ -86,8 +86,8 @@ void test('refused photos must be removed before publishing', () => {
 });
 
 void test('the photo requirement counts what is still needed', () => {
-	assert.equal(photoRequirement(0), 'We require at least 5 photos. Add 5 to continue.');
-	assert.equal(photoRequirement(1), 'We require at least 5 photos. You have 1, add 4 more.');
+	assert.equal(photoRequirement(0), 'At least 5 photos required. Add 5 to continue.');
+	assert.equal(photoRequirement(1), 'At least 5 photos required. You have 1, add 4 more.');
 	assert.equal(photoRequirement(5), 'You have 5 photos.');
 	assert.equal(photoRequirement(12), 'You have 12 photos.');
 });

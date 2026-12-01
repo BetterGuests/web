@@ -5,7 +5,6 @@ import {
 	bankWords,
 	latestFailed,
 	scheduleWords,
-	sendsAutomatically,
 	statusLabel,
 	stayWords
 } from './words.ts';
@@ -35,9 +34,6 @@ void test('an unknown or incomplete schedule promises no day', () => {
 	for (const unknown of [schedule(''), schedule('weekly'), schedule('monthly')]) {
 		assert.match(scheduleWords(unknown), /the schedule set for your account/);
 	}
-	assert.equal(sendsAutomatically(schedule('manual')), false);
-	assert.equal(sendsAutomatically(schedule('')), false);
-	assert.equal(sendsAutomatically(schedule('daily')), true);
 });
 
 void test('only a payout that arrived is described as arrived', () => {

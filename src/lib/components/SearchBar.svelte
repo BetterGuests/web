@@ -119,8 +119,6 @@
 		height: 56px;
 		padding: 5px;
 		border-radius: var(--bg-radius-pill);
-		background: var(--bg-sunken);
-		box-shadow: inset 0 0 0 1px var(--bg-hairline);
 	}
 	.xfield {
 		display: flex;
@@ -156,8 +154,7 @@
 		top: 5px;
 		bottom: 5px;
 		border-radius: var(--bg-radius-pill);
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-raised);
+		background: var(--bg-sunken);
 		opacity: 0;
 		pointer-events: none;
 		scale: 0.92;

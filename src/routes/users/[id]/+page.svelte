@@ -175,7 +175,6 @@
 					<ProfileEmpty
 						image="/icons/oak-leaf.png"
 						title="No listings match"
-						message="Try loosening your filters."
 						actionLabel="Clear filters"
 						onaction={clearFilters}
 					/>
@@ -216,11 +215,7 @@
 					count={filtered.length}
 				/>
 			{:else if reviews.length === 0 && guestReviews.count === 0}
-				<ProfileEmpty
-					image="/icons/guests.png"
-					title="No reviews yet"
-					message="Every review here comes from a verified stay."
-				/>
+				<ProfileEmpty image="/icons/guests.png" title="No reviews yet" />
 			{:else}
 				<div class="reviews">
 					{#if reviews.length > 0}
@@ -290,9 +285,12 @@
 		pointer-events: none;
 	}
 	@media (max-width: 720px) {
-		:global(html:has(.site-bar.over-photo):has(.cover)),
+		:global(html:has(.site-bar.over-photo):has(.cover)) {
+			background: linear-gradient(var(--bg-ground), var(--bg-ground)) 0 120px / 100% 100% no-repeat
+				var(--bg-accent);
+		}
 		:global(html:has(.site-bar.over-photo):has(.cover) body) {
-			background-color: var(--bg-accent);
+			background-color: transparent;
 		}
 		.cover::before {
 			background: linear-gradient(180deg, var(--bg-accent), transparent);

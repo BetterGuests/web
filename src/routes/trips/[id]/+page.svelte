@@ -86,6 +86,8 @@
 			<GuestTripCard {booking} onrefresh={refreshQuietly} onchange={show} onrebook={bookAgain} />
 		{/key}
 	{:else}
-		<div class="bg-state-fill" aria-busy="true"><Skeleton height="420px" radius="22px" /></div>
+		<div class="bg-state-fill" aria-busy="true">
+			<Skeleton height="420px" radius="var(--bg-radius-card)" />
+		</div>
 	{/if}
 </PageShell>

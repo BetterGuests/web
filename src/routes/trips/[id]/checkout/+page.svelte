@@ -11,7 +11,10 @@
 	let { data }: PageProps = $props();
 
 	const tripHref = $derived(`/trips/${data.id}`);
-	const verifyHref = $derived(`/verify?next=${encodeURIComponent(`/trips/${data.id}/checkout`)}`);
+	const returnPath = $derived(
+		`/trips/${data.id}/checkout${data.entry === 'photos' ? '?from=photos' : ''}`
+	);
+	const verifyHref = $derived(`/verify?next=${encodeURIComponent(returnPath)}`);
 
 	const actions: CheckoutActions = {
 		sendPhoto: async (taskKey, file) => {
@@ -29,8 +32,15 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-{#if data.stay}
-	<CheckoutJourney stay={data.stay} cashback={data.cashback} {actions} {tripHref} {verifyHref} />
+{#if data.stay && (data.entry === 'checkout' || data.cashback)}
+	<CheckoutJourney
+		entry={data.entry}
+		stay={data.stay}
+		cashback={data.cashback}
+		{actions}
+		{tripHref}
+		{verifyHref}
+	/>
 {:else}
 	<ProblemScreen error={data.error} onretry={refreshAll} backHref={tripHref} />
 {/if}

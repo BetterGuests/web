@@ -134,20 +134,19 @@
 >
 	{#if sent}
 		<div class="sheet" role="status">
-			<p class="lead">Thanks. We got it.</p>
-			<p>Only the Better Guests team can see what you sent.</p>
+			<p class="lead">Feedback sent</p>
+			<p>Only the Better Guests team can see it.</p>
 			<Button fullWidth onclick={close}>Done</Button>
 		</div>
 	{:else if feedbackOverlay.asking}
 		<div class="sheet">
-			<p>It looks like you took a screenshot. If something is broken, send it to us.</p>
-			<Button fullWidth onclick={reportBug}>Yes, report a bug</Button>
-			<Button variant="ghost" fullWidth onclick={close}>No, just saving it</Button>
+			<Button fullWidth onclick={reportBug}>Report a bug</Button>
+			<Button variant="ghost" fullWidth onclick={close}>Not now</Button>
 		</div>
 	{:else}
 		<form class="sheet" onsubmit={submit}>
 			<fieldset>
-				<legend>Which step is this about?</legend>
+				<legend>Step</legend>
 				<div class="steps">
 					{#each FEEDBACK_STEPS as step (step.value)}
 						<label class="step">
@@ -164,7 +163,7 @@
 			</fieldset>
 			<Segmented options={KINDS} bind:value={kind} label="Kind of feedback" mode="radio" />
 			<label class="field">
-				<span>{kind === 'bug' ? 'What went wrong?' : 'What would make this better?'}</span>
+				<span>{kind === 'bug' ? 'What went wrong?' : 'Your idea'}</span>
 				<textarea bind:value={message} rows="4" maxlength={MAX_FEEDBACK_MESSAGE} required
 				></textarea>
 			</label>
@@ -178,7 +177,7 @@
 				{:else}
 					<label class="drop">
 						<input type="file" accept="image/png,image/jpeg,image/webp" onchange={pick} />
-						<span>Choose a picture, or paste one here</span>
+						<span>Choose or paste a picture</span>
 					</label>
 				{/if}
 			</div>
@@ -187,9 +186,7 @@
 				Send feedback
 			</Button>
 			{#if adminState.admin}
-				<a class="team" href={resolve('/admin/feedback')} onclick={close}>
-					See team feedback by step
-				</a>
+				<a class="team" href={resolve('/admin/feedback')} onclick={close}> Team feedback </a>
 			{/if}
 		</form>
 	{/if}

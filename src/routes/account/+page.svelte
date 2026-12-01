@@ -214,7 +214,7 @@
 	<title>{fullName} · Better Guests</title>
 </svelte:head>
 
-<div class="page">
+<div class="page" class:still={publicTab === 'reviews'}>
 	<span class="toolbar-ground" aria-hidden="true"></span>
 	<SiteBar back placement="fixed" overlay clearOver={cover} />
 
@@ -293,7 +293,6 @@
 						{#if showHint}
 							<div class="hint" role="status">
 								<span class="hint-caret" aria-hidden="true"></span>
-								<span class="hint-text">Tell hosts and guests a little about you.</span>
 								<button
 									type="button"
 									class="hint-act"
@@ -357,7 +356,7 @@
 					? {
 							label: 'Remove banner',
 							title: 'Remove banner?',
-							message: 'Your profile goes back to having no banner.',
+							message: 'Your profile will have no banner.',
 							failure: 'We could not remove that banner. Try again.'
 						}
 					: undefined}
@@ -382,7 +381,7 @@
 							<ProblemScreen error={listingsFailure} onretry={retryListings} />
 						{:else if hostListings === null}
 							<div role="status" aria-label="Loading your places">
-								<Skeleton height="220px" radius="22px" />
+								<Skeleton height="220px" radius="var(--bg-radius-card)" />
 							</div>
 						{:else if hostListings.length > 0}
 							<HostListingsGrid listings={hostListings} ondeleted={dropListings} />
@@ -391,7 +390,6 @@
 							<ProfileEmpty
 								image="/icons/house.webp"
 								title="No listings yet"
-								message="Places you list will show up here."
 								actionLabel="List your place"
 								href="/hosting/new"
 							/>
@@ -445,12 +443,14 @@
 		pointer-events: none;
 	}
 	@media (max-width: 720px) {
-		:global(html:has(.site-bar.over-photo):has(.cover)),
-		:global(html:has(.site-bar.over-photo):has(.cover) body) {
-			background-color: var(--bg-accent);
+		:global(html:has(.site-bar.over-photo):has(.cover)) {
+			background: linear-gradient(var(--bg-ground), var(--bg-ground)) 0 120px / 100% 100% no-repeat
+				var(--bg-accent);
 		}
-		:global(html:has(.site-bar.over-photo):has(.cover.pictured)),
-		:global(html:has(.site-bar.over-photo):has(.cover.pictured) body) {
+		:global(html:has(.site-bar.over-photo):has(.cover) body) {
+			background-color: transparent;
+		}
+		:global(html:has(.site-bar.over-photo):has(.cover.pictured)) {
 			background-color: #1f1b16;
 		}
 		.cover::before {
@@ -712,7 +712,7 @@
 		width: max-content;
 		max-width: min(420px, calc(100vw - 2 * var(--bg-page-x)));
 		padding: 12px 12px 12px 18px;
-		border-radius: 18px;
+		border-radius: var(--bg-radius-chip);
 		background: var(--bg-primary);
 		box-shadow: var(--bg-shadow-floating);
 		color: var(--bg-on-primary);
@@ -728,9 +728,6 @@
 		border-radius: 3px;
 		background: var(--bg-primary);
 		transform: rotate(45deg);
-	}
-	.hint-text {
-		min-width: 0;
 	}
 	.hint-act {
 		flex: 0 0 auto;
@@ -949,6 +946,46 @@
 		}
 		.bar-right {
 			grid-area: right;
+		}
+	}
+
+	@media (max-width: 720px) {
+		:global(body:has(.dock)) .page {
+			min-height: calc(100svh - 92px - env(safe-area-inset-bottom));
+		}
+		:global(html:has(.page.still)) {
+			overflow: hidden;
+			overscroll-behavior: none;
+		}
+		:global(body:has(.page.still)) {
+			padding-bottom: 0;
+		}
+		:global(body) .page.still {
+			height: 100dvh;
+			min-height: 0;
+			overflow: hidden;
+		}
+		.still .content {
+			flex: 1;
+			min-height: 0;
+			padding-bottom: 0;
+		}
+		.still .hero {
+			flex: 0 0 auto;
+		}
+		.still .public {
+			flex: 1;
+			min-height: 0;
+			overflow-y: auto;
+			overscroll-behavior: contain;
+			padding-bottom: calc(92px + env(safe-area-inset-bottom));
+		}
+		.public :global(.empty) {
+			padding-block: 12px;
+		}
+		.public :global(.empty .art) {
+			width: clamp(88px, 16svh, 160px);
+			height: clamp(88px, 16svh, 160px);
 		}
 	}
 

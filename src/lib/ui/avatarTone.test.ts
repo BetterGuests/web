@@ -16,6 +16,11 @@ void test('a person keeps the same colour however their name is typed', () => {
 	assert.equal(avatarTone('Jason'), avatarTone('  jason '));
 });
 
+void test('first name, short name and full name share one colour', () => {
+	assert.equal(avatarTone('Jason C.'), avatarTone('Jason'));
+	assert.equal(avatarTone('Jason  Coawette'), avatarTone('Jason'));
+});
+
 void test('different names spread across the colours', () => {
 	const names = ['Jason', 'Maya', 'Angela', 'Konner', 'David', 'Priya', 'Luis', 'Noor'];
 	assert.ok(new Set(names.map(avatarTone)).size >= 4);

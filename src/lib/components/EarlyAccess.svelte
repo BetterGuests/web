@@ -18,7 +18,7 @@
 
 	let { wrongPassword = false }: { wrongPassword?: boolean } = $props();
 
-	const DESCRIPTION = 'Guest ID verification built in. Create your account and we’ll invite you.';
+	const DESCRIPTION = 'Guest ID verification built in. Get early access.';
 
 	const ctx = useClerkContext();
 

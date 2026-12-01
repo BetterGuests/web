@@ -4,7 +4,7 @@
 	interface Props {
 		image: string;
 		title: string;
-		message: string;
+		message?: string;
 		actionLabel?: string;
 		href?: string;
 		onaction?: () => void;
@@ -19,7 +19,7 @@
 <div class="empty" style:min-height={minHeight}>
 	<img class="art" src={image} alt="" width="160" height="160" draggable="false" />
 	<h3 class="title">{title}</h3>
-	<p class="message">{message}</p>
+	{#if message}<p class="message">{message}</p>{/if}
 	{#if actionLabel}
 		<div class="action">
 			<Button {href} onclick={onaction} variant="secondary" size="md">{actionLabel}</Button>

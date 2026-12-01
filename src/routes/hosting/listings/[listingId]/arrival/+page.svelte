@@ -2,7 +2,6 @@
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import FormSkeleton from '#lib/components/FormSkeleton.svelte';
 	import { onMount } from 'svelte';
-	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { getArrivalGuide, saveArrivalGuide } from '#lib/api/stays.ts';
 	import { Button, TextField } from '#lib/brand/index.ts';
@@ -66,12 +65,6 @@
 			check-in, once free cancellation has ended, until checkout. Check-in times cannot change while
 			a guest is staying.
 		</p>
-		<p class="meta">
-			Send these to guests in
-			<a href={resolve('/hosting/listings/[listingId]/messages', { listingId })}
-				>automatic messages</a
-			>.
-		</p>
 		<form onsubmit={save}>
 			<div class="pair">
 				<div class="field">
@@ -124,10 +117,6 @@
 		color: var(--bg-ink-2);
 		font-size: 15px;
 		line-height: 1.45;
-	}
-	.meta a {
-		color: inherit;
-		font-weight: 600;
 	}
 	form {
 		display: flex;

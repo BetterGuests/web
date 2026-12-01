@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { Skeleton } from '#lib/brand/index.ts';
+	import ReservationSkeleton from '#lib/components/ReservationSkeleton.svelte';
 
-	let { view }: { view: 'overview' | 'listing' | 'payouts' } = $props();
+	let { view }: { view: 'overview' | 'listing' | 'payouts' | 'reservation' } = $props();
 
 	const RAIL_TILES = [1, 2, 3, 4];
 	const CHIPS = [1, 2, 3, 4, 5];
@@ -11,7 +12,7 @@
 	{#if view !== 'payouts'}
 		<div class="rail">
 			{#each RAIL_TILES as tile (tile)}
-				<span class="tile"><Skeleton height="100%" radius="22px" /></span>
+				<span class="tile"><Skeleton height="100%" radius="var(--bg-radius-card)" /></span>
 			{/each}
 		</div>
 	{/if}
@@ -19,27 +20,30 @@
 		{#if view === 'payouts'}
 			<Skeleton height="36px" width="180px" radius="12px" />
 			<div class="split">
-				<Skeleton height="332px" radius="40px" />
-				<Skeleton height="220px" radius="40px" />
+				<Skeleton height="332px" radius="var(--bg-radius-chip)" />
+				<Skeleton height="220px" radius="var(--bg-radius-chip)" />
 			</div>
+		{:else if view === 'reservation'}
+			<Skeleton height="36px" width="220px" radius="var(--bg-radius-chip)" />
+			<ReservationSkeleton />
 		{:else if view === 'listing'}
-			<Skeleton height="clamp(160px, 18vw, 220px)" radius="22px" />
+			<Skeleton height="clamp(160px, 18vw, 220px)" radius="var(--bg-radius-chip)" />
 			<div class="chips">
 				{#each CHIPS as chip (chip)}
 					<Skeleton width="84px" height="38px" radius="999px" />
 				{/each}
 			</div>
 			<div class="split even">
-				<Skeleton height="420px" radius="40px" />
-				<Skeleton height="260px" radius="40px" />
+				<Skeleton height="420px" radius="var(--bg-radius-chip)" />
+				<Skeleton height="260px" radius="var(--bg-radius-chip)" />
 			</div>
 		{:else}
 			<Skeleton height="22px" width="180px" radius="11px" />
 			<div class="cards">
-				<Skeleton height="112px" width="min(300px, 100%)" radius="18px" />
-				<Skeleton height="112px" width="min(300px, 100%)" radius="18px" />
+				<Skeleton height="112px" width="min(300px, 100%)" radius="var(--bg-radius-chip)" />
+				<Skeleton height="112px" width="min(300px, 100%)" radius="var(--bg-radius-chip)" />
 			</div>
-			<Skeleton height="260px" radius="18px" />
+			<Skeleton height="260px" radius="var(--bg-radius-chip)" />
 		{/if}
 	</div>
 </div>

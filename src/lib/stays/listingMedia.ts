@@ -82,10 +82,8 @@ export function publishBlocker(setup: {
 export function photoRequirement(count: number): string {
 	if (count >= MIN_PHOTOS) return `You have ${count} photos.`;
 	const missing = MIN_PHOTOS - count;
-	const progress = count
-		? `You have ${count}, add ${missing} more.`
-		: `Add ${missing} to continue.`;
-	return `We require at least ${MIN_PHOTOS} photos. ${progress}`;
+	const next = count ? `You have ${count}, add ${missing} more.` : `Add ${missing} to continue.`;
+	return `At least ${MIN_PHOTOS} photos required. ${next}`;
 }
 
 export function isRefusedPhoto(error: unknown): boolean {

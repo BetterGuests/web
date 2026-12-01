@@ -60,11 +60,10 @@
 		{#if joined}
 			<div role="status">
 				<h1>You’re on the list</h1>
-				<p class="message">We’ll email {joined} when Better Guests opens in your country.</p>
+				<p class="message">We’ll email {joined} at launch.</p>
 			</div>
 		{:else}
 			<h1>Better Guests is US only for now</h1>
-			<p class="message">Leave your email and we’ll tell you when we open in your country.</p>
 			<form novalidate onsubmit={submit}>
 				<TextField
 					label="Email"

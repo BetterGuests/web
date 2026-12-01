@@ -126,9 +126,8 @@
 	{:else if wishlists.items.length === 0}
 		<ProfileEmpty
 			image="/icons/oak-leaf.png"
-			title="Save your favorites in one place"
-			message="Tap the bookmark as you browse to save stays to a wishlist."
-			actionLabel="Start exploring"
+			title="No wishlists yet"
+			actionLabel="Find a stay"
 			href="/"
 		/>
 	{:else}
@@ -191,7 +190,7 @@
 <ConfirmDelete
 	bind:open={confirming}
 	title={doomedTitle}
-	message="This cannot be undone. The stays themselves are not affected."
+	message="This cannot be undone. Saved stays are not deleted."
 	onconfirm={destroy}
 />
 

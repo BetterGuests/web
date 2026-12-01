@@ -176,7 +176,7 @@
 					</form>
 				{:else}
 					<div class="stack">
-						<p class="lead">Enter the code we texted to <strong>{pending.phoneNumber}</strong>.</p>
+						<p class="lead">Code sent to <strong>{pending.phoneNumber}</strong></p>
 						{#key attempt}
 							<OtpInput
 								autofocus
@@ -208,9 +208,7 @@
 					<h2 id="agreement-heading">The guest agreement</h2>
 				</div>
 				{#if !versionMatches}
-					<Banner tone="error"
-						>This page is out of date. Reload it to see the current agreement.</Banner
-					>
+					<Banner tone="error">Reload to see the current agreement.</Banner>
 				{:else}
 					<article class="agreement" aria-label={AGREEMENT_TITLE}>
 						<h3>{AGREEMENT_TITLE}</h3>

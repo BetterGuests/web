@@ -418,8 +418,8 @@
 		display: grid;
 		justify-items: center;
 		gap: 12px;
-		padding: 24px 16px;
-		border-radius: 40px;
+		padding: 16px;
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: inset 0 0 0 1px var(--bg-hairline);
 		text-align: center;

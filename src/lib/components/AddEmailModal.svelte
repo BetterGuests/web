@@ -96,7 +96,7 @@
 			ondone?.();
 		} catch (error) {
 			if (opening !== openings) return;
-			problem = clerkMessage(error, 'That code is not right. Check it and try again.');
+			problem = clerkMessage(error, 'Wrong code. Try again.');
 			code = '';
 			attempt += 1;
 		} finally {
@@ -138,9 +138,6 @@
 			}}
 			novalidate
 		>
-			<p class="lead">
-				Add another email so you can sign in with either one. We will send you a code to confirm it.
-			</p>
 			{#if problem}<Banner tone="error">{problem}</Banner>{/if}
 			<TextField
 				label="Email"
@@ -160,7 +157,7 @@
 		</form>
 	{:else}
 		<div class="stack">
-			<p class="lead">We sent a code to <strong>{sentTo}</strong>.</p>
+			<p class="lead">Code sent to <strong>{sentTo}</strong></p>
 			{#if problem}<Banner tone="error">{problem}</Banner>{/if}
 			{#key attempt}
 				<OtpInput

@@ -87,8 +87,10 @@
 
 {#if failed}
 	<section class="card">
-		<p role="alert">We could not load cancel and refund details.</p>
-		<Button variant="secondary" fullWidth onclick={() => load(bookingId, phase)}>Try again</Button>
+		<p role="alert">Refund details didn’t load.</p>
+		<Button size="md" variant="secondary" fullWidth onclick={() => load(bookingId, phase)}
+			>Try again</Button
+		>
 	</section>
 {/if}
 
@@ -99,7 +101,7 @@
 			{#if options.cancellation.refundFailed}
 				The {money(options.cancellation.refundCents)} refund to {isGuest
 					? 'your card'
-					: 'the guest'} did not go through. Our team has to send it another way.
+					: 'the guest'} failed. Our team will send it another way.
 			{:else if options.cancellation.refundReturned}
 				{money(options.cancellation.refundCents)} was returned to {isGuest ? 'you' : 'the guest'} another
 				way.
@@ -123,9 +125,9 @@
 		<p>
 			{options.report.resolved
 				? `Refund: ${money(options.report.refundCents)}. ${options.report.note}`
-				: 'Our team is looking at it. The host payout waits until then.'}
+				: 'In review. The host payout is on hold.'}
 			{#if options.report.refundFailed}
-				The refund did not go through. Our team has to send it another way.
+				The refund failed. Our team will send it another way.
 			{/if}
 		</p>
 	</section>
@@ -135,17 +137,16 @@
 	<section class="card">
 		<h2>Something wrong?</h2>
 		<p>
-			If you cannot get in, or the place is not as described, report it by
-			{formatMoment(options.reportClosesAt, timeZone)}.
+			Report entry or listing problems by {formatMoment(options.reportClosesAt, timeZone)}.
 		</p>
-		<Button variant="secondary" fullWidth onclick={() => (reporting = true)}>
+		<Button size="md" variant="secondary" fullWidth onclick={() => (reporting = true)}>
 			Report a problem
 		</Button>
 	</section>
 {/if}
 
 {#if options?.canCancel}
-	<Button variant="ghost" onclick={() => (confirming = true)}>Cancel booking</Button>
+	<Button size="md" variant="ghost" onclick={() => (confirming = true)}>Cancel booking</Button>
 
 	<ConfirmDelete
 		bind:open={confirming}
@@ -183,7 +184,8 @@
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
-		padding-top: 14px;
+		margin-top: 12px;
+		padding-top: 24px;
 		border-top: 1px solid var(--bg-hairline);
 	}
 	h2 {

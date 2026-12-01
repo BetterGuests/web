@@ -1,6 +1,7 @@
 /* BetterGuests tokens — mirrors systems/brand/tokens/tokens.json, which mirrors the design canvas.
    Fonts: load Newsreader and Geist once (see README). */
-:root {
+:root,
+[data-theme='light'] {
 	--bg-ground: #faf8f3;
 	--bg-card: #ffffff;
 	--bg-bubble-received: #e9e9eb;
@@ -45,9 +46,7 @@
 	--bg-radius-chip: 12px;
 	--bg-radius-input: 16px;
 	--bg-radius-photo: 24px;
-	--bg-radius-card: 28px;
-	--bg-radius-action-card: 40px;
-	--bg-radius-compact-card: 34px;
+	--bg-radius-card: 16px;
 	--bg-radius-sheet: 36px;
 	--bg-radius-pill: 999px;
 
@@ -64,6 +63,11 @@
 	--bg-hover-ease: ease-out;
 	--bg-card-time: 240ms;
 	--bg-card-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+[data-theme='light'] {
+	color: var(--bg-ink);
+	color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {

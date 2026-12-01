@@ -2,41 +2,31 @@
 	const outcomes = [
 		{
 			art: '/icons/verified-shield.png',
-			title: 'Say yes with confidence',
-			detail: 'What past hosts thought of a guest is right there when they ask to stay.'
+			title: 'Hosts see past host reviews'
 		},
 		{
 			art: '/icons/leather-suitcase.png',
-			title: 'A good name travels',
-			detail: 'Leave a home well and the next host can see it. Your record works for you.'
+			title: 'Your reviews follow you'
 		},
 		{
 			art: '/icons/scales.webp',
-			title: 'Honest, without payback',
-			detail:
-				'Neither side reads the other until both are in, or 14 days pass. So people can say what happened.'
+			title: 'Reviews show after both are in, or 14 days'
 		},
 		{
 			art: '/icons/house.webp',
-			title: 'Earned, not typed in',
-			detail: 'Every review comes from a completed stay, so it means something.'
+			title: 'Only completed stays are reviewed'
 		}
 	];
 </script>
 
 <section id="reviews" class="trust" aria-labelledby="reviews-title">
-	<header>
-		<p class="eyebrow">Trust</p>
-		<h2 id="reviews-title">Trust that builds with every stay</h2>
-		<p>Guests earn a name hosts can rely on. Hosts earn one guests can book with.</p>
-	</header>
+	<h2 id="reviews-title">Reviews</h2>
 
 	<ul>
 		{#each outcomes as outcome (outcome.title)}
 			<li>
 				<img src={outcome.art} alt="" width="88" height="88" loading="lazy" />
 				<h3>{outcome.title}</h3>
-				<p>{outcome.detail}</p>
 			</li>
 		{/each}
 	</ul>
@@ -49,22 +39,11 @@
 		gap: 40px;
 		scroll-margin-top: 96px;
 	}
-	header {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 12px;
-		text-align: center;
-	}
-	.eyebrow {
-		padding: 6px 14px;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-sunken);
-		font-size: 14px;
-	}
 	h2 {
+		align-self: center;
 		max-width: 18ch;
 		margin: 0;
+		text-align: center;
 		font-size: clamp(30px, 4.4vw, 48px);
 		font-weight: 500;
 		letter-spacing: -0.05em;
@@ -78,13 +57,6 @@
 		letter-spacing: -0.03em;
 		line-height: 1.2;
 		text-wrap: balance;
-	}
-	p {
-		margin: 0;
-		color: var(--bg-ink-2);
-		font-size: 16px;
-		line-height: 1.5;
-		text-wrap: pretty;
 	}
 	ul {
 		display: grid;

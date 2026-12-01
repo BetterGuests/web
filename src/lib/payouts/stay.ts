@@ -75,9 +75,9 @@ export function payoutWords(payout: StayPayout, reviewDay: string): string {
 		case 'sending':
 			return 'Waiting to be sent.';
 		case 'awaiting_setup':
-			return 'Set up payouts so we can send this. We hold it until then.';
+			return 'Held until you set up payouts.';
 		case 'on_hold':
-			return 'On hold, so it has not been sent.';
+			return 'On hold. Not sent.';
 		default:
 			return 'Not sent yet.';
 	}

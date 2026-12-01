@@ -103,16 +103,11 @@
 		<ProfileEmpty
 			image="/icons/guests.png"
 			title="We could not load the bans"
-			message="This page is only for the Better Guests team."
 			actionLabel="Try again"
 			onaction={load}
 		/>
 	{:else if bans.length === 0}
-		<ProfileEmpty
-			image="/icons/guests.png"
-			title="Nobody is banned"
-			message="Ban someone from a safety report or from Listings."
-		/>
+		<ProfileEmpty image="/icons/guests.png" title="Nobody is banned" />
 	{:else}
 		<ul class="row">
 			{#each bans as ban (ban.id)}
@@ -201,8 +196,8 @@
 		flex-direction: column;
 		gap: 12px;
 		min-width: 0;
-		padding: 20px;
-		border-radius: 22px;
+		padding: 16px;
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}

@@ -23,7 +23,7 @@
 		'/hosting/new',
 		'/stay-preview'
 	];
-	const FULL_SCREEN_TRIP_STEP = /^\/trips\/[^/]+\/(?:checkout|tasks)(?:\/|$)/;
+	const FULL_SCREEN_TRIP_STEP = /^\/trips\/[^/]+\/checkout(?:\/|$)/;
 	const LISTING_EDIT_STEP = /^\/hosting\/listings\/[^/]+\/[^/]+/;
 
 	const ctx = useClerkContext();

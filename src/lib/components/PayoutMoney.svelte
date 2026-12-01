@@ -32,10 +32,9 @@
 	</p>
 {/if}
 
-<section class="block bg-panel" aria-labelledby="pending-title">
+<section class="block" aria-labelledby="pending-title">
 	<h2 id="pending-title">Pending</h2>
 	<p class="total">{money(pendingCents(activity))}</p>
-	<p class="note">Money that has not reached your bank yet.</p>
 	<dl>
 		{#each waiting as part (part.label)}
 			<div class="part">
@@ -60,31 +59,31 @@
 				</li>
 			{/each}
 		</ul>
-		<p class="note">Stay amounts are estimates. They can change while photos are reviewed.</p>
+		<p class="note">Estimates until photo review ends.</p>
 	{/if}
 </section>
 
 {#if activity.earnings.length}
-	<section class="block bg-panel" aria-labelledby="revenue-title">
+	<section class="block" aria-labelledby="revenue-title">
 		<h2 id="revenue-title">Revenue</h2>
 		<PayoutEarnings months={activity.earnings} currency={activity.currency} />
 	</section>
 {/if}
 
 {#if activity.hasAccount}
-	<section class="block bg-panel" aria-labelledby="sent-title">
+	<section class="block" aria-labelledby="sent-title">
 		<h2 id="sent-title">Sent to your bank</h2>
 		<p class="figure">{money(activity.sentCents)} <span>in the last 12 months</span></p>
 		{#if anythingSent}
 			<PayoutSent months={activity.months} currency={activity.currency} />
 		{:else}
-			<p class="note">Your line starts with the first payout that reaches your bank.</p>
+			<p class="note">No bank payouts yet.</p>
 		{/if}
 	</section>
 {/if}
 
 {#if activity.recent.length}
-	<section class="block bg-panel" aria-labelledby="recent-title">
+	<section class="block" aria-labelledby="recent-title">
 		<h2 id="recent-title">Recent bank payouts</h2>
 		<ul>
 			{#each activity.recent as payout (payout.id)}
@@ -102,7 +101,14 @@
 
 <style>
 	.block {
+		display: flex;
+		flex-direction: column;
 		gap: 10px;
+		min-width: 0;
+	}
+	.block ~ .block {
+		padding-top: 32px;
+		border-top: 1px solid var(--bg-hairline);
 	}
 	h2 {
 		margin: 0;

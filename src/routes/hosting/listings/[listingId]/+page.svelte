@@ -85,7 +85,6 @@
 	<ProfileEmpty
 		image="/icons/house.webp"
 		title="Listing not found"
-		message="It may have been deleted."
 		actionLabel="Go to overview"
 		href={resolve('/hosting')}
 	/>
@@ -118,9 +117,9 @@
 	{/if}
 	{#key listingId}
 		<div class="columns">
-			<section class="bg-panel" aria-label="Calendar">
+			<section class="group" aria-label="Calendar">
 				<ListingCalendar {bookings} blocks={hub.blocks[listingId] ?? []} />
-				<div class="date-tools bg-panel-flush">
+				<div class="date-tools">
 					<Button
 						variant="secondary"
 						size="md"
@@ -137,12 +136,10 @@
 					>
 				</div>
 			</section>
-			<section class="bg-panel messages" aria-labelledby="listing-messages">
+			<section class="group" aria-labelledby="listing-messages">
 				<h2 id="listing-messages">Messages</h2>
 				{#if conversations.length > 0}
-					<div class="conversations bg-panel-flush">
-						<ConversationList {conversations} flat onchange={hub.refresh} />
-					</div>
+					<ConversationList {conversations} flat onchange={hub.refresh} />
 				{:else}
 					<PanelEmpty image="/icons/chat-bubble.webp" message="No messages yet" />
 				{/if}
@@ -166,7 +163,7 @@
 		align-items: flex-end;
 		height: clamp(160px, 18vw, 220px);
 		overflow: hidden;
-		border-radius: 22px;
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 	}
 	.banner img {
@@ -219,33 +216,20 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
 		align-items: start;
+		gap: 48px;
+		padding-top: 24px;
+		border-top: 1px solid var(--bg-hairline);
+	}
+	.group {
+		display: flex;
+		flex-direction: column;
 		gap: 16px;
-	}
-	.columns :global(.calendar) {
-		width: 100%;
-		max-width: 520px;
-		align-self: center;
-		margin-inline: auto;
-	}
-	.columns :global(.day.free) {
-		border-color: var(--bg-hairline);
-		background: transparent;
-	}
-	.columns :global(.day.free.today) {
-		border-color: var(--bg-accent);
+		min-width: 0;
 	}
 	.date-tools {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 10px;
-	}
-	.conversations :global(.row) {
-		--row-surface: var(--bg-card);
-		padding-inline: 8px;
-		box-shadow: none;
-	}
-	.conversations :global(.row:hover) {
-		--row-surface: var(--bg-sunken);
 	}
 	h2 {
 		margin: 0;

@@ -24,15 +24,9 @@ void test('a malformed primary email is not put on the list', () => {
 });
 
 void test('the message names the address we will email at launch', () => {
-	assert.equal(
-		launchMessage('ana@example.com'),
-		'Your account is ready. We’ll email ana@example.com when Better Guests launches.'
-	);
+	assert.equal(launchMessage('ana@example.com'), 'We’ll email ana@example.com at launch.');
 });
 
 void test('without an email the message makes no email promise', () => {
-	assert.equal(
-		launchMessage(null),
-		'Your account is ready. We’ll let you know when Better Guests launches.'
-	);
+	assert.equal(launchMessage(null), 'We’ll email you at launch.');
 });

@@ -137,8 +137,7 @@
 		if (!offered) {
 			checkChoice = 'document';
 			here = '';
-			message =
-				'The selfie check isn’t offered where you are right now, so we’ll check your ID only.';
+			message = 'No selfie check where you are. We’ll check your ID only.';
 		}
 	}
 
@@ -248,7 +247,7 @@
 	{:else if view === 'disclosure' && disclosure}
 		<h1>Before you start</h1>
 		{#if replacing}
-			<p>Your current ID stays verified until we’ve reviewed the new one.</p>
+			<p>Your current ID stays verified during review.</p>
 		{/if}
 		{#if askState}
 			<div class="residence">

@@ -120,11 +120,6 @@
 						{@render tile(SEARCH_TYPED_ART)}
 						<span class="place-text">
 							<span class="place-name">Search “{typedWhere}”</span>
-							<span class="place-hint">
-								{typedIsDescription
-									? 'We’ll set the dates, guests and filters'
-									: 'See every stay that matches'}
-							</span>
 						</span>
 					</button>
 				</li>

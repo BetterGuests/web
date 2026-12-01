@@ -85,7 +85,7 @@
 <section class="blocker" aria-label="Block dates">
 	<header>
 		<h2>Block dates</h2>
-		<p>Pick the first night, then the day it opens again. No charge.</p>
+		<p>No charge.</p>
 	</header>
 	<RangeCalendar bind:start bind:end {booked} monthCount={1} />
 	<ErrorToast {message} />

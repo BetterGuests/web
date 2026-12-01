@@ -89,10 +89,6 @@
 	<div class="canvas" bind:this={host} role="application" aria-label="Map of your address"></div>
 	{#if failed}
 		<p>The map could not load.</p>
-	{:else if !spot}
-		<p>Search, use your location, or tap the map.</p>
-	{:else}
-		<p>Tap the map to move the pin.</p>
 	{/if}
 </div>
 

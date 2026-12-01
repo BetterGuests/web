@@ -14,7 +14,7 @@
 
 	let { data }: PageProps = $props();
 
-	const LEAD = 'Answers to common questions, and ways to reach us.';
+	const DESCRIPTION = 'Common questions and how to reach support.';
 	const TOPIC_ART: Readonly<Record<string, string>> = {
 		booking: '/icons/leather-suitcase.png',
 		cancellations: '/icons/desk-bell.webp',
@@ -75,7 +75,7 @@
 
 <svelte:head>
 	<title>Help and support · Better Guests</title>
-	<meta name="description" content={LEAD} />
+	<meta name="description" content={DESCRIPTION} />
 </svelte:head>
 
 <div class="shell">
@@ -83,7 +83,6 @@
 	<main>
 		<header class="head">
 			<h1>Help and support</h1>
-			<p class="lead">{LEAD}</p>
 			<TextField label="Search questions" enterkeyhint="search" bind:value={query} />
 			<p class="count" role="status">
 				{#if query.trim()}
@@ -125,18 +124,18 @@
 				{/each}
 			</section>
 		{:else}
-			<p class="none">No answers match “{query.trim()}”. Try other words, or contact us below.</p>
+			<p class="none">No answers match “{query.trim()}”.</p>
 		{/each}
 
 		<section id="contact" aria-labelledby="contact-title">
-			<h2 id="contact-title">Still need help?</h2>
+			<h2 id="contact-title">Contact</h2>
 			<div class="cards">
 				{#if data.liveChat}
 					<article>
 						<img src="/icons/chat-bubble.webp" alt="" width="48" height="48" />
 						<h3>Live chat</h3>
 						<p>
-							Chat is run by tawk.to. It loads and sets its own cookies only after you start it.
+							Run by tawk.to. It loads and sets cookies only after you start it.
 							<a href={resolve('/[slug]', { slug: 'privacy' })}>Privacy policy</a>
 						</p>
 						<Button size="md" loading={opening} onclick={startChat}>Start chat</Button>
@@ -150,7 +149,7 @@
 				<article>
 					<img src="/icons/app-mail.png" alt="" width="48" height="48" />
 					<h3>Email</h3>
-					<p>We reply within one business day. Include your trip dates if it is about a booking.</p>
+					<p>Replies within one business day.</p>
 					<a class="email" href="mailto:{CONTACT_SUPPORT}">{CONTACT_SUPPORT}</a>
 				</article>
 				<article>
@@ -198,12 +197,6 @@
 		letter-spacing: -0.06em;
 		line-height: 1;
 	}
-	.lead {
-		margin: 0 0 12px;
-		color: var(--bg-ink-2);
-		font-size: 20px;
-		line-height: 1.4;
-	}
 	.count {
 		min-height: 20px;
 		margin: 0;
@@ -232,7 +225,7 @@
 		gap: 8px;
 		height: 44px;
 		padding: 0 16px 0 10px;
-		border-radius: var(--bg-radius-pill);
+		border-radius: var(--bg-radius-chip);
 		background: var(--bg-card);
 		box-shadow: inset 0 0 0 1px var(--bg-secondary-border);
 		color: var(--bg-ink);
@@ -411,10 +404,6 @@
 		.head {
 			gap: 10px;
 		}
-		.lead {
-			margin-bottom: 8px;
-			font-size: 16px;
-		}
 		.count:empty {
 			display: none;
 		}
@@ -430,7 +419,7 @@
 			gap: 8px;
 			height: auto;
 			padding: 14px 8px 12px;
-			border-radius: 18px;
+			border-radius: var(--bg-radius-chip);
 			font-size: 13px;
 			line-height: 1.3;
 			text-align: center;

@@ -42,7 +42,6 @@
 		image="/icons/house.webp"
 		minHeight="360px"
 		title="No listings yet"
-		message="Publish a listing and bookings will show up here."
 		actionLabel="Create listing"
 		href={resolve('/hosting/new')}
 	/>
@@ -51,7 +50,6 @@
 		image="/icons/guests.png"
 		minHeight="360px"
 		title="Nothing booked yet"
-		message="Publish a listing and bookings will show up here."
 		actionLabel="Manage listings"
 		href={resolve('/hosting/listings')}
 	/>
@@ -62,7 +60,7 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
 		align-items: start;
-		gap: 16px;
+		gap: 24px 48px;
 	}
 	.todo:not(:has(*)) {
 		display: none;

@@ -59,9 +59,7 @@
 				: 'Select dates'
 	);
 	const rangeText = $derived(
-		start
-			? `${formatLong(start)}${end ? ` - ${formatLong(end)}` : ''}`
-			: 'Add your travel dates for exact pricing'
+		start ? `${formatLong(start)}${end ? ` - ${formatLong(end)}` : ''}` : ''
 	);
 	const guestCount = $derived(guests.adults + guests.children);
 	const guestText = $derived(
@@ -71,8 +69,7 @@
 	);
 	const activeField = $derived(start && !end ? 'end' : 'start');
 	const guestNote = $derived(
-		`This place has a maximum of ${maxGuests} guests, not including infants.` +
-			(petsAllowed ? '' : " Pets aren't allowed.")
+		`Max ${maxGuests} guests, not counting infants.` + (petsAllowed ? '' : ' No pets.')
 	);
 
 	$effect(() => {
@@ -246,7 +243,7 @@
 			<div class="cal-head">
 				<div class="cal-title">
 					<span class="headline">{headline}</span>
-					<span class="range">{rangeText}</span>
+					{#if rangeText}<span class="range">{rangeText}</span>{/if}
 				</div>
 				<div class="editor">
 					<label class="edit" class:active={activeField === 'start'}>

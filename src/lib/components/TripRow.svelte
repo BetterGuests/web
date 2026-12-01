@@ -81,7 +81,7 @@
 		align-items: center;
 		gap: 18px;
 		padding: 12px;
-		border-radius: 22px;
+		border-radius: var(--bg-radius-chip);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-lift);
 		color: inherit;
@@ -110,7 +110,7 @@
 		width: 112px;
 		aspect-ratio: 1;
 		overflow: hidden;
-		border-radius: 14px;
+		border-radius: 8px;
 		background: var(--bg-sunken);
 		box-shadow:
 			0 0 0 3px var(--bg-on-primary),

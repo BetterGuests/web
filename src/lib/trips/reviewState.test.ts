@@ -32,14 +32,14 @@ void test('a stay that is not finished is not open yet', () => {
 
 void test('before the window ends the page says the other review can still arrive', () => {
 	const line = waitingForOtherReview('Dana', CLOSES, new Date('2026-11-19T12:00:00Z'));
-	assert.match(line, /^If Dana writes a review/);
+	assert.match(line, /when Dana reviews/);
 	assert.match(line, /November 20\.$/);
 });
 
 void test('once the window ends the page stops promising the other review', () => {
 	assert.equal(
 		waitingForOtherReview('Dana', CLOSES, new Date(CLOSES)),
-		'The time to review this stay has passed. Dana did not write a review.'
+		'Reviews are closed. Dana did not write one.'
 	);
 });
 

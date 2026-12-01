@@ -75,15 +75,13 @@
 {/if}
 
 {#if phase === 'loading'}
-	<div class="bg-state-fill" aria-busy="true"><Skeleton height="120px" radius="22px" /></div>
+	<div class="bg-state-fill" aria-busy="true">
+		<Skeleton height="120px" radius="var(--bg-radius-card)" />
+	</div>
 {:else if phase === 'error'}
 	<ProblemScreen error={failure} onretry={load} />
 {:else if items.length === 0}
-	<ProfileEmpty
-		image="/icons/desk-bell.webp"
-		title="Nothing new"
-		message="Booking, check-in and review updates show up here."
-	/>
+	<ProfileEmpty image="/icons/desk-bell.webp" title="Nothing new" />
 {:else}
 	<ul>
 		{#each items as item (item.id)}
@@ -121,9 +119,9 @@
 		flex-direction: column;
 		gap: 4px;
 		width: 100%;
-		padding: 16px 36px 16px 18px;
+		padding: 16px 36px 16px 16px;
 		border: 0;
-		border-radius: 18px;
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 		color: var(--bg-ink);

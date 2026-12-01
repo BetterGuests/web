@@ -44,7 +44,7 @@
 	const total = $derived(formatMoney(totalCents, currency));
 
 	function cardFormFailed() {
-		problem = 'We could not load the card form. Please try again in a moment.';
+		problem = 'The card form didn’t load. Try again.';
 	}
 
 	async function start() {
@@ -118,7 +118,7 @@
 </script>
 
 {#if sent}
-	<p class="fine" role="status">Payment sent. You do not need to pay again.</p>
+	<p class="fine" role="status">Payment sent. Don’t pay again.</p>
 {:else if problem}
 	<p class="error" role="alert">{problem}</p>
 	<Button variant="secondary" fullWidth onclick={start}>Try again</Button>

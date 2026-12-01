@@ -111,7 +111,6 @@
 		<ProfileEmpty
 			image="/icons/guests.png"
 			title="We could not load the feedback"
-			message="This page is only for the Better Guests team."
 			actionLabel="Try again"
 			onaction={load}
 		/>
@@ -119,7 +118,6 @@
 		<ProfileEmpty
 			image="/icons/guests.png"
 			title={view === 'closed' ? 'Nothing marked done' : 'No open feedback'}
-			message="Bugs and ideas sent from the site and the app show up here."
 		/>
 	{:else}
 		{#each groups as group (group.value)}
@@ -222,8 +220,8 @@
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
-		padding: 20px;
-		border-radius: 22px;
+		padding: 16px;
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}

@@ -5,7 +5,7 @@
 
 <div class="pick">
 	<img src="/icons/chat-bubble.webp" alt="" width="160" height="146" draggable="false" />
-	<p>Pick a conversation to read it here.</p>
+	<p>Select a conversation</p>
 </div>
 
 <style>

@@ -154,10 +154,6 @@
 			<ProblemScreen error={failure} onretry={load} />
 		{:else}
 			<h1>Check-in and checkout messages</h1>
-			<p class="lede">
-				Optional. Each confirmed guest gets these from you automatically. Skip this and add them
-				later if you like.
-			</p>
 			{#each STAY_MOMENTS as moment (moment.key)}
 				{@const saved = savedFor(moment, overview.messages)}
 				{@const shown = saved ?? startingDraft(moment, overview.suggestions)}
@@ -174,14 +170,14 @@
 					<p class="message">{fillIn(shown.body, preview)}</p>
 				</SummaryCard>
 			{/each}
-			<p class="lede">
-				{guide.saved
-					? 'Entry codes, Wi-Fi and steps fill in from your'
-					: 'Messages that use entry codes or steps wait until you save your'}
-				<a href={resolve('/hosting/listings/[listingId]/arrival', { listingId })}
-					>check-in and checkout details</a
-				>.
-			</p>
+			{#if !guide.saved}
+				<p class="lede">
+					Messages with codes or entry steps wait until you save your
+					<a href={resolve('/hosting/listings/[listingId]/arrival', { listingId })}
+						>check-in details</a
+					>.
+				</p>
+			{/if}
 		{/if}
 	</main>
 
