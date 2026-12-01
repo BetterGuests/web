@@ -320,6 +320,7 @@
 	.bg-stay-list {
 		--stay-column: clamp(240px, 24vw, 300px);
 		--stay-column-gap: 16px;
+		--stay-focus-room: 28px;
 		overscroll-behavior-x: auto;
 	}
 	.ideas {

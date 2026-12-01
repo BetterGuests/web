@@ -49,7 +49,7 @@
 		border: 0;
 		border-radius: calc(var(--bg-radius-card) + 2px);
 		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-rest);
+		box-shadow: var(--bg-shadow-raised);
 		color: var(--bg-ink);
 		font: inherit;
 		text-align: left;
