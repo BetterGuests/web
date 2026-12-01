@@ -1,12 +1,13 @@
 <script lang="ts">
 	import '#lib/stays/message-chip.css';
 	import Icon from '#lib/components/Icon.svelte';
+	import { iconFor } from '#lib/stays/autoMessageIdeas.ts';
 	import { triggerLabel, type AutoMessageDraft } from '#lib/stays/autoMessages.ts';
 	import { segmentsOf, toChipText } from '#lib/stays/messageChips.ts';
 
 	interface Props {
 		message: AutoMessageDraft;
-		status: 'On' | 'Off' | 'Suggested';
+		status: 'On' | 'Off';
 		onclick: () => void;
 	}
 
@@ -15,18 +16,15 @@
 	const words = $derived(segmentsOf(toChipText(message.body)));
 </script>
 
-<button
-	type="button"
-	class="card"
-	class:suggested={status === 'Suggested'}
-	aria-haspopup="dialog"
-	{onclick}
->
+<button type="button" class="card" aria-haspopup="dialog" {onclick}>
 	<span class="top">
-		<span class="status" class:on={status === 'On'}>{status}</span>
-		{#if message.private}
-			<span>Private</span>
-		{/if}
+		<span class="badge"><Icon name={iconFor(message)} size={18} /></span>
+		<span class="flags">
+			{#if message.private}
+				<span>Private</span>
+			{/if}
+			<span class="status" class:on={status === 'On'}>{status}</span>
+		</span>
 	</span>
 	<span class="name">{message.name}</span>
 	<span class="when">{triggerLabel(message.trigger)}</span>
@@ -49,18 +47,13 @@
 		min-height: 200px;
 		padding: 16px;
 		border: 0;
-		border-radius: var(--bg-radius-card);
+		border-radius: calc(var(--bg-radius-card) + 2px);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 		color: var(--bg-ink);
 		font: inherit;
 		text-align: left;
 		cursor: pointer;
-	}
-	.suggested {
-		border: 1.5px dashed color-mix(in srgb, var(--bg-ink) 22%, transparent);
-		background: none;
-		box-shadow: none;
 	}
 	.card:focus-visible {
 		outline: 2px solid var(--bg-focus);
@@ -73,6 +66,20 @@
 		gap: 8px;
 		color: var(--bg-ink-2);
 		font-size: 12px;
+	}
+	.badge {
+		display: grid;
+		place-items: center;
+		width: 32px;
+		height: 32px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-sand);
+		color: var(--bg-sand-ink);
+	}
+	.flags {
+		display: flex;
+		align-items: center;
+		gap: 8px;
 	}
 	.status {
 		padding: 3px 10px;

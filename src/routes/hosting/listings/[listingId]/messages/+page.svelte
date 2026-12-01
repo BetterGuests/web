@@ -12,6 +12,7 @@
 	} from '#lib/api/autoMessages.ts';
 	import { getArrivalGuide } from '#lib/api/stays.ts';
 	import AutoMessageCard from '#lib/components/AutoMessageCard.svelte';
+	import AutoMessageIdea from '#lib/components/AutoMessageIdea.svelte';
 	import AutoMessageOverlay from '#lib/components/AutoMessageOverlay.svelte';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import CreateCard from '#lib/components/CreateCard.svelte';
@@ -20,8 +21,10 @@
 	import FormSkeleton from '#lib/components/FormSkeleton.svelte';
 	import { dragScroll } from '#lib/dragScroll.ts';
 	import { overviewAfter, withSaved, withoutMessage } from '#lib/stays/autoMessageOverview.ts';
+	import { iconFor, remainingIdeas } from '#lib/stays/autoMessageIdeas.ts';
 	import {
 		MAX_AUTO_MESSAGES,
+		triggerLabel,
 		type AutoMessageDraft,
 		type FillValues
 	} from '#lib/stays/autoMessages.ts';
@@ -52,6 +55,7 @@
 	let list = $state<HTMLElement>();
 
 	const room = $derived((overview?.messages.length ?? 0) < MAX_AUTO_MESSAGES);
+	const ideas = $derived(remainingIdeas(overview?.messages ?? []));
 	const preview = $derived<FillValues>({
 		'{guest_name}': 'Alex',
 		'{listing_title}': overview?.listingTitle ?? '',
@@ -198,19 +202,38 @@
 		{#if room}
 			<section class="bg-stay-row" aria-labelledby="add">
 				<h2 id="add">Add a message</h2>
-				<ul class="bg-stay-list" use:dragScroll>
-					{#each overview.suggestions as suggestion (suggestion.trigger)}
-						<li class="bg-stay-item">
-							<AutoMessageCard
-								message={suggestion}
-								status="Suggested"
+				{#if overview.suggestions.length > 0}
+					<h3 id="moments">Along the stay</h3>
+					<ul class="ideas" aria-labelledby="moments">
+						{#each overview.suggestions as suggestion (suggestion.trigger)}
+							<li>
+								<AutoMessageIdea
+									icon={iconFor(suggestion)}
+									name={suggestion.name}
+									hint={triggerLabel(suggestion.trigger)}
+									onclick={() => {
+										edit(suggestion.trigger, suggestion);
+									}}
+								/>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+				<h3 id="asked">Guests often ask</h3>
+				<ul class="ideas" aria-labelledby="asked">
+					{#each ideas as idea (idea.name)}
+						<li>
+							<AutoMessageIdea
+								icon={idea.icon}
+								name={idea.name}
+								hint={idea.hint}
 								onclick={() => {
-									edit(suggestion.trigger, suggestion);
+									edit(idea.name, idea);
 								}}
 							/>
 						</li>
 					{/each}
-					<li class="bg-stay-item own">
+					<li class="own">
 						<CreateCard label="Write your own" onclick={writeOwn} />
 					</li>
 				</ul>
@@ -255,6 +278,12 @@
 		font-size: 18px;
 		font-weight: 600;
 	}
+	h3 {
+		margin: 0;
+		color: var(--bg-ink-2);
+		font-size: 14px;
+		font-weight: 600;
+	}
 	.bg-stay-list {
 		--stay-column: clamp(240px, 24vw, 300px);
 		--stay-column-gap: 20px;
@@ -262,8 +291,17 @@
 		margin-inline: 0;
 		padding-inline: 0;
 	}
+	.ideas {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+		gap: 12px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
 	.own {
 		display: flex;
 		align-items: stretch;
+		--create-card-radius: calc(var(--bg-radius-card) + 2px);
 	}
 </style>

@@ -34,7 +34,7 @@
 		aspect-ratio: 1;
 		padding: 16px;
 		border: 1.5px dashed color-mix(in srgb, var(--bg-ink) 22%, transparent);
-		border-radius: var(--bg-radius-card);
+		border-radius: var(--create-card-radius, var(--bg-radius-card));
 		background: none;
 		color: var(--bg-ink-3);
 		font: inherit;

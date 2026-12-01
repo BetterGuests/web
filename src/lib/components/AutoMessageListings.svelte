@@ -71,7 +71,7 @@
 		box-sizing: border-box;
 		height: 100%;
 		padding: 16px;
-		border-radius: var(--bg-radius-card);
+		border-radius: calc(var(--bg-radius-card) + 2px);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 		color: var(--bg-ink);
