@@ -403,7 +403,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 			{
 				heading: 'How it is checked',
 				body: [
-					'Our own server reads the barcode or the passport’s machine-readable lines, then a member of our team looks at the photos. We don’t read the barcode if you ask us not to, or for a license from a state that limits barcode reading (Texas, Virginia, Oregon and Nebraska); New Hampshire and Rhode Island licenses can’t be used, so we ask for a passport instead. Unless you choose the optional selfie, offered only in some states, we do not scan or measure your face. We do not send your ID or selfie to another verification company or to AI services. The optional selfie is covered by our biometric data policy at better-guests.com/biometric-policy.'
+					'Our own server reads the barcode or the passport’s machine-readable lines, then a member of our team looks at the photos. We don’t read the barcode if you ask us not to, or for a license from a state that limits barcode reading (Texas, Virginia, Oregon and Nebraska); New Hampshire and Rhode Island licenses can’t be used, so we ask for a passport instead. We do not ask for a selfie and we do not scan or measure your face: the optional selfie check is not offered in any state right now. We do not send your ID or selfie to another verification company or to AI services. The optional selfie is covered by our biometric data policy at better-guests.com/biometric-policy.'
 				]
 			},
 			{
@@ -448,14 +448,15 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 			{
 				heading: 'When this applies',
 				body: [
-					'Only if you choose the optional selfie when you verify your ID. Verifying with your ID alone never involves face data, and choosing not to add a selfie never stops you from booking or hosting.'
+					'Right now we don’t offer the selfie check in any state, so we collect no face data from anyone. This policy says how we would handle it if we offer the selfie in future; the ID check screen would show it and ask for your consent first.',
+					'It would apply only if you choose the optional selfie when you verify your ID. Verifying with your ID alone never involves face data, and choosing not to add a selfie never stops you from booking or hosting.'
 				]
 			},
 			{
 				heading: 'Who can choose it',
 				list: [
 					'Adults who have confirmed their age.',
-					'People who live in, and are right now in, a US state where we currently offer it. The ID check screen shows whether it is offered for you.',
+					'People who live in, and are right now in, a US state where we offer it. Today that is no state. The ID check screen shows whether it is offered for you.',
 					'We never offer it to anyone who lives in or is in Colorado, Illinois, Maryland, Oregon, Texas or Washington, or who is outside the United States.',
 					'If your license or state ID is from a state where we don’t offer it, or its barcode can’t be read, we don’t compare faces and we delete your selfie right away.'
 				]
@@ -514,7 +515,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				heading: 'What we collect and why',
 				list: [
 					'Photos of your ID, only when a booking needs an ID check, so a member of our team can confirm a real government ID was shown for your account.',
-					'If you choose the optional selfie (offered only in some states, never in Washington), our server also measures the face in your selfie and on your ID photo to compare them. Nevada’s law treats that as biometric data; we ask for your separate written consent first, and our biometric data policy at better-guests.com/biometric-policy explains how long we keep it.',
+					'The optional selfie isn’t offered in any state right now, and never in Washington. If we offer it in future and you choose it, our server also measures the face in your selfie and on your ID photo to compare them. Nevada’s law treats that as biometric data; we ask for your separate written consent first, and our biometric data policy at better-guests.com/biometric-policy explains how long we keep it.',
 					'We do not collect any other consumer health data.'
 				]
 			},
