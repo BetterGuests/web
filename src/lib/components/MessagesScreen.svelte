@@ -8,7 +8,7 @@
 	import ConversationList from '#lib/components/ConversationList.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
-	import AutoMessageListings from '#lib/components/AutoMessageListings.svelte';
+	import AutomaticMessagesButton from '#lib/components/AutomaticMessagesButton.svelte';
 	import { setInbox } from '#lib/messages/inbox.ts';
 	import { hostState } from '#lib/stays/hostState.svelte.ts';
 
@@ -76,7 +76,7 @@
 		<aside class="inbox" aria-labelledby="inbox-heading">
 			<h2 id="inbox-heading">Messages</h2>
 			{#if hostState.hosting}
-				<div class="automatic"><AutoMessageListings /></div>
+				<div class="automatic"><AutomaticMessagesButton /></div>
 			{/if}
 			{#if phase === 'loading'}
 				<div class="bg-state-fill placeholders" aria-busy="true">
@@ -193,10 +193,6 @@
 		.panes,
 		.chat {
 			min-height: auto;
-		}
-		.automatic {
-			--gutter: var(--bg-page-x);
-			margin-right: -6px;
 		}
 		.inbox {
 			overflow-y: visible;

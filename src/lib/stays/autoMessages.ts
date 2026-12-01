@@ -47,6 +47,12 @@ export function parseTrigger(value: string): AutoMessageTrigger {
 	return TRIGGER_OPTIONS.find((option) => option.value === value)?.value ?? 'before_check_in';
 }
 
+export const DOOR_CODE_TRIGGER: AutoMessageTrigger = 'before_check_in';
+
+export function quotesEntryCode(body: string): boolean {
+	return body.includes('{entry_code}');
+}
+
 export function usesArrivalDetails(body: string): boolean {
 	return ARRIVAL_FILL_INS.some(({ token }) => body.includes(token));
 }
