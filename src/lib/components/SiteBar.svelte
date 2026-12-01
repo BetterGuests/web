@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Button from '#lib/brand/components/Button.svelte';
 	import type { Snippet } from 'svelte';
 	import { fade, fly } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
@@ -18,7 +19,6 @@
 	import type { Search } from '#lib/stays/types.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import ProfileMenu from '#lib/components/ProfileMenu.svelte';
-	import { adminState } from '#lib/auth/adminState.svelte.ts';
 	import { notificationState } from '#lib/notifications/notificationState.svelte.ts';
 	import NotificationBadge from '#lib/components/NotificationBadge.svelte';
 	import { hostState } from '#lib/stays/hostState.svelte.ts';
@@ -116,8 +116,7 @@
 	const gate = $derived(givenGate ?? (closed ? closedGate : null));
 
 	const MENU_LINKS = [
-		{ label: 'List on Better Guests', href: resolve('/[slug]', { slug: 'host' }) },
-		{ label: 'Win direct bookings', href: resolve('/[slug]', { slug: 'host' }) },
+		{ label: 'List on Better Guests', href: resolve('/hosting/new') },
 		{ label: 'Visit help center', href: resolve('/help') }
 	];
 	let narrow = $state<boolean | null>(null);
@@ -141,8 +140,7 @@
 	);
 	const signedInSections = $derived([
 		{ title: 'Main', links: mainNav(hostState.hosting) },
-		{ title: 'Account', links: [NAV.notifications, NAV.help] },
-		...(adminState.admin ? [{ title: 'Team', links: [NAV.admin] }] : [])
+		{ title: 'Account', links: [NAV.notifications, NAV.help] }
 	]);
 	const menuSections = $derived<{ title: string; links: MenuLink[] }[]>(
 		!gate && signedIn ? signedInSections : [{ title: '', links: gate ? gate.links : MENU_LINKS }]
@@ -393,9 +391,10 @@
 							transition:fly={{ x: -8, duration: motionMs(220), easing: cubicOut }}>Clear</button
 						>
 					{/if}
-					<a class="leather dot" href={resolve('/map')}>
-						<Icon name="search" size="lh" />Search
-					</a>
+					<Button href="/map" size="md" class="dot">
+						{#snippet leading()}<Icon name="search" size="lh" />{/snippet}
+						Search
+					</Button>
 				</div>
 				{#if expanded}
 					<div
@@ -420,7 +419,7 @@
 			{/if}
 		{/if}
 		{#if center}
-			<div class="center">{@render center()}</div>
+			<div class="center" class:under-menu={menuVisible}>{@render center()}</div>
 		{/if}
 		<div class="row-actions">
 			{#if gate}
@@ -460,7 +459,14 @@
 		</button>
 	</div>
 	{#if below}
-		<div class="below" class:folded={belowHidden} inert={belowHidden}>{@render below()}</div>
+		<div
+			class="below"
+			class:folded={belowHidden}
+			class:under-menu={menuVisible}
+			inert={belowHidden}
+		>
+			{@render below()}
+		</div>
 	{/if}
 </header>
 
@@ -520,9 +526,9 @@
 				}}>Log out</button
 			>
 		{:else}
-			<button type="button" class="menu-cta leather" onclick={signIn}>
-				{gate ? 'Create account' : 'Sign in or sign up'}
-			</button>
+			<Button size="md" class="menu-cta" onclick={signIn}
+				>{gate ? 'Create account' : 'Sign in or sign up'}</Button
+			>
 		{/if}
 	</nav>
 {/if}
@@ -588,10 +594,17 @@
 		grid-template-columns: 1fr auto 1fr;
 	}
 	.center {
+		position: relative;
+		z-index: 1;
 		display: flex;
 		grid-column: 2;
 		justify-content: center;
 		min-width: 0;
+		transform: translateZ(0);
+	}
+	.center.under-menu,
+	.site-bar .below.under-menu {
+		display: none;
 	}
 	.brand {
 		display: flex;
@@ -740,7 +753,12 @@
 		text-decoration: none;
 		cursor: pointer;
 	}
-	.menu-cta {
+	.mobile-menu :global(.menu-cta) {
+		flex-shrink: 0;
+		font-weight: 600;
+	}
+	.menu-cta.log-out {
+		flex-shrink: 0;
 		height: 48px;
 		border: 0;
 		border-radius: var(--bg-radius-pill);
@@ -748,20 +766,6 @@
 		font-size: 15px;
 		font-weight: 600;
 		cursor: pointer;
-	}
-	.menu-cta.leather {
-		justify-content: center;
-		flex-shrink: 0;
-		background: radial-gradient(
-			120% 160% at 30% 0%,
-			#f0701f 0%,
-			var(--bg-accent) 55%,
-			#c74a08 100%
-		);
-		color: #ffffff;
-	}
-	.menu-cta.log-out {
-		flex-shrink: 0;
 		background: transparent;
 		color: var(--bg-error);
 		box-shadow: inset 0 0 0 1.5px var(--bg-error);
@@ -788,7 +792,7 @@
 			animation: menu-item-in var(--spring-smooth-time) var(--spring-smooth) both;
 			animation-delay: calc(90ms + var(--i, 0) * 55ms);
 		}
-		.menu-cta {
+		.mobile-menu :global(.menu-cta) {
 			animation: menu-item-in var(--spring-smooth-time) var(--spring-smooth) both;
 			animation-delay: 340ms;
 		}
@@ -915,8 +919,7 @@
 		}
 	}
 	.start-search:focus-visible,
-	.mini-seg:focus-visible,
-	.dot:focus-visible {
+	.mini-seg:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}
@@ -1024,20 +1027,10 @@
 			background: rgba(255, 255, 255, 0.16);
 		}
 	}
-	.dot {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 8px;
+	.mini-search :global(.bg-button.dot) {
 		height: 44px;
 		padding: 0 18px;
-		border-radius: var(--bg-radius-pill);
-		color: #ffffff;
 		font-size: 14px;
-		font-weight: 500;
-		text-decoration: none;
-		white-space: nowrap;
-		outline-offset: -4px;
 	}
 	.search-drop {
 		--search-gap: 12px;

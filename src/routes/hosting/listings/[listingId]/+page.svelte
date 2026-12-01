@@ -110,7 +110,7 @@
 	</nav>
 
 	{#if board.requests.length > 0}
-		<HostStayRow title="Waiting for your answer" stays={board.requests} showListing={false} />
+		<HostStayRow title="Booking requests" stays={board.requests} showListing={false} />
 	{/if}
 	{#key listingId}
 		<div class="columns">

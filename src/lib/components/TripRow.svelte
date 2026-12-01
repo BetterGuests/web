@@ -22,7 +22,7 @@
 		confirmed: 'Confirmed',
 		completed: 'Finished',
 		declined: 'Declined',
-		cancelled: 'Cancelled'
+		cancelled: 'Canceled'
 	};
 </script>
 
@@ -33,6 +33,7 @@
 			{@const cover = tripPlace(trip.listingId)?.coverUrl}
 			<li>
 				<a
+					class:off={trip.status === 'cancelled'}
 					href={resolve(tripCardPath(trip) as '/')}
 					onpointerenter={() => onfocus?.(trip.id)}
 					onpointerleave={() => onfocus?.(null)}
@@ -149,6 +150,34 @@
 		font-size: 12px;
 		font-weight: 500;
 		white-space: nowrap;
+	}
+	.off .thumb img {
+		opacity: 0.55;
+	}
+	.off .name,
+	.off .dates,
+	.off .meta {
+		color: var(--bg-ink-3);
+	}
+	.off .dates {
+		text-decoration: line-through;
+	}
+	.off .status {
+		display: flex;
+		align-items: center;
+		gap: 7px;
+		background: var(--bg-sunken);
+		color: var(--bg-ink-2);
+	}
+	.off .status::before {
+		content: '';
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: var(--bg-error);
+	}
+	.off:hover .status {
+		background: var(--bg-card);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		a,

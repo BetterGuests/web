@@ -32,6 +32,7 @@ export interface TripGroups<T> {
 	readonly now: T[];
 	readonly upcoming: T[];
 	readonly past: T[];
+	readonly cancelled: T[];
 }
 
 export function groupTrips<T extends Trip>(bookings: readonly T[], today: string): TripGroups<T> {
@@ -44,7 +45,10 @@ export function groupTrips<T extends Trip>(bookings: readonly T[], today: string
 		upcoming: open.filter((booking) => !underway(booking)).sort(byArrival),
 		past: mine
 			.filter((booking) => !open.includes(booking) && booking.status !== 'cancelled')
-			.sort((first, second) => second.endsOn.localeCompare(first.endsOn))
+			.sort((first, second) => second.endsOn.localeCompare(first.endsOn)),
+		cancelled: mine
+			.filter((booking) => booking.status === 'cancelled')
+			.sort((first, second) => second.startsOn.localeCompare(first.startsOn))
 	};
 }
 

@@ -27,6 +27,8 @@
 		readProfileDetails
 	} from '#lib/auth/profileDetails.ts';
 	import type { Provider } from '#lib/auth/types.ts';
+	import { latestStatus } from '#lib/identity/api.ts';
+	import { UPDATE_ID_PATH, updateStanding, type UpdateStanding } from '#lib/identity/flow.ts';
 	import {
 		loadVerification,
 		loadVerificationFor,
@@ -111,6 +113,8 @@
 	let prefs = $state({ booking: true, tasks: true, messages: true });
 	let prefsError = $state('');
 
+	let idUpdate = $state<UpdateStanding | null>(null);
+
 	let addOpen = $state(false);
 	let linkingProvider = $state('');
 	let linkError = $state('');
@@ -188,6 +192,21 @@
 	$effect(() => {
 		const userId = ctx.auth.userId;
 		if (userId && settingsOverlay.open) loadVerificationFor(userId);
+	});
+
+	$effect(() => {
+		if (!settingsOverlay.open || settingsOverlay.tab !== 'verification') return;
+		if (!ctx.auth.userId || verification.phase !== 'verified') return;
+		let current = true;
+		idUpdate = null;
+		void latestStatus()
+			.catch(() => null)
+			.then((latest) => {
+				if (current) idUpdate = updateStanding(latest);
+			});
+		return () => {
+			current = false;
+		};
 	});
 
 	beforeNavigate(closeSettings);
@@ -414,10 +433,22 @@
 								<Button variant="secondary" size="md" onclick={loadVerification}>Try again</Button>
 							{:else if verification.phase === 'verified'}
 								<p class="status good">
-									<Stamp size={20} color="var(--bg-verified-ink)" />
+									<Stamp size={20} color="var(--bg-bubble-sent)" />
 									Verified
 								</p>
 								<p class="body">You can earn money back on your stays.</p>
+								{#if idUpdate === 'pending'}
+									<p class="body">
+										Your new ID is in review. Your current one stays verified while we check.
+									</p>
+								{:else if idUpdate}
+									{#if idUpdate === 'declined'}
+										<p class="body">
+											We couldn’t accept your new ID. Your current one is still verified.
+										</p>
+									{/if}
+									<Button href={UPDATE_ID_PATH} variant="secondary" size="md">Update my ID</Button>
+								{/if}
 							{:else if verification.phase === 'review'}
 								<p class="status">In review</p>
 								<p class="body">
@@ -762,12 +793,15 @@
 		border-radius: 22px;
 		background: var(--bg-sunken);
 	}
+	.card.pad {
+		border-radius: var(--bg-radius-action-card);
+	}
 	.pad {
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
 		gap: 12px;
-		padding: 20px;
+		padding: 16px;
 	}
 	.list {
 		padding: 4px 16px;
@@ -797,7 +831,7 @@
 		font-weight: 500;
 	}
 	.status.good {
-		color: var(--bg-verified-ink);
+		color: var(--bg-bubble-sent);
 	}
 	.status.bad {
 		color: var(--bg-error);

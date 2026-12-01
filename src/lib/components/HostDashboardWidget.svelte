@@ -118,8 +118,8 @@
 		display: flex;
 		flex-direction: column;
 		gap: 16px;
-		padding: 20px;
-		border-radius: 22px;
+		padding: 16px;
+		border-radius: var(--bg-radius-action-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}

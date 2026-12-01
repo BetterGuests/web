@@ -35,7 +35,7 @@ void test('changing the password revokes earlier passes', () => {
 });
 
 void test('a gated site offers only links that lead somewhere past no gate', () => {
-	for (const path of ['/map', '/trips', '/account', '/help', '/host']) {
+	for (const path of ['/map', '/trips', '/account', '/help', '/hosting']) {
 		assert.equal(isLinkOffered(path, true), false, path);
 		assert.equal(isLinkOffered(path, false), true, path);
 	}

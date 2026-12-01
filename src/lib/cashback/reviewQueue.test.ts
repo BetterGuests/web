@@ -39,7 +39,7 @@ void test('nothing sent reads as already reviewed', () => {
 void test('reviewing the last photo flips the queue to already reviewed', () => {
 	assert.deepEqual(reviewQueue([submission('a')], ['a']), {
 		state: 'reviewed',
-		title: 'Photos already reviewed'
+		title: 'Chore photos'
 	});
 });
 
@@ -50,7 +50,7 @@ void test('only unreviewed photos stay in the queue and are counted', () => {
 		queue.items.map((item) => item.id),
 		['b']
 	);
-	assert.match(queue.summary, /^1 photo is waiting/);
+	assert.match(queue.summary, /^1 photo waiting/);
 });
 
 void test('a stay with no photos does not claim they were reviewed', () => {

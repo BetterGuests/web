@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { onDestroy, onMount } from 'svelte';
 	import { BrandLoader, Button, TopBar } from '#lib/brand/index.ts';
 	import { failureOf } from '#lib/api/api.ts';
@@ -104,7 +105,7 @@
 <TopBar title="ID reviews" backHref="/admin" />
 
 <main class="page">
-	{#if message}<p class="problem" role="alert">{message}</p>{/if}
+	<ErrorToast {message} />
 
 	{#if open}
 		<section aria-labelledby="review-title" class="review">
@@ -252,9 +253,6 @@
 		background: var(--bg-card);
 		text-align: left;
 		font: inherit;
-	}
-	.problem {
-		color: var(--bg-error);
 	}
 	.small {
 		font-size: 0.875rem;

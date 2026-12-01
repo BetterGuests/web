@@ -56,6 +56,25 @@
 	});
 </script>
 
+{#snippet emptyInbox(title: string, message: string, minHeight?: string)}
+	<ProfileEmpty
+		image="/icons/guests.png"
+		{title}
+		{message}
+		{minHeight}
+		actionLabel={hostState.hosting ? undefined : 'Find a stay'}
+		href={hostState.hosting ? undefined : '/'}
+	/>
+{/snippet}
+
+{#snippet noCurrentMessages()}
+	{@render emptyInbox(
+		'No current messages',
+		'Conversations about current and upcoming stays will show up here.',
+		'0'
+	)}
+{/snippet}
+
 <div class="screen" class:reading={activeId}>
 	<SiteBar hideOnMobile={Boolean(activeId)} />
 	<div class="panes">
@@ -73,15 +92,12 @@
 			{:else if phase === 'error'}
 				<ProblemScreen error={failure} onretry={load} />
 			{:else if conversations.length === 0}
-				<ProfileEmpty
-					image="/icons/guests.png"
-					title="No messages yet"
-					message="Conversations with your hosts and guests will show up here."
-					actionLabel={hostState.hosting ? undefined : 'Find a stay'}
-					href={hostState.hosting ? undefined : '/'}
-				/>
+				{@render emptyInbox(
+					'No messages yet',
+					'Conversations with your hosts and guests will show up here.'
+				)}
 			{:else}
-				<ConversationList {conversations} {activeId} onchange={refresh} />
+				<ConversationList {conversations} {activeId} empty={noCurrentMessages} onchange={refresh} />
 			{/if}
 		</aside>
 		<main class="chat">
@@ -103,6 +119,15 @@
 		flex-direction: column;
 		height: 100dvh;
 		overflow: hidden;
+	}
+	:global(:root[data-keyboard-open]) .screen.reading {
+		position: fixed;
+		top: var(--viewport-top);
+		right: 0;
+		left: 0;
+		z-index: 50;
+		height: var(--viewport-height);
+		background: var(--bg-ground);
 	}
 	.panes {
 		display: flex;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -190,6 +191,7 @@
 		event.preventDefault();
 		if (busy || !provider) return;
 		const needsAccount = Boolean(provider.connection?.accountLabel);
+		message = '';
 		if (!secret.trim() || (needsAccount && !account.trim())) {
 			message = 'Fill in every field to connect.';
 			return;
@@ -388,7 +390,7 @@
 				<p class="hint">
 					We use these only to read your places and photos for this import. We do not save them.
 				</p>
-				{#if message}<p class="error" role="alert">{message}</p>{/if}
+				<ErrorToast {message} />
 				<Button type="submit" variant="dark" fullWidth loading={busy}>Find my places</Button>
 			</form>
 		{:else if step === 'connect' && provider && canConnect(provider, pmsSignIns.ready)}
@@ -397,7 +399,7 @@
 				ones to bring across.
 			</p>
 			{#if busy}<p class="hint" role="status">Working…</p>{/if}
-			{#if message}<p class="error" role="alert">{message}</p>{/if}
+			<ErrorToast {message} />
 			<Button variant="dark" fullWidth loading={busy} onclick={signIn}>
 				Continue to {provider.name}
 			</Button>
@@ -489,7 +491,7 @@
 				</ul>
 			{/if}
 			{@render fixList()}
-			{#if message}<p class="error" role="alert">{message}</p>{/if}
+			<ErrorToast {message} />
 			{#if importable.length > 0}
 				<div class="go">
 					<Button
@@ -513,7 +515,7 @@
 					Nothing new was imported.
 				{/if}
 			</p>
-			{#if message}<p class="error" role="alert">{message}</p>{/if}
+			<ErrorToast {message} />
 			<ul class="rows">
 				{#each outcomes as outcome (outcome.id)}
 					<li class="row">

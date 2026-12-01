@@ -7,7 +7,8 @@ import {
 	stepErrors,
 	restoreListingForm,
 	validateListingForm,
-	type ListingForm
+	type ListingForm,
+	type ListingStep
 } from './listingForm.ts';
 
 const filled = (changes: Partial<ListingForm> = {}): ListingForm => ({
@@ -86,6 +87,19 @@ void test('a saved form is restored and unknown or broken data is ignored', () =
 	assert.deepEqual(restoreListingForm(null), emptyListingForm());
 });
 
+const stepNamed = (id: ListingStep['id']): ListingStep => {
+	const step = LISTING_STEPS.find((entry) => entry.id === id);
+	assert.ok(step);
+	return step;
+};
+
+void test('listing starts with the property system, then the type, then the space', () => {
+	assert.deepEqual(
+		LISTING_STEPS.map((step) => step.id),
+		['pms', 'place', 'access', 'address', 'space', 'story']
+	);
+});
+
 void test('every form field belongs to exactly one step', () => {
 	const grouped = LISTING_STEPS.flatMap((step) => step.fields);
 	assert.deepEqual([...grouped].sort(), Object.keys(emptyListingForm()).sort());
@@ -93,13 +107,16 @@ void test('every form field belongs to exactly one step', () => {
 
 void test('a step only reports problems with its own fields', () => {
 	const form = filled({ city: '', title: '' });
-	const [place, address] = LISTING_STEPS;
-	assert.ok(address);
+	const place = stepNamed('place');
+	const address = stepNamed('address');
 	assert.deepEqual(Object.keys(stepErrors(form, address)), ['city']);
 	assert.deepEqual(stepErrors(form, place), {});
 });
 
 void test('a failed submit returns to the earliest step with a problem', () => {
-	assert.equal(firstStepWithErrors({ title: 'x', latitude: 'x' }), 1);
+	assert.equal(
+		firstStepWithErrors({ title: 'x', latitude: 'x' }),
+		LISTING_STEPS.indexOf(stepNamed('address'))
+	);
 	assert.equal(firstStepWithErrors({}), -1);
 });

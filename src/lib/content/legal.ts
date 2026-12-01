@@ -552,33 +552,6 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				]
 			}
 		]
-	},
-	host: {
-		title: 'For hosts',
-		lead: 'List your place for guests who are already trusted.',
-		sections: [
-			{
-				heading: 'What you get',
-				list: [
-					'Every guest is identity verified before they can request your place.',
-					'Payments confirmed before the booking is confirmed.',
-					'Overlapping bookings are blocked automatically.'
-				]
-			},
-			{
-				heading: 'What we ask',
-				list: [
-					'Be 18 or older and complete verification.',
-					'Describe your place honestly with current photos.',
-					'Hold any permits or licenses your area requires.',
-					'Honor confirmed bookings.'
-				]
-			},
-			{
-				heading: 'Get started',
-				body: ['Create an account to start hosting.']
-			}
-		]
 	}
 };
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import type { DateParts } from '#lib/auth/types.ts';
 	import { page } from '$app/state';
 	import AgeGate from '#lib/components/AgeGate.svelte';
@@ -27,16 +28,7 @@
 </svelte:head>
 
 <AgeGate {blocked} onpass={submit} />
-{#if failure}
-	<p class="failure" role="alert">{failure}</p>
-{/if}
+<ErrorToast message={failure} />
 
 <style>
-	.failure {
-		margin: 0;
-		padding: 12px 20px;
-		color: var(--bg-ink-2);
-		font-size: 14px;
-		text-align: center;
-	}
 </style>

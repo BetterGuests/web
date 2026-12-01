@@ -1,5 +1,4 @@
 <script lang="ts">
-	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import ConversationPeople from '#lib/components/ConversationPeople.svelte';
 	import ReportDialog from '#lib/components/ReportDialog.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -108,8 +107,6 @@
 	let failure = $state<unknown>(null);
 	let replyingTo = $state<ThreadMessage | null>(null);
 	let menu = $state<MenuTarget | null>(null);
-	let doomed = $state<ThreadMessage | null>(null);
-	let confirmingRemoval = $state(false);
 	let theyAreTyping = $state(false);
 	let theyAreHere = false;
 	let scroller = $state<HTMLDivElement>();
@@ -167,6 +164,26 @@
 	async function scrollToBottom() {
 		await tick();
 		scroller?.scrollTo({ top: scroller.scrollHeight });
+	}
+
+	function keepEndInView(node: HTMLElement) {
+		let atEnd = true;
+		const track = () => {
+			atEnd = nearBottom();
+		};
+		const observer = new ResizeObserver(() => {
+			if (atEnd) node.scrollTop = node.scrollHeight;
+		});
+		node.addEventListener('scroll', track, { passive: true });
+		observer.observe(node);
+		return () => {
+			observer.disconnect();
+			node.removeEventListener('scroll', track);
+		};
+	}
+
+	function keepKeyboardUp(event: MouseEvent) {
+		if (document.activeElement === field) event.preventDefault();
 	}
 
 	function lastRowTop(): number | undefined {
@@ -391,16 +408,6 @@
 		await closing;
 		messages = leaveNote ? withRemovalNote(messages, id) : withoutMessage(messages, id);
 		vanishing.delete(id);
-	}
-
-	function askToRemove(message: ThreadMessage) {
-		doomed = message;
-		confirmingRemoval = true;
-	}
-
-	function confirmRemoval() {
-		confirmingRemoval = false;
-		if (doomed) void remove(doomed);
 	}
 
 	async function remove(message: ThreadMessage) {
@@ -791,7 +798,12 @@
 					{conversation.counterpartyName} usually replies {replyPace}
 				</p>
 			{/if}
-			<div class="scroll" bind:this={scroller} aria-busy={phase === 'loading'}>
+			<div
+				class="scroll"
+				bind:this={scroller}
+				{@attach keepEndInView}
+				aria-busy={phase === 'loading'}
+			>
 				{#if phase === 'ready'}
 					{#if hasMore}
 						<div class="earlier">
@@ -999,6 +1011,7 @@
 						type="button"
 						class="cancel"
 						aria-label="Cancel reply"
+						onmousedown={keepKeyboardUp}
 						onclick={() => (replyingTo = null)}
 					>
 						<Icon name="close" size={18} />
@@ -1015,7 +1028,13 @@
 					maxlength={MAX_BODY}
 					placeholder="Write a message"
 					aria-label="Message to {conversation.counterpartyName}"></textarea>
-				<button type="submit" class="send" aria-label="Send" disabled={!canSend}>
+				<button
+					type="submit"
+					class="send"
+					aria-label="Send"
+					disabled={!canSend}
+					onmousedown={keepKeyboardUp}
+				>
 					<svg
 						viewBox="0 0 24 24"
 						width="20"
@@ -1051,7 +1070,7 @@
 		}}
 		oncopy={() => void copy(target)}
 		ondelete={() => {
-			askToRemove(target);
+			void remove(target);
 		}}
 		onretry={() => {
 			retry(target.id);
@@ -1059,13 +1078,6 @@
 		onclose={closeMenu}
 	/>
 {/if}
-
-<ConfirmDelete
-	bind:open={confirmingRemoval}
-	title="Delete this message?"
-	message="This can't be undone."
-	onconfirm={confirmRemoval}
-/>
 
 <style>
 	.screen {
@@ -1261,6 +1273,12 @@
 		overflow-y: auto;
 		overflow-x: hidden;
 		overscroll-behavior: contain;
+		-webkit-user-select: none;
+		user-select: none;
+		-webkit-touch-callout: none;
+	}
+	:global(:root[data-keyboard-open]) .head {
+		touch-action: none;
 	}
 	.earlier {
 		display: flex;
@@ -1362,7 +1380,6 @@
 		border-radius: 18px 18px 18px 6px;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
-		-webkit-touch-callout: none;
 		transition:
 			transform var(--bg-card-time) var(--bg-card-ease),
 			box-shadow var(--bg-card-time) var(--bg-card-ease);
@@ -1438,7 +1455,7 @@
 		overflow: hidden;
 		border: 0;
 		border-radius: 16px;
-		background: var(--bg-card);
+		background: var(--bg-bubble-received);
 		box-shadow: var(--bg-shadow-rest);
 		color: var(--bg-ink);
 		font: inherit;
@@ -1493,13 +1510,21 @@
 		position: relative;
 		z-index: 1;
 		display: flex;
-		flex-wrap: wrap;
+		box-sizing: border-box;
+		max-width: 100%;
 		gap: 4px;
-		margin-top: -6px;
-		padding-inline: 8px;
+		margin-top: -8px;
+		padding: 2px 8px;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scrollbar-width: none;
+	}
+	.chips::-webkit-scrollbar {
+		display: none;
 	}
 	.chip {
 		display: inline-flex;
+		flex: 0 0 auto;
 		align-items: center;
 		gap: 3px;
 		min-height: 26px;
@@ -1772,5 +1797,8 @@
 			height: 36px;
 			font-size: 16px;
 		}
+	}
+	:global(:root[data-keyboard-open]) .composer {
+		padding-bottom: 8px;
 	}
 </style>

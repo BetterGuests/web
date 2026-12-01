@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { loadQuote } from '#lib/api/pricing.ts';
 	import { nightsCount, quotedLine, tooShortFor, type Quote } from '#lib/stays/quote.ts';
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { onMount, untrack } from 'svelte';
 	import type { PageProps } from './$types';
 	import { useClerkContext } from 'svelte-clerk';
@@ -49,7 +50,8 @@
 	import { dragScroll } from '#lib/dragScroll.ts';
 	import NearbyMap from '#lib/components/NearbyMap.svelte';
 	import OwnerListingActions from '#lib/components/OwnerListingActions.svelte';
-	import HostBlockDates from '#lib/components/HostBlockDates.svelte';
+	import ListingToolSheet from '#lib/components/ListingToolSheet.svelte';
+	import { showListingTool } from '#lib/ui/toolSheet.ts';
 	import { useOwnedListing } from '#lib/stays/ownedListing.svelte.ts';
 	import { amenityIcon } from '#lib/stays/amenityIcons.ts';
 	import { listingTripStatus } from '#lib/trips/listingTrip.ts';
@@ -179,6 +181,10 @@
 	const rareFind = $derived(isRareFind(booked, new Date()));
 	const cancellation = $derived(start ? freeCancellationNote(start, new Date()) : undefined);
 
+	function blockDates() {
+		showListingTool({ listingId: stay.id, tool: 'block' });
+	}
+
 	function showBooked(ranges: BookedRange[]) {
 		booked = ranges;
 		({ start, end } = defaultSelection({ start, end }, new Date(), ranges, stay.minimumNights));
@@ -305,6 +311,7 @@
 
 	async function reserve(event?: Event) {
 		event?.preventDefault();
+		reserveHint = '';
 		if (tooShort) {
 			reserveHint = tooShort;
 			if (window.matchMedia(PHONE_QUERY).matches) datesOpen = true;
@@ -526,7 +533,9 @@
 							</span>
 							{#if stay.badge}
 								<span class="stat badge-stat">
+									<Laurel side="left" size={40} />
 									<strong>{stay.badge}</strong>
+									<Laurel side="right" size={40} />
 								</span>
 							{/if}
 							<span class="stat">
@@ -584,7 +593,7 @@
 						</li>
 					{/each}
 					<li>
-						<span class="hl-icon"><Stamp size={26} color="var(--bg-verified-ink)" /></span>
+						<span class="hl-icon"><Stamp size={26} color="var(--bg-bubble-sent)" /></span>
 						<span class="hl-text">
 							<strong>Verified host</strong>
 							<span class="muted-line">Identity checked by Better Guests.</span>
@@ -749,7 +758,7 @@
 							<Avatar name={stay.host.name} src={hostPhoto} size="lg" />
 							<strong>{hostName}</strong>
 							<span class="verified">
-								<Stamp size={16} color="var(--bg-verified-ink)" />
+								<Stamp size={16} color="var(--bg-bubble-sent)" />
 								Verified host
 							</span>
 						</a>
@@ -847,15 +856,13 @@
 					{/if}
 
 					{#if ownership.owned}
-						{#key stay.id}
-							<HostBlockDates listingId={stay.id} />
-						{/key}
+						<Button size="md" fullWidth onclick={blockDates}>Block dates</Button>
 					{:else if myTrip}
 						<div class="my-trip" role="status">
 							<strong class="serif">{myTrip.headline}</strong>
 							<span class="muted-line">{myTrip.dates}</span>
 						</div>
-						<Button href={myTrip.href} variant="accent" fullWidth>{myTrip.action}</Button>
+						<Button size="md" href={myTrip.href} variant="accent" fullWidth>{myTrip.action}</Button>
 					{:else}
 						<form class="book-form" onsubmit={reserve}>
 							<BookingFields
@@ -868,14 +875,13 @@
 							/>
 							{@render cancellationNote()}
 							<Button
+								size="md"
 								type={interactive ? 'submit' : 'button'}
 								variant="accent"
 								fullWidth
 								loading={!interactive}>Request to book</Button
 							>
-							{#if reserveHint || tooShort}
-								<p class="reserve-hint" role="alert">{reserveHint || tooShort}</p>
-							{/if}
+							<ErrorToast message={reserveHint || tooShort} />
 						</form>
 
 						{#if nights}
@@ -921,7 +927,7 @@
 					{#if !myTrip && !ownership.owned}
 						<hr />
 						<div class="assurance">
-							<Stamp size={22} color="var(--bg-verified-ink)" />
+							<Stamp size={22} color="var(--bg-bubble-sent)" />
 							<span>
 								Your host approves each request, and you are charged only if they say yes. A team
 								member reviews your ID, usually within a day. Hosts never see it.
@@ -937,9 +943,7 @@
 	<div class="reserve-bar">
 		{#if ownership.owned}
 			<span class="reserve-trip"><strong>Your place</strong></span>
-			<Button href={resolve('/hosting/listings/[listingId]', { listingId: stay.id })} size="md"
-				>Block dates</Button
-			>
+			<Button onclick={blockDates} size="md">Block dates</Button>
 		{:else if myTrip}
 			<div class="reserve-trip" role="status">
 				<strong>{myTrip.headline}</strong>
@@ -973,6 +977,10 @@
 		{/if}
 	</div>
 </div>
+
+{#if ownership.owned}
+	<ListingToolSheet />
+{/if}
 
 {#snippet rareFindCard()}
 	{#if rareFind && !myTrip && !ownership.owned}
@@ -1402,7 +1410,7 @@
 		padding: 0 12px 0 9px;
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-verified-bg);
-		color: var(--bg-verified-ink);
+		color: var(--bg-bubble-sent);
 		font-size: 13px;
 		font-weight: 500;
 		user-select: none;
@@ -1645,8 +1653,8 @@
 		display: flex;
 		flex-direction: column;
 		gap: 24px;
-		padding: 32px;
-		border-radius: var(--bg-radius-card);
+		padding: 16px;
+		border-radius: var(--bg-radius-action-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-raised);
 	}
@@ -1741,8 +1749,8 @@
 		gap: 18px;
 		box-sizing: border-box;
 		min-width: 0;
-		padding: clamp(20px, 3vw, 28px);
-		border-radius: var(--bg-radius-card);
+		padding: 16px;
+		border-radius: var(--bg-radius-action-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
 		scroll-margin-top: 96px;
@@ -1791,11 +1799,6 @@
 	.free-cancel strong {
 		font-weight: 600;
 		white-space: nowrap;
-	}
-	.reserve-hint {
-		margin: 0;
-		color: var(--bg-error);
-		font-size: 13px;
 	}
 	.my-trip,
 	.reserve-trip {
@@ -2117,7 +2120,16 @@
 			font-size: 16px;
 			font-weight: 600;
 		}
+		.stats:has(.badge-stat) {
+			grid-template-columns: 1fr 1.6fr 1fr;
+		}
+		.badge-stat {
+			flex-direction: row;
+			justify-content: center;
+			gap: 2px;
+		}
 		.badge-stat strong {
+			max-width: 5em;
 			font-family: var(--bg-serif);
 			font-size: 18px;
 			font-weight: 400;
@@ -2269,23 +2281,6 @@
 			font-size: 16px;
 			text-align: left;
 			cursor: pointer;
-		}
-	}
-
-	@media (max-width: 450px) {
-		.main {
-			padding-bottom: 176px;
-		}
-		.reserve-bar {
-			flex-wrap: wrap;
-		}
-		.reserve-text,
-		.reserve-bar .reserve-trip {
-			flex-basis: 100%;
-		}
-		.reserve-bar > :global(.bg-button) {
-			--h: 48px;
-			width: 100%;
 		}
 	}
 </style>

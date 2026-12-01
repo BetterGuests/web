@@ -215,8 +215,8 @@
 		padding: 0 5px;
 		box-sizing: border-box;
 		border-radius: var(--bg-radius-pill);
-		background: var(--bg-accent);
-		color: #fff;
+		background: var(--bg-bubble-sent);
+		color: var(--bg-bubble-sent-ink);
 		font-size: 11px;
 		font-weight: 600;
 		font-variant-numeric: tabular-nums;

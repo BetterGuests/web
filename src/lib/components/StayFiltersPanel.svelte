@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Button from '#lib/brand/components/Button.svelte';
 	import CloseButton from '#lib/brand/components/CloseButton.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import {
@@ -19,6 +20,9 @@
 	}
 
 	let { filters, stays, count, onclose }: Props = $props();
+
+	const TITLE_HIDDEN_AFTER = 44;
+	let titleScrolledAway = $state(false);
 
 	const PRICE_STEP = 50;
 	const MAX_GUESTS = 12;
@@ -53,14 +57,20 @@
 </script>
 
 <section class="filter-panel" aria-labelledby="filters-title">
-	<header class="dialog-head">
-		<h2 id="filters-title" class="dialog-title">Filters</h2>
+	<header class="dialog-head" class:scrolled={titleScrolledAway}>
+		<span class="dialog-title" aria-hidden="true">Filters</span>
 		<div class="dismiss">
-			<CloseButton label="Close filters" onclick={onclose} />
+			<CloseButton tone="bare" label="Close filters" onclick={onclose} />
 		</div>
 	</header>
 
-	<div class="dialog-body">
+	<div
+		class="dialog-body"
+		onscroll={(event) => {
+			titleScrolledAway = event.currentTarget.scrollTop > TITLE_HIDDEN_AFTER;
+		}}
+	>
+		<h2 id="filters-title" class="page-title">Filters</h2>
 		<section class="group" style:--i={0} aria-labelledby="recommended-title">
 			<h3 id="recommended-title" class="group-title">Stay options</h3>
 			<div class="tiles">
@@ -199,10 +209,10 @@
 
 	<footer class="dialog-foot">
 		<button type="button" class="clear-all" onclick={clearFilters}>Clear all</button>
-		<button type="button" class="leather show-stays" onclick={onclose}>
+		<Button onclick={onclose}>
 			Show {count}
 			{count === 1 ? 'stay' : 'stays'}
-		</button>
+		</Button>
 	</footer>
 </section>
 
@@ -222,23 +232,44 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		height: 72px;
-		padding: 0 32px;
-		border-bottom: 1px solid var(--bg-hairline);
+		height: 64px;
+		padding: 0 64px;
 		flex-shrink: 0;
+		transition: box-shadow var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.dialog-head.scrolled {
+		box-shadow: 0 1px 0 var(--bg-hairline);
 	}
 	.dismiss {
 		position: absolute;
-		top: 14px;
-		left: 16px;
+		top: 10px;
+		right: 16px;
 	}
 	.dialog-title {
 		margin: 0;
 		font-family: var(--bg-sans);
 		font-size: 16px;
-		font-weight: 500;
+		font-weight: 600;
 		line-height: 1.3;
 		letter-spacing: -0.03em;
+		opacity: 0;
+		transform: translateY(6px);
+		transition:
+			opacity var(--bg-hover-time) var(--bg-hover-ease),
+			transform var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.scrolled .dialog-title {
+		opacity: 1;
+		transform: none;
+	}
+	.page-title {
+		margin: 0;
+		padding-top: 4px;
+		font-family: var(--bg-sans);
+		font-size: 28px;
+		font-weight: 600;
+		line-height: 1.2;
+		letter-spacing: -0.04em;
 	}
 	.dialog-body {
 		flex: 1;
@@ -263,7 +294,7 @@
 		padding: 28px 0;
 		box-shadow: 0 -1px 0 var(--bg-hairline);
 	}
-	.group:first-child {
+	.group:first-of-type {
 		box-shadow: none;
 	}
 	.group-title {
@@ -449,7 +480,9 @@
 	}
 	.price-box {
 		display: flex;
+		flex: 0 1 168px;
 		flex-direction: column;
+		min-width: 0;
 		gap: 8px;
 	}
 	.price-box.end {
@@ -465,7 +498,8 @@
 		align-items: center;
 		justify-content: center;
 		gap: 4px;
-		width: 168px;
+		box-sizing: border-box;
+		width: 100%;
 		height: 56px;
 		padding: 0 20px;
 		border-radius: var(--bg-radius-pill);
@@ -538,20 +572,22 @@
 		font-variant-numeric: tabular-nums;
 	}
 	.dialog-foot {
+		position: relative;
+		z-index: 1;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		flex-shrink: 0;
 		padding: 16px 32px;
-		box-shadow: 0 -1px 0 var(--bg-hairline);
-	}
-	.leather.show-stays {
-		height: 56px;
-		padding: 0 28px;
+		background: var(--bg-card);
+		box-shadow:
+			0 -1px 0 var(--bg-hairline),
+			0 -8px 24px -4px rgba(31, 27, 22, 0.16);
 	}
 	.clear-all {
 		height: 56px;
-		padding: 0 24px;
+		margin-left: -16px;
+		padding: 0 16px;
 		border: 0;
 		border-radius: var(--bg-radius-pill);
 		background: transparent;
@@ -571,7 +607,10 @@
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}
-	@media (max-width: 700px) {
+	@media (max-width: 720px) {
+		.dismiss {
+			right: 12px;
+		}
 		.dialog-body {
 			padding: 0 20px;
 		}
@@ -608,9 +647,6 @@
 		.group {
 			animation: group-in 420ms var(--bg-card-ease) both;
 			animation-delay: calc(140ms + var(--i, 0) * 60ms);
-		}
-		.dialog-foot {
-			animation: group-in 420ms var(--bg-card-ease) 360ms both;
 		}
 	}
 </style>

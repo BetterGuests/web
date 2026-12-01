@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { onDestroy, onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -15,9 +16,9 @@
 	import { currentDevice, type Device } from '#lib/identity/device.ts';
 	import { disclosureFor } from '#lib/identity/disclosure.ts';
 	import { DOCUMENT_ONLY, faceOffered, US_REGIONS } from '#lib/identity/face.ts';
-	import { codeExpired, handoffLink, stopsPolling } from '#lib/identity/flow.ts';
+	import { codeExpired, handoffLink, openingStep, stopsPolling } from '#lib/identity/flow.ts';
 	import type { IdSession, Requirements } from '#lib/identity/types.ts';
-	import { leaveIdCheckTo, verifiedReturnPath } from '#lib/trips/pageAccess.ts';
+	import { leaveIdCheckTo } from '#lib/trips/pageAccess.ts';
 
 	const POLL_MS = 3000;
 
@@ -49,12 +50,15 @@
 	let link = $state('');
 	let linkExpiresAt = 0;
 	let linkExpired = $state(false);
+	let replacing = $state(false);
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let stopped = false;
 
 	const asked = $derived(safeNextPath(page.url.searchParams.get('next')));
 	const next = $derived(asked ?? '/');
 	const onward = $derived(leaveIdCheckTo(asked));
+	const updating = $derived(page.url.searchParams.has('update'));
+	const title = $derived(replacing ? 'Update your ID' : 'Verify your ID');
 	const disclosure = $derived(disclosureFor(policyVersion));
 	const roomy = $derived(
 		view === 'disclosure' || view === 'handoff' || (view === 'capture' && device !== 'phone')
@@ -72,18 +76,16 @@
 			latestStatus().catch(() => null)
 		]);
 		if (stopped) return;
-		const passed = standing ? verifiedReturnPath(standing, asked) : null;
-		if (passed) {
-			await leave(passed);
-			return;
-		}
-		const lapsed = latest?.state === 'verified' && standing?.verified === false;
-		if (latest && !lapsed && ['verified', 'manual_review', 'processing'].includes(latest.state)) {
-			session = latest;
+		replacing = updating && standing?.verified === true;
+		const opening = openingStep({ standing, latest, next: asked, updating });
+		if (opening.step === 'leave') {
+			await leave(opening.path);
+		} else if (opening.step === 'result') {
+			session = opening.session;
 			view = 'result';
-			return;
+		} else {
+			await showDisclosure();
 		}
-		await showDisclosure();
 	});
 
 	async function showDisclosure() {
@@ -192,17 +194,20 @@
 </script>
 
 <svelte:head>
-	<title>Verify your ID · BetterGuest</title>
+	<title>{title} · BetterGuest</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
 <main class="page" class:roomy>
-	<TopBar title="Verify your ID" backHref={next} />
+	<TopBar {title} backHref={next} />
 
 	{#if view === 'loading'}
 		<BrandLoader />
 	{:else if view === 'disclosure' && disclosure}
 		<h1>Before you start</h1>
+		{#if replacing}
+			<p>Your current ID stays verified until we’ve reviewed the new one.</p>
+		{/if}
 		{#if requirements?.faceAvailable}
 			<section class="selfie" aria-label="Optional selfie">
 				<Toggle
@@ -260,7 +265,7 @@
 			<Checkbox checked={consented} onchange={(value: boolean) => (consented = value)}
 				>{disclosure.consentLabel}</Checkbox
 			>
-			{#if message}<p class="problem" role="alert">{message}</p>{/if}
+			<ErrorToast {message} />
 			<Button
 				variant="accent"
 				fullWidth
@@ -278,7 +283,7 @@
 		<p class="problem" role="alert">{message}</p>
 		<Button variant="primary" fullWidth onclick={retry}>Try again</Button>
 	{:else if view === 'handoff' && session}
-		{#if message}<p class="problem" role="alert">{message}</p>{/if}
+		<ErrorToast {message} />
 		<IdHandoff
 			{session}
 			{device}
@@ -289,14 +294,14 @@
 			onhere={useThisDevice}
 		/>
 	{:else if view === 'capture' && session}
-		<h1>Add your ID</h1>
-		{#if message}<p class="problem" role="alert">{message}</p>{/if}
+		<h1>{replacing ? 'Add your new ID' : 'Add your ID'}</h1>
+		<ErrorToast {message} />
 		<IdCapture {session} {device} onsession={updated} onswitch={() => start('handoff')} />
 	{:else if view === 'result' && session}
-		<IdResult {session} onretry={retry} doneHref={next} />
+		<IdResult {session} {replacing} onretry={retry} doneHref={next} />
 	{/if}
 
-	{#if view === 'disclosure' || view === 'handoff' || view === 'capture'}
+	{#if !replacing && (view === 'disclosure' || view === 'handoff' || view === 'capture')}
 		<TestIdSkip onskipped={() => leave(onward ?? '/')} />
 	{/if}
 </main>

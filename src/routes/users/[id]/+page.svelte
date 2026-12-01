@@ -11,10 +11,7 @@
 	import ReviewRow from '#lib/components/ReviewRow.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
 	import Stamp from '#lib/components/Stamp.svelte';
-	import StayFiltersPanel from '#lib/components/StayFiltersPanel.svelte';
-	import { fade, fly } from 'svelte/transition';
-	import { cubicOut } from 'svelte/easing';
-	import { motionMs } from '#lib/ui/motion.ts';
+	import StayFiltersOverlay from '#lib/components/StayFiltersOverlay.svelte';
 	import { DEFAULT_FILTERS, countActiveFilters, matchesFilters } from '#lib/stays/stayFilters.ts';
 	import { tileFields } from '#lib/stays/stayPricing.ts';
 	import { toggleSavedStay } from '#lib/stays/saveToWishlist.svelte.ts';
@@ -113,7 +110,7 @@
 						<span class="name-text">{profile.name}</span>
 						{#if profile.verifiedLabel}
 							<span class="verified-badge" role="img" aria-label={profile.verifiedLabel}>
-								<Stamp size={28} color="var(--bg-verified-ink)" />
+								<Stamp size={28} color="var(--bg-bubble-sent)" />
 								<span class="verified-tip" aria-hidden="true">{profile.verifiedLabel}</span>
 							</span>
 						{/if}
@@ -211,41 +208,12 @@
 						<div bind:this={moreSentinel} class="more" aria-hidden="true"></div>
 					{/if}
 				{/if}
-				{#if filtersOpen}
-					<div
-						class="filters-scrim"
-						role="presentation"
-						transition:fade={{ duration: motionMs(240), easing: cubicOut }}
-						onclick={() => {
-							filtersOpen = false;
-						}}
-						onkeydown={(event) => {
-							if (event.key === 'Escape') filtersOpen = false;
-						}}
-					>
-						<div
-							class="filters-sheet"
-							role="presentation"
-							in:fly={{ y: 24, duration: motionMs(380), easing: cubicOut }}
-							out:fade={{ duration: motionMs(180) }}
-							onclick={(event) => {
-								event.stopPropagation();
-							}}
-							onkeydown={(event) => {
-								event.stopPropagation();
-							}}
-						>
-							<StayFiltersPanel
-								{filters}
-								stays={profile.stays}
-								count={filtered.length}
-								onclose={() => {
-									filtersOpen = false;
-								}}
-							/>
-						</div>
-					</div>
-				{/if}
+				<StayFiltersOverlay
+					bind:open={filtersOpen}
+					{filters}
+					stays={profile.stays}
+					count={filtered.length}
+				/>
 			{:else if reviews.length === 0 && guestReviews.count === 0}
 				<ProfileEmpty
 					image="/icons/guests.png"
@@ -289,31 +257,6 @@
 </div>
 
 <style>
-	.filters-scrim {
-		position: fixed;
-		inset: 0;
-		z-index: 40;
-		display: grid;
-		place-items: center;
-		background: rgba(31, 27, 22, 0.5);
-	}
-	.filters-sheet {
-		width: min(780px, calc(100% - 32px));
-		height: min(780px, calc(100dvh - 64px));
-		border-radius: var(--bg-radius-card);
-		overflow: hidden;
-		box-shadow: var(--bg-shadow-floating);
-	}
-	@media (max-width: 700px) {
-		.filters-scrim {
-			place-items: end center;
-		}
-		.filters-sheet {
-			width: 100%;
-			height: 92dvh;
-			border-radius: var(--bg-radius-sheet) var(--bg-radius-sheet) 0 0;
-		}
-	}
 	:global(body) {
 		margin: 0;
 		background: var(--bg-ground);
@@ -427,7 +370,7 @@
 		z-index: 5;
 		padding: 6px 12px;
 		border-radius: 10px;
-		background: var(--bg-verified-ink);
+		background: var(--bg-bubble-sent);
 		color: #ffffff;
 		font-family: var(--bg-sans);
 		font-size: 13px;
@@ -450,7 +393,7 @@
 		width: 10px;
 		height: 10px;
 		border-radius: 2px;
-		background: var(--bg-verified-ink);
+		background: var(--bg-bubble-sent);
 		transform: translateX(-50%) rotate(45deg);
 	}
 	.verified-badge:hover .verified-tip,

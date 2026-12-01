@@ -14,7 +14,7 @@ export function filledShare<Field extends string>(
 	errors: Readonly<Partial<Record<Field, string>>>
 ): number {
 	const filled = fields.filter((field) => form[field].trim() !== '' && !errors[field]);
-	return filled.length / fields.length;
+	return fields.length === 0 ? 0 : filled.length / fields.length;
 }
 
 export function mediaFills(photoCount: number, nightlyCents: number): BarFills {

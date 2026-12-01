@@ -394,6 +394,8 @@
 	}
 
 	.getaways {
+		position: relative;
+		z-index: 1;
 		--gutter: 0px;
 		--bleed: var(--page-padding);
 		--content-start: var(--page-padding);
@@ -444,7 +446,7 @@
 		gap: 16px;
 		box-sizing: border-box;
 		padding: 16px;
-		border-radius: 24px;
+		border-radius: var(--bg-radius-compact-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-raised);
 		scroll-snap-align: start;

@@ -7,9 +7,10 @@
 		session: IdSession;
 		onretry?: () => void;
 		doneHref?: string;
+		replacing?: boolean;
 	}
 
-	let { session, onretry, doneHref = '/' }: Props = $props();
+	let { session, onretry, doneHref = '/', replacing = false }: Props = $props();
 </script>
 
 <section class="result" aria-live="polite">
@@ -27,6 +28,7 @@
 			A BetterGuest team member will look at your photos, usually within a day. We’ll let you know.
 			You can close this page.
 		</p>
+		{#if replacing}<p>Your current ID stays verified while we check.</p>{/if}
 		<Button variant="secondary" fullWidth href={doneHref}>Done</Button>
 	{:else if session.state === 'rejected' || session.state === 'revoked'}
 		<h2>We couldn’t accept this ID</h2>
@@ -34,6 +36,7 @@
 			{DECISION_COPY[session.decisionReason] ?? 'Your check wasn’t accepted.'} Your photos have been or
 			will shortly be deleted.
 		</p>
+		{#if replacing}<p>Your current ID is still verified.</p>{/if}
 		<p>
 			You can try again with a clearer photo or a different ID, or contact us if you think this is
 			wrong.

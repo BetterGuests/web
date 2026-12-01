@@ -3,14 +3,14 @@ import type { CashbackBundle, PendingSubmission, ReviewDecision, TaskStatus } fr
 export type ReviewQueue =
 	| {
 			readonly state: 'waiting';
-			readonly title: 'Photos waiting';
+			readonly title: 'Chore photos';
 			readonly items: readonly PendingSubmission[];
 			readonly summary: string;
 	  }
-	| { readonly state: 'reviewed'; readonly title: 'Photos already reviewed' };
+	| { readonly state: 'reviewed'; readonly title: 'Chore photos' };
 
 const OUTCOMES: Readonly<Record<ReviewDecision, string>> = {
-	approve: 'approved. Your guest earns cash back for it.',
+	approve: 'accepted. Your guest earns cash back for it.',
 	reject: 'rejected. Your guest will see your note.'
 };
 
@@ -19,13 +19,13 @@ export function reviewQueue(
 	reviewedIds: readonly string[]
 ): ReviewQueue {
 	const items = submissions.filter((item) => !reviewedIds.includes(item.id));
-	if (!items.length) return { state: 'reviewed', title: 'Photos already reviewed' };
-	const count = items.length === 1 ? '1 photo is' : `${items.length} photos are`;
+	if (!items.length) return { state: 'reviewed', title: 'Chore photos' };
+	const count = items.length === 1 ? '1 photo' : `${items.length} photos`;
 	return {
 		state: 'waiting',
-		title: 'Photos waiting',
+		title: 'Chore photos',
 		items,
-		summary: `${count} waiting. Approve the ones that look done so your guest gets their cash back.`
+		summary: `${count} waiting. Accept the ones that look done so your guest gets their cash back.`
 	};
 }
 

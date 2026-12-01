@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { cashbackUndelivered } from '#lib/cashback/refunds.ts';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import ReviewSummary from '#lib/components/ReviewSummary.svelte';
@@ -135,17 +136,17 @@
 
 				{#if trip && (waiting.length || trip.bundles.length)}
 					<section class="photos" aria-labelledby="photos-title">
-						<h2 id="photos-title">Task photos</h2>
+						<h2 id="photos-title">Chore photos</h2>
 						<p class="lede">
 							{#if !reviewOpen}
 								Review closed on {formatWhen(trip.settlesAt)}.
 							{:else if waiting.length}
-								Reject anything not done by {formatWhen(trip.settlesAt)}. After that, every photo
-								you have not rejected counts and its {charged
+								Reject anything not done by {formatWhen(trip.settlesAt)}. After that, photos you
+								have not rejected count and their {charged
 									? 'share of the cleaning fee goes back to your guest.'
 									: 'cash back comes out of your payout.'}
 							{:else if stayPhotos(trip.bundles) === 'reviewed'}
-								Photos already reviewed.
+								All photos reviewed.
 							{:else}
 								No photos sent yet.
 							{/if}
@@ -176,7 +177,7 @@
 
 									{#if !t.submissionId}
 										<p class="error" role="alert">
-											We cannot review this photo here yet. The server did not send its id.
+											We cannot review this photo yet. Reload the page and try again.
 										</p>
 									{:else if noteKey === t.key}
 										<form
@@ -187,7 +188,7 @@
 											}}
 										>
 											<TextField
-												label="Why are you rejecting it?"
+												label="Why are you rejecting this photo?"
 												bind:value={note}
 												error={noteError}
 												maxlength={500}
@@ -223,7 +224,7 @@
 											>
 										</div>
 									{/if}
-									{#if errors[t.key]}<p class="error" role="alert">{errors[t.key]}</p>{/if}
+									<ErrorToast message={errors[t.key]} />
 								</div>
 							</section>
 						{/each}
@@ -256,7 +257,7 @@
 					<StayPayoutCard payout={data.payout} />
 				{:else if data.payout === undefined}
 					<div class="payout-problem" role="alert">
-						<p class="lede">We could not get your payout for this stay just now.</p>
+						<p class="lede">We could not load your payout for this stay.</p>
 						<Button variant="secondary" size="md" onclick={() => refreshAll()}>Try again</Button>
 					</div>
 				{/if}

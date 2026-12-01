@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -35,7 +36,7 @@
 
 	type Phase = 'loading' | 'id' | 'ready' | 'error';
 
-	const FIREWORK_COLORS = ['#EA580C', '#F59E0B', '#FDBA74', '#EADFCB'];
+	const FIREWORK_COLORS = ['#EA580C', '#0071E3', '#F59E0B', '#FDBA74', '#EADFCB'];
 
 	const ctx = useClerkContext();
 	const listingId = $derived(page.params.listingId ?? '');
@@ -212,7 +213,7 @@
 							</li>
 						{/each}
 					</ul>
-					{#if photoProblem}<p class="error" role="alert">{photoProblem}</p>{/if}
+					<ErrorToast message={photoProblem} />
 				</section>
 			{:else if blocker}
 				<p class="lede">{blocker}</p>
@@ -243,7 +244,7 @@
 		<div class="dock">
 			<ListingStepBar fills={publishFills(!blocker, published)} label="Publish">
 				{#snippet note()}
-					{#if message}<p class="error" role="alert">{message}</p>{/if}
+					<ErrorToast {message} />
 				{/snippet}
 				{#snippet back()}
 					<Button
@@ -377,10 +378,5 @@
 		height: 64px;
 		border-radius: 12px;
 		object-fit: cover;
-	}
-	.error {
-		margin: 0;
-		color: var(--bg-danger, #b3261e);
-		font-size: 14px;
 	}
 </style>

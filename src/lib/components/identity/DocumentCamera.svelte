@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import CloseButton from '#lib/brand/components/CloseButton.svelte';
 	import { onDestroy, onMount } from 'svelte';
 	import { Button } from '#lib/brand/index.ts';
@@ -162,6 +163,7 @@
 
 	async function capture() {
 		if (!video || !stream) return;
+		problem = '';
 		const size = { width: video.videoWidth, height: video.videoHeight };
 		if (size.width === 0 || size.height === 0) {
 			problem = 'The camera is still starting. Try again in a moment.';
@@ -292,9 +294,7 @@
 	</div>
 
 	<div class="controls">
-		{#if problem}
-			<p class="problem" role="alert">{problem}</p>
-		{/if}
+		<ErrorToast message={problem} />
 		{#each tips as tip (tip)}
 			<p class="tip" role="status">{tip}</p>
 		{/each}
@@ -425,12 +425,8 @@
 		display: grid;
 		gap: 8px;
 	}
-	.problem,
 	.tip {
 		margin: 0;
-	}
-	.problem {
-		color: var(--bg-error);
 	}
 	.file {
 		position: absolute;

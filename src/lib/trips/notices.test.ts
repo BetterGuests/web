@@ -18,7 +18,10 @@ void test('a refund is described from the side of whoever cancelled', () => {
 	);
 });
 
-void test('a decided request names the guest', () => {
+void test('a decided request names the guest and the next step', () => {
 	assert.equal(requestDecidedNotice('approve', 'Sam'), 'Approved. Sam can pay now.');
-	assert.equal(requestDecidedNotice('decline', 'Sam'), 'Denied. Sam was told.');
+	assert.equal(
+		requestDecidedNotice('decline', 'Sam'),
+		'Denied. Sam was told and your dates are free again.'
+	);
 });

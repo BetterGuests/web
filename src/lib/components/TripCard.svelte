@@ -56,17 +56,28 @@
 	{#if model.action === 'pay'}
 		{@render pay?.()}
 	{:else if model.action === 'check_in'}
-		<Button {variant} fullWidth loading={busy} onclick={oncheckin}>Check in</Button>
+		<Button size="md" {variant} fullWidth loading={busy} onclick={oncheckin}>Check in</Button>
 	{:else if model.action === 'checkout'}
-		<Button {variant} fullWidth href={resolve('/trips/[id]/checkout', { id: booking.id })}>
+		<Button
+			size="md"
+			{variant}
+			fullWidth
+			href={resolve('/trips/[id]/checkout', { id: booking.id })}
+		>
 			{stay?.phase === 'checked_out' ? 'Finish checkout' : 'Start checkout'}
 		</Button>
 	{:else if model.action === 'review'}
-		<Button {variant} fullWidth href={resolve('/reviews/[bookingId]', { bookingId: booking.id })}>
+		<Button
+			size="md"
+			{variant}
+			fullWidth
+			href={resolve('/reviews/[bookingId]', { bookingId: booking.id })}
+		>
 			{guest ? 'Leave a review' : `Review ${booking.guestName}`}
 		</Button>
 	{:else if model.action === 'see_reviews'}
 		<Button
+			size="md"
 			variant="secondary"
 			fullWidth
 			href={resolve('/reviews/[bookingId]', { bookingId: booking.id })}
@@ -74,7 +85,7 @@
 			See reviews
 		</Button>
 	{:else if model.action === 'rebook'}
-		<Button {variant} fullWidth onclick={onrebook}>
+		<Button size="md" {variant} fullWidth onclick={onrebook}>
 			{booking.status === 'completed' ? 'Book again' : 'Try other dates'}
 		</Button>
 	{/if}
@@ -164,11 +175,17 @@
 	</dl>
 
 	<div class="part actions">
-		<Button variant="secondary" fullWidth disabled={messaging} onclick={onmessage}>
+		<Button size="md" variant="secondary" fullWidth disabled={messaging} onclick={onmessage}>
 			Message {guest ? booking.hostName : booking.guestName}
 		</Button>
 		{#if model.canWithdraw}
-			<Button variant="danger" fullWidth loading={busy} onclick={() => (confirming = true)}>
+			<Button
+				size="md"
+				variant="danger"
+				fullWidth
+				loading={busy}
+				onclick={() => (confirming = true)}
+			>
 				Cancel request
 			</Button>
 		{/if}
@@ -210,8 +227,8 @@
 		box-sizing: border-box;
 		width: 100%;
 		min-width: 0;
-		padding: clamp(20px, 3vw, 28px);
-		border-radius: var(--bg-radius-card);
+		padding: 16px;
+		border-radius: var(--bg-radius-action-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
 		text-align: left;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { refreshAll } from '$app/navigation';
 	import { describeError } from '#lib/cashback/cashbackErrors.ts';
 	import { startPayoutOnboarding, type PayoutStatus } from '#lib/cashback/payouts.ts';
@@ -91,7 +92,7 @@
 					? 'Finish setup'
 					: 'Set up payouts'}
 		</Button>
-		{#if error}<p class="error" role="alert">{error}</p>{/if}
+		<ErrorToast message={error} />
 	</section>
 {/snippet}
 
@@ -129,9 +130,6 @@
 		color: var(--bg-ink-2);
 		font-size: 15px;
 		line-height: 1.45;
-	}
-	.error {
-		color: var(--bg-error);
 	}
 	.money ~ .account,
 	.steps {

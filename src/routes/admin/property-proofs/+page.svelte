@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import { onMount } from 'svelte';
@@ -174,6 +175,7 @@
 	}
 
 	function reject(item: ReviewItem) {
+		error = '';
 		const written = writtenReason;
 		if (!written) {
 			error = pickedReason === OTHER_REASON ? 'Tell the host why.' : 'Pick a reason.';
@@ -192,6 +194,7 @@
 	}
 
 	function overturn(item: ReviewItem) {
+		error = '';
 		const written = note.trim();
 		if (!written) {
 			error = 'Write why.';
@@ -567,7 +570,7 @@
 										</label>
 									{/if}
 								{/if}
-								{#if error}<p class="error" role="alert">{error}</p>{/if}
+								<ErrorToast message={error} />
 
 								<div class="actions">
 									{#if view === 'rejected'}

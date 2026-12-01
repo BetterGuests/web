@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { untrack } from 'svelte';
 	import { beforeNavigate } from '$app/navigation';
 	import { Button } from '#lib/brand/index.ts';
@@ -90,7 +91,7 @@
 		{/key}
 	{/if}
 	{#snippet footer()}
-		{#if problem}<p class="problem" role="alert">{problem}</p>{/if}
+		<ErrorToast message={problem} />
 		<div class="actions">
 			{#if shown?.id}
 				<span class="delete">
@@ -126,10 +127,5 @@
 	}
 	.delete {
 		margin-right: auto;
-	}
-	.problem {
-		margin: 0 0 8px;
-		color: var(--bg-error);
-		font-size: 14px;
 	}
 </style>

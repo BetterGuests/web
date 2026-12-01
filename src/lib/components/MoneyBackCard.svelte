@@ -321,6 +321,10 @@
 		flex-direction: column;
 		gap: 32px;
 	}
+	.explainer .copy,
+	.gallery li {
+		font-weight: 500;
+	}
 	.explainer section {
 		display: flex;
 		flex-direction: column;

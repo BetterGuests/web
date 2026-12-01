@@ -22,8 +22,8 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 12px;
-		padding: 16px 18px;
-		border-radius: 22px;
+		padding: 16px;
+		border-radius: var(--bg-radius-action-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}

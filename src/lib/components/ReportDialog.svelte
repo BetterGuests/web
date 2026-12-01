@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { sendReport } from '#lib/api/userReports.ts';
 	import { failureOf } from '#lib/api/api.ts';
 	import { Button } from '#lib/brand/index.ts';
@@ -125,7 +126,7 @@
 				<textarea bind:value={details} rows="5" maxlength={MAX_REPORT_DETAILS} required></textarea>
 			</label>
 			<p class="note">If anyone is in danger, call local emergency services first.</p>
-			{#if problem}<p class="problem" role="alert">{problem}</p>{/if}
+			<ErrorToast message={problem} />
 			<Button type="submit" fullWidth loading={busy} disabled={!canSendReport(draft)}>
 				Send report
 			</Button>
@@ -204,9 +205,5 @@
 	.note {
 		color: var(--bg-ink-2);
 		font-size: 13px;
-	}
-	.problem {
-		color: var(--bg-error);
-		font-size: 14px;
 	}
 </style>

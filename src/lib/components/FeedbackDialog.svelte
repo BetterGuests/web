@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -181,7 +182,7 @@
 					</label>
 				{/if}
 			</div>
-			{#if problem}<p class="problem" role="alert">{problem}</p>{/if}
+			<ErrorToast message={problem} />
 			<Button type="submit" fullWidth loading={busy} disabled={!canSendFeedback(draft)}>
 				Send feedback
 			</Button>
@@ -298,10 +299,6 @@
 		margin-bottom: 8px;
 		border-radius: var(--bg-radius-input);
 		box-shadow: var(--bg-shadow-rest);
-	}
-	.problem {
-		color: var(--bg-error);
-		font-size: 14px;
 	}
 	.team {
 		align-self: center;

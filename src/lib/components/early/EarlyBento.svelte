@@ -124,9 +124,11 @@
 					We are working toward bringing your listings across from Hospitable, Lodgify, Guesty,
 					OwnerRez and Hostaway, so you do not have to type them twice.
 				</p>
-				<a class="leather apply" href="mailto:{CONTACT_SUPPORT}?subject=My%20property%20system">
-					Tell us yours
-				</a>
+				<Button
+					size="md"
+					class="apply"
+					href="mailto:{CONTACT_SUPPORT}?subject=My%20property%20system">Tell us yours</Button
+				>
 			</div>
 			<SystemBeams />
 		</article>
@@ -139,7 +141,7 @@
 				<p>Guest ID verification built in, and payment is confirmed before the booking is.</p>
 				{#if !signedIn}
 					<div class="join">
-						<Button variant="leather" size="lg" onclick={onstart}>Create account</Button>
+						<Button variant="leather" size="md" onclick={onstart}>Create account</Button>
 					</div>
 				{/if}
 			</div>
@@ -195,10 +197,10 @@
 		gap: 12px;
 		box-sizing: border-box;
 		min-width: 0;
-		padding: 28px;
+		padding: 22px;
 		overflow: hidden;
 		border: 1px solid var(--bg-hairline);
-		border-radius: var(--bg-radius-card);
+		border-radius: var(--bg-radius-action-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}
@@ -348,11 +350,8 @@
 	.join {
 		margin-top: 8px;
 	}
-	.apply {
-		justify-content: center;
-		height: 48px;
+	.systems :global(.apply) {
 		margin-top: 8px;
-		text-decoration: none;
 	}
 	@media (max-width: 900px) {
 		.systems {

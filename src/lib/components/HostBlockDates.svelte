@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { onMount } from 'svelte';
 	import { loadBooked } from '#lib/api/availability.ts';
 	import { blockDates, getCalendarSync, unblockDates } from '#lib/api/calendars.ts';
@@ -87,10 +88,7 @@
 		<p>Pick the first night, then the day it opens again. No charge.</p>
 	</header>
 	<RangeCalendar bind:start bind:end {booked} monthCount={1} />
-	<Button fullWidth loading={busy === 'block'} disabled={!start || !end || !!busy} onclick={block}>
-		Block these dates
-	</Button>
-	{#if message}<p class="problem" role="alert">{message}</p>{/if}
+	<ErrorToast {message} />
 	{#if mine.length > 0}
 		<ul>
 			{#each mine as span (span.id)}
@@ -116,15 +114,33 @@
 			{/each}
 		</ul>
 	{/if}
+	<div class="confirm">
+		<Button
+			fullWidth
+			loading={busy === 'block'}
+			disabled={!start || !end || !!busy}
+			onclick={block}
+		>
+			Block these dates
+		</Button>
+	</div>
 </section>
 
 <style>
 	.blocker {
 		display: flex;
+		flex: 1 0 auto;
 		flex-direction: column;
 		gap: 12px;
 		min-width: 0;
 		font-family: var(--bg-sans);
+	}
+	.confirm {
+		position: sticky;
+		bottom: 0;
+		margin-top: auto;
+		padding-top: 8px;
+		background: var(--bg-card);
 	}
 	h2,
 	p,
@@ -139,9 +155,6 @@
 		color: var(--bg-ink-2);
 		font-size: 14px;
 		line-height: 1.45;
-	}
-	.problem {
-		color: var(--bg-error);
 	}
 	ul {
 		padding: 0;

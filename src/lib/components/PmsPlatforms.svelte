@@ -87,8 +87,8 @@
 		align-items: flex-start;
 		gap: 10px;
 		box-sizing: border-box;
-		padding: 18px;
-		border-radius: 22px;
+		padding: 16px;
+		border-radius: var(--bg-radius-compact-card);
 		background: var(--bg-sunken);
 	}
 	.card img {

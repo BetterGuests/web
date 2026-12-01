@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { idCheckPath } from '#lib/auth/hostGate.ts';
 	import { page } from '$app/state';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
@@ -82,7 +83,7 @@
 			const conversation = await openConversation({ bookingId: request.id });
 			await goto(resolve('/messages/[conversationId]', { conversationId: conversation.id }));
 		} catch {
-			errors = { ...errors, [request.id]: 'We could not open the chat. Try again.' };
+			errors = { ...errors, [request.id]: 'We could not open your messages. Try again.' };
 		} finally {
 			busy = null;
 		}
@@ -104,11 +105,11 @@
 	{:else}
 		<p class="lede" role="status">
 			{requests.length
-				? `${requests.length} ${requests.length === 1 ? 'request is' : 'requests are'} waiting. Guests are not charged until you approve.`
-				: 'No requests are waiting.'}
+				? `${requests.length} ${requests.length === 1 ? 'request' : 'requests'} waiting. Guests are not charged until you approve.`
+				: 'No requests waiting.'}
 		</p>
 
-		{#if refusal}<p class="error" role="alert">{refusal}</p>{/if}
+		<ErrorToast message={refusal} />
 		{#if idLapsed}
 			<p class="error" role="alert">Verify your ID again to approve bookings.</p>
 			<Button size="md" href={resolve(idCheckPath(page.url.pathname))}>Verify my ID</Button>

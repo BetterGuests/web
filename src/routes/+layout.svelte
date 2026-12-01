@@ -3,6 +3,8 @@
 	import type { LayoutData } from './$types';
 	import { page } from '$app/state';
 	import { onNavigate } from '$app/navigation';
+	import { onMount } from 'svelte';
+	import { watchKeyboardViewport } from '#lib/ui/keyboardViewport.ts';
 	import favicon from '#lib/assets/favicon.svg';
 	import '#lib/brand/tokens.css';
 	import '#lib/ui/motion.css';
@@ -48,6 +50,7 @@
 
 	signInStartup.start();
 	onNavigate(pageTransition);
+	onMount(watchKeyboardViewport);
 
 	$effect.pre(() => {
 		setApiBaseUrl(data.apiBaseUrl);

@@ -16,5 +16,5 @@ export function bookingCancelledNotice(viewer: BookingRole, refund?: string): st
 export function requestDecidedNotice(action: 'approve' | 'decline', guestName: string): string {
 	return action === 'approve'
 		? `Approved. ${guestName} can pay now.`
-		: `Denied. ${guestName} was told.`;
+		: `Denied. ${guestName} was told and your dates are free again.`;
 }

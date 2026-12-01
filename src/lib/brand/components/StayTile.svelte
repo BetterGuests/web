@@ -45,6 +45,7 @@
 		loading = 'lazy'
 	}: Props = $props();
 
+	const titleId = $props.id();
 	const photos = $derived(images?.length ? images : imageUrl ? [imageUrl] : []);
 	const metaSeparator = $derived(meta && price ? ' · ' : '');
 	const ratingText = $derived(rating != null && reviewCount > 0 ? rating.toFixed(1) : null);
@@ -60,11 +61,11 @@
 		{/if}
 	</div>
 	{#if onfavoritetoggle}
-		<FavoriteButton {title} {favorite} ontoggle={onfavoritetoggle} inset="6px" />
+		<FavoriteButton {title} {favorite} ontoggle={onfavoritetoggle} inset="10px" />
 	{/if}
-	<div class="bg-stay-body">
+	<a class="bg-stay-body link" href={resolve(href)} aria-labelledby={titleId}>
 		<div class="bg-stay-line">
-			<h4 class="title"><a class="link" href={resolve(href)}>{title}</a></h4>
+			<h4 id={titleId} class="title">{title}</h4>
 			{#if ratingText}
 				<span class="rating">
 					<svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true">
@@ -86,7 +87,7 @@
 		{:else if note}
 			<p class="bg-stay-line note">{note}</p>
 		{/if}
-	</div>
+	</a>
 </article>
 
 <style>
