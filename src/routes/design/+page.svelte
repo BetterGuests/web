@@ -4,6 +4,8 @@
 	import { isRecord, readOptionalString } from '#lib/api/json.ts';
 	import { openAuth } from '#lib/auth/authOverlay.svelte.ts';
 	import Modal from '#lib/components/Modal.svelte';
+	import LiveCardForm from '#lib/components/LiveCardForm.svelte';
+	import { page } from '$app/state';
 	import StepStage from '#lib/components/StepStage.svelte';
 	import {
 		Button,
@@ -579,6 +581,22 @@
 			<div class="map-controls">
 				<Button variant="secondary" size="sm" onclick={recenter}>Recenter</Button>
 			</div>
+		</div>
+	</section>
+
+	<section id="payment-card" aria-labelledby="pay-h">
+		<div class="section-head">
+			<h2 id="pay-h" class="serif">Payment card</h2>
+			<p class="meta">
+				The card follows Stripe's own fields as you type: brand, the part you are editing, your
+				name, and it flips for the CVC. Card details never leave Stripe.
+			</p>
+		</div>
+		<div class="card demo">
+			<LiveCardForm
+				publishableKey={page.data.stripePublishableKey as string | undefined}
+				total="$642.00"
+			/>
 		</div>
 	</section>
 
