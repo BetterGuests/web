@@ -104,8 +104,8 @@
 	{:else}
 		<h2>Earn up to <span class="total">{formatMoney(total)}</span> back</h2>
 		<p class="copy">
-			Optional tasks during your stay. Take a photo of each task, and money goes back to your card
-			for every finished bundle. Never more than 25% of what you pay.
+			Optional tasks at checkout. After you check out, take a photo of each task, and money goes
+			back to your card for every finished bundle. Never more than 25% of what you pay.
 		</p>
 	{/if}
 	{#if note}
