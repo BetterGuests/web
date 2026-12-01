@@ -22,7 +22,7 @@
 	}
 </script>
 
-<nav class="tabs" aria-label={label}>
+<nav class="tabs" class:centered={variant === 'underline'} aria-label={label}>
 	<Segmented
 		{options}
 		value={current}
@@ -41,5 +41,12 @@
 		max-width: 100%;
 		overflow-x: auto;
 		scrollbar-width: none;
+	}
+	@media (min-width: 720px) {
+		.tabs.centered {
+			align-self: center;
+			width: 100%;
+			max-width: 480px;
+		}
 	}
 </style>

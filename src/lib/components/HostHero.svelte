@@ -156,6 +156,20 @@
 		font-size: 11px;
 		line-height: 1;
 	}
+	@media (prefers-color-scheme: dark) {
+		:global(:root:not([data-theme='light'])) .hero {
+			background:
+				radial-gradient(120% 140% at 0% 0%, rgba(255, 140, 70, 0.2), transparent 60%),
+				color-mix(in srgb, var(--bg-accent) 52%, #140700);
+			box-shadow: inset 0 1px 0 rgba(255, 226, 205, 0.16);
+		}
+	}
+	:global(:root[data-theme='dark']) .hero {
+		background:
+			radial-gradient(120% 140% at 0% 0%, rgba(255, 140, 70, 0.2), transparent 60%),
+			color-mix(in srgb, var(--bg-accent) 52%, #140700);
+		box-shadow: inset 0 1px 0 rgba(255, 226, 205, 0.16);
+	}
 	@media (min-width: 720px) {
 		.hero {
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);

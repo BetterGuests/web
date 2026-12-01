@@ -47,8 +47,8 @@
 	<section class="needs" aria-label="Needs you">
 		{#each requests as stay (stay.id)}
 			<Row
-				label={stay.guestName}
-				sub="Wants to book · {formatRange(stay.startsOn, stay.endsOn)} · {stay.listingTitle}"
+				label="{stay.guestName} wants to book"
+				sub="{formatRange(stay.startsOn, stay.endsOn)} · {stay.listingTitle}"
 				href={resolve('/hosting/reservations/[bookingId]', { bookingId: stay.id })}
 			>
 				{#snippet leading()}<Icon name="guests" size={22} />{/snippet}

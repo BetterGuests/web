@@ -44,6 +44,7 @@
 		clearOver?: HTMLElement;
 		statusTint?: string | null;
 		back?: boolean;
+		brandStart?: boolean;
 		backHome?: boolean;
 		contained?: boolean;
 		detailed?: boolean;
@@ -90,6 +91,7 @@
 		clearOver,
 		statusTint = null,
 		back = false,
+		brandStart = false,
 		backHome = false,
 		contained = false,
 		detailed = false,
@@ -305,6 +307,7 @@
 	class:gated={Boolean(gate)}
 	class:wide-search={mobileQuery !== DEFAULT_MOBILE_QUERY}
 	class:has-center={center}
+	class:brand-start={brandStart}
 	class:condensed
 	class:contained
 	class:raised
@@ -1116,6 +1119,14 @@
 			grid-column: 3;
 			justify-self: end;
 			margin-left: 0;
+		}
+		.brand-start.no-search .site-row {
+			display: flex;
+			justify-content: space-between;
+		}
+		.brand-start.no-search .brand {
+			justify-content: flex-start;
+			justify-self: auto;
 		}
 		.menu-btn {
 			display: flex;
