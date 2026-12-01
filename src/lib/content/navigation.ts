@@ -8,7 +8,7 @@ export const NAV = {
 	trips: { key: 'trips', label: 'Trips', href: tripsHref(), icon: 'cal' },
 	messages: { key: 'messages', label: 'Messages', href: resolve('/messages'), icon: 'chat' },
 	wishlists: { key: 'wishlists', label: 'Wishlists', href: wishlistsHref(), icon: 'bookmark' },
-	hosting: { key: 'hosting', label: 'Hosting', href: resolve('/hosting'), icon: 'house' },
+	hosting: { key: 'hosting', label: 'Hosting', href: resolve('/hosting'), icon: 'key' },
 	profile: { key: 'profile', label: 'Profile', href: resolve('/account'), icon: 'profile' },
 	notifications: {
 		key: 'notifications',
