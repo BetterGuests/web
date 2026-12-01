@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import type {
+		PaymentIntentResult,
 		Stripe,
 		StripeCardCvcElement,
 		StripeCardExpiryElement,
@@ -16,6 +17,7 @@
 		numberGroups,
 		numberLook,
 		readyToPay,
+		type CardConfirm,
 		type CardField,
 		type LiveCardState
 	} from '#lib/checkout/liveCard.ts';
@@ -29,9 +31,11 @@
 		publishableKey: string | undefined;
 		total?: string;
 		onstate?: (state: LiveCardState) => void;
+		/** Receives the function that pays with this card, once Stripe is ready. */
+		onconfirm?: (confirm: CardConfirm) => void;
 	}
 
-	let { publishableKey, total = '', onstate }: Props = $props();
+	let { publishableKey, total = '', onstate, onconfirm }: Props = $props();
 
 	let card = $state<LiveCardState>(EMPTY_LIVE_CARD);
 	let problem = $state('');
@@ -56,8 +60,7 @@
 		card = { ...card, focus: field };
 	}
 
-	/** Pays the PaymentIntent with the card typed into Stripe's fields. */
-	export async function confirm(clientSecret: string) {
+	async function confirm(clientSecret: string): Promise<PaymentIntentResult> {
 		if (!stripe || !numberField) throw new Error('The card form is not ready.');
 		return stripe.confirmCardPayment(clientSecret, {
 			payment_method: { card: numberField, billing_details: { name: card.name.trim() } }
@@ -114,7 +117,10 @@
 			cvcField.on('blur', () => {
 				focusOn(null);
 			});
-			numberField.on('ready', () => (ready = true));
+			numberField.on('ready', () => {
+				ready = true;
+				onconfirm?.(confirm);
+			});
 			if (numberMount) numberField.mount(numberMount);
 			if (expiryMount) expiryField.mount(expiryMount);
 			if (cvcMount) cvcField.mount(cvcMount);

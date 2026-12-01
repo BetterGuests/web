@@ -13,6 +13,14 @@
 	import { fireworks } from '#lib/brand/components/celebrate.ts';
 	import { describeApiError, describeCardError } from '#lib/checkout/errors.ts';
 	import { PAYMENT_ELEMENT_OPTIONS } from '#lib/checkout/paymentElement.ts';
+	import LiveCardForm from '#lib/components/LiveCardForm.svelte';
+	import {
+		EMPTY_LIVE_CARD,
+		readyToPay,
+		type CardConfirm,
+		type LiveCardState
+	} from '#lib/checkout/liveCard.ts';
+	import Segmented from '#lib/brand/components/Segmented.svelte';
 	import { brandAppearance } from '#lib/checkout/stripeAppearance.ts';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 
@@ -40,6 +48,14 @@
 	let stripe: Stripe | null = null;
 	let elements: StripeElements | null = null;
 	let element: StripePaymentElement | null = null;
+	let clientSecret = '';
+	let payWith = $state('card');
+	let confirmCard: CardConfirm | null = null;
+	let cardState = $state(EMPTY_LIVE_CARD);
+	const PAY_OPTIONS = [
+		{ value: 'card', label: 'Card' },
+		{ value: 'other', label: 'Other ways to pay' }
+	];
 
 	const total = $derived(formatMoney(totalCents, currency));
 
@@ -59,6 +75,7 @@
 				{ method: 'POST', body: { booking_id: bookingId } },
 				parseCheckout
 			);
+			clientSecret = checkout.clientSecret;
 			stripe = await getStripe(page.data.stripePublishableKey as string | undefined);
 			if (!stripe) {
 				cardFormFailed();
@@ -87,14 +104,18 @@
 	async function pay(event: SubmitEvent) {
 		event.preventDefault();
 		if (!stripe || !elements || paying) return;
+		if (payWith === 'card' && !confirmCard) return;
 		paying = true;
 		cardError = '';
 		try {
-			const outcome = await stripe.confirmPayment({
-				elements,
-				confirmParams: { return_url: `${window.location.origin}/book/${bookingId}` },
-				redirect: 'if_required'
-			});
+			const outcome =
+				payWith === 'card' && confirmCard
+					? await confirmCard(clientSecret)
+					: await stripe.confirmPayment({
+							elements,
+							confirmParams: { return_url: `${window.location.origin}/book/${bookingId}` },
+							redirect: 'if_required'
+						});
 			if (outcome.error) {
 				cardError = describeCardError(outcome.error);
 				return;
@@ -124,10 +145,32 @@
 	<Button variant="secondary" fullWidth onclick={start}>Try again</Button>
 {:else}
 	<form onsubmit={pay} aria-label="Payment">
-		<div bind:this={mount} class:ready></div>
-		{#if !ready}<Skeleton height="200px" radius="var(--bg-radius-input)" />{/if}
+		<Segmented options={PAY_OPTIONS} bind:value={payWith} label="How to pay" />
+		{#if payWith === 'card'}
+			<LiveCardForm
+				onconfirm={(confirm: CardConfirm) => {
+					confirmCard = confirm;
+				}}
+				publishableKey={page.data.stripePublishableKey as string | undefined}
+				{total}
+				onstate={(state: LiveCardState) => {
+					cardState = state;
+				}}
+			/>
+		{/if}
+		<div bind:this={mount} class:ready class:hidden={payWith === 'card'}></div>
+		{#if !ready && payWith !== 'card'}<Skeleton
+				height="200px"
+				radius="var(--bg-radius-input)"
+			/>{/if}
 		<ErrorToast message={cardError} />
-		<Button type="submit" variant="accent" fullWidth loading={paying} disabled={!ready}>
+		<Button
+			type="submit"
+			variant="accent"
+			fullWidth
+			loading={paying}
+			disabled={payWith === 'card' ? !readyToPay(cardState) : !ready}
+		>
 			Pay {total}
 		</Button>
 		<p class="fine">Cards are handled by Stripe. We never see your card number.</p>
@@ -140,7 +183,10 @@
 		flex-direction: column;
 		gap: 12px;
 	}
-	div:not(.ready) {
+	form > div.hidden {
+		display: none;
+	}
+	form > div:not(.ready) {
 		height: 0;
 		overflow: hidden;
 		opacity: 0;

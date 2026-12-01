@@ -1,3 +1,5 @@
+import type { PaymentIntentResult } from '@stripe/stripe-js';
+
 /**
  * The live card drawing is built only from what Stripe's card fields report as
  * the guest types: the card brand, which field has focus, and whether each field
@@ -91,3 +93,6 @@ export function readyToPay(state: LiveCardState): boolean {
 		state.name.trim().length >= 2
 	);
 }
+
+/** Pays a PaymentIntent with the card typed into Stripe's fields. */
+export type CardConfirm = (clientSecret: string) => Promise<PaymentIntentResult>;
