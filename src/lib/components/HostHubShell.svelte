@@ -31,6 +31,7 @@
 	let conversations = $state<Conversation[]>([]);
 	let blocks = $state<Record<string, BlockedDates[]>>({});
 	let failure = $state<unknown>(null);
+	let heroEl = $state<HTMLElement>();
 
 	const wide = $derived(
 		page.route.id === '/hosting/payouts' || page.route.id === '/hosting/reviews'
@@ -38,6 +39,7 @@
 	const railed = $derived(!wide);
 	const tabbed = $derived(wide || page.route.id === '/hosting');
 	const overview = $derived(page.route.id === '/hosting');
+	const tinted = $derived(overview && phase === 'ready');
 	const skeletonView = $derived.by(() => {
 		if (wide) return 'payouts';
 		if (page.params.bookingId) return 'reservation';
@@ -145,7 +147,12 @@
 		<DashboardTabs tabs={HOST_TABS} label="Hosting" fallback={HOST_TABS[0]?.href} />
 	{/snippet}
 	{#if tabbed}
-		<SiteBar brandStart />
+		<SiteBar
+			brandStart
+			placement={tinted ? 'fixed' : 'sticky'}
+			overlay={tinted}
+			clearOver={tinted ? heroEl : undefined}
+		/>
 	{:else}
 		<SiteBar back condense center={hostTabs} />
 	{/if}
@@ -154,10 +161,10 @@
 	{:else if phase === 'error'}
 		<div class="waiting"><ProblemScreen error={failure} onretry={load} /></div>
 	{:else}
+		{#if overview}
+			<HostHero {bookings} bind:el={heroEl} />
+		{/if}
 		<div class="hub">
-			{#if overview}
-				<HostHero {bookings} />
-			{/if}
 			{#if railed}
 				<HostRail {listings} {conversations} {stayListingId} />
 			{/if}
