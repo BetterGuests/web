@@ -2,7 +2,7 @@
 	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { resolve } from '$app/paths';
 	import { formatMoney, formatRange, type BookingDetail } from '#lib/api/bookings.ts';
-	import { Button } from '#lib/brand/index.ts';
+	import { Button, VerifiedBadge } from '#lib/brand/index.ts';
 	import GuestRating from '#lib/components/GuestRating.svelte';
 	import ReportButton from '#lib/components/ReportButton.svelte';
 	import ReviewSummary from '#lib/components/ReviewSummary.svelte';
@@ -103,7 +103,7 @@
 	{/if}
 	<h2 class="name">
 		{request.guestName}
-		{#if request.guestVerified}<span class="badge">Verified guest</span>{/if}
+		{#if request.guestVerified}<VerifiedBadge label="Verified guest" size="sm" />{/if}
 	</h2>
 	<GuestRating bookingId={request.id} guestName={request.guestName} />
 	<ReviewSummary source="guest" id={request.id} />
@@ -239,14 +239,6 @@
 		margin: 0;
 		font-size: 24px;
 		font-weight: 600;
-	}
-	.badge {
-		padding: 2px 8px;
-		border-radius: 999px;
-		background: var(--bg-sand);
-		color: var(--bg-sand-ink);
-		font-size: 12px;
-		font-weight: 500;
 	}
 	.meta,
 	.dates,

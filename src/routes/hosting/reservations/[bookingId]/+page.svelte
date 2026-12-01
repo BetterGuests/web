@@ -9,7 +9,7 @@
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { BookingDetail } from '#lib/api/bookings.ts';
-	import { Avatar, Button, TextField } from '#lib/brand/index.ts';
+	import { Avatar, Button, TextField, VerifiedBadge } from '#lib/brand/index.ts';
 	import GuestRating from '#lib/components/GuestRating.svelte';
 	import HostTripCard from '#lib/components/HostTripCard.svelte';
 	import PageShell from '#lib/components/PageShell.svelte';
@@ -127,7 +127,9 @@
 					<p class="meta">
 						{booking.listingTitle}{booking.listingPlace ? ` · ${booking.listingPlace}` : ''}
 					</p>
-					{#if booking.guestVerified}<p class="verified">Verified guest</p>{/if}
+					{#if booking.guestVerified}<p class="verified">
+							<VerifiedBadge label="Verified guest" variant="inline" />
+						</p>{/if}
 					{#key booking.id}
 						<GuestRating bookingId={booking.id} guestName={booking.guestName} />
 						<ReviewSummary source="guest" id={booking.id} />
@@ -341,9 +343,7 @@
 		outline-offset: 3px;
 	}
 	.verified {
-		color: var(--bg-verified-ink);
-		font-size: 14px;
-		font-weight: 500;
+		margin: 0;
 	}
 	.error {
 		color: var(--bg-error);
