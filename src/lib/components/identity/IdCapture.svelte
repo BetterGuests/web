@@ -15,7 +15,7 @@
 		sidesFor
 	} from '#lib/identity/flow.ts';
 	import type { DocumentType, IdSession, Side } from '#lib/identity/types.ts';
-	import { ISSUERS, needsIssuer } from '#lib/identity/issuers.ts';
+	import { ISSUERS, needsIssuer, passportOnly, readsBarcode } from '#lib/identity/issuers.ts';
 
 	interface Props {
 		session: IdSession;
@@ -42,12 +42,19 @@
 	const handheld = $derived(device !== 'desktop');
 	const kind = $derived(session.documentType ?? (chosenKind as DocumentType));
 	const locked = $derived(session.documentType !== null);
-	const sides = $derived(sidesFor(kind, session.selfieRequired));
-	const missing = $derived(sides.find((side) => !session.sidesUploaded.includes(side)) ?? null);
-	const current = $derived(pinned && sides.includes(pinned) ? pinned : missing);
 	let issuer = $state('');
+	let skipBarcode = $state(false);
 	const askIssuer = $derived(needsIssuer(kind));
-	const ready = $derived(readyToSend(session) && pinned === null);
+	const frontOnly = $derived(askIssuer && !readsBarcode(issuer, skipBarcode));
+	// A license can't be photographed until its state is chosen, and never
+	// for passport-only states.
+	const issuerBlocks = $derived(askIssuer && (issuer === '' || passportOnly(issuer)));
+	const sides = $derived(sidesFor(kind, session.selfieRequired, frontOnly));
+	const missing = $derived(sides.find((side) => !session.sidesUploaded.includes(side)) ?? null);
+	const current = $derived(
+		issuerBlocks ? null : pinned && sides.includes(pinned) ? pinned : missing
+	);
+	const ready = $derived(readyToSend(session, frontOnly) && pinned === null && !issuerBlocks);
 
 	$effect(() => {
 		if (!cameraDialog) return;
@@ -85,7 +92,14 @@
 		pinned = side;
 		message = '';
 		try {
-			const result = await uploadSide(session.id, kind, side, photo);
+			const result = await uploadSide(
+				session.id,
+				kind,
+				side,
+				photo,
+				askIssuer ? issuer : '',
+				skipBarcode
+			);
 			if (previews[side]) URL.revokeObjectURL(previews[side]);
 			previews = { ...previews, [side]: URL.createObjectURL(photo) };
 			const found = photoTips(result.quality.problems, side);
@@ -112,7 +126,7 @@
 		busy = true;
 		message = '';
 		try {
-			const result = await submitSession(session.id, askIssuer ? issuer : '');
+			const result = await submitSession(session.id, askIssuer ? issuer : '', skipBarcode);
 			forgetPreviews();
 			onsession(result);
 		} catch (error) {
@@ -153,6 +167,26 @@
 				/>
 			{:else}
 				<p class="using">Using your {DOCUMENT_LABELS[kind].toLowerCase()}</p>
+			{/if}
+			{#if askIssuer}
+				<label class="issuer">
+					<span>Which state issued it?</span>
+					<select bind:value={issuer} disabled={busy}>
+						<option value="">Choose</option>
+						{#each ISSUERS as [code, name] (code)}<option value={code}>{name}</option>{/each}
+					</select>
+				</label>
+				{#if passportOnly(issuer)}
+					<p class="problem" role="status">
+						Your state's law limits recording driver's licenses, so please use your passport for
+						this check.
+					</p>
+				{:else if issuer !== ''}
+					<label class="skip">
+						<input type="checkbox" bind:checked={skipBarcode} disabled={busy} />
+						<span>Don't read the barcode on my ID (we'll review the front instead)</span>
+					</label>
+				{/if}
 			{/if}
 
 			<ol class="sides" class:wide={device === 'tablet'} aria-label="Photos needed">
@@ -239,22 +273,7 @@
 			{/if}
 
 			{#if ready}
-				{#if askIssuer}
-					<label class="issuer">
-						<span>Which state issued this ID?</span>
-						<select bind:value={issuer} disabled={busy}>
-							<option value="">Choose</option>
-							{#each ISSUERS as [code, name] (code)}<option value={code}>{name}</option>{/each}
-						</select>
-					</label>
-				{/if}
-				<Button
-					variant="accent"
-					fullWidth
-					loading={busy}
-					disabled={askIssuer && issuer === ''}
-					onclick={send}>Send for review</Button
-				>
+				<Button variant="accent" fullWidth loading={busy} onclick={send}>Send for review</Button>
 			{/if}
 			{#if onswitch}
 				<Button variant="secondary" fullWidth disabled={busy || sending} onclick={onswitch}>
@@ -320,6 +339,12 @@
 		display: flex;
 		flex-direction: column;
 		gap: 4px;
+		font-size: 14px;
+	}
+	.skip {
+		display: flex;
+		gap: 8px;
+		align-items: flex-start;
 		font-size: 14px;
 	}
 	.issuer select {

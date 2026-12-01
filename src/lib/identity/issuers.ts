@@ -1,7 +1,10 @@
-// The state or province that issued a license or state ID. The server needs
-// it before reading the barcode, because some states (New Hampshire, Rhode
-// Island) restrict scanning their licenses; for those, a team member
-// reviews the photos only (server: internal/identity/barcode_law.go).
+// The state or province that issued a license or state ID, asked before any
+// photo is taken (server: internal/identity/barcode_law.go). The server
+// decides; these lists only shape the screen and must match it.
+//   - New Hampshire and Rhode Island: passport only (their laws limit even
+//     recording a license electronically).
+//   - Texas, Virginia, Oregon, Nebraska, or a guest who opts out: the barcode
+//     isn't read, so only the front of the card is needed.
 
 export const ISSUERS: readonly (readonly [string, string])[] = [
 	['AL', 'Alabama'],
@@ -80,7 +83,26 @@ export function needsIssuer(kind: string): boolean {
 	return kind === 'drivers_license' || kind === 'state_id';
 }
 
-export function submitPath(base: string, id: string, issuer: string): string {
+export function submitPath(base: string, id: string, issuer: string, skip = false): string {
 	const path = `${base}/sessions/${encodeURIComponent(id)}/submit`;
-	return issuer ? `${path}?issuing_region=${encodeURIComponent(issuer)}` : path;
+	const query = issuerQuery(issuer, skip);
+	return query ? `${path}?${query}` : path;
+}
+
+export const PASSPORT_ONLY = ['NH', 'RI'];
+export const NO_BARCODE = ['NE', 'NH', 'OR', 'RI', 'TX', 'VA'];
+
+export function passportOnly(issuer: string): boolean {
+	return PASSPORT_ONLY.includes(issuer);
+}
+
+export function readsBarcode(issuer: string, skip: boolean): boolean {
+	return !skip && !NO_BARCODE.includes(issuer);
+}
+
+export function issuerQuery(issuer: string, skip: boolean): string {
+	const query = new URLSearchParams();
+	if (issuer) query.set('issuing_region', issuer);
+	if (skip) query.set('barcode', 'skip');
+	return query.toString();
 }

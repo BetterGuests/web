@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ISSUERS, needsIssuer, submitPath } from './issuers.ts';
+import { ISSUERS, needsIssuer, passportOnly, readsBarcode, submitPath } from './issuers.ts';
+import { sidesFor } from './flow.ts';
 
 void test('only licenses and state IDs ask for the issuing state', () => {
 	assert.equal(needsIssuer('drivers_license'), true);
@@ -21,4 +22,24 @@ void test('the list has New Hampshire and Rhode Island and no duplicates', () =>
 	assert.ok(codes.includes('NH') && codes.includes('RI'));
 	assert.equal(new Set(codes).size, codes.length);
 	assert.ok(codes.every((code) => /^[A-Z]{2}$/.test(code)));
+});
+
+void test('passport-only and no-barcode states match the server', () => {
+	assert.equal(passportOnly('NH'), true);
+	assert.equal(passportOnly('RI'), true);
+	assert.equal(passportOnly('MO'), false);
+	for (const state of ['TX', 'VA', 'OR', 'NE'])
+		assert.equal(readsBarcode(state, false), false, state);
+	assert.equal(readsBarcode('MO', false), true);
+	assert.equal(readsBarcode('MO', true), false, 'a guest can opt out anywhere');
+});
+
+void test('without a barcode read only the front is asked for', () => {
+	assert.deepEqual(sidesFor('drivers_license', false, true), ['front']);
+	assert.deepEqual(sidesFor('drivers_license', false, false), ['front', 'back']);
+	assert.deepEqual(sidesFor('passport', false, true), ['passport']);
+	assert.equal(
+		submitPath('/b', 'x', 'MO', true),
+		'/b/sessions/x/submit?issuing_region=MO&barcode=skip'
+	);
 });
