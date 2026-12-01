@@ -7,6 +7,7 @@
 	import { listConversations, type Conversation } from '#lib/api/messages.ts';
 	import { subscribeRealtime } from '#lib/api/realtime.svelte.ts';
 	import DashboardTabs from '#lib/components/DashboardTabs.svelte';
+	import HostHero from '#lib/components/HostHero.svelte';
 	import HostRail from '#lib/components/HostRail.svelte';
 	import HubSkeleton from '#lib/components/HubSkeleton.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
@@ -35,6 +36,8 @@
 		page.route.id === '/hosting/payouts' || page.route.id === '/hosting/reviews'
 	);
 	const railed = $derived(!wide);
+	const tabbed = $derived(wide || page.route.id === '/hosting');
+	const overview = $derived(page.route.id === '/hosting');
 	const skeletonView = $derived.by(() => {
 		if (wide) return 'payouts';
 		if (page.params.bookingId) return 'reservation';
@@ -141,17 +144,26 @@
 	{#snippet hostTabs()}
 		<DashboardTabs tabs={HOST_TABS} label="Hosting" fallback={HOST_TABS[0]?.href} />
 	{/snippet}
-	<SiteBar back condense center={hostTabs} />
+	<SiteBar back condense center={tabbed ? undefined : hostTabs} />
 	{#if phase === 'loading'}
 		<HubSkeleton view={skeletonView} />
 	{:else if phase === 'error'}
 		<div class="waiting"><ProblemScreen error={failure} onretry={load} /></div>
 	{:else}
-		<div class="hub" class:railed>
+		<div class="hub">
+			{#if overview}
+				<HostHero {bookings} />
+			{/if}
 			{#if railed}
-				<div class="side">
-					<HostRail {listings} {conversations} {stayListingId} />
-				</div>
+				<HostRail {listings} {conversations} {stayListingId} />
+			{/if}
+			{#if tabbed}
+				<DashboardTabs
+					tabs={HOST_TABS}
+					label="Hosting"
+					fallback={HOST_TABS[0]?.href}
+					variant="underline"
+				/>
 			{/if}
 			<main class="detail">
 				{@render children()}
@@ -182,23 +194,15 @@
 		padding: 24px var(--bg-page-x) 64px;
 	}
 	.hub {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		align-content: start;
+		display: flex;
 		flex: 1;
-		align-items: start;
-		gap: 28px;
-		padding: 20px var(--bg-page-x) 64px;
-	}
-	.hub.railed {
-		grid-template-columns: 184px minmax(0, 1fr);
-	}
-	.side {
-		position: sticky;
-		top: 88px;
-		max-height: calc(100dvh - 104px);
-		overflow-y: auto;
-		scrollbar-width: none;
+		flex-direction: column;
+		gap: 20px;
+		box-sizing: border-box;
+		width: 100%;
+		max-width: 1104px;
+		margin-inline: auto;
+		padding: 12px var(--bg-page-x) 64px;
 	}
 	.detail {
 		display: flex;
@@ -207,16 +211,8 @@
 		min-width: 0;
 	}
 	@media (max-width: 900px) {
-		.hub,
-		.hub.railed {
-			grid-template-columns: minmax(0, 1fr);
-			gap: 20px;
-			padding-top: 12px;
+		.hub {
 			padding-bottom: calc(92px + env(safe-area-inset-bottom));
-		}
-		.side {
-			position: static;
-			max-height: none;
 		}
 	}
 </style>

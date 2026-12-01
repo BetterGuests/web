@@ -8,7 +8,10 @@
 	const CHIPS = [1, 2, 3, 4, 5];
 </script>
 
-<div class="hub" class:railed={view !== 'payouts'} role="status" aria-label="Loading hosting">
+<div class="hub" role="status" aria-label="Loading hosting">
+	{#if view === 'overview'}
+		<Skeleton height="clamp(180px, 30vw, 220px)" radius="var(--bg-radius-photo)" />
+	{/if}
 	{#if view !== 'payouts'}
 		<div class="rail">
 			{#each RAIL_TILES as tile (tile)}
@@ -38,11 +41,7 @@
 				<Skeleton height="260px" radius="var(--bg-radius-chip)" />
 			</div>
 		{:else}
-			<Skeleton height="22px" width="180px" radius="11px" />
-			<div class="cards">
-				<Skeleton height="112px" width="min(300px, 100%)" radius="var(--bg-radius-chip)" />
-				<Skeleton height="112px" width="min(300px, 100%)" radius="var(--bg-radius-chip)" />
-			</div>
+			<Skeleton height="44px" radius="0" />
 			<Skeleton height="260px" radius="var(--bg-radius-chip)" />
 		{/if}
 	</div>
@@ -50,24 +49,25 @@
 
 <style>
 	.hub {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		align-items: start;
-		gap: 28px;
-		padding: 20px var(--bg-page-x) 64px;
-	}
-	.hub.railed {
-		grid-template-columns: 184px minmax(0, 1fr);
+		display: flex;
+		flex-direction: column;
+		gap: 20px;
+		box-sizing: border-box;
+		width: 100%;
+		max-width: 1104px;
+		margin-inline: auto;
+		padding: 12px var(--bg-page-x) 64px;
 	}
 	.rail {
 		display: flex;
-		flex-direction: column;
 		gap: 12px;
 		padding: 4px;
+		overflow: hidden;
 	}
 	.tile {
 		display: block;
-		aspect-ratio: 3 / 2;
+		flex: 0 0 80px;
+		aspect-ratio: 1;
 	}
 	.detail {
 		display: flex;
@@ -75,14 +75,12 @@
 		gap: 24px;
 		min-width: 0;
 	}
-	.chips,
-	.cards {
+	.chips {
 		display: flex;
 		gap: 12px;
 		overflow: hidden;
 	}
-	.chips > :global(*),
-	.cards > :global(*) {
+	.chips > :global(*) {
 		flex: 0 0 auto;
 	}
 	.split {
@@ -90,22 +88,5 @@
 		grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
 		align-items: start;
 		gap: 16px;
-		max-width: 1120px;
-	}
-	@media (max-width: 900px) {
-		.hub,
-		.hub.railed {
-			grid-template-columns: minmax(0, 1fr);
-			gap: 20px;
-			padding-top: 12px;
-		}
-		.rail {
-			flex-direction: row;
-			overflow: hidden;
-		}
-		.tile {
-			flex: 0 0 80px;
-			aspect-ratio: 1;
-		}
 	}
 </style>
