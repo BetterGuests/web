@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { onMount, tick } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -521,6 +522,7 @@
 						<div class="actions">
 							{#if problem.needsIdCheck}
 								<Button
+									size="md"
 									fullWidth
 									href={resolve(idCheckPath(`${page.url.pathname}${page.url.search}`) as '/')}
 								>
@@ -528,12 +530,14 @@
 								</Button>
 							{:else if problem.canRetry}
 								<Button
+									size="md"
 									onclick={() => {
 										void begin();
 									}}>Try again</Button
 								>
 							{/if}
 							<Button
+								size="md"
 								variant="ghost"
 								fullWidth
 								href={resolve('/stays/[id]', { id: stay.id })}
@@ -576,9 +580,7 @@
 									</div>
 								{/if}
 							</div>
-							{#if cardError}
-								<p class="error" role="alert">{cardError}</p>
-							{/if}
+							<ErrorToast message={cardError} />
 						</section>
 						<p class="muted note">
 							We hold {total || 'the total'} now. You are charged only if your host approves. If they
@@ -787,8 +789,8 @@
 		display: flex;
 		flex-direction: column;
 		gap: 14px;
-		padding: 24px;
-		border-radius: var(--bg-radius-card);
+		padding: 16px;
+		border-radius: var(--bg-radius-action-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}
@@ -942,11 +944,6 @@
 	}
 	.actions :global(.bg-button.ghost:hover) {
 		background: var(--bg-sunken);
-	}
-	.error {
-		margin: 0;
-		color: var(--bg-error);
-		font-size: 14px;
 	}
 	.foot {
 		box-sizing: border-box;

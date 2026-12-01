@@ -106,11 +106,12 @@
 	}
 	strong {
 		font-size: 15px;
-		font-weight: 600;
+		font-weight: 500;
 	}
 	small {
 		color: var(--bg-ink-2);
 		font-size: 13px;
+		font-weight: 500;
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.stage {

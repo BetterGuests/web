@@ -141,7 +141,7 @@ export async function collapse(row: HTMLElement, options: CollapseOptions = {}):
 		? { height: `${REMOVAL_NOTE_PX}px`, marginBlock: `${REMOVAL_NOTE_MARGIN_PX}px`, opacity: 1 }
 		: { height: '0px', marginBlock: `${GAP_CANCEL_PX}px`, opacity: options.fades ? 0 : 1 };
 	row.style.alignItems = 'flex-start';
-	if (options.fades) row.style.overflow = 'hidden';
+	row.style.overflow = 'clip';
 	const animation = row.animate([start, end], {
 		duration,
 		easing: CLOSE_GAP_EASE,

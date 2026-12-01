@@ -107,10 +107,12 @@
 			{#if copy.primary !== undefined || copy.secondary !== undefined}
 				<div class="actions">
 					{#if copy.primary}
-						<Button fullWidth onclick={onprimary}>{copy.primary}</Button>
+						<Button size="md" fullWidth onclick={onprimary}>{copy.primary}</Button>
 					{/if}
 					{#if copy.secondary}
-						<Button variant="ghost" fullWidth onclick={onsecondary}>{copy.secondary}</Button>
+						<Button size="md" variant="ghost" fullWidth onclick={onsecondary}
+							>{copy.secondary}</Button
+						>
 					{/if}
 				</div>
 			{/if}
@@ -138,9 +140,9 @@
 		box-sizing: border-box;
 		width: min(420px, 100%);
 		max-height: 100%;
-		padding: 36px 28px 24px;
+		padding: 36px 16px 16px;
 		overflow-y: auto;
-		border-radius: var(--bg-radius-card);
+		border-radius: var(--bg-radius-action-card);
 		background: var(--bg-card);
 		color: var(--bg-ink);
 		box-shadow: var(--bg-shadow-floating);

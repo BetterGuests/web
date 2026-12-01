@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { onDestroy, onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -187,7 +188,7 @@
 			<Checkbox checked={consented} onchange={(value: boolean) => (consented = value)}
 				>{disclosure.consentLabel}</Checkbox
 			>
-			{#if message}<p class="problem" role="alert">{message}</p>{/if}
+			<ErrorToast {message} />
 			<Button
 				variant="accent"
 				fullWidth
@@ -205,7 +206,7 @@
 		<p class="problem" role="alert">{message}</p>
 		<Button variant="primary" fullWidth onclick={retry}>Try again</Button>
 	{:else if view === 'handoff' && session}
-		{#if message}<p class="problem" role="alert">{message}</p>{/if}
+		<ErrorToast {message} />
 		<IdHandoff
 			{session}
 			{device}
@@ -217,7 +218,7 @@
 		/>
 	{:else if view === 'capture' && session}
 		<h1>Add your ID</h1>
-		{#if message}<p class="problem" role="alert">{message}</p>{/if}
+		<ErrorToast {message} />
 		<IdCapture {session} {device} onsession={updated} onswitch={() => start('handoff')} />
 	{:else if view === 'result' && session}
 		<IdResult {session} onretry={retry} doneHref={next} />

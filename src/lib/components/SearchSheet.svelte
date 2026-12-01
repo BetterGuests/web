@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Button from '#lib/brand/components/Button.svelte';
 	import { fade } from 'svelte/transition';
 	import CloseButton from '#lib/brand/components/CloseButton.svelte';
 	import { shareInterest } from '#lib/api/emailPreferences.ts';
@@ -226,15 +227,20 @@
 					search.clearAll();
 				}}>Clear all</button
 			>
-			<button type="submit" class="leather go">
-				<Icon name="search" size="lh" />
+			<Button type="submit" size="md" class="go">
+				{#snippet leading()}<Icon name="search" size="lh" />{/snippet}
 				Search
-			</button>
+			</Button>
 		</footer>
 	</form>
 {/if}
 
 <style>
+	:global(:root[data-keyboard-open]) .sheet {
+		top: var(--viewport-top);
+		bottom: auto;
+		height: var(--viewport-height);
+	}
 	.sheet {
 		position: fixed;
 		inset: 0;
@@ -401,12 +407,6 @@
 		font-size: 15px;
 		font-weight: 500;
 		cursor: pointer;
-	}
-	.leather.go {
-		height: 48px;
-		padding: 0 22px;
-		color: #ffffff;
-		font-size: 15px;
 	}
 	button:focus-visible {
 		outline: 2px solid var(--bg-focus);

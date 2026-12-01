@@ -7,6 +7,7 @@
 	import { subscribeRealtime } from '#lib/api/realtime.svelte.ts';
 	import { listPendingReviews } from '#lib/api/reviews.ts';
 	import { Segmented, Skeleton } from '#lib/brand/index.ts';
+	import CancelledTrips from '#lib/components/CancelledTrips.svelte';
 	import TripMap from '#lib/components/TripMap.svelte';
 	import TripRow from '#lib/components/TripRow.svelte';
 	import { localDay } from '#lib/stays/hostDashboard.ts';
@@ -163,6 +164,9 @@
 					/>
 				{:else}
 					<TripRow label="Past stays" trips={groups.past} onfocus={focusTrip} />
+				{/if}
+				{#if phase === 'ready' && groups.cancelled.length}
+					<CancelledTrips trips={groups.cancelled} />
 				{/if}
 			</div>
 		</div>

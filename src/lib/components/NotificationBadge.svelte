@@ -22,8 +22,8 @@
 		height: 20px;
 		padding: 0 6px;
 		border-radius: var(--bg-radius-pill);
-		background: var(--bg-accent);
-		color: var(--bg-on-accent);
+		background: var(--bg-bubble-sent);
+		color: var(--bg-bubble-sent-ink);
 		font-family: var(--bg-sans);
 		font-size: 12px;
 		font-weight: 600;

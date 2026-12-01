@@ -19,8 +19,6 @@
 	const onOverview = $derived(page.url.pathname === resolve('/hosting'));
 	const managing = $derived(page.url.pathname === resolve('/hosting/listings'));
 
-	const MOSAIC_CELLS = [0, 1, 2, 3];
-
 	const unread = (listingId: string) =>
 		conversations
 			.filter((conversation) => conversation.role === 'host')
@@ -32,23 +30,13 @@
 	<ul use:dragScroll>
 		<li>
 			<a
-				class="tile"
+				class="tile action"
 				class:active={onOverview}
 				aria-current={onOverview ? 'page' : undefined}
 				href={resolve('/hosting')}
 				draggable="false"
 			>
-				<span class="face mosaic" aria-hidden="true">
-					{#each MOSAIC_CELLS as cell (cell)}
-						{@const listing = listings[cell]}
-						{@const cover = listing ? hostCover(listing.id) : ''}
-						<span class="cell">
-							{#if cover}
-								<img src={cover} alt="" draggable="false" />
-							{/if}
-						</span>
-					{/each}
-				</span>
+				<span class="face"><Icon name="grid" size={22} /></span>
 				<span class="name">All</span>
 			</a>
 		</li>
@@ -89,7 +77,7 @@
 				draggable="false"
 			>
 				<span class="face"><Icon name="sliders" size={22} /></span>
-				<span class="name">Manage<span class="rest"> listings</span></span>
+				<span class="name">Manage<span class="rest">&nbsp;listings</span></span>
 			</a>
 		</li>
 	</ul>
@@ -160,27 +148,6 @@
 	}
 	.action.active {
 		box-shadow: inset 0 0 0 2px var(--bg-ink);
-	}
-	.mosaic {
-		box-sizing: border-box;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		grid-template-rows: repeat(2, minmax(0, 1fr));
-		place-items: stretch;
-		gap: 3px;
-		padding: 3px;
-	}
-	.cell {
-		position: relative;
-		overflow: hidden;
-		border-radius: 8px;
-		background: var(--bg-sunken);
-	}
-	.cell img {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
 	}
 	.corner {
 		position: absolute;

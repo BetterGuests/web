@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Button from '#lib/brand/components/Button.svelte';
 	import { shareInterest } from '#lib/api/emailPreferences.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import { recordSearch } from '#lib/stays/recentSearches.ts';
@@ -98,10 +99,10 @@
 		<span>Who</span>
 		<span class="xvalue" class:empty={!search.whoText}>{search.whoText || 'Add guests'}</span>
 	</button>
-	<button class="leather xsearch" type="submit">
-		<span class="mag"><Icon name="search" size="lh" /></span>
+	<Button type="submit" size="md" class="xsearch">
+		{#snippet leading()}<Icon name="search" size="lh" />{/snippet}
 		Search
-	</button>
+	</Button>
 </form>
 <SearchPanel {search} {formId} bind:whereInput onescape={() => fieldNodes.where?.focus()} />
 
@@ -166,20 +167,14 @@
 		position: relative;
 		z-index: 1;
 	}
-	.xsearch {
-		display: flex;
-		align-items: center;
+	.xbar :global(.bg-button.xsearch) {
 		align-self: stretch;
-		gap: 6px;
-	}
-	.leather.xsearch {
-		color: #ffffff;
+		height: auto;
 		margin-left: 4px;
-		font-size: 14px;
 		padding: 0 18px;
+		font-size: 14px;
 	}
-	.xfield:focus-visible,
-	.xsearch:focus-visible {
+	.xfield:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}
@@ -196,20 +191,6 @@
 				width var(--spring-smooth-time) var(--spring-smooth),
 				opacity 200ms var(--ease-out),
 				scale var(--spring-smooth-time) var(--spring-smooth);
-		}
-		.leather.xsearch {
-			transition: transform var(--spring-bouncy-time) var(--spring-bouncy);
-		}
-		.leather.xsearch:active {
-			transform: scale(0.95, 0.9);
-			transition-duration: 90ms;
-			transition-timing-function: ease-out;
-		}
-		.mag {
-			display: inline-flex;
-		}
-		.xsearch:hover .mag {
-			animation: bg-boop var(--spring-wobbly-time) var(--spring-wobbly) both;
 		}
 	}
 

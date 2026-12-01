@@ -30,7 +30,7 @@
 </script>
 
 {#if failed}
-	<RetryCard message="We could not check for photos to review." busy={loading} onretry={load} />
+	<RetryCard message="We could not load photos to review." busy={loading} onretry={load} />
 {:else if photos.length}
 	<a class="waiting" href={resolve('/hosting/reviews-waiting')} aria-labelledby="photos-waiting">
 		<span class="stack" aria-hidden="true">
@@ -47,7 +47,7 @@
 			</strong>
 			<span
 				>From {guests}
-				{guests === 1 ? 'guest' : 'guests'}. Approve them so they get their cash back.</span
+				{guests === 1 ? 'guest' : 'guests'}. Accept them so they get their cash back.</span
 			>
 		</span>
 		<svg

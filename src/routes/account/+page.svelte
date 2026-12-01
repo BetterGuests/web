@@ -258,7 +258,7 @@
 							<span class="name-text">{fullName}</span>
 							{#if verified}
 								<span class="verified-badge" role="img" aria-label="ID verified">
-									<Stamp size={28} color="var(--bg-verified-ink)" />
+									<Stamp size={28} color="var(--bg-bubble-sent)" />
 									<span class="verified-tip" aria-hidden="true">ID verified</span>
 								</span>
 							{/if}
@@ -628,7 +628,7 @@
 		z-index: 5;
 		padding: 6px 12px;
 		border-radius: 10px;
-		background: var(--bg-verified-ink);
+		background: var(--bg-bubble-sent);
 		color: #ffffff;
 		font-family: var(--bg-sans);
 		font-size: 13px;
@@ -651,7 +651,7 @@
 		width: 10px;
 		height: 10px;
 		border-radius: 2px;
-		background: var(--bg-verified-ink);
+		background: var(--bg-bubble-sent);
 		transform: translateX(-50%) rotate(45deg);
 	}
 	.verified-badge:hover .verified-tip,
@@ -833,18 +833,18 @@
 		.cover,
 		.skeleton .bone.banner {
 			width: calc(100% + 2 * var(--bg-page-x));
-			height: 220px;
+			height: calc(150px + env(safe-area-inset-top));
 			margin: -8px calc(-1 * var(--bg-page-x)) 0;
 			border-radius: 0;
 		}
 		.id {
 			gap: 12px;
-			margin: -27px 0 0 0;
+			margin: -27px 0 0 -4px;
 		}
 		.ring :global(.bg-avatar) {
-			width: 72px;
-			height: 72px;
-			font-size: 32px;
+			width: 80px;
+			height: 80px;
+			font-size: 34px;
 		}
 		.who {
 			flex: 1 1 0;
@@ -852,7 +852,9 @@
 		.name {
 			flex-wrap: nowrap;
 			gap: 8px;
-			font-size: 20px;
+			font-size: 24px;
+			font-weight: 600;
+			letter-spacing: -0.03em;
 		}
 		.name-text {
 			min-width: 0;
@@ -861,13 +863,16 @@
 			white-space: nowrap;
 		}
 		.meta {
-			font-size: 12px;
+			font-size: 13px;
+		}
+		.about {
+			padding-inline: 0;
 		}
 		.content {
-			gap: 56px;
+			gap: 20px;
 		}
 		.bar {
-			gap: 56px 12px;
+			gap: 20px 8px;
 			grid-template-columns: 1fr auto;
 			grid-template-areas:
 				'left right'
@@ -879,10 +884,65 @@
 		.bar-left .pill {
 			width: 100%;
 		}
+		.bar .pill,
+		.bar .round {
+			position: relative;
+			height: 40px;
+			font-size: 15px;
+			font-weight: 600;
+		}
+		.bar .round {
+			width: 40px;
+		}
+		.bar .pill::after,
+		.bar .round::after {
+			content: '';
+			position: absolute;
+			inset: -3px;
+		}
+		.bar-right {
+			gap: 8px;
+		}
 		.bar-mid {
 			grid-area: mid;
 			display: flex;
 			justify-content: center;
+			margin-inline: calc(-1 * var(--bg-page-x));
+		}
+		.bar-mid :global(.bg-segmented) {
+			display: grid;
+			gap: 0;
+			width: 100%;
+			padding: 0;
+			border-radius: 0;
+			box-shadow: inset 0 -1px 0 var(--bg-hairline);
+		}
+		.bar-mid :global(.bg-segmented .thumb) {
+			top: auto;
+			height: 2px;
+			bottom: 0;
+			border-radius: 0;
+			background: var(--bg-ink);
+		}
+		.bar-mid :global(.bg-segmented button) {
+			border-radius: 0;
+			background: transparent;
+			color: var(--bg-ink-2);
+		}
+		.bar-mid :global(.bg-segmented button.selected) {
+			background: transparent;
+			color: var(--bg-ink);
+			font-weight: 600;
+		}
+		.bar-mid :global(.bg-segmented:not(.has-thumb) button.selected) {
+			box-shadow: inset 0 -2px 0 var(--bg-ink);
+		}
+		.bar-mid :global(.bg-segmented button:focus-visible) {
+			outline: 2px solid var(--bg-focus);
+			outline-offset: -4px;
+		}
+		.public {
+			--bg-state-min-height: 0;
 		}
 		.bar-left {
 			grid-area: left;

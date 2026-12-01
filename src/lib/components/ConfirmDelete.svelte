@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { Button, TextField } from '#lib/brand/index.ts';
 	import Modal from '#lib/components/Modal.svelte';
 	import { passesGuard } from '#lib/ui/typedGuard.ts';
@@ -54,7 +55,7 @@
 		{#if guard && !blocked}
 			<TextField label={`Type ${guard} to confirm`} bind:value={typed} autocomplete="off" />
 		{/if}
-		{#if error}<p class="error" role="alert">{error}</p>{/if}
+		<ErrorToast message={error} />
 		<div class="actions">
 			<Button
 				variant="deny"
@@ -95,9 +96,6 @@
 		font-size: 15px;
 		line-height: 1.5;
 		white-space: pre-line;
-	}
-	.error {
-		color: var(--bg-error);
 	}
 	.actions {
 		display: flex;

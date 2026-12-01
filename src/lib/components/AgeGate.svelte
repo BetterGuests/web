@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { Button, TextField, TopBar } from '#lib/brand/index.ts';
 	import {
 		ageFromParts,
@@ -57,6 +58,7 @@
 
 	function submit(event: SubmitEvent) {
 		event.preventDefault();
+		error = '';
 		const result = ageFromParts({ month, day, year });
 		if (!result.ok) {
 			error = 'Enter a real date of birth.';
@@ -128,9 +130,7 @@
 						}}
 					/>
 				</div>
-				{#if error}
-					<p class="error" role="alert">{error}</p>
-				{/if}
+				<ErrorToast message={error} />
 			</form>
 		{/if}
 	</main>
@@ -185,11 +185,6 @@
 		display: grid;
 		grid-template-columns: 1fr 1fr 1.4fr;
 		gap: 10px;
-	}
-	.error {
-		margin: 10px 0 0;
-		color: var(--bg-rust, #b4411a);
-		font-size: 14px;
 	}
 	.dock {
 		position: sticky;

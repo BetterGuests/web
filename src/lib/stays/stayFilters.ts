@@ -5,12 +5,6 @@ export const STAY_TYPES: readonly StayTypeFilter[] = ['Any', 'Room', 'House', 'U
 
 export const FILTER_AMENITIES: readonly FilterAmenity[] = [
 	{ key: 'parking', label: 'Free parking', image: '/icons/parking.webp', pattern: /parking/i },
-	{
-		key: 'selfCheckin',
-		label: 'Self check-in',
-		image: '/icons/self-checkin.webp',
-		pattern: /self check-in/i
-	},
 	{ key: 'pets', label: 'Pets allowed', image: '/icons/pets.webp', pattern: /^pets allowed$/i },
 	{ key: 'wifi', label: 'Fast wifi', image: '/icons/wifi.webp', pattern: /wifi/i },
 	{ key: 'pool', label: 'Pool', image: '/icons/pool.webp', pattern: /pool/i }

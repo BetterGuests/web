@@ -29,7 +29,7 @@ export function mainNav(hosting: boolean): NavItem[] {
 }
 
 export function tabBarNav(hosting: boolean): NavItem[] {
-	return [NAV.explore, NAV.trips, NAV.messages, ...(hosting ? [NAV.hosting] : []), NAV.profile];
+	return [NAV.explore, ...(hosting ? [NAV.hosting] : []), NAV.trips, NAV.messages, NAV.profile];
 }
 
 export function navAlerts(

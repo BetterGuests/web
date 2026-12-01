@@ -81,6 +81,7 @@
 	<div
 		class="deck"
 		class:listed={hasList}
+		class:medium={howItWorks.guide === 'cashback'}
 		role="presentation"
 		onpointerdown={startSwipe}
 		onpointerup={endSwipe}
@@ -238,6 +239,10 @@
 		font-size: 17px;
 		line-height: 1.5;
 		text-wrap: pretty;
+	}
+
+	.medium .copy > * {
+		font-weight: 500;
 	}
 
 	.footer {

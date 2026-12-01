@@ -33,7 +33,7 @@
 	.stack {
 		position: fixed;
 		inset: auto;
-		bottom: calc(64px + env(safe-area-inset-bottom));
+		bottom: calc(96px + env(safe-area-inset-bottom));
 		left: 50%;
 		z-index: 80;
 		display: flex;
@@ -57,16 +57,23 @@
 		align-items: center;
 		max-width: 100%;
 		padding: 8px 16px;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-primary);
+		border: 1px solid var(--bg-hairline);
+		border-radius: 22px;
+		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
-		color: var(--bg-on-primary);
+		color: var(--bg-error);
 		font-size: 14px;
 		font-weight: 500;
 		pointer-events: auto;
 	}
+	@media (min-width: 721px) {
+		.stack {
+			bottom: 168px;
+		}
+	}
 	p {
 		margin: 0;
 		line-height: 1.4;
+		white-space: pre-line;
 	}
 </style>

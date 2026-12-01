@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { capNote } from '#lib/cashback/constants.ts';
 	import { moneyBackName } from '#lib/stays/cleaningFee.ts';
 	import { onMount, tick, untrack } from 'svelte';
@@ -428,7 +429,7 @@
 					</div>
 				{/if}
 			</div>
-			{#if leaveError}<p class="error" role="alert">{leaveError}</p>{/if}
+			<ErrorToast message={leaveError} />
 			<div class="dock">
 				<Button fullWidth loading={leaving} onclick={checkOut}>
 					{checkedOut ? 'Next' : 'Check out'}
@@ -791,11 +792,6 @@
 			bottom: calc(8px + env(safe-area-inset-bottom));
 			pointer-events: none;
 		}
-	}
-	.error {
-		margin: 0;
-		color: var(--bg-error);
-		font-size: 14px;
 	}
 	.later {
 		display: flex;

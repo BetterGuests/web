@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { page } from '$app/state';
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { skipTime, timeSkipStages } from '#lib/api/timeSkip.ts';
@@ -72,12 +73,15 @@
 					<p class="detail">{stage.detail}</p>
 				</div>
 			{/each}
-			{#if problem}<p class="problem" role="alert">{problem}</p>{/if}
+			<ErrorToast message={problem} />
 		</div>
 	</Modal>
 {/if}
 
 <style>
+	:global(:root[data-keyboard-open]) .skip {
+		visibility: hidden;
+	}
 	.skip {
 		position: fixed;
 		bottom: 20px;
@@ -119,9 +123,5 @@
 		color: var(--bg-ink-2);
 		font-size: 13px;
 		text-align: center;
-	}
-	.problem {
-		color: var(--bg-error);
-		font-size: 14px;
 	}
 </style>

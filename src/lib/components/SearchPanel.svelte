@@ -349,6 +349,7 @@
 
 <style>
 	.grow {
+		--panel-x: 19px;
 		overflow: hidden;
 		margin-top: var(--search-gap, 12px);
 		border-radius: 28px;
@@ -357,7 +358,7 @@
 		display: flex;
 		flex-direction: column;
 		box-sizing: border-box;
-		padding: 16px 12px;
+		padding: 16px var(--panel-x);
 		color: var(--bg-ink);
 		text-align: left;
 	}
@@ -369,8 +370,8 @@
 		align-items: center;
 		gap: 8px;
 		min-height: 48px;
-		margin: 0 -12px;
-		padding: 0 16px 0 20px;
+		margin: 0 calc(-1 * var(--panel-x));
+		padding: 0 16px 0 var(--panel-x);
 		border-bottom: 1px solid var(--bg-hairline);
 	}
 	.where-input {
@@ -390,10 +391,15 @@
 
 	.suggested {
 		flex: none;
-		padding: 0 8px;
 		color: var(--bg-ink-2);
 		font-size: 12px;
 		font-weight: 400;
+	}
+	.embedded .suggested {
+		padding: 0 8px;
+	}
+	.panel .places {
+		margin: 0 -8px;
 	}
 	.embedded .places {
 		max-height: none;

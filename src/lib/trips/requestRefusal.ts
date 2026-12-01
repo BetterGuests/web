@@ -10,5 +10,5 @@ function reasonFor({ status, message }: ApiFailure): string {
 }
 
 export function requestRefusal(guestName: string, failure: ApiFailure): string {
-	return `${guestName}’s request: ${reasonFor(failure)}`;
+	return `We could not update ${guestName}’s request. ${reasonFor(failure)}`;
 }

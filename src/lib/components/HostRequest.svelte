@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { stayLine } from '#lib/stays/quote.ts';
+	import Stamp from '#lib/components/Stamp.svelte';
 	import type { Snippet } from 'svelte';
 	import { formatDay, formatMoney, type BookingDetail } from '#lib/api/bookings.ts';
 	import { Avatar, Button } from '#lib/brand/index.ts';
@@ -60,7 +61,12 @@
 		<Avatar name={booking.guestName} size="lg" />
 		<div class="who">
 			<h2>{booking.guestName}</h2>
-			{#if booking.guestVerified}<span class="verified">Verified guest</span>{/if}
+			{#if booking.guestVerified}
+				<span class="verified">
+					<Stamp size={18} color="var(--bg-bubble-sent)" />
+					Verified guest
+				</span>
+			{/if}
 			{#key booking.id}
 				<GuestRating bookingId={booking.id} guestName={booking.guestName} />
 			{/key}
@@ -70,7 +76,7 @@
 		<ReviewSummary source="guest" id={booking.id} />
 	{/key}
 
-	<section class="part" aria-label="Stay">
+	<section class="panel stay" aria-label="Stay">
 		<p class="place">
 			{booking.listingTitle}{booking.listingPlace ? ` · ${booking.listingPlace}` : ''}
 		</p>
@@ -87,7 +93,7 @@
 		</dl>
 	</section>
 
-	<dl class="part money">
+	<dl class="panel money">
 		<div>
 			<dt>{stayLine(booking.nightlyPriceCents, booking.stayCents, booking.nights, money)}</dt>
 			<dd>{money(booking.stayCents)}</dd>
@@ -104,7 +110,7 @@
 		</div>
 	</dl>
 
-	<div class="part decide">
+	<div class="decide">
 		{#if model.note}<p class="note" role="status">{model.note}</p>{/if}
 		{#if denying}
 			<form onsubmit={send}>
@@ -119,7 +125,7 @@
 				</label>
 				<p class="note">{booking.guestName} will see this. Their card hold is released.</p>
 				<div class="pair">
-					<Button variant="secondary" fullWidth disabled={!!busy} onclick={() => (denying = false)}>
+					<Button variant="ghost" fullWidth disabled={!!busy} onclick={() => (denying = false)}>
 						Back
 					</Button>
 					<Button
@@ -127,7 +133,7 @@
 						type="submit"
 						fullWidth
 						loading={busy === 'reject'}
-						disabled={!written}>Send denial</Button
+						disabled={!written}>Deny request</Button
 					>
 				</div>
 			</form>
@@ -137,6 +143,7 @@
 					Deny
 				</Button>
 				<Button
+					variant="approve"
 					fullWidth
 					loading={busy === 'accept'}
 					disabled={!approvable || !!busy}
@@ -156,13 +163,8 @@
 		display: flex;
 		flex-direction: column;
 		gap: 24px;
-		box-sizing: border-box;
 		width: 100%;
 		min-width: 0;
-		padding: clamp(20px, 4vw, 32px);
-		border-radius: var(--bg-radius-card);
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-raised);
 		overflow-wrap: anywhere;
 	}
 	h2,
@@ -189,18 +191,33 @@
 		letter-spacing: -0.02em;
 	}
 	.verified {
-		color: var(--bg-verified-ink);
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		color: var(--bg-bubble-sent);
 		font-size: 14px;
 		font-weight: 500;
 	}
-	.part {
+	.panel {
+		box-sizing: border-box;
+		padding: 20px;
+		border-radius: var(--bg-radius-card);
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-raised);
+	}
+	.stay,
+	.money,
+	.decide {
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
-		padding-top: 24px;
-		border-top: 1px solid var(--bg-hairline);
 	}
-	.place,
+	.place {
+		color: var(--bg-ink);
+		font-size: 16px;
+		font-weight: 500;
+		text-wrap: pretty;
+	}
 	.note,
 	dt,
 	.at {
@@ -215,7 +232,7 @@
 		gap: 16px;
 	}
 	.dates dd {
-		font-size: 20px;
+		font-size: 17px;
 		font-weight: 600;
 	}
 	.dates .at {
@@ -232,10 +249,13 @@
 		gap: 16px;
 	}
 	.money dd {
+		flex: none;
 		text-align: right;
+		white-space: nowrap;
 	}
 	.money .total {
-		font-size: 20px;
+		padding-top: 12px;
+		border-top: 1px solid var(--bg-hairline);
 		font-weight: 600;
 	}
 	.money .total dt {

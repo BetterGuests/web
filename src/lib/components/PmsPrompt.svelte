@@ -7,29 +7,32 @@
 	interface Props {
 		showPrompt?: boolean;
 		framed?: boolean;
+		headed?: boolean;
 		onimported?: () => void;
 		onfinish?: (form: ListingForm) => void;
 	}
 
-	let { showPrompt = true, framed = false, onimported, onfinish }: Props = $props();
+	let { showPrompt = true, framed = false, headed = true, onimported, onfinish }: Props = $props();
 
 	let open = $state(false);
 </script>
 
 {#if showPrompt}
-	<div class="prompt" class:framed>
+	<div class="prompt" class:framed class:headless={!headed}>
 		<span class="marks" aria-hidden="true">
 			{#each PMS_PROVIDERS as system (system.id)}
 				<img src={system.art} alt="" width="32" height="32" style:background={system.fill} />
 			{/each}
 		</span>
-		<span class="copy">
-			<strong>Have a property system?</strong>
-			<span>Bring your places across instead of typing them.</span>
-		</span>
+		{#if headed}
+			<span class="copy">
+				<strong>Have a property system?</strong>
+				<span>Bring your places across instead of typing them.</span>
+			</span>
+		{/if}
 		<Button
-			variant="secondary"
-			size="sm"
+			variant={headed ? 'secondary' : 'primary'}
+			size={headed ? 'sm' : 'md'}
 			onclick={() => {
 				open = true;
 			}}
@@ -55,10 +58,15 @@
 		box-sizing: border-box;
 		justify-content: space-between;
 		max-width: none;
-		padding: 16px 20px;
-		border-radius: 22px;
+		padding: 16px;
+		border-radius: var(--bg-radius-action-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
+	}
+	.headless {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 20px;
 	}
 	.marks {
 		display: flex;
@@ -73,6 +81,11 @@
 	}
 	.marks img + img {
 		margin-left: -10px;
+	}
+	.headless .marks img {
+		width: 48px;
+		height: 48px;
+		border-radius: 14px;
 	}
 	.copy {
 		display: flex;

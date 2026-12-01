@@ -28,7 +28,7 @@
 <GuestsToReview />
 <PmsPrompt showPrompt={hub.listings.length === 0} onimported={() => void hub.refresh()} />
 {#if requests.length > 0}
-	<HostStayRow title="Waiting for your answer" stays={requests} />
+	<HostStayRow title="Booking requests" stays={requests} />
 {/if}
 {#if timeline.rows.length > 0 && phone.current}
 	<HostWeek {timeline} blocks={hub.blocks} {today} />
@@ -38,7 +38,7 @@
 	<ProfileEmpty
 		image="/icons/guests.png"
 		title="Nothing booked yet"
-		message="Publish a listing and its arrivals will show up here."
+		message="Publish a listing and bookings will show up here."
 	/>
 {/if}
 

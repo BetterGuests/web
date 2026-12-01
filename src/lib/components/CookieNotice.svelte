@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Button from '#lib/brand/components/Button.svelte';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { fly } from 'svelte/transition';
@@ -29,18 +30,22 @@
 					setConsent('declined');
 				}}>Decline</button
 			>
-			<button
-				type="button"
-				class="accept leather"
+			<Button
+				variant="approve"
+				size="sm"
+				class="accept"
 				onclick={() => {
 					setConsent('accepted');
-				}}>Accept</button
+				}}>Accept</Button
 			>
 		</div>
 	</div>
 {/if}
 
 <style>
+	:global(:root[data-keyboard-open]) .toast {
+		visibility: hidden;
+	}
 	.toast {
 		position: fixed;
 		bottom: calc(16px + env(safe-area-inset-bottom));
@@ -85,11 +90,6 @@
 		cursor: pointer;
 		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
 	}
-	.accept.leather {
-		justify-content: center;
-		color: #ffffff;
-		font-size: 14px;
-	}
 	.decline {
 		background: transparent;
 		color: var(--bg-ink);
@@ -113,9 +113,10 @@
 			gap: 12px;
 			width: calc(100% - 32px);
 			padding: 16px;
-			border-radius: 24px;
+			border-radius: var(--bg-radius-compact-card);
 		}
-		.actions button {
+		.actions button,
+		.actions :global(.accept) {
 			flex: 1;
 		}
 	}

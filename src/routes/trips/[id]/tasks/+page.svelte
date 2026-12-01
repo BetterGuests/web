@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { showDialog } from '#lib/ui/showDialog.ts';
 	import CloseButton from '#lib/brand/components/CloseButton.svelte';
 	import { cashbackDeliveryNote, cashbackUndelivered } from '#lib/cashback/refunds.ts';
@@ -528,7 +529,7 @@
 				<h2 id="sheet-title" class="serif sheet-title">Send this photo?</h2>
 				<p class="lede">{task.hint}</p>
 				{@render howTo(task)}
-				{#if sendError}<p class="error" role="alert">{sendError}</p>{/if}
+				<ErrorToast message={sendError} />
 				<div class="sheet-actions">
 					<Button fullWidth loading={sending} onclick={sendPhoto}>Send photo</Button>
 					<Button variant="ghost" size="sm" disabled={sending} onclick={takePhoto}>
@@ -586,7 +587,7 @@
 				<h2 id="sheet-title" class="serif sheet-title">{task.label}</h2>
 				<p class="lede">{task.hint}</p>
 				{@render howTo(task)}
-				{#if sendError}<p class="error" role="alert">{sendError}</p>{/if}
+				<ErrorToast message={sendError} />
 				<div class="sheet-actions">
 					{#if !trip?.verified}
 						<Button fullWidth href={verifyHref}>Verify to earn this back</Button>
@@ -992,18 +993,15 @@
 		margin-top: 4px;
 	}
 
+	.card.notice {
+		border-radius: var(--bg-radius-action-card);
+	}
 	.notice {
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
 		gap: 12px;
 		padding: 16px;
-	}
-	.error {
-		margin: 0;
-		color: var(--bg-error);
-		font-size: 14px;
-		line-height: 1.45;
 	}
 	.dock-back {
 		display: flex;

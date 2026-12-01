@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { Button } from '#lib/brand/index.ts';
 	import StarInput from '#lib/components/StarInput.svelte';
 	import { REVIEW_CATEGORIES } from '#lib/trips/trips.ts';
@@ -137,7 +138,7 @@
 		<p class="note">
 			You cannot edit this after sending. It shows once you both review, or after 14 days.
 		</p>
-		{#if problem}<p class="error" role="alert">{problem}</p>{/if}
+		<ErrorToast message={problem} />
 		<div class="actions">
 			<Button fullWidth loading={sending} disabled={!comment.trim()} onclick={send}>
 				Send review
@@ -259,11 +260,6 @@
 		color: var(--bg-ink-2);
 		font-size: 13px;
 		line-height: 1.45;
-	}
-	.error {
-		margin: 0;
-		color: var(--bg-error);
-		font-size: 14px;
 	}
 	.sr-only {
 		position: absolute;

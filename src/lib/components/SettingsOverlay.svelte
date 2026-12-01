@@ -414,7 +414,7 @@
 								<Button variant="secondary" size="md" onclick={loadVerification}>Try again</Button>
 							{:else if verification.phase === 'verified'}
 								<p class="status good">
-									<Stamp size={20} color="var(--bg-verified-ink)" />
+									<Stamp size={20} color="var(--bg-bubble-sent)" />
 									Verified
 								</p>
 								<p class="body">You can earn money back on your stays.</p>
@@ -762,12 +762,15 @@
 		border-radius: 22px;
 		background: var(--bg-sunken);
 	}
+	.card.pad {
+		border-radius: var(--bg-radius-action-card);
+	}
 	.pad {
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
 		gap: 12px;
-		padding: 20px;
+		padding: 16px;
 	}
 	.list {
 		padding: 4px 16px;
@@ -797,7 +800,7 @@
 		font-weight: 500;
 	}
 	.status.good {
-		color: var(--bg-verified-ink);
+		color: var(--bg-bubble-sent);
 	}
 	.status.bad {
 		color: var(--bg-error);

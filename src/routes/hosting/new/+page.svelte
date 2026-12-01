@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -82,7 +83,15 @@
 	let typingAddress = $state(false);
 
 	const stepIds = LISTING_STEPS.map((step) => step.id);
-	const STEP_ICONS = { place: null, address: null, space: 'size', story: 'price' } as const;
+	const STEP_ICONS = {
+		pms: null,
+		place: null,
+		access: null,
+		address: null,
+		space: 'size',
+		story: 'price'
+	} as const;
+	const TYPE_STEP = stepIds.indexOf('place');
 	const COUNTS = [
 		{ field: 'maxGuests', label: 'Guests', limits: { min: 1, max: 50, step: 1 } },
 		{ field: 'bedrooms', label: 'Bedrooms', limits: { min: 0, max: 50, step: 1 } },
@@ -93,6 +102,10 @@
 	const current = $derived(LISTING_STEPS[stepIndex] ?? LISTING_STEPS[0]);
 	const isLastStep = $derived(stepIndex === LISTING_STEPS.length - 1);
 	const stepIcon = $derived(STEP_ICONS[current.id]);
+	const submitLabel = $derived.by(() => {
+		if (current.id === 'pms') return 'Continue without one';
+		return isLastStep ? 'Save draft' : 'Continue';
+	});
 	const showAddressFields = $derived(typingAddress || form.line1 !== '' || form.city !== '');
 	const share = $derived(filledShare(form, current.fields, stepErrors(form, current)));
 
@@ -179,7 +192,7 @@
 		form = imported;
 		errors = {};
 		typingAddress = true;
-		void showStep(0);
+		void showStep(TYPE_STEP);
 	}
 
 	function saveAndExit() {
@@ -274,7 +287,7 @@
 				{/if}
 				<h1 bind:this={heading} tabindex="-1">{current.heading}</h1>
 				<p class="lede">{current.lede}</p>
-				<PmsPrompt showPrompt={current.id === 'place'} onfinish={fillFromImport} />
+				<PmsPrompt showPrompt={current.id === 'pms'} headed={false} onfinish={fillFromImport} />
 			</header>
 
 			<form
@@ -294,6 +307,7 @@
 										options={PROPERTY_TYPES}
 										bind:value={form.propertyType}
 									/>
+								{:else if id === 'access'}
 									<ChoiceTiles
 										legend="What guests get"
 										name="type"
@@ -392,7 +406,7 @@
 											/>
 										{/each}
 									</div>
-								{:else}
+								{:else if id === 'story'}
 									<TextField label="Title" required error={errors.title} bind:value={form.title} />
 									<label class="field">
 										<span>Description (at least 20 characters)</span>
@@ -417,7 +431,7 @@
 					label={`Step ${stepIndex + 1} of ${LISTING_STEPS.length}: ${current.heading}`}
 				>
 					{#snippet note()}
-						{#if message}<p class="error" role="alert">{message}</p>{/if}
+						<ErrorToast {message} />
 					{/snippet}
 					{#snippet back()}
 						{#if stepIndex > 0}
@@ -431,8 +445,13 @@
 							</Button>
 						{/if}
 					{/snippet}
-					<Button type="submit" variant="primary" size="md" loading={saving}>
-						{isLastStep ? 'Save draft' : 'Continue'}
+					<Button
+						type="submit"
+						variant={current.id === 'pms' ? 'secondary' : 'primary'}
+						size="md"
+						loading={saving}
+					>
+						{submitLabel}
 					</Button>
 				</ListingStepBar>
 			</form>
@@ -550,9 +569,6 @@
 	}
 	.intro :global(.prompt) {
 		margin-top: 16px;
-	}
-	.group :global(fieldset + fieldset) {
-		margin-top: 28px;
 	}
 	.lede {
 		margin: 0;

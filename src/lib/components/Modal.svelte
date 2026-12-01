@@ -424,6 +424,15 @@
 		}
 	}
 
+	:global(:root[data-keyboard-open]) .modal:not(.compact) {
+		top: var(--viewport-top);
+		bottom: calc(100% - var(--viewport-top) - var(--viewport-height));
+		max-height: var(--viewport-height);
+	}
+	:global(:root[data-keyboard-open]) .modal:not(.compact, .narrow) {
+		height: var(--viewport-height);
+	}
+
 	.modal.narrow.confirm {
 		width: min(440px, calc(100% - 32px));
 	}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -63,6 +64,9 @@
 
 	async function storePrice(): Promise<boolean> {
 		if (saving || !setup) return false;
+		priceMessage = '';
+		feeMessage = '';
+		nightsMessage = '';
 		const cents = nightlyCents(price);
 		if (cents === null) {
 			priceMessage = 'Enter a price from $1 to $100,000.';
@@ -162,7 +166,7 @@
 					/>
 				</label>
 				<p class="lede">per night, in US dollars</p>
-				{#if priceMessage}<p class="error" role="alert">{priceMessage}</p>{/if}
+				<ErrorToast message={priceMessage} />
 				<label class="field">
 					<span>Minimum stay in nights</span>
 					<input
@@ -175,7 +179,7 @@
 						oninput={() => (nightsMessage = '')}
 					/>
 				</label>
-				{#if nightsMessage}<p class="error" role="alert">{nightsMessage}</p>{/if}
+				<ErrorToast message={nightsMessage} />
 				<label class="field">
 					<span>Cleaning fee in US dollars (optional)</span>
 					<input
@@ -196,7 +200,7 @@
 					our fee. If a stay is cancelled, the guest gets the whole fee back. Changes apply to new
 					bookings.
 				</p>
-				{#if feeMessage}<p class="error" role="alert">{feeMessage}</p>{/if}
+				<ErrorToast message={feeMessage} />
 			</form>
 		{/if}
 	</main>
@@ -345,11 +349,5 @@
 	}
 	.lede.intro {
 		text-align: start;
-	}
-	.error {
-		white-space: pre-line;
-		margin: 0;
-		color: var(--bg-danger, #b3261e);
-		font-size: 14px;
 	}
 </style>

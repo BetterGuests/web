@@ -3,10 +3,10 @@ import { test } from 'node:test';
 import { amenityHighlights } from './stayHighlights.ts';
 
 void test('keeps only amenities the stay lists, three at most', () => {
-	const keys = amenityHighlights(['Pool', 'Wifi', 'Free parking', 'Self check-in']).map(
+	const keys = amenityHighlights(['Pool', 'Wifi', 'Free parking', 'Pets allowed']).map(
 		(item) => item.key
 	);
-	assert.deepEqual(keys, ['parking', 'selfCheckin', 'wifi']);
+	assert.deepEqual(keys, ['parking', 'pets', 'wifi']);
 });
 
 void test('is empty when nothing matches', () => {

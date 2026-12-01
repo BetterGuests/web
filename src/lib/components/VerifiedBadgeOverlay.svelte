@@ -55,7 +55,7 @@
 	<div class="card">
 		<div class="stamp">
 			{#if stampReady}
-				<Stamp size={STAMP_SIZE} color="var(--bg-verified)" stamping />
+				<Stamp size={STAMP_SIZE} color="var(--bg-bubble-sent)" stamping />
 			{:else}
 				<span class="spinner" aria-hidden="true"></span>
 			{/if}
@@ -67,7 +67,7 @@
 			{stampReady ? 'Your badge now shows on your profile.' : 'One moment while we finish up.'}
 		</p>
 		<div class="action" bind:this={action}>
-			<Button disabled={!stampReady} onclick={closeVerifiedBadge}>Continue</Button>
+			<Button size="md" disabled={!stampReady} onclick={closeVerifiedBadge}>Continue</Button>
 		</div>
 	</div>
 </div>
@@ -110,8 +110,8 @@
 		gap: 12px;
 		box-sizing: border-box;
 		width: min(88vw, 360px);
-		padding: 36px 28px 28px;
-		border-radius: 32px;
+		padding: 36px 16px 16px;
+		border-radius: var(--bg-radius-action-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
 		text-align: center;
@@ -128,7 +128,7 @@
 		height: 56px;
 		box-sizing: border-box;
 		border: 3px solid var(--bg-hairline);
-		border-top-color: var(--bg-verified);
+		border-top-color: var(--bg-bubble-sent);
 		border-radius: var(--bg-radius-pill);
 	}
 	.sub {

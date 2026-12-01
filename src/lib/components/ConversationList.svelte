@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { MediaQuery, SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { slide } from 'svelte/transition';
 	import { goto } from '$app/navigation';
@@ -23,10 +24,11 @@
 		conversations: readonly Conversation[];
 		activeId?: string;
 		flat?: boolean;
+		empty?: Snippet;
 		onchange?: () => void | Promise<void>;
 	}
 
-	let { conversations, activeId, flat = false, onchange }: Props = $props();
+	let { conversations, activeId, flat = false, empty, onchange }: Props = $props();
 
 	interface OpenMenu {
 		readonly conversation: Conversation;
@@ -262,6 +264,10 @@
 				{@render rows(current)}
 			{/if}
 		</div>
+	{:else if empty}
+		<div class="vacant">
+			{@render empty()}
+		</div>
 	{/if}
 
 	{#if hidden.length > 0}
@@ -331,10 +337,19 @@
 		flex-direction: column;
 		justify-content: space-between;
 		gap: 16px;
+	}
+	.groups,
+	.hidden {
 		max-width: 720px;
 	}
 	.hidden {
 		margin-top: auto;
+	}
+	.vacant {
+		display: flex;
+		flex: 1 0 auto;
+		flex-direction: column;
+		justify-content: center;
 	}
 	.list {
 		display: flex;
@@ -357,6 +372,8 @@
 		box-shadow: var(--bg-shadow-rest);
 		color: inherit;
 		text-decoration: none;
+		-webkit-user-select: none;
+		user-select: none;
 		-webkit-touch-callout: none;
 	}
 	.row:hover,
@@ -423,8 +440,8 @@
 		padding: 0 6px;
 		box-sizing: border-box;
 		border-radius: 999px;
-		background: var(--bg-accent);
-		color: var(--bg-on-accent);
+		background: var(--bg-bubble-sent);
+		color: var(--bg-bubble-sent-ink);
 		font-size: 12px;
 		font-weight: 600;
 	}

@@ -5,17 +5,12 @@
 	import { untrack } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import NotificationBadge from '#lib/components/NotificationBadge.svelte';
-	import { navAlerts, tabBarNav, type NavKey } from '#lib/content/navigation.ts';
+	import { navAlerts, tabBarNav } from '#lib/content/navigation.ts';
 	import { notificationState } from '#lib/notifications/notificationState.svelte.ts';
 	import { hostState, refreshHosting } from '#lib/stays/hostState.svelte.ts';
 
 	const ICON_SIZE = 24;
-	const SOLID_ICONS: Partial<Record<NavKey, string>> = {
-		trips: 'cal-solid',
-		messages: 'chat-solid',
-		hosting: 'house-solid',
-		profile: 'profile-solid'
-	};
+	const PHOTO_SIZE = 26;
 	const HIDDEN_PREFIXES = [
 		'/stays/',
 		'/book',
@@ -39,6 +34,7 @@
 	});
 
 	const tabs = $derived(tabBarNav(hostState.hosting));
+	const photoSrc = $derived(ctx.user?.hasImage ? ctx.user.imageUrl : undefined);
 	const alerts = $derived(
 		navAlerts(notificationState.items, notificationState.messages, notificationState.unread)
 	);
@@ -68,9 +64,18 @@
 			<span class="pill" class:hidden={activeIndex < 0} aria-hidden="true"></span>
 			{#each tabs as tab (tab.key)}
 				{@const active = isActive(tab.href)}
-				<a class="tab" class:active href={tab.href} aria-current={active ? 'page' : undefined}>
-					<Icon name={SOLID_ICONS[tab.key] ?? tab.icon} size={ICON_SIZE} />
-					<span class="label">{tab.label}</span>
+				<a
+					class="tab"
+					class:active
+					href={tab.href}
+					aria-label={tab.label}
+					aria-current={active ? 'page' : undefined}
+				>
+					{#if tab.key === 'profile' && photoSrc}
+						<img class="photo" src={photoSrc} alt="" width={PHOTO_SIZE} height={PHOTO_SIZE} />
+					{:else}
+						<Icon name={tab.icon} size={ICON_SIZE} />
+					{/if}
 					<span class="corner"><NotificationBadge count={alerts[tab.key] ?? 0} /></span>
 				</a>
 			{/each}
@@ -79,6 +84,9 @@
 {/if}
 
 <style>
+	:global(:root[data-keyboard-open]) .dock {
+		visibility: hidden;
+	}
 	.dock {
 		display: none;
 	}
@@ -141,12 +149,10 @@
 		cursor: pointer;
 		position: relative;
 		display: flex;
-		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: 2px;
 		box-sizing: border-box;
-		height: 54px;
+		height: 48px;
 		padding: 0 2px;
 		border-radius: var(--dock-radius);
 		color: var(--bg-ink);
@@ -162,23 +168,22 @@
 			transition: opacity var(--motion-quick) linear;
 		}
 	}
-	.active .label {
-		font-weight: 600;
+	.photo {
+		display: block;
+		flex: 0 0 auto;
+		border-radius: 50%;
+		object-fit: cover;
+		outline: 1.5px solid transparent;
+		outline-offset: 2px;
+		transition: outline-color var(--motion-base) var(--ease-out);
+	}
+	.active .photo {
+		outline-color: var(--bg-ink);
 	}
 	.corner {
 		position: absolute;
 		top: 4px;
 		left: calc(50% + 6px);
-	}
-	.label {
-		overflow: hidden;
-		max-width: 100%;
-		font-family: var(--bg-sans);
-		font-size: 11px;
-		font-weight: 500;
-		line-height: 14px;
-		text-align: center;
-		text-overflow: ellipsis;
 	}
 	.tab:focus-visible {
 		outline: 2px solid var(--bg-focus);

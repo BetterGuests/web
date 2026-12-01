@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { resolve } from '$app/paths';
 	import { formatMoney, formatRange, type BookingDetail } from '#lib/api/bookings.ts';
 	import { Button } from '#lib/brand/index.ts';
@@ -102,7 +103,7 @@
 	{/if}
 	<h2 class="name">
 		{request.guestName}
-		{#if request.guestVerified}<span class="badge">Verified</span>{/if}
+		{#if request.guestVerified}<span class="badge">Verified guest</span>{/if}
 	</h2>
 	<GuestRating bookingId={request.id} guestName={request.guestName} />
 	<ReviewSummary source="guest" id={request.id} />
@@ -121,7 +122,7 @@
 			chore photos you do not reject.
 		</p>
 	{/if}
-	{#if error}<p class="error" role="alert">{error}</p>{/if}
+	<ErrorToast message={error} />
 
 	{#if rejecting}
 		<form onsubmit={send}>
@@ -141,7 +142,7 @@
 					size="md"
 					variant="deny"
 					loading={busy === 'reject'}
-					disabled={!written}>Send denial</Button
+					disabled={!written}>Deny request</Button
 				>
 				<Button size="md" variant="ghost" disabled={!!busy} onclick={() => (rejecting = false)}
 					>Back</Button
@@ -153,18 +154,26 @@
 			<Button size="md" variant="deny" disabled={!!busy} onclick={() => (rejecting = true)}
 				>Deny</Button
 			>
-			<Button size="md" loading={busy === 'accept'} disabled={!!busy} onclick={onaccept}
-				>Approve</Button
+			<Button
+				size="md"
+				variant="approve"
+				loading={busy === 'accept'}
+				disabled={!!busy}
+				onclick={onaccept}>Approve</Button
 			>
 		</div>
 		<p class="hint">Swipe right to approve, left to deny.</p>
-		<a class="open" href={resolve('/hosting/reservations/[bookingId]', { bookingId: request.id })}>
-			View request
+		<a
+			class="open"
+			href={resolve('/hosting/reservations/[bookingId]', { bookingId: request.id })}
+			aria-label="Full request details"
+		>
+			Details
 		</a>
 		<div class="actions">
 			<Button size="md" variant="ghost" disabled={!!busy} onclick={onmessage}>Message</Button>
 			{#if onskip}
-				<Button size="md" variant="ghost" disabled={!!busy} onclick={onskip}>Skip for now</Button>
+				<Button size="md" variant="ghost" disabled={!!busy} onclick={onskip}>Skip</Button>
 			{/if}
 			<ReportButton
 				target="guest"
@@ -184,8 +193,8 @@
 		gap: 4px;
 		box-sizing: border-box;
 		width: 100%;
-		padding: 22px;
-		border-radius: 22px;
+		padding: 16px;
+		border-radius: var(--bg-radius-action-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 		transition:
@@ -297,11 +306,6 @@
 	}
 	textarea:focus-visible {
 		outline: 2px solid var(--bg-focus);
-	}
-	.error {
-		margin: 8px 0 0;
-		color: var(--bg-error);
-		font-size: 13px;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.card {

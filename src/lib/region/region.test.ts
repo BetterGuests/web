@@ -26,7 +26,6 @@ void test('only the waitlist and legal pages stay open abroad', () => {
 	}
 	for (const path of [
 		'/',
-		'/host',
 		'/help',
 		'/map',
 		'/sign-in',

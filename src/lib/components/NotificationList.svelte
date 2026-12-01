@@ -139,7 +139,7 @@
 		width: 9px;
 		height: 9px;
 		border-radius: 50%;
-		background: var(--bg-accent);
+		background: var(--bg-bubble-sent);
 	}
 	button:focus-visible {
 		outline: 2px solid var(--bg-focus);

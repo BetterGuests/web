@@ -107,6 +107,7 @@
 		display: flex;
 		flex-direction: column;
 		min-width: 0;
+		min-height: 100%;
 	}
 	.tool :global(.screen) {
 		gap: 20px;

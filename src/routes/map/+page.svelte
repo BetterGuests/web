@@ -17,7 +17,7 @@
 	import { isSaved } from '#lib/stays/wishlists.svelte.ts';
 	import BaseMap from '#lib/components/BaseMap.svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import StayFiltersPanel from '#lib/components/StayFiltersPanel.svelte';
+	import StayFiltersOverlay from '#lib/components/StayFiltersOverlay.svelte';
 	import StayFilterChips from '#lib/components/StayFilterChips.svelte';
 	import { motionMs } from '#lib/ui/motion.ts';
 	import { pullsSheetDown } from '#lib/ui/pullSheet.ts';
@@ -138,16 +138,6 @@
 
 	function openFilters() {
 		filtersOpen = true;
-		setStage('full');
-	}
-	function closeFilters() {
-		filtersOpen = false;
-	}
-	function onFiltersKeydown(event: KeyboardEvent) {
-		if (event.key === 'Escape') {
-			event.stopPropagation();
-			closeFilters();
-		}
 	}
 
 	const TRAY_STAGES = ['closed', 'half', 'full'] as const;
@@ -156,9 +146,12 @@
 	const phone = new MediaQuery('(max-width: 720px)');
 	const barHeight = $derived(SITE_BAR_HEIGHT + (phone.current ? CHIP_ROW_HEIGHT : 0));
 	const HALF_RATIO = 0.5;
+	const PEEK_HEIGHT = 84;
 	const SWIPE_THRESHOLD = 40;
 	let trayStage = $state<TrayStage>('half');
 	const trayOpen = $derived(trayStage !== 'closed');
+	const peeking = $derived(narrow && !trayOpen);
+	const staysLabel = $derived(`${listed.length} ${listed.length === 1 ? 'stay' : 'stays'}`);
 	let viewportHeight = $state(800);
 	let viewportWidth = $state(1280);
 	let dragTop = $state<number | null>(null);
@@ -174,13 +167,9 @@
 	const stageTops = $derived({
 		full: narrow ? narrowFullTop : TRAY_FULL_TOP,
 		half: viewportHeight * HALF_RATIO,
-		closed: viewportHeight
+		closed: narrow ? viewportHeight - PEEK_HEIGHT : viewportHeight
 	});
 	const trayTop = $derived(dragTop ?? stageTops[trayStage]);
-
-	$effect(() => {
-		if (!trayOpen) filtersOpen = false;
-	});
 
 	const DRAG_START_DISTANCE = 6;
 	let pressed = false;
@@ -237,7 +226,7 @@
 			dragTop = trayTop;
 			trayEl?.setPointerCapture(event.pointerId);
 		}
-		dragTop = Math.min(viewportHeight, Math.max(stageTops.full, dragStartTop + delta));
+		dragTop = Math.min(stageTops.closed, Math.max(stageTops.full, dragStartTop + delta));
 	}
 	function shiftStage(step: number) {
 		const index = TRAY_STAGES.indexOf(trayStage);
@@ -846,7 +835,8 @@
 
 	<aside
 		class="tray"
-		class:open={trayOpen}
+		class:open={trayOpen || narrow}
+		class:peek={peeking}
 		class:full={trayStage === 'full'}
 		class:tucked={barTucked}
 		ondragstart={(event) => {
@@ -858,14 +848,23 @@
 		class:phone-list={phoneList && dragTop === null}
 		style:--tray-top="{trayTop}px"
 		aria-label="Stays"
-		inert={!trayOpen}
+		inert={!trayOpen && !narrow}
+		style:--peek-height="{PEEK_HEIGHT}px"
 	>
 		<div class="tray-head">
 			<span class="grab" aria-hidden="true"></span>
-			<span class="tray-title" aria-live="polite"
-				>{listed.length} {listed.length === 1 ? 'stay' : 'stays'}</span
-			>
+			<span class="tray-title" aria-live="polite">{staysLabel}</span>
 			<span class="tray-count" aria-live="polite">{trayHeading}</span>
+			{#if peeking}
+				<button
+					type="button"
+					class="peek-open"
+					aria-label="Show {staysLabel}"
+					onclick={() => {
+						setStage('half');
+					}}
+				></button>
+			{/if}
 			<div class="tray-actions">
 				<button type="button" class="close" aria-label="Collapse list" onclick={closeTray}>
 					<svg
@@ -888,6 +887,7 @@
 			bind:this={resultsEl}
 			onscroll={onResultsScroll}
 			aria-busy={!resultsReady}
+			inert={peeking}
 		>
 			{#if mapFailed}
 				<li class="map-failed">
@@ -932,23 +932,9 @@
 				</li>
 			{/if}
 		</ul>
-		{#if filtersOpen}
-			<div
-				class="filters-layer"
-				role="presentation"
-				onpointerdown={(event) => {
-					event.stopPropagation();
-				}}
-				onkeydown={onFiltersKeydown}
-				in:fly={{ y: 18, duration: motionMs(380), easing: cubicOut }}
-				out:fade={{ duration: motionMs(200), easing: cubicOut }}
-			>
-				<StayFiltersPanel {filters} {stays} count={visible.length} onclose={closeFilters} />
-			</div>
-		{/if}
 	</aside>
 
-	{#if phoneList && !filtersOpen}
+	{#if phoneList}
 		<button
 			type="button"
 			class="map-pill"
@@ -961,6 +947,8 @@
 			<Icon name="map" size={18} />
 		</button>
 	{/if}
+
+	<StayFiltersOverlay bind:open={filtersOpen} {filters} {stays} count={visible.length} />
 
 	{#if preview && previewStay}
 		<div
@@ -1003,12 +991,12 @@
 		class="tray-handle"
 		class:visible={!trayOpen}
 		inert={trayOpen}
-		aria-label="Show {listed.length} {listed.length === 1 ? 'stay' : 'stays'}"
+		aria-label="Show {staysLabel}"
 		onclick={() => {
 			setStage('half');
 		}}
 	>
-		<span class="tray-handle-title">{listed.length} {listed.length === 1 ? 'stay' : 'stays'}</span>
+		<span class="tray-handle-title">{staysLabel}</span>
 		<svg
 			viewBox="0 0 24 24"
 			width="18"
@@ -1261,14 +1249,6 @@
 		font-weight: 500;
 		letter-spacing: -0.06em;
 		line-height: 1;
-	}
-	.filters-layer {
-		position: absolute;
-		inset: 0;
-		z-index: 5;
-		border-radius: inherit;
-		background: var(--bg-card);
-		overflow: hidden;
 	}
 	.tray-title {
 		display: none;
@@ -1591,6 +1571,23 @@
 	.results li {
 		min-width: 0;
 	}
+	.results :global(.bg-listing-card .media),
+	.results :global(.bg-stay-media) {
+		aspect-ratio: 16 / 9;
+	}
+	.preview :global(.bg-listing-card .media) {
+		aspect-ratio: 16 / 9;
+	}
+	.results :global(.bg-listing-card .rating),
+	.results :global(.bg-listing-card .meta),
+	.results :global(.bg-listing-card .price),
+	.results :global(.bg-listing-card .saving),
+	.preview :global(.bg-listing-card .rating),
+	.preview :global(.bg-listing-card .meta),
+	.preview :global(.bg-listing-card .price),
+	.preview :global(.bg-listing-card .saving) {
+		font-size: 14px;
+	}
 	.results :global(.bg-listing-card .favorite) {
 		top: 8px;
 		right: 8px;
@@ -1681,6 +1678,38 @@
 			gap: 20px 16px;
 		}
 	}
+	.peek-open {
+		position: absolute;
+		inset: 0;
+		border: 0;
+		border-radius: var(--bg-radius-card) var(--bg-radius-card) 0 0;
+		background: none;
+		cursor: pointer;
+	}
+	.peek-open:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: -4px;
+	}
+	@media (max-width: 899px) {
+		.page .tray-handle {
+			display: none;
+		}
+		.page.tray-closed :global(.maplibregl-ctrl-bottom-right) {
+			bottom: calc(84px + env(safe-area-inset-bottom) + 4px);
+		}
+		.page .tray.peek:not(.dragging) {
+			top: calc(100dvh - var(--peek-height) - env(safe-area-inset-bottom));
+		}
+		.page .tray.peek .tray-head {
+			flex: 0 0 auto;
+			box-sizing: border-box;
+			height: var(--peek-height);
+		}
+		.page .tray.peek .tray-actions,
+		.page .tray.peek:not(.dragging) .results {
+			visibility: hidden;
+		}
+	}
 	.map-failed {
 		grid-column: 1 / -1;
 		display: flex;
@@ -1710,6 +1739,9 @@
 		border-radius: calc(var(--bg-radius-photo) + 8px);
 		background: var(--bg-card);
 		transform-origin: 50% 100%;
+	}
+	.preview :global(.bg-listing-card .body) {
+		padding: 0 8px 8px;
 	}
 	.preview.below {
 		transform-origin: 50% 0;
