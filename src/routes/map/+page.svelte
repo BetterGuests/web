@@ -546,7 +546,12 @@
 
 	function mapPadding() {
 		const wide = viewportWidth >= TRAY_MIN_VIEWPORT;
-		return { left: trayOpen && wide ? TRAY_WIDTH + TRAY_GUTTER * 2 : 0, top: barHeight };
+		const sheetStage = trayStage === 'full' ? 'half' : trayStage;
+		return {
+			left: trayOpen && wide ? TRAY_WIDTH + TRAY_GUTTER * 2 : 0,
+			top: barHeight,
+			bottom: narrow ? Math.max(0, viewportHeight - stageTops[sheetStage]) : 0
+		};
 	}
 
 	function globeFitZoom(padding: { left: number; top: number }) {
@@ -574,6 +579,7 @@
 		const settled =
 			current.left === padding.left &&
 			current.top === padding.top &&
+			current.bottom === padding.bottom &&
 			(!atGlobe || Math.abs(map.map.getZoom() - fitZoom) < 0.01);
 		if (settled) return;
 		map.map.easeTo({
@@ -684,6 +690,7 @@
 			bearing: 0,
 			pitch: 0
 		};
+		map.map.setPadding(mapPadding());
 		map.fly(camera, { duration: RECENTER_SECONDS, altitudeStyle: 'overviewFirst' });
 	}
 
@@ -1064,7 +1071,7 @@
 		display: flex;
 		flex-direction: column;
 		width: min(var(--tray-width), calc(100% - 2 * var(--tray-gutter)));
-		border-radius: var(--bg-radius-card) var(--bg-radius-card) 0 0;
+		border-radius: 28px 28px 0 0;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
 		transform: translateY(100%);
@@ -1135,7 +1142,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		padding: 22px 20px 12px;
+		padding: 34px 20px 14px;
 		cursor: grab;
 		touch-action: none;
 	}
@@ -1144,7 +1151,7 @@
 	}
 	.grab {
 		position: absolute;
-		top: 8px;
+		top: 12px;
 		left: 50%;
 		width: 40px;
 		height: 4px;
