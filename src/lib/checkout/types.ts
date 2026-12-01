@@ -6,6 +6,9 @@ export interface ErrorMessage {
 	readonly body: string;
 	readonly canRetry: boolean;
 	readonly needsIdCheck?: boolean;
+	// The server's progressive rule wants a verified phone or the guest
+	// agreement first (code steps_required).
+	readonly needsBasics?: boolean;
 }
 
 export interface CardError {

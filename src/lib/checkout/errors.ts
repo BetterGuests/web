@@ -32,6 +32,21 @@ export function describeApiError(error: unknown): ErrorMessage {
 				canRetry: false
 			};
 		case 403:
+			if (error.code === 'steps_required') {
+				return {
+					title: 'Finish your account to book.',
+					body: 'Verify your mobile number and accept the guest agreement. It takes about a minute.',
+					canRetry: false,
+					needsBasics: true
+				};
+			}
+			if (error.code === 'booking_refused') {
+				return {
+					title: 'We can’t take this booking.',
+					body: 'If you think this is a mistake, contact support and we’ll look into it.',
+					canRetry: false
+				};
+			}
 			return {
 				title: 'Verify your ID to book.',
 				body: 'We need a current ID check before we can hold your dates.',
