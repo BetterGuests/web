@@ -278,23 +278,25 @@
 		font-size: 18px;
 		font-weight: 600;
 	}
+	.bg-stay-row {
+		gap: 24px;
+	}
 	h3 {
-		margin: 0;
+		margin: 0 0 -8px;
 		color: var(--bg-ink-2);
 		font-size: 14px;
 		font-weight: 600;
 	}
 	.bg-stay-list {
 		--stay-column: clamp(240px, 24vw, 300px);
-		--stay-column-gap: 20px;
-		margin-block: calc(-1 * var(--stay-focus-room));
-		margin-inline: 0;
-		padding-inline: 0;
+		--stay-column-gap: 16px;
+		--gutter: var(--sheet-gutter, 20px);
+		overscroll-behavior-x: auto;
 	}
 	.ideas {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
-		gap: 12px;
+		gap: 16px;
 		margin: 0;
 		padding: 0;
 		list-style: none;

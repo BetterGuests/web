@@ -102,10 +102,16 @@
 
 <style>
 	.tool {
+		--sheet-gutter: 28px;
 		display: flex;
 		flex-direction: column;
 		min-width: 0;
 		min-height: 100%;
+	}
+	@media (max-width: 720px) {
+		.tool {
+			--sheet-gutter: 16px;
+		}
 	}
 	.tool :global(.screen) {
 		gap: 20px;
