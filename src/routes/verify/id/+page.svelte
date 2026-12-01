@@ -5,6 +5,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { safeNextPath } from '#lib/auth/paths.ts';
+	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import { BrandLoader, Button, Checkbox, TopBar } from '#lib/brand/index.ts';
 	import ChoiceTiles from '#lib/components/ChoiceTiles.svelte';
 	import Dropdown from '#lib/components/Dropdown.svelte';
@@ -194,6 +195,11 @@
 			view = target;
 			if (target === 'handoff') poll();
 		} catch (error) {
+			const confirmAge = ageConfirmationPath(error, `${page.url.pathname}${page.url.search}`);
+			if (confirmAge) {
+				await leave(confirmAge);
+				return;
+			}
 			if (await termsChanged()) return;
 			message = failureOf(error).message || 'We couldn’t start the check. Try again.';
 		} finally {

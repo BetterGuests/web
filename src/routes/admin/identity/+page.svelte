@@ -16,7 +16,8 @@
 		fields_inconsistent: 'Barcode details don’t fit together',
 		quality_low: 'Blurry, glare or dark photo',
 		processing_error: 'Automatic check failed; review by eye',
-		unsupported_document: 'Unsupported document'
+		unsupported_document: 'Unsupported document',
+		under_age: 'Birth date on the ID is under 18'
 	};
 	const REJECT_REASONS = [
 		['unreadable', 'Unreadable'],
