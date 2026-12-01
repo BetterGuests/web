@@ -1,14 +1,20 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	let { title, children }: { title: string; children: Snippet } = $props();
+	interface Props {
+		title: string;
+		bare?: boolean;
+		children: Snippet;
+	}
+
+	let { title, bare = false, children }: Props = $props();
 </script>
 
 <svelte:head>
-	<title>{title} · Hosting · Better Guests</title>
+	{#if !bare}<title>{title} · Hosting · Better Guests</title>{/if}
 </svelte:head>
 
-<h1>{title}</h1>
+{#if !bare}<h1>{title}</h1>{/if}
 {@render children()}
 
 <style>

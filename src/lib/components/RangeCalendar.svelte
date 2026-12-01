@@ -333,11 +333,11 @@
 	}
 	@media (hover: hover) {
 		.day:hover:not(:disabled):not(.start):not(.end) {
-			background: color-mix(in srgb, var(--bg-ink) 7%, transparent);
+			background: var(--bg-sunken);
 			box-shadow: inset 0 0 0 1.5px var(--bg-ink);
 		}
 		.nav:hover {
-			background: color-mix(in srgb, var(--bg-ink) 7%, transparent);
+			background: var(--bg-sunken);
 		}
 	}
 

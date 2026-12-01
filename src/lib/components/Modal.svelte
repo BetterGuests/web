@@ -12,6 +12,7 @@
 		narrow?: boolean;
 		bare?: boolean;
 		sheet?: boolean;
+		grab?: boolean;
 		compact?: boolean;
 		confirm?: boolean;
 		even?: boolean;
@@ -30,6 +31,7 @@
 		narrow = false,
 		bare = false,
 		sheet = false,
+		grab = false,
 		compact = false,
 		confirm = false,
 		even = false,
@@ -60,6 +62,42 @@
 			target.style.removeProperty('--keyboard-inset');
 		};
 	});
+
+	const PULL_TO_CLOSE = 96;
+	let pullStart: number | null = null;
+	let pulled = 0;
+
+	$effect(() => {
+		if (open) dialog?.style.removeProperty('translate');
+	});
+
+	function startPull(event: PointerEvent) {
+		if (!grab || !(event.currentTarget instanceof HTMLElement)) return;
+		if (event.target instanceof Element && event.target.closest('button')) return;
+		pullStart = event.clientY;
+		pulled = 0;
+		event.currentTarget.setPointerCapture(event.pointerId);
+	}
+
+	function movePull(event: PointerEvent) {
+		if (pullStart === null || !dialog) return;
+		pulled = Math.max(0, event.clientY - pullStart);
+		dialog.style.translate = `0 ${pulled}px`;
+	}
+
+	function endPull() {
+		if (pullStart === null || !dialog) return;
+		pullStart = null;
+		if (pulled > PULL_TO_CLOSE && allowsClosing()) {
+			dialog.close();
+			return;
+		}
+		dialog.animate([{ translate: `0 ${pulled}px` }, { translate: '0 0' }], {
+			duration: 200,
+			easing: 'ease-out'
+		});
+		dialog.style.removeProperty('translate');
+	}
 
 	function allowsClosing(): boolean {
 		return canClose?.() ?? true;
@@ -103,6 +141,7 @@
 	class:compact
 	class:confirm
 	class:even
+	class:grab
 	class:solo-back={backReplacesClose && !!onback}
 	aria-label={title}
 	onclose={handleClose}
@@ -111,7 +150,16 @@
 	onclick={handleBackdrop}
 >
 	<div class="sheet">
-		<header class="head" class:backed={!!onback}>
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
+		<header
+			class="head"
+			class:backed={!!onback}
+			onpointerdown={startPull}
+			onpointermove={movePull}
+			onpointerup={endPull}
+			onpointercancel={endPull}
+		>
+			{#if grab}<span class="grabber" aria-hidden="true"></span>{/if}
 			{#if !compact && !(backReplacesClose && onback)}
 				<div class="dismiss">
 					<CloseButton tone={confirm ? 'bare' : 'solid'} onclick={requestClose} />
@@ -458,6 +506,28 @@
 	}
 	.modal.even .body {
 		padding: 0 12px 12px;
+	}
+
+	.grabber {
+		display: none;
+	}
+	@media (max-width: 720px) {
+		.modal.grab .head {
+			position: relative;
+			padding-top: 20px;
+			touch-action: none;
+		}
+		.grabber {
+			position: absolute;
+			top: 8px;
+			left: 50%;
+			display: block;
+			width: 36px;
+			height: 5px;
+			border-radius: var(--bg-radius-pill);
+			background: var(--bg-clear);
+			translate: -50% 0;
+		}
 	}
 
 	@media (prefers-reduced-motion: no-preference) and (max-width: 720px) {

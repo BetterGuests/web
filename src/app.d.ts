@@ -14,6 +14,7 @@ declare global {
 			checkoutStep?: string;
 			nearbyMap?: string;
 			listingTool?: OpenListingTool;
+			reservation?: string;
 		}
 		interface PageData {
 			visitor?: Visitor;

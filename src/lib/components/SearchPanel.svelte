@@ -753,16 +753,16 @@
 	}
 	@media (hover: hover) {
 		.place:hover {
-			background: color-mix(in srgb, var(--bg-ink) 7%, transparent);
+			background: var(--bg-sunken);
 		}
 		.chip:hover,
 		.tile:hover {
 			border-color: var(--bg-ink);
-			background: color-mix(in srgb, var(--bg-ink) 7%, transparent);
+			background: var(--bg-sunken);
 		}
 		.round:hover:not(:disabled) {
 			border-color: var(--bg-ink);
-			background: color-mix(in srgb, var(--bg-ink) 7%, transparent);
+			background: var(--bg-sunken);
 		}
 		.seg button:not(.on):hover {
 			background: color-mix(in srgb, var(--bg-ink) 7%, transparent);

@@ -203,7 +203,7 @@
 	}
 	@media (hover: hover) {
 		.xfield:not(.active):hover {
-			background: color-mix(in srgb, var(--bg-ink) 7%, transparent);
+			background: var(--bg-sunken);
 		}
 	}
 </style>

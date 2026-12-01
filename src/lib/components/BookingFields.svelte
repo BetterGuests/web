@@ -650,14 +650,14 @@
 	@media (hover: hover) {
 		.date:hover,
 		.guest-field:hover {
-			background: color-mix(in srgb, var(--bg-ink) 7%, transparent);
+			background: var(--bg-sunken);
 		}
 		.edit:hover:not(.active) {
-			background: color-mix(in srgb, var(--bg-ink) 7%, transparent);
+			background: var(--bg-sunken);
 		}
 		.link:hover,
 		.clear:hover {
-			background: color-mix(in srgb, var(--bg-ink) 7%, transparent);
+			background: var(--bg-sunken);
 		}
 		.close:hover {
 			background: color-mix(in srgb, var(--bg-ink) 82%, var(--bg-ground));
