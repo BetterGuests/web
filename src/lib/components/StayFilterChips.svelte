@@ -7,6 +7,7 @@
 		toggledAmenity
 	} from '#lib/stays/stayFilters.ts';
 	import { formatUsd } from '#lib/stays/stayPricing.ts';
+	import { smartSearchFlag } from '#lib/stays/smartSearchFlag.svelte.ts';
 	import type { StayFilters, StayTypeFilter } from '#lib/stays/types.ts';
 
 	interface Props {
@@ -39,7 +40,7 @@
 </script>
 
 <div class="chips" role="group" aria-label="Quick filters">
-	{#if filters.guests > DEFAULT_FILTERS.guests}
+	{#if smartSearchFlag.on && filters.guests > DEFAULT_FILTERS.guests}
 		<button
 			type="button"
 			aria-pressed="true"
@@ -50,7 +51,7 @@
 			{filters.guests}+ guests
 		</button>
 	{/if}
-	{#if priceLabel}
+	{#if smartSearchFlag.on && priceLabel}
 		<button type="button" aria-pressed="true" onclick={clearPrice}>{priceLabel}</button>
 	{/if}
 	{#if filters.propertyType !== 'Any'}

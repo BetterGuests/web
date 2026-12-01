@@ -6,7 +6,8 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import SearchPanel from '#lib/components/SearchPanel.svelte';
 	import { recordSearch } from '#lib/stays/recentSearches.ts';
-	import { WHERE_PLACEHOLDER, isDescription } from '#lib/stays/smartSearch.ts';
+	import { wherePlaceholder } from '#lib/stays/smartSearch.ts';
+	import { describesTrip, smartSearchFlag } from '#lib/stays/smartSearchFlag.svelte.ts';
 	import { smartSearch } from '#lib/stays/smartSearch.svelte.ts';
 	import type { Search, SearchPanel as PanelName } from '#lib/stays/types.ts';
 	import { morph } from '#lib/ui/morph.ts';
@@ -102,7 +103,7 @@
 	});
 
 	function submitSearch(event: SubmitEvent) {
-		if (!isDescription(criteria.where)) {
+		if (!describesTrip(criteria.where)) {
 			recordSearch({ where: criteria.where, when: search.whenText });
 			void shareInterest({ place: criteria.where });
 		}
@@ -177,7 +178,7 @@
 						<input
 							class="where-input"
 							name="where"
-							placeholder={WHERE_PLACEHOLDER}
+							placeholder={wherePlaceholder(smartSearchFlag.on)}
 							aria-label="Search locations"
 							autocomplete="off"
 							bind:value={criteria.where}

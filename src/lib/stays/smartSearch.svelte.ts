@@ -5,7 +5,8 @@ import { interpretSearch } from '#lib/api/searchAssist.ts';
 import { failureOf } from '#lib/api/api.ts';
 import { shareInterest } from '#lib/api/emailPreferences.ts';
 import { recordSearch } from '#lib/stays/recentSearches.ts';
-import { isDescription, resultParams, unmatchedNotice } from '#lib/stays/smartSearch.ts';
+import { resultParams, unmatchedNotice } from '#lib/stays/smartSearch.ts';
+import { describesTrip } from '#lib/stays/smartSearchFlag.svelte.ts';
 import { guestsFromText, whenFromText } from '#lib/stays/searchText.ts';
 import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
 import type { Search } from '#lib/stays/types.ts';
@@ -56,7 +57,7 @@ async function describeSearch(search: Search, text: string): Promise<void> {
 
 export function takeDescribedSearch(event: SubmitEvent, search: Search): boolean {
 	const text = search.state.where.trim();
-	if (!isDescription(text)) return false;
+	if (!describesTrip(text)) return false;
 	event.preventDefault();
 	if (!smartSearch.busy) void describeSearch(search, text);
 	return true;

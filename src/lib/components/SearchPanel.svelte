@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { WHERE_PLACEHOLDER, isDescription } from '#lib/stays/smartSearch.ts';
+	import { wherePlaceholder } from '#lib/stays/smartSearch.ts';
+	import { describesTrip, smartSearchFlag } from '#lib/stays/smartSearchFlag.svelte.ts';
 	import { fade } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
 	import { motionMs } from '#lib/ui/motion.ts';
@@ -89,7 +90,7 @@
 		PLACES.some((place) => place.value.toLowerCase() === typedWhere.toLowerCase())
 	);
 	const offerTypedSearch = $derived(typedWhere !== '' && !typedIsSuggestion);
-	const typedIsDescription = $derived(isDescription(typedWhere));
+	const typedIsDescription = $derived(describesTrip(typedWhere));
 </script>
 
 {#snippet tile(art: CityArt)}
@@ -334,7 +335,7 @@
 							<input
 								class="where-input"
 								form={formId}
-								placeholder={WHERE_PLACEHOLDER}
+								placeholder={wherePlaceholder(smartSearchFlag.on)}
 								aria-label="Search locations"
 								autocomplete="off"
 								bind:value={criteria.where}

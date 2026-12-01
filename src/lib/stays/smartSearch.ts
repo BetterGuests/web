@@ -5,7 +5,8 @@ import type { Interpretation, StayFilters, StayType, StayTypeFilter } from '#lib
 
 type QueryReader = Pick<URLSearchParams, 'get'>;
 
-export const WHERE_PLACEHOLDER = 'City, or “cabin for 4 with a pool”';
+const PLACE_PLACEHOLDER = 'Search locations…';
+const DESCRIPTION_PLACEHOLDER = 'City, or “cabin for 4 with a pool”';
 
 const LONGEST_PLACE_NAME_IN_WORDS = 5;
 const DESCRIPTION_SIGNS =
@@ -32,6 +33,10 @@ const PROPERTY_TYPES_BY_KEY: Readonly<Record<string, StayType>> = {
 	cabin: 'Cabin',
 	cottage: 'Cottage'
 };
+
+export function wherePlaceholder(describing: boolean): string {
+	return describing ? DESCRIPTION_PLACEHOLDER : PLACE_PLACEHOLDER;
+}
 
 export function isDescription(text: string): boolean {
 	const words = text.trim().split(/\s+/);

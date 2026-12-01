@@ -26,6 +26,7 @@
 	import SearchGoo from '#lib/components/SearchGoo.svelte';
 	import SearchSheet from '#lib/components/SearchSheet.svelte';
 	import { takeDescribedSearch } from '#lib/stays/smartSearch.svelte.ts';
+	import { loadSmartSearchFlag } from '#lib/stays/smartSearchFlag.svelte.ts';
 	import BurgerIcon from '#lib/components/BurgerIcon.svelte';
 	import { morph } from '#lib/ui/morph.ts';
 	import { tintRoot } from '#lib/ui/rootTint.ts';
@@ -109,6 +110,10 @@
 		if (search && takeDescribedSearch(event, search)) return;
 		onsearch?.(event);
 	}
+
+	$effect(() => {
+		if (search) void loadSmartSearchFlag();
+	});
 
 	const ctx = useClerkContext();
 	const signedIn = $derived(Boolean(ctx.auth.userId));
