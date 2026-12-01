@@ -78,7 +78,25 @@ void test('the server announces the optional selfie without requiring it', () =>
 void test('the selfie terms say it is optional, where it is not offered, and when results are erased', () => {
 	const text = JSON.stringify(disclosureFor(FACE_VERSION));
 	assert.match(text, /optional/i);
-	assert.match(text, /Colorado, Illinois, Maryland, Texas or Washington/);
+	assert.match(text, /Colorado, Illinois, Maryland, Oregon, Texas or Washington/);
 	assert.match(text, /until a team member decides your check, then erased/);
 	assert.doesNotMatch(text, /3 years/);
+});
+
+void test('the biometric policy is public and covers what BIPA 15(a) asks for', async () => {
+	const { pages } = await import('#lib/content/legal.ts');
+	const policy = JSON.stringify(pages['biometric-policy']);
+	assert.ok(pages['biometric-policy']?.legal, 'public legal page');
+	assert.match(policy, /Retention and destruction schedule/);
+	assert.match(policy, /never later than 3 years/);
+	assert.match(policy, /sell, lease, trade or otherwise profit/);
+	assert.match(policy, /Colorado, Illinois, Maryland, Oregon, Texas or Washington/);
+});
+
+void test('the selfie consent is a written release signed electronically', () => {
+	const label = disclosureFor(FACE_VERSION)?.consentLabel ?? '';
+	assert.match(label, /written consent/);
+	assert.match(label, /sign electronically/);
+	assert.match(JSON.stringify(disclosureFor(FACE_VERSION)), /Oregon/);
+	assert.match(JSON.stringify(disclosureFor(FACE_VERSION)), /adults/);
 });

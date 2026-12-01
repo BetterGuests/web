@@ -14,6 +14,7 @@ const DOCUMENT_POLICY_UPDATED = 'November 29, 2026';
 const ANALYTICS_UPDATED = 'November 27, 2026';
 const PICKS_UPDATED = 'November 29, 2026';
 const CLEANING_FEE_UPDATED = 'November 29, 2026';
+const BIOMETRIC_POLICY_UPDATED = 'November 30, 2026';
 
 export const pages: Readonly<Record<string, LegalPage>> = {
 	privacy: {
@@ -401,7 +402,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 			{
 				heading: 'How it is checked',
 				body: [
-					'Our own server reads the barcode or the passport’s machine-readable lines, then a member of our team looks at the photos. We do not scan or measure your face, we do not ask for a selfie, and we do not send your ID to another verification company or to AI services.'
+					'Our own server reads the barcode or the passport’s machine-readable lines, then a member of our team looks at the photos. Unless you choose the optional selfie, we do not scan or measure your face. We do not send your ID or selfie to another verification company or to AI services. The optional selfie is covered by our biometric data policy at better-guests.com/biometric-policy.'
 				]
 			},
 			{
@@ -435,6 +436,64 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				]
 			},
 			{ heading: 'Contact', body: [`Questions or deletion requests: ${CONTACT_PRIVACY}`] }
+		]
+	},
+	'biometric-policy': {
+		title: 'Biometric data policy',
+		lead: 'How we handle face data from the optional selfie check, how long we keep it, and when we destroy it.',
+		legal: true,
+		updated: BIOMETRIC_POLICY_UPDATED,
+		sections: [
+			{
+				heading: 'When this applies',
+				body: [
+					'Only if you choose the optional selfie when you verify your ID. Verifying with your ID alone never involves face data, and choosing not to add a selfie never stops you from booking or hosting.'
+				]
+			},
+			{
+				heading: 'Who can choose it',
+				list: [
+					'Adults who have confirmed their age.',
+					'People who live in, and are in, a US state where we offer it. We don’t offer it if you live in or are in Colorado, Illinois, Maryland, Oregon, Texas or Washington, or if you are outside the United States.',
+					'If your license or state ID turns out to be from one of those states, we don’t compare faces and we delete your selfie unread.'
+				]
+			},
+			{
+				heading: 'What we collect and why',
+				body: [
+					'A selfie. Our own server measures the face in your selfie and the face on your ID photo and scores how alike they are. The only purpose is to help a member of our team decide whether the ID is yours. A person always makes the decision; the score never passes or fails you by itself.'
+				]
+			},
+			{
+				heading: 'Retention and destruction schedule',
+				list: [
+					'Face measurements: never saved. They exist only in memory for the comparison and are discarded within seconds.',
+					'The similarity score, whether a comparison ran, and whether more than one face was in the selfie: destroyed as soon as your check is decided.',
+					'Your selfie photo: deleted with your ID photos within minutes of the decision, or after 7 days if no one has reviewed it, or when you cancel.',
+					'In every case we destroy biometric data once the purpose of collecting it has been satisfied, and never later than 3 years after your last interaction with us, whichever comes first. A court order or legal hold can require us to keep it longer, and copies in encrypted backups remain until those backups expire.'
+				]
+			},
+			{
+				heading: 'No sale, no sharing',
+				body: [
+					'We never sell, lease, trade or otherwise profit from biometric data. We don’t disclose it to anyone outside BetterGuests unless you agree, it is needed to finish a transaction you asked for, or the law, a valid warrant or a subpoena requires it. The comparison runs on our own servers; no outside company or AI service receives your selfie.'
+				]
+			},
+			{
+				heading: 'How we protect it',
+				body: [
+					'We store and protect biometric data with at least the same care we use for other confidential and sensitive information: a private storage area, access limited to the team members who review ID checks, a record of every view, and encryption in transit and at rest.'
+				]
+			},
+			{
+				heading: 'Your consent and your choices',
+				list: [
+					'We ask for your written consent, signed electronically on screen, before we collect any selfie. It is separate from our terms.',
+					'Before you send your check, you can switch to ID only and your selfie is deleted.',
+					`You can ask what we hold about you, or ask us to delete it, at ${CONTACT_PRIVACY}.`
+				]
+			},
+			{ heading: 'Contact', body: [`Questions: ${CONTACT_PRIVACY}`] }
 		]
 	},
 	'email-preferences': {
@@ -531,5 +590,6 @@ export const legalFooterLinks: readonly FooterLink[] = [
 	{ href: '/dmca', label: 'Copyright' },
 	{ href: '/accessibility', label: 'Accessibility' },
 	{ href: '/identity-verification', label: 'Identity verification' },
+	{ href: '/biometric-policy', label: 'Biometric data policy' },
 	{ href: '/email-preferences', label: 'Email preferences' }
 ];

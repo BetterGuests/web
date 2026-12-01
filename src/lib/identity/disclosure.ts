@@ -59,7 +59,11 @@ const FACE_ITEMS: readonly DisclosureItem[] = [
 	},
 	{
 		heading: 'Where it’s offered',
-		body: 'Not if you live in or are in Colorado, Illinois, Maryland, Texas or Washington, or outside the United States. If your ID is from one of those states, we don’t compare faces and we delete your selfie unread.'
+		body: 'Only for adults who have confirmed their age. Not if you live in or are in Colorado, Illinois, Maryland, Oregon, Texas or Washington, or outside the United States. If your ID is from one of those states, we don’t compare faces and we delete your selfie unread.'
+	},
+	{
+		heading: 'Our biometric data policy',
+		body: 'Our public policy at better-guests.com/biometric-policy sets out how long we keep face data and when we destroy it: measurements are never saved, results are destroyed when your check is decided, and nothing is kept past 3 years in any case.'
 	},
 	...DOCUMENT_ITEMS.map((item) => ({
 		heading: item.heading,
@@ -81,7 +85,7 @@ const DISCLOSURES: Record<string, Disclosure> = {
 	[FACE_VERSION]: {
 		items: FACE_ITEMS,
 		consentLabel:
-			'I give my written consent for BetterGuest to collect my ID photos and selfie, measure and compare the faces in them, and keep the result as described above.'
+			'I give my written consent, which I sign electronically by checking this box, for BetterGuest to collect my ID photos and selfie, measure and compare the faces in them, and keep and destroy the result as described above and in the biometric data policy.'
 	}
 };
 
