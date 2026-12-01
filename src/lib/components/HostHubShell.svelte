@@ -14,6 +14,7 @@
 	import { HOST_TABS } from '#lib/content/dashboardTabs.ts';
 	import type { BlockedDates } from '#lib/stays/calendarSync.ts';
 	import { setHostHub } from '#lib/stays/hostHub.ts';
+	import { hubSkeletonIsWide, hubSkeletonView } from '#lib/stays/hubSkeleton.ts';
 	import type { HostListing } from '#lib/stays/hostListings.ts';
 	import { pmsImports } from '#lib/stays/pmsImports.svelte.ts';
 
@@ -31,15 +32,8 @@
 	let blocks = $state<Record<string, BlockedDates[]>>({});
 	let failure = $state<unknown>(null);
 
-	const wide = $derived(
-		page.route.id === '/hosting/payouts' || page.route.id === '/hosting/reviews'
-	);
-	const railed = $derived(!wide);
-	const skeletonView = $derived.by(() => {
-		if (wide) return 'payouts';
-		if (page.params.bookingId) return 'reservation';
-		return page.params.listingId ? 'listing' : 'overview';
-	});
+	const skeletonView = $derived(hubSkeletonView(page.route.id, page.params));
+	const railed = $derived(!hubSkeletonIsWide(skeletonView));
 	const stayListingId = $derived(
 		bookings.find((booking) => booking.id === page.params.bookingId)?.listingId
 	);
