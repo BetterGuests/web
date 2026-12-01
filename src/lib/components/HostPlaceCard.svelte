@@ -20,8 +20,8 @@
 
 	const next = $derived(progress?.next ?? (listing.published ? 'view' : 'publish'));
 	const href = $derived.by(() => {
-		if (next === 'view') return resolve('/stays/[id]', { id: listing.id });
 		const params = { listingId: listing.id };
+		if (next === 'view') return resolve('/hosting/listings/[listingId]', params);
 		if (next === 'photos') return resolve('/hosting/listings/[listingId]/photos', params);
 		if (next === 'price') return resolve('/hosting/listings/[listingId]/price', params);
 		return resolve('/hosting/listings/[listingId]/publish', params);

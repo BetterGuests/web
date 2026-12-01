@@ -40,7 +40,7 @@
 <ul class="chores">
 	{#each chores as chore, index (chore.label)}
 		<li class:done={index < ticked}>
-			<img src={chore.art} alt="" width="40" height="40" />
+			<img src={chore.art} alt="" width="80" height="80" />
 			<span>{chore.label}</span>
 			<CheckMark checked={index < ticked} size={26} />
 		</li>
@@ -51,8 +51,8 @@
 	.chores {
 		display: flex;
 		flex-direction: column;
-		gap: 10px;
-		width: min(100%, 320px);
+		gap: 12px;
+		width: min(100%, 360px);
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -61,7 +61,7 @@
 		display: flex;
 		align-items: center;
 		gap: 12px;
-		padding: 10px 14px;
+		padding: 2px 14px;
 		border-radius: 18px;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-raised);
@@ -70,8 +70,8 @@
 		font-weight: 500;
 	}
 	img {
-		width: 40px;
-		height: 40px;
+		width: 80px;
+		height: 80px;
 		object-fit: contain;
 	}
 	span {
@@ -86,16 +86,21 @@
 		}
 	}
 	@media (max-width: 720px) {
-		.chores {
-			gap: 4px;
-		}
 		li {
-			padding: 3px 12px;
-			font-size: 13px;
+			padding: 4px 14px;
 		}
 		img {
-			width: 26px;
-			height: 26px;
+			width: 64px;
+			height: 64px;
+		}
+	}
+	@media (max-width: 720px) and (max-height: 740px) {
+		.chores {
+			gap: 8px;
+		}
+		img {
+			width: 44px;
+			height: 44px;
 		}
 	}
 </style>

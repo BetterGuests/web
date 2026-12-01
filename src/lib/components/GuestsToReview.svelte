@@ -35,11 +35,11 @@
 </script>
 
 {#if failed}
-	<RetryCard message="We could not check for guests to review." busy={loading} onretry={load} />
+	<RetryCard message="We could not load guests to review." busy={loading} onretry={load} />
 {:else if guests.length}
 	<section class="guests" aria-labelledby="guests-to-review">
 		<h2 id="guests-to-review">Review your guests</h2>
-		<p class="sub">Three quick taps each. It helps other hosts say yes.</p>
+		<p class="sub">Your ratings are shown to other hosts.</p>
 		<ul>
 			{#each guests as guest (guest.bookingId)}
 				<li>

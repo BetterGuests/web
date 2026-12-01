@@ -1,4 +1,5 @@
 .leather {
+	--leather-time: 420ms;
 	position: relative;
 	display: flex;
 	align-items: center;
@@ -19,13 +20,12 @@
 	outline: 2px dashed rgba(255, 232, 210, 0.75);
 	outline-offset: -5px;
 	box-shadow:
-		inset 0 1px 0 rgba(255, 226, 205, 0.4),
-		inset 0 -2px 6px rgba(90, 30, 0, 0.35),
-		0 2px 4px rgba(0, 0, 0, 0.18);
+		inset 0 1px 0 var(--leather-gleam, rgba(255, 226, 205, 0.4)),
+		inset 0 -2px 6px var(--leather-edge-shade, rgba(90, 30, 0, 0.35)),
+		inset 0 0 0 100vmax var(--leather-veil, rgba(64, 18, 0, 0));
 	transition:
-		background var(--bg-hover-time) var(--bg-hover-ease),
-		outline-color var(--bg-hover-time) var(--bg-hover-ease),
-		color var(--bg-hover-time) var(--bg-hover-ease);
+		box-shadow var(--leather-time) ease-in-out,
+		outline-color var(--leather-time) ease-in-out;
 }
 .leather::before {
 	content: '';
@@ -39,10 +39,50 @@
 }
 .leather:hover {
 	color: #ffffff;
-	background: radial-gradient(120% 160% at 30% 0%, #f0701f 0%, var(--bg-accent) 55%, #c74a08 100%);
-	opacity: 0.9;
 }
-.leather:focus-visible {
+@media (hover: hover) {
+	.leather:not(:disabled):not([aria-disabled]):hover {
+		--leather-veil: rgba(64, 18, 0, 0.22);
+	}
+}
+.leather .label {
+	position: relative;
+}
+@property --leather-shine-rest {
+	syntax: '<color>';
+	inherits: false;
+	initial-value: #ffffff;
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+	.leather .label {
+		background-image: linear-gradient(
+			100deg,
+			var(--leather-shine-rest) 40%,
+			#ffffff 50%,
+			var(--leather-shine-rest) 60%
+		);
+		background-size: 250% 100%;
+		background-position: 100% 0;
+		background-clip: text;
+		-webkit-text-fill-color: transparent;
+		transition: --leather-shine-rest 320ms ease-in-out;
+	}
+	@media (hover: hover) {
+		.leather:not(:disabled):not([aria-disabled]):hover .label {
+			--leather-shine-rest: rgba(255, 255, 255, 0.6);
+			animation: leather-shine 2s linear infinite;
+		}
+	}
+}
+@keyframes leather-shine {
+	from {
+		background-position: 100% 0;
+	}
+	to {
+		background-position: 0% 0;
+	}
+}
+:root[data-keyboard-nav] .leather:focus-visible {
 	outline: 2px solid #ffffff;
 	outline-offset: 2px;
 }

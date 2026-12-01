@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { watchKeyboardInset } from '#lib/ui/keyboardInset.ts';
+	import { showDialog } from '#lib/ui/showDialog.ts';
+	import CloseButton from '#lib/brand/components/CloseButton.svelte';
 	import type { Snippet } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 
@@ -7,8 +10,12 @@
 		title?: string;
 		wide?: boolean;
 		narrow?: boolean;
-		small?: boolean;
 		bare?: boolean;
+		sheet?: boolean;
+		compact?: boolean;
+		confirm?: boolean;
+		even?: boolean;
+		backReplacesClose?: boolean;
 		children: Snippet;
 		footer?: Snippet;
 		canClose?: () => boolean;
@@ -21,8 +28,12 @@
 		title = '',
 		wide = false,
 		narrow = false,
-		small = false,
 		bare = false,
+		sheet = false,
+		compact = false,
+		confirm = false,
+		even = false,
+		backReplacesClose = false,
 		children,
 		footer,
 		canClose,
@@ -34,8 +45,20 @@
 
 	$effect(() => {
 		if (!dialog) return;
-		if (open && !dialog.open) dialog.showModal();
+		if (open && !dialog.open) showDialog(dialog);
 		if (!open && dialog.open) dialog.close();
+	});
+
+	$effect(() => {
+		const target = dialog;
+		if (!target || !open || !compact) return;
+		const stop = watchKeyboardInset((inset) => {
+			target.style.setProperty('--keyboard-inset', `${inset}px`);
+		});
+		return () => {
+			stop();
+			target.style.removeProperty('--keyboard-inset');
+		};
 	});
 
 	function allowsClosing(): boolean {
@@ -48,7 +71,7 @@
 
 	function handleClose() {
 		if (open && !allowsClosing()) {
-			dialog?.showModal();
+			if (dialog) showDialog(dialog);
 			return;
 		}
 		open = false;
@@ -76,6 +99,11 @@
 	class:wide
 	class:narrow
 	class:bare
+	class:tall={sheet}
+	class:compact
+	class:confirm
+	class:even
+	class:solo-back={backReplacesClose && !!onback}
 	aria-label={title}
 	onclose={handleClose}
 	oncancel={handleCancel}
@@ -83,22 +111,18 @@
 	onclick={handleBackdrop}
 >
 	<div class="sheet">
-		<header class="head">
+		<header class="head" class:backed={!!onback}>
+			{#if !compact && !(backReplacesClose && onback)}
+				<div class="dismiss">
+					<CloseButton tone={confirm ? 'bare' : 'solid'} onclick={requestClose} />
+				</div>
+			{/if}
 			{#if onback}
-				<button class="close" type="button" aria-label="Back" onclick={onback}>
+				<button class="back" type="button" aria-label="Back" onclick={onback}>
 					<Icon name="back" size={18} />
 				</button>
 			{/if}
-			<button
-				class="close"
-				class:end={!!onback}
-				type="button"
-				aria-label="Close"
-				onclick={requestClose}
-			>
-				<Icon name="close" size={18} />
-			</button>
-			{#if title && !bare}{#key title}<h2 class="serif title" class:small>{title}</h2>{/key}{/if}
+			{#if title && !bare}{#key title}<h2 class="serif title">{title}</h2>{/key}{/if}
 		</header>
 		<div class="body">
 			{@render children()}
@@ -159,52 +183,64 @@
 		max-height: inherit;
 	}
 	.head {
-		position: relative;
-		display: flex;
+		--head-side: 44px;
+		display: grid;
 		flex: 0 0 auto;
+		grid-template-columns: var(--head-side) minmax(0, 1fr) var(--head-side);
+		grid-auto-rows: minmax(44px, auto);
 		align-items: center;
-		justify-content: center;
-		min-height: 64px;
-		padding: 0 64px;
-		border-bottom: 1px solid var(--bg-hairline);
+		column-gap: 8px;
+		padding: 12px;
+	}
+	.head.backed {
+		--head-side: 92px;
 	}
 	.head h2 {
+		grid-area: 1 / 2;
+		justify-self: center;
+		max-width: 100%;
 		margin: 0;
 		overflow: hidden;
 		font-family: var(--bg-sans);
-		font-size: 24px;
-		font-weight: 500;
-		letter-spacing: -0.06em;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+		font-size: 16px;
+		font-weight: 500;
+		line-height: 1.3;
+		letter-spacing: -0.03em;
 	}
-	.close {
-		position: absolute;
-		top: 50%;
-		left: 16px;
+	.dismiss {
+		grid-area: 1 / 1;
+		justify-self: start;
+	}
+	.back {
+		grid-area: 1 / 1;
+		justify-self: start;
+		margin-left: 48px;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		width: 36px;
-		height: 36px;
+		width: 44px;
+		height: 44px;
 		padding: 0;
 		border: 0;
 		border-radius: var(--bg-radius-pill);
 		background: transparent;
 		color: var(--bg-ink);
 		cursor: pointer;
-		transform: translateY(-50%);
 		user-select: none;
 		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
 	}
-	.close.end {
-		right: 16px;
-		left: auto;
+	.modal.solo-back .head.backed {
+		--head-side: 44px;
 	}
-	.close:hover {
+	.modal.solo-back .back {
+		margin-left: 0;
+	}
+	.back:hover {
 		background: var(--bg-sunken);
 	}
-	.close:focus-visible {
+	.back:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}
@@ -223,23 +259,10 @@
 	.modal.bare .head {
 		position: absolute;
 		top: 0;
-		right: 0;
+		left: 0;
 		z-index: 2;
-		min-height: 0;
-		padding: 0;
-		border-bottom: 0;
-	}
-	.modal.bare .close {
-		top: 16px;
-		right: 16px;
-		left: auto;
-		background: var(--bg-card);
-		box-shadow: inset 0 0 0 1px var(--bg-secondary-border);
-		transform: none;
-	}
-	.modal.bare .close:hover {
-		background: var(--bg-card);
-		box-shadow: inset 0 0 0 1px var(--bg-secondary-border-hover);
+		display: flex;
+		padding: 16px;
 	}
 	.modal.bare .body {
 		display: flex;
@@ -287,10 +310,6 @@
 			opacity: 0;
 		}
 	}
-	.title.small {
-		font-size: 18px;
-		line-height: 1.3;
-	}
 	.title {
 		animation: bg-fade-in var(--motion-fast) var(--ease-out);
 	}
@@ -309,10 +328,62 @@
 		}
 	}
 
+	.modal.tall {
+		width: min(568px, calc(100% - 32px));
+		height: min(86vh, 860px);
+	}
+	@supports (height: 1dvh) {
+		.modal.tall {
+			height: min(86dvh, 860px);
+		}
+	}
+	.modal.tall .sheet {
+		height: 100%;
+	}
+	.modal.tall .head {
+		--head-side: 44px;
+	}
+	.modal.tall .dismiss {
+		grid-column: 3;
+		justify-self: end;
+	}
+	.modal.tall .back {
+		margin-left: 0;
+	}
+
+	.modal.tall.compact {
+		height: 360px;
+		max-height: calc(100dvh - var(--keyboard-inset, 0px) - 8px);
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.modal.tall {
+			transition-property: opacity, transform, overlay, display, height;
+		}
+	}
+
+	@media (prefers-reduced-motion: no-preference) and (min-width: 721px) {
+		.modal.tall {
+			opacity: 1;
+			transform: translateY(100vh);
+		}
+		.modal.tall[open] {
+			--dur: var(--spring-sheet-time);
+			--ease: var(--spring-sheet);
+			transform: none;
+		}
+		@starting-style {
+			.modal.tall[open] {
+				opacity: 1;
+				transform: translateY(100vh);
+			}
+		}
+	}
+
 	@media (max-width: 720px) {
 		.modal:not(.narrow),
 		.modal.wide,
-		.modal.bare {
+		.modal.bare,
+		.modal.tall {
 			width: 100%;
 			height: 94dvh;
 			max-height: none;
@@ -324,6 +395,15 @@
 			height: fit-content;
 			max-height: 94dvh;
 			margin: auto;
+		}
+		:global(html:has(dialog.modal.compact[open])),
+		:global(html:has(dialog.modal.compact[open]) body) {
+			background-color: var(--bg-card);
+		}
+		.modal.tall.compact {
+			height: calc(360px + var(--keyboard-inset, 0px));
+			max-height: calc(100dvh - 8px);
+			padding-bottom: var(--keyboard-inset, 0px);
 		}
 		.sheet {
 			height: 100%;
@@ -340,8 +420,44 @@
 		.modal:not(.narrow) {
 			box-shadow:
 				var(--bg-shadow-floating),
-				0 48px 0 0 var(--bg-card);
+				0 50vh 0 0 var(--bg-card);
 		}
+	}
+
+	:global(:root[data-keyboard-open]) .modal:not(.compact) {
+		top: var(--viewport-top);
+		bottom: calc(100% - var(--viewport-top) - var(--viewport-height));
+		max-height: var(--viewport-height);
+	}
+	:global(:root[data-keyboard-open]) .modal:not(.compact, .narrow) {
+		height: var(--viewport-height);
+	}
+
+	.modal.narrow.confirm {
+		width: min(440px, calc(100% - 32px));
+	}
+	.confirm .head {
+		grid-template-columns: minmax(0, 1fr) var(--head-side);
+		align-items: start;
+		padding: 16px 16px 0 24px;
+	}
+	.confirm .head h2 {
+		grid-area: 1 / 1;
+		justify-self: start;
+		padding-top: 8px;
+		font-size: 22px;
+		font-weight: 600;
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+	.confirm .dismiss {
+		grid-area: 1 / 2;
+	}
+	.modal.confirm .body {
+		padding: 12px 24px 20px;
+	}
+	.modal.even .body {
+		padding: 0 12px 12px;
 	}
 
 	@media (prefers-reduced-motion: no-preference) and (max-width: 720px) {

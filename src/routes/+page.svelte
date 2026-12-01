@@ -27,6 +27,7 @@
 
 	const HERO_PLAYBACK_RATE = 0.8;
 	const HERO_LOOP_SECONDS = 30;
+	const HERO_STATUS_TINT = '#1f1b16';
 
 	const loopHeroVideo = () => {
 		if (heroVideo && heroVideo.currentTime >= HERO_LOOP_SECONDS) heroVideo.currentTime = 0;
@@ -100,7 +101,7 @@
 			art: '/icons/verified-shield.png',
 			title: 'Verified once. Welcome everywhere.',
 			guide: 'verification',
-			action: 'How verification works'
+			action: 'ID verification'
 		},
 		{
 			art: '/icons/cash-stack.webp',
@@ -118,9 +119,9 @@
 </script>
 
 <svelte:head>
-	<title>Better Guests · Stay where you’re already trusted</title>
+	<title>Better Guests · Where guests and hosts trust each other</title>
 	<meta name="description" content={DESCRIPTION} />
-	<meta property="og:title" content="Stay where you’re already trusted" />
+	<meta property="og:title" content="Where guests and hosts trust each other" />
 	<meta property="og:description" content={DESCRIPTION} />
 	<meta property="og:type" content="website" />
 	<meta property="og:url" content="{page.url.origin}/" />
@@ -131,9 +132,10 @@
 	<meta name="twitter:card" content="summary_large_image" />
 </svelte:head>
 
-<SiteBar {search} placement="fixed" overlay />
+<SiteBar {search} placement="fixed" overlay statusTint={HERO_STATUS_TINT} />
 
-<div class="page">
+<div class="page home">
+	<span class="toolbar-ground" aria-hidden="true"></span>
 	<div class="top">
 		<header class="hero">
 			<div class="hero-media" aria-hidden="true">
@@ -219,7 +221,7 @@
 			>
 				{#each trustCards as card (card.title)}
 					<article class="trust-card">
-						<img class="trust-art" src={card.art} alt="" width="96" height="96" loading="lazy" />
+						<img class="trust-art" src={card.art} alt="" width="80" height="80" loading="lazy" />
 						<div class="trust-text">
 							<h2 class="trust-title">{card.title}</h2>
 						</div>
@@ -392,6 +394,8 @@
 	}
 
 	.getaways {
+		position: relative;
+		z-index: 1;
 		--gutter: 0px;
 		--bleed: var(--page-padding);
 		--content-start: var(--page-padding);
@@ -435,17 +439,14 @@
 	}
 	.trust-card {
 		display: grid;
-		flex: 1 0 max(340px, calc((100% - 40px) / 3));
-		grid-template-columns: 72px minmax(0, 1fr);
-		grid-template-rows: 1fr auto;
-		grid-template-areas:
-			'art text'
-			'. button';
+		flex: 0 0 min(540px, 100%);
+		grid-template-columns: 80px minmax(0, 1fr) auto;
+		grid-template-areas: 'art text button';
 		align-items: center;
-		gap: 16px 20px;
+		gap: 16px;
 		box-sizing: border-box;
-		padding: 16px 24px 24px;
-		border-radius: 24px;
+		padding: 16px;
+		border-radius: var(--bg-radius-compact-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-raised);
 		scroll-snap-align: start;
@@ -479,8 +480,9 @@
 	}
 	.trust-art {
 		grid-area: art;
-		width: 72px;
-		height: 72px;
+		align-self: center;
+		width: 80px;
+		height: 80px;
 		object-fit: contain;
 	}
 	.trust-text {
@@ -510,14 +512,19 @@
 	.trust-title {
 		margin: 0;
 		font-size: 17px;
-		font-weight: 500;
+		font-weight: 400;
 		line-height: 1.25;
 		text-wrap: balance;
 	}
 
 	@media (max-width: 720px) {
+		:global(html:has(.site-bar.over-photo):has(.page.home)),
+		:global(html:has(.site-bar.over-photo):has(.page.home) body) {
+			background-color: #1f1b16;
+		}
 		.page {
-			gap: 64px;
+			gap: 28px;
+			background: var(--bg-ground);
 		}
 		.sections {
 			--section-gap: 36px;
@@ -525,7 +532,7 @@
 		.hero {
 			justify-content: center;
 			width: calc(100% + 32px);
-			min-height: min(78svh, 640px);
+			min-height: min(60svh, 640px);
 			margin: -16px -16px 0;
 			padding: 120px 24px 64px;
 			border-radius: 0;
@@ -538,29 +545,29 @@
 				),
 				url('/photos/hero.jpg') center / cover;
 		}
+		.hero-media::after {
+			background:
+				linear-gradient(180deg, #1f1b16 0, rgba(31, 27, 22, 0) 140px),
+				linear-gradient(180deg, rgba(31, 27, 22, 0.35), rgba(31, 27, 22, 0.6));
+		}
 		.trust-card {
 			flex: 0 0 min(86%, 420px);
-			grid-template-columns: minmax(0, 1fr) 112px;
+			grid-template-columns: minmax(0, 1fr) 64px;
 			grid-template-rows: 1fr auto;
 			grid-template-areas:
 				'text art'
 				'button art';
-			gap: 16px 12px;
-			padding: 24px;
-			border-radius: 28px;
+			align-items: stretch;
+			gap: 12px;
 		}
 		.trust-next {
 			display: none;
 		}
 		.trust-art {
-			align-self: center;
-			justify-self: end;
-			width: 112px;
-			height: 112px;
+			width: 64px;
+			height: 64px;
 		}
 		.trust-title {
-			font-size: 19px;
-			font-weight: 600;
 			letter-spacing: -0.01em;
 		}
 	}

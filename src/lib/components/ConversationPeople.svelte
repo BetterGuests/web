@@ -14,11 +14,13 @@
 
 	const hasTrip = $derived(conversation.role === 'host' && Boolean(bookingId));
 
-	const profileHref = $derived(
-		conversation.role === 'guest'
-			? resolve('/users/[id]', { id: hostId(conversation.counterpartyName) })
-			: undefined
-	);
+	const profileHref = $derived.by(() => {
+		const id =
+			conversation.role === 'guest'
+				? hostId(conversation.counterpartyName)
+				: conversation.counterpartyId;
+		return id ? resolve('/users/[id]', { id }) : undefined;
+	});
 
 	const stayHref = $derived.by(() => {
 		if (hasTrip && bookingId) return resolve('/hosting/reservations/[bookingId]', { bookingId });
@@ -59,30 +61,19 @@
 				<img src={cover.url} alt={cover.alt} draggable="false" />
 				<span class="tag">{stayLabel}</span>
 			</a>
-			{#if profileHref}
-				<a
-					class="part person"
-					href={profileHref}
-					tabindex={open ? undefined : -1}
-					aria-hidden={open ? undefined : 'true'}
-				>
-					<Avatar
-						name={conversation.counterpartyName}
-						src={conversation.counterpartyAvatarUrl}
-						size="sm"
-					/>
-					<span class="tag">{personLabel}</span>
-				</a>
-			{:else}
-				<span class="part person">
-					<Avatar
-						name={conversation.counterpartyName}
-						src={conversation.counterpartyAvatarUrl}
-						size="sm"
-					/>
-					<span class="tag">{personLabel}</span>
-				</span>
-			{/if}
+			<a
+				class="part person"
+				href={profileHref}
+				tabindex={open ? undefined : -1}
+				aria-hidden={open ? undefined : 'true'}
+			>
+				<Avatar
+					name={conversation.counterpartyName}
+					src={conversation.counterpartyAvatarUrl}
+					size="sm"
+				/>
+				<span class="tag">{personLabel}</span>
+			</a>
 		</div>
 		<h1>{conversation.counterpartyName}</h1>
 		<p>{conversation.listingTitle}</p>
@@ -94,25 +85,14 @@
 			onclick={() => (open = !open)}
 		></button>
 	{:else}
-		{#if profileHref}
-			<a class="plain" href={profileHref}>
-				<Avatar
-					name={conversation.counterpartyName}
-					src={conversation.counterpartyAvatarUrl}
-					size="sm"
-				/>
-				<h1>{conversation.counterpartyName}</h1>
-			</a>
-		{:else}
-			<span class="plain">
-				<Avatar
-					name={conversation.counterpartyName}
-					src={conversation.counterpartyAvatarUrl}
-					size="sm"
-				/>
-				<h1>{conversation.counterpartyName}</h1>
-			</span>
-		{/if}
+		<a class="plain" href={profileHref}>
+			<Avatar
+				name={conversation.counterpartyName}
+				src={conversation.counterpartyAvatarUrl}
+				size="sm"
+			/>
+			<h1>{conversation.counterpartyName}</h1>
+		</a>
 		<a class="title-link" href={stayHref}>{conversation.listingTitle}</a>
 	{/if}
 </div>
@@ -250,7 +230,7 @@
 		color: inherit;
 		text-decoration: none;
 	}
-	a.plain:hover h1,
+	a.plain[href]:hover h1,
 	.title-link:hover {
 		text-decoration: underline;
 		text-underline-offset: 3px;

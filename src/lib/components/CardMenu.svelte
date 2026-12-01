@@ -79,14 +79,14 @@
 	.dots {
 		display: grid;
 		place-items: center;
-		width: 36px;
-		height: 36px;
+		width: var(--dots-size, 36px);
+		height: var(--dots-size, 36px);
 		padding: 0;
-		border: 0;
+		border: var(--dots-border, 0);
 		border-radius: 50%;
-		background: var(--bg-glass);
+		background: var(--dots-surface, var(--bg-glass));
 		backdrop-filter: blur(18px) saturate(1.4);
-		color: #1f1b16;
+		color: var(--dots-ink, #1f1b16);
 		cursor: pointer;
 	}
 	.menu {
@@ -136,10 +136,10 @@
 	}
 	@media (prefers-color-scheme: dark) {
 		:global(:root:not([data-theme='light'])) .dots {
-			color: #ffffff;
+			color: var(--dots-ink, #ffffff);
 		}
 	}
 	:global(:root[data-theme='dark']) .dots {
-		color: #ffffff;
+		color: var(--dots-ink, #ffffff);
 	}
 </style>

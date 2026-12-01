@@ -68,15 +68,17 @@
 <svelte:head>
 	<title>Early access · Better Guests</title>
 	<meta name="description" content={DESCRIPTION} />
-	<meta property="og:title" content="Better guests get rewarded" />
-	<meta property="og:description" content={DESCRIPTION} />
-	<meta property="og:type" content="website" />
-	<meta property="og:url" content={shareLink(page.url.origin)} />
-	<meta property="og:image" content="{page.url.origin}/social-banner.jpg" />
-	<meta property="og:image:width" content="1200" />
-	<meta property="og:image:height" content="630" />
-	<meta property="og:image:alt" content="Better Guests" />
-	<meta name="twitter:card" content="summary_large_image" />
+	{#if !page.data.stay}
+		<meta property="og:title" content="Better guests get rewarded" />
+		<meta property="og:description" content={DESCRIPTION} />
+		<meta property="og:type" content="website" />
+		<meta property="og:url" content={shareLink(page.url.origin)} />
+		<meta property="og:image" content="{page.url.origin}/social-banner.jpg" />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content="Better Guests" />
+		<meta name="twitter:card" content="summary_large_image" />
+	{/if}
 </svelte:head>
 
 {#if !signedIn && (stage === 'gate' || stage === 'blocked')}

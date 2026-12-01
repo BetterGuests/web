@@ -1,4 +1,5 @@
 import type { Visitor } from '#lib/region/types.ts';
+import type { OpenListingTool } from '#lib/stays/listingTools.ts';
 
 declare global {
 	namespace App {
@@ -11,6 +12,8 @@ declare global {
 		}
 		interface PageState {
 			checkoutStep?: string;
+			nearbyMap?: string;
+			listingTool?: OpenListingTool;
 		}
 		interface PageData {
 			visitor?: Visitor;

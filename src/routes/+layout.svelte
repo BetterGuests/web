@@ -3,11 +3,15 @@
 	import type { LayoutData } from './$types';
 	import { page } from '$app/state';
 	import { onNavigate } from '$app/navigation';
+	import { onMount } from 'svelte';
+	import { watchKeyboardViewport } from '#lib/ui/keyboardViewport.ts';
 	import favicon from '#lib/assets/favicon.svg';
 	import '#lib/brand/tokens.css';
 	import '#lib/ui/motion.css';
 	import '#lib/ui/leather.css';
 	import '#lib/ui/state-fill.css';
+	import '#lib/ui/focus-ring.css';
+	import '#lib/ui/status-bleed.css';
 	import { ClerkProvider } from 'svelte-clerk';
 	import { setApiBaseUrl } from '#lib/api/api.ts';
 	import AuthCelebration from '#lib/components/AuthCelebration.svelte';
@@ -18,6 +22,7 @@
 	import CookieNotice from '#lib/components/CookieNotice.svelte';
 	import EarlyAccess from '#lib/components/EarlyAccess.svelte';
 	import FeedbackDialog from '#lib/components/FeedbackDialog.svelte';
+	import ListingShareTags from '#lib/components/ListingShareTags.svelte';
 	import GuideOverlay from '#lib/components/GuideOverlay.svelte';
 	import NotificationBanners from '#lib/components/NotificationBanners.svelte';
 	import NotificationCenter from '#lib/components/NotificationCenter.svelte';
@@ -31,20 +36,24 @@
 	import Waitlist from '#lib/components/Waitlist.svelte';
 	import { isOpenWhileLocked } from '#lib/gate/gate.ts';
 	import { isOpenAbroad } from '#lib/region/region.ts';
-	import { setPersonaEnvironmentId } from '#lib/auth/personaConfig.ts';
 	import { signInStartup } from '#lib/auth/signInStartup.ts';
 	import { isSignedIn } from '#lib/api/api.ts';
 	import { submitPendingAge } from '#lib/content/ageConfirmation.ts';
 	import { pageTransition } from '#lib/ui/pageTransition.ts';
+	import type { ShareableStay } from '#lib/stays/types.ts';
 
 	let { children, data }: { children: Snippet; data: LayoutData } = $props();
 
+	const sharedStay = $derived(
+		page.route.id === '/stays/[id]' ? (page.data.stay as ShareableStay | undefined) : undefined
+	);
+
 	signInStartup.start();
 	onNavigate(pageTransition);
+	onMount(watchKeyboardViewport);
 
 	$effect.pre(() => {
 		setApiBaseUrl(data.apiBaseUrl);
-		setPersonaEnvironmentId(data.personaEnvironmentId);
 	});
 
 	$effect(() => {
@@ -63,6 +72,10 @@
 		href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,300..500&family=Geist:wght@300;400;500;600&display=swap"
 	/>
 </svelte:head>
+
+{#if sharedStay}
+	<ListingShareTags stay={sharedStay} apiBaseUrl={data.apiBaseUrl} />
+{/if}
 
 <ClerkProvider publishableKey={data.clerkPublishableKey}>
 	{#if data.locked && !data.visitor.waitlisted}
@@ -133,6 +146,7 @@
 	}
 	:global(html) {
 		scrollbar-gutter: stable;
+		touch-action: manipulation;
 	}
 	:global(*::-webkit-scrollbar-track),
 	:global(*::-webkit-scrollbar-corner) {

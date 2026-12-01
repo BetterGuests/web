@@ -7,14 +7,21 @@ export function refusalReason({ status, message }: { status: number; message: st
 	return message ? asSentence(message) : 'That did not go through. Try again.';
 }
 
+export interface Refusal {
+	id: string;
+	reason: string;
+	final: boolean;
+}
+
+const FINAL_STATUSES: readonly number[] = [403, 409];
+
 export async function removeEach(
 	ids: readonly string[],
 	remove: (id: string) => Promise<unknown>,
 	explain: (error: unknown) => { status: number; message: string }
-): Promise<{ gone: string[]; kept: string[]; reason: string }> {
+): Promise<{ gone: string[]; kept: Refusal[] }> {
 	const gone: string[] = [];
-	const kept: string[] = [];
-	let reason = '';
+	const kept: Refusal[] = [];
 	for (const id of ids) {
 		try {
 			await remove(id);
@@ -25,17 +32,48 @@ export async function removeEach(
 				gone.push(id);
 				continue;
 			}
-			kept.push(id);
-			reason = refusalReason(refused);
+			kept.push({
+				id,
+				reason: refusalReason(refused),
+				final: FINAL_STATUSES.includes(refused.status)
+			});
 		}
 	}
-	return { gone, kept, reason };
+	return { gone, kept };
+}
+
+export function removalTitle(count: number): string {
+	return count === 1 ? 'Delete listing?' : `Delete ${count} listings?`;
+}
+
+export function removalWarning(count: number): string {
+	if (count === 1) {
+		return 'This cannot be undone. Photos and ownership documents are deleted too. A listing that is paused or has bookings or guest messages cannot be deleted.';
+	}
+	return `This cannot be undone. Photos and ownership documents for these ${count} listings are deleted too. Listings that are paused or have bookings or guest messages cannot be deleted.`;
+}
+
+export function deletedNotice(count: number): string {
+	return count === 1 ? 'Listing deleted' : `${count} listings deleted`;
+}
+
+export function refusalReport(
+	deleted: number,
+	kept: readonly { title: string; reason: string }[]
+): string {
+	const [only] = kept;
+	if (deleted === 0 && kept.length === 1 && only)
+		return `The listing was not deleted. ${only.reason}`;
+	const summary =
+		kept.length === 1
+			? 'One listing was not deleted.'
+			: `${kept.length} listings were not deleted.`;
+	const lead = deleted ? `${deletedNotice(deleted)}. ${summary}` : summary;
+	const lines = kept.map(({ title, reason }) => `${title || 'Untitled listing'}: ${reason}`);
+	return [lead, ...lines].join('\n');
 }
 
 function asSentence(message: string): string {
 	const capitalized = message.charAt(0).toUpperCase() + message.slice(1);
 	return /[.!?]$/.test(capitalized) ? capitalized : `${capitalized}.`;
 }
-
-export const DELETE_WARNING =
-	'This cannot be undone. Photos and ownership documents are deleted too. A listing that is paused or has bookings or guest messages cannot be deleted.';

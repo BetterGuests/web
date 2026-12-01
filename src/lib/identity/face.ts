@@ -4,7 +4,8 @@ import type { FaceMatch, FaceMatchStatus, Requirements } from '#lib/identity/typ
 
 export const DOCUMENT_ONLY: Requirements = {
 	policyVersion: DOCUMENT_ONLY_VERSION,
-	selfieRequired: false
+	selfiePolicyVersion: '',
+	askState: false
 };
 
 const STATUS_COPY: Record<FaceMatchStatus, string> = {
@@ -17,7 +18,8 @@ const STATUS_COPY: Record<FaceMatchStatus, string> = {
 export function requirementsFrom(raw: unknown): Requirements {
 	return {
 		policyVersion: readString(raw, 'policy_version'),
-		selfieRequired: readBoolean(raw, 'selfie_required')
+		selfiePolicyVersion: readString(raw, 'selfie_policy_version'),
+		askState: readBoolean(raw, 'ask_state')
 	};
 }
 

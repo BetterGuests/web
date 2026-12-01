@@ -103,13 +103,9 @@
 						picked = day.date;
 					}}
 				>
-					<span class="number">{String(day.day).padStart(2, '0')}</span>
 					<span class="weekday">{day.weekday}</span>
-					<span class="mark" class:busy={busy.has(day.date)}>
-						{#if day.date === chosen}
-							<span class="pointer"><Icon name="chevron" size={14} /></span>
-						{/if}
-					</span>
+					<span class="number">{day.day}</span>
+					<span class="mark" class:busy={busy.has(day.date)}></span>
 				</button>
 			</li>
 		{/each}
@@ -172,8 +168,7 @@
 		margin: 0;
 	}
 	.month {
-		color: var(--bg-ink-2);
-		font-size: 17px;
+		font-size: 19px;
 		font-weight: 500;
 	}
 	.counts {
@@ -217,68 +212,52 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 6px;
-		width: 100%;
+		justify-content: center;
+		gap: 4px;
+		width: calc(100% - 6px);
+		height: 68px;
+		margin-inline: 3px;
 		padding: 0;
 		border: 0;
-		background: transparent;
-		color: var(--bg-ink-2);
+		border-radius: 16px;
+		background: var(--bg-sunken);
+		color: var(--bg-ink);
 		font: inherit;
 		cursor: pointer;
 		font-variant-numeric: tabular-nums;
 	}
-	.number {
-		display: grid;
-		place-items: center;
-		width: min(44px, 100% - 4px);
-		height: 46px;
-		border-radius: var(--bg-radius-input);
-		font-size: 19px;
-	}
 	.weekday {
-		font-size: 11px;
-		font-weight: 600;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
+		font-size: 12px;
 	}
-	.today .number,
-	.today .weekday {
-		color: var(--bg-ink);
-		font-weight: 700;
+	.number {
+		font-size: 17px;
+		font-weight: 600;
+	}
+	.today .number {
+		color: var(--bg-accent);
+	}
+	.day[aria-pressed='true'] {
+		background: var(--bg-primary);
+		color: var(--bg-on-primary);
 	}
 	.day[aria-pressed='true'] .number {
-		background: var(--bg-card);
-		box-shadow:
-			inset 0 0 0 1px var(--bg-hairline),
-			var(--bg-shadow-rest);
-		color: var(--bg-accent-hover);
-		font-weight: 700;
+		color: inherit;
 	}
-	.day[aria-pressed='true'] .weekday {
-		color: var(--bg-ink);
-	}
-	.day:focus-visible .number,
+	.day:focus-visible,
 	.jump:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 1px;
 	}
 	.mark {
-		display: grid;
-		place-items: center;
-		width: 14px;
-		height: 14px;
-		color: var(--bg-accent);
-	}
-	.mark.busy:empty::after {
 		width: 5px;
 		height: 5px;
 		border-radius: var(--bg-radius-pill);
-		background: var(--bg-accent);
-		content: '';
 	}
-	.pointer {
-		display: grid;
-		rotate: 90deg;
+	.mark.busy {
+		background: var(--bg-accent);
+	}
+	.day[aria-pressed='true'] .mark.busy {
+		background: var(--bg-on-primary);
 	}
 	.sections {
 		display: flex;
@@ -329,12 +308,10 @@
 		font-size: 14px;
 	}
 	@media (prefers-reduced-motion: no-preference) {
-		.number {
-			transition:
-				background-color var(--bg-card-time) var(--bg-card-ease),
-				box-shadow var(--bg-card-time) var(--bg-card-ease);
+		.day {
+			transition: background-color var(--bg-card-time) var(--bg-card-ease);
 		}
-		.day[aria-pressed='true'] .number {
+		.day[aria-pressed='true'] {
 			animation: pick 420ms var(--bg-card-ease);
 		}
 		.sections {

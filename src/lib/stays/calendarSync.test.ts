@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dateSpan, exportPath, feedNote, parseCalendarSync, syncedAgo } from './calendarSync.ts';
+import {
+	dateSpan,
+	exportPath,
+	feedNote,
+	ownBlocks,
+	parseCalendarSync,
+	syncedAgo
+} from './calendarSync.ts';
 
 const NOW = Date.parse('2027-01-02T12:00:00Z');
 
@@ -36,4 +43,17 @@ void test('dates do not shift with the viewer time zone', () => {
 		'Jan 5 to Jan 8'
 	);
 	assert.equal(exportPath('a_b-c'), '/api/v1/calendars/a_b-c.ics');
+});
+
+void test('only dates the host blocked by hand can be unblocked', () => {
+	const { blocks } = parseCalendarSync({
+		blocks: [
+			{ id: 'mine', feed_name: 'Blocked by you', starts_on: '2027-01-05', ends_on: '2027-01-08' },
+			{ feed_name: 'Airbnb', starts_on: '2027-02-05', ends_on: '2027-02-08' }
+		]
+	});
+	assert.deepEqual(
+		ownBlocks(blocks).map((block) => block.id),
+		['mine']
+	);
 });

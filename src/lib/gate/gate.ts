@@ -4,6 +4,7 @@ import { SSO_CALLBACK_PATH } from '#lib/auth/paths.ts';
 export const EARLY_ACCESS_PATH = '/early-access';
 
 const OPEN_SETTING = 'off';
+const LISTING_PATH = /^\/stays\/[^/]+$/;
 
 export function isGateOn(options: { dev: boolean; password: string; setting: string }): boolean {
 	if (options.setting.trim().toLowerCase() === OPEN_SETTING) return false;
@@ -16,6 +17,10 @@ export function isOpenWhileLocked(pathname: string): boolean {
 		pathname === SSO_CALLBACK_PATH ||
 		pages[pathname.slice(1)]?.legal === true
 	);
+}
+
+export function isShareableWhileLocked(pathname: string): boolean {
+	return LISTING_PATH.test(pathname);
 }
 
 export function isLinkOffered(path: string, closed: boolean): boolean {

@@ -40,7 +40,7 @@
 		error={data.error}
 		onretry={refreshAll}
 		backHref="/hosting"
-		barTitle="Task photos"
+		barTitle="Chore photos"
 	/>
 {:else}
 	<QueuePage title={queue.title} backHref="/hosting">
@@ -62,13 +62,13 @@
 						<a
 							class="stay-link"
 							href={resolve('/hosting/reservations/[bookingId]', { bookingId: item.bookingId })}
-							>See the whole stay</a
+							>See the reservation</a
 						>
 					</li>
 				{/each}
 			</ul>
 		{:else}
-			<p class="lede">No photos are waiting for you.</p>
+			<p class="lede">No photos waiting.</p>
 		{/if}
 		<div class="next">
 			<Button variant="secondary" size="md" href={resolve('/hosting/payouts')}>Payouts</Button>

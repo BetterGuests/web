@@ -35,3 +35,7 @@ void test('the publish section fills only once the listing is live', () => {
 void test('a listing missing photos or price leaves that section open', () => {
 	assert.deepEqual(publishFills(false, false), [1, 0, 0]);
 });
+
+void test('a step with nothing to fill adds no share', () => {
+	assert.equal(filledShare({}, [], {}), 0);
+});

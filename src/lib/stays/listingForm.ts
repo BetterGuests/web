@@ -38,7 +38,7 @@ export interface ListingForm {
 export type ListingFormErrors = Partial<Record<keyof ListingForm, string>>;
 
 export interface ListingStep {
-	id: 'place' | 'address' | 'space' | 'story';
+	id: 'pms' | 'place' | 'access' | 'address' | 'space' | 'story';
 	heading: string;
 	lede: string;
 	fields: readonly (keyof ListingForm)[];
@@ -46,10 +46,22 @@ export interface ListingStep {
 
 export const LISTING_STEPS: readonly [ListingStep, ...ListingStep[]] = [
 	{
+		id: 'pms',
+		heading: 'Have a property system?',
+		lede: 'Bring your places across instead of typing them.',
+		fields: []
+	},
+	{
 		id: 'place',
 		heading: 'What are you listing?',
-		lede: 'This saves a private draft. To publish, you verify your ID and prove the place is yours.',
-		fields: ['type', 'propertyType']
+		lede: 'This saves a private draft. To publish, you verify your ID.',
+		fields: ['propertyType']
+	},
+	{
+		id: 'access',
+		heading: 'How much space do guests get?',
+		lede: 'Pick the one that matches the stay.',
+		fields: ['type']
 	},
 	{
 		id: 'address',
@@ -68,7 +80,7 @@ export const LISTING_STEPS: readonly [ListingStep, ...ListingStep[]] = [
 	},
 	{
 		id: 'space',
-		heading: 'How much space?',
+		heading: 'Rooms and guests',
 		lede: 'Set what fits comfortably and who can book.',
 		fields: ['maxGuests', 'bedrooms', 'beds', 'bathrooms', 'minimumAge']
 	},

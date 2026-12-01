@@ -38,3 +38,20 @@ export async function removeCalendarFeed(
 export async function resetCalendarLink(listingId: string): Promise<CalendarSyncOverview> {
 	return parseCalendarSync(await api(`${base(listingId)}/link`, { method: 'POST' }));
 }
+
+export async function blockDates(
+	listingId: string,
+	startsOn: string,
+	endsOn: string
+): Promise<CalendarSyncOverview> {
+	const body = { starts_on: startsOn, ends_on: endsOn };
+	return parseCalendarSync(await api(`${base(listingId)}/blocks`, { method: 'POST', body }));
+}
+
+export async function unblockDates(
+	listingId: string,
+	blockId: string
+): Promise<CalendarSyncOverview> {
+	const path = `${base(listingId)}/blocks/${encodeURIComponent(blockId)}`;
+	return parseCalendarSync(await api(path, { method: 'DELETE' }));
+}

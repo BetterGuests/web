@@ -176,7 +176,7 @@
 	.months {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 32px;
+		gap: var(--cal-gap, 32px);
 	}
 	.months.single {
 		grid-template-columns: minmax(0, 1fr);
@@ -197,10 +197,10 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		height: 44px;
+		height: var(--cal-head, 44px);
 	}
 	.month-name {
-		font-size: 16px;
+		font-size: var(--cal-title, 16px);
 		font-weight: 500;
 	}
 	.nav {
@@ -213,8 +213,8 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		width: 44px;
-		height: 44px;
+		width: var(--cal-nav, 44px);
+		height: var(--cal-nav, 44px);
 		border: 0;
 		border-radius: 50%;
 		background: transparent;
@@ -230,16 +230,16 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		height: 28px;
+		height: var(--cal-weekday, 28px);
 		color: var(--bg-ink-2);
-		font-size: 13px;
+		font-size: var(--cal-text, 13px);
 	}
 	.daycell {
 		position: relative;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		height: 44px;
+		height: var(--cal-row, 44px);
 	}
 	.daycell.between::before,
 	.daycell.start.ranged::before,
@@ -247,7 +247,7 @@
 		content: '';
 		position: absolute;
 		top: 50%;
-		height: calc(44px - 8px);
+		height: var(--cal-band, 36px);
 		background: var(--bg-sand);
 		transform: translateY(-50%);
 	}
@@ -272,14 +272,14 @@
 			border-color 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
 			color 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
 			opacity 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
-		width: 44px;
-		height: 44px;
+		width: var(--cal-day, 44px);
+		height: var(--cal-day, 44px);
 		border: 0;
 		border-radius: 50%;
 		background: transparent;
 		color: var(--bg-ink);
 		font: inherit;
-		font-size: 15px;
+		font-size: var(--cal-text, 15px);
 		font-weight: 500;
 		cursor: pointer;
 	}
@@ -351,8 +351,7 @@
 		display: grid;
 		flex: none;
 		grid-template-columns: repeat(7, minmax(0, 1fr));
-		padding: 4px 0 13px;
-		border-bottom: 1px solid var(--bg-hairline);
+		padding: 4px 0;
 		background: var(--bg-card);
 	}
 	.stack-scroll {
@@ -377,10 +376,10 @@
 	}
 	.smonth h3 {
 		margin: 0;
-		font-size: 17px;
+		font-size: var(--cal-title, 17px);
 		font-weight: 600;
 	}
 	.stacked .daycell {
-		height: 52px;
+		height: var(--cal-stack-row, 52px);
 	}
 </style>

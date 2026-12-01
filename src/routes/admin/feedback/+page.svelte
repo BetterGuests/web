@@ -7,8 +7,7 @@
 		resolveFeedback,
 		type TeamFeedback
 	} from '#lib/api/feedback.ts';
-	import { Button, Skeleton } from '#lib/brand/index.ts';
-	import Segmented from '#lib/brand/components/Segmented.svelte';
+	import { Button, Skeleton, Toggle } from '#lib/brand/index.ts';
 	import DashboardPage from '#lib/components/DashboardPage.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
@@ -16,12 +15,8 @@
 	import { groupByStep } from '#lib/feedback/feedback.ts';
 	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
 
-	const VIEWS = [
-		{ value: 'open', label: 'Open' },
-		{ value: 'closed', label: 'Done' }
-	];
-
-	let view = $state('open');
+	let showDone = $state(false);
+	const view = $derived(showDone ? 'closed' : 'open');
 	let phase = $state<'loading' | 'ready' | 'error'>('loading');
 	let items = $state<TeamFeedback[]>([]);
 	let busyId = $state<string | null>(null);
@@ -50,7 +45,7 @@
 		const request = ++latestLoad;
 		phase = 'loading';
 		try {
-			const found = await listFeedback(view === 'closed' ? 'closed' : 'open');
+			const found = await listFeedback(view);
 			if (request !== latestLoad) return;
 			items = found;
 			phase = 'ready';
@@ -99,11 +94,10 @@
 
 <DashboardPage title="Feedback and bugs" area="Admin" tabs={ADMIN_TABS}>
 	<div class="views">
-		<Segmented
-			options={VIEWS}
-			bind:value={view}
-			label="Feedback status"
-			fullWidth={false}
+		<Toggle
+			label="Show done"
+			divider={false}
+			bind:checked={showDone}
 			onchange={() => void load()}
 		/>
 	</div>
@@ -186,7 +180,7 @@
 
 <style>
 	.views {
-		display: flex;
+		width: fit-content;
 	}
 	section {
 		display: flex;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { Button, TextField } from '#lib/brand/index.ts';
 	import { reviewSubmission } from '#lib/cashback/cashback.ts';
 	import { describeError } from '#lib/cashback/cashbackErrors.ts';
@@ -69,7 +70,7 @@
 				}}
 			>
 				<TextField
-					label="Why are you rejecting it?"
+					label="Why are you rejecting this photo?"
 					bind:value={note}
 					error={noteError}
 					maxlength={500}
@@ -90,7 +91,7 @@
 					size="md"
 					loading={busy === 'approve'}
 					disabled={!!busy}
-					onclick={() => decide('approve')}>Approve</Button
+					onclick={() => decide('approve')}>Accept</Button
 				>
 				<Button
 					size="md"
@@ -104,14 +105,14 @@
 				>
 			</div>
 		{/if}
-		{#if error}<p class="error" role="alert">{error}</p>{/if}
+		<ErrorToast message={error} />
 	</div>
 </section>
 
 <style>
 	.card {
 		overflow: hidden;
-		border-radius: 22px;
+		border-radius: var(--bg-radius-action-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}
@@ -134,7 +135,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 10px;
-		padding: 14px 16px 16px;
+		padding: 16px;
 	}
 	h2 {
 		margin: 0;
@@ -157,10 +158,5 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 10px;
-	}
-	.error {
-		margin: 0;
-		color: var(--bg-error);
-		font-size: 13px;
 	}
 </style>

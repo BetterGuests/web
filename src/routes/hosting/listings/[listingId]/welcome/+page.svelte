@@ -30,6 +30,7 @@
 	import { formatClock } from '#lib/trips/trips.ts';
 	import type { ArrivalGuide } from '#lib/trips/types.ts';
 	import { toastMessage } from '#lib/ui/toast.svelte.ts';
+	import { toolSheet } from '#lib/ui/toolSheet.ts';
 
 	type Phase = 'loading' | 'ready' | 'error';
 
@@ -39,7 +40,8 @@
 		draft: AutoMessageDraft;
 	}
 
-	const listingId = $derived(page.params.listingId ?? '');
+	const sheet = toolSheet();
+	const listingId = $derived(sheet?.listingId ?? page.params.listingId ?? '');
 
 	let phase = $state<Phase>('loading');
 	let failure = $state<unknown>(null);
@@ -182,7 +184,7 @@
 		{/if}
 	</main>
 
-	{#if phase === 'ready' && setup}
+	{#if phase === 'ready' && setup && !sheet}
 		<div class="dock">
 			<ListingStepBar
 				fills={mediaFills(setup.photos.length, setup.nightlyCents)}

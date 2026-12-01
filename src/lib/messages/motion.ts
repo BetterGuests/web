@@ -1,13 +1,17 @@
 import { prefersReducedMotion } from '#lib/ui/motion.ts';
 
 const SETTLE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
-const GLIDE_MS = 320;
+const GLIDE_MIN_MS = 320;
+const GLIDE_MAX_MS = 560;
+const GLIDE_MS_PER_PX = 0.8;
 const FLIGHT_MS = 480;
 const FLIGHT_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const POP_MS = 300;
 const FADE_MS = 160;
 const COLLAPSE_MS = 220;
-const CLOSE_GAP_EASE = 'cubic-bezier(0.55, 0, 0.25, 1)';
+const COLLAPSE_MAX_MS = 960;
+const COLLAPSE_MS_PER_PX = 2.2;
+const CLOSE_GAP_EASE = 'cubic-bezier(0.37, 0, 0.23, 1)';
 const GAP_CANCEL_PX = -3;
 const REMOVAL_NOTE_PX = 19;
 const REMOVAL_NOTE_MARGIN_PX = 2;
@@ -16,10 +20,19 @@ const ANIMATION_FALLBACK_MS = 300;
 
 export const reducedMotion = prefersReducedMotion;
 
+export function glideDuration(distance: number): number {
+	return Math.min(GLIDE_MAX_MS, GLIDE_MIN_MS + distance * GLIDE_MS_PER_PX);
+}
+
+export function closingDuration(height: number, atLeast: number): number {
+	const forHeight = Math.min(COLLAPSE_MAX_MS, COLLAPSE_MS + height * COLLAPSE_MS_PER_PX);
+	return Math.max(atLeast, forHeight);
+}
+
 export function glideUp(list: HTMLElement, distance: number): void {
 	if (reducedMotion() || distance <= 0) return;
 	list.animate([{ transform: `translateY(${distance}px)` }, { transform: 'translateY(0)' }], {
-		duration: GLIDE_MS,
+		duration: glideDuration(distance),
 		easing: SETTLE
 	});
 }
@@ -114,16 +127,22 @@ export function fadeIn(node: HTMLElement): void {
 export interface CollapseOptions {
 	readonly duration?: number;
 	readonly leavesNote?: boolean;
+	readonly fades?: boolean;
 }
 
 export async function collapse(row: HTMLElement, options: CollapseOptions = {}): Promise<void> {
 	const height = row.getBoundingClientRect().height;
-	const duration = reducedMotion() ? FADE_MS : (options.duration ?? COLLAPSE_MS);
+	const duration = reducedMotion()
+		? FADE_MS
+		: closingDuration(height, options.duration ?? COLLAPSE_MS);
+	const { marginTop, marginBottom } = getComputedStyle(row);
+	const start = { height: `${height}px`, marginBlock: `${marginTop} ${marginBottom}`, opacity: 1 };
 	const end = options.leavesNote
-		? { height: `${REMOVAL_NOTE_PX}px`, marginBlock: `${REMOVAL_NOTE_MARGIN_PX}px` }
-		: { height: '0px', marginBlock: `${GAP_CANCEL_PX}px` };
+		? { height: `${REMOVAL_NOTE_PX}px`, marginBlock: `${REMOVAL_NOTE_MARGIN_PX}px`, opacity: 1 }
+		: { height: '0px', marginBlock: `${GAP_CANCEL_PX}px`, opacity: options.fades ? 0 : 1 };
 	row.style.alignItems = 'flex-start';
-	const animation = row.animate([{ height: `${height}px`, marginBlock: '0px' }, end], {
+	row.style.overflow = 'clip';
+	const animation = row.animate([start, end], {
 		duration,
 		easing: CLOSE_GAP_EASE,
 		fill: 'forwards'
@@ -132,6 +151,18 @@ export async function collapse(row: HTMLElement, options: CollapseOptions = {}):
 		animation.finished.catch(() => undefined),
 		new Promise((done) => setTimeout(done, duration + ANIMATION_FALLBACK_MS))
 	]);
+}
+
+export function resizeFrom(node: HTMLElement, before: DOMRect, duration = COLLAPSE_MS): void {
+	if (reducedMotion()) return;
+	const after = node.getBoundingClientRect();
+	node.animate(
+		[
+			{ width: `${before.width}px`, height: `${before.height}px` },
+			{ width: `${after.width}px`, height: `${after.height}px` }
+		],
+		{ duration, easing: CLOSE_GAP_EASE }
+	);
 }
 
 export function flash(node: HTMLElement): void {

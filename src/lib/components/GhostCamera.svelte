@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { onMount, untrack } from 'svelte';
 	import { Button } from '#lib/brand/index.ts';
 	import TaskGhost from '#lib/components/TaskGhost.svelte';
@@ -160,7 +161,7 @@
 	<div class="words">
 		<h2 class="title">{title}</h2>
 		<p class="hint">{hint}</p>
-		{#if shownError}<p class="error" role="alert">{shownError}</p>{/if}
+		<ErrorToast message={shownError} />
 	</div>
 
 	<div class="controls">
@@ -272,11 +273,6 @@
 		color: var(--bg-ink-2);
 		font-size: 15px;
 		line-height: 1.45;
-	}
-	.error {
-		margin: 0;
-		color: var(--bg-error);
-		font-size: 14px;
 	}
 	.controls {
 		display: flex;

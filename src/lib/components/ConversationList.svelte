@@ -1,9 +1,9 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { MediaQuery, SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { slide } from 'svelte/transition';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { page } from '$app/state';
 	import { failureOf } from '#lib/api/api.ts';
 	import { deleteConversation, pinConversation, type Conversation } from '#lib/api/messages.ts';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
@@ -11,7 +11,6 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import StayFace from '#lib/components/StayFace.svelte';
 	import { Avatar } from '#lib/brand/index.ts';
-	import { inboxHref, threadHref } from '#lib/messages/inboxRoutes.ts';
 	import { stayCover } from '#lib/messages/stayCovers.svelte.ts';
 	import { groupByListing, stayLine } from '#lib/messages/stayGroups.ts';
 	import { prefersReducedMotion } from '#lib/ui/motion.ts';
@@ -24,10 +23,12 @@
 	interface Props {
 		conversations: readonly Conversation[];
 		activeId?: string;
+		flat?: boolean;
+		empty?: Snippet;
 		onchange?: () => void | Promise<void>;
 	}
 
-	let { conversations, activeId, onchange }: Props = $props();
+	let { conversations, activeId, flat = false, empty, onchange }: Props = $props();
 
 	interface OpenMenu {
 		readonly conversation: Conversation;
@@ -135,8 +136,7 @@
 			await deleteConversation(target.id);
 			removed.add(target.id);
 			confirmingDelete = false;
-			// eslint-disable-next-line svelte/no-navigation-without-resolve
-			if (target.id === activeId) await goto(inboxHref(page.url.pathname), { replace: true });
+			if (target.id === activeId) await goto(resolve('/messages'), { replace: true });
 			if (onchange) {
 				await onchange();
 				removed.delete(target.id);
@@ -154,13 +154,12 @@
 {#snippet row(conversation: Conversation, grouped: boolean)}
 	{@const unread = conversation.unreadCount > 0 && conversation.id !== activeId}
 	<li class="item" class:deletable={conversation.canDelete}>
-		<!-- eslint-disable svelte/no-navigation-without-resolve -->
 		<a
 			class="row"
 			class:unread
 			class:active={conversation.id === activeId}
 			aria-current={conversation.id === activeId ? 'page' : undefined}
-			href={threadHref(page.url.pathname, conversation.id)}
+			href={resolve('/messages/[conversationId]', { conversationId: conversation.id })}
 			oncontextmenu={(event) => {
 				onContextMenu(event, conversation);
 			}}
@@ -205,7 +204,6 @@
 				</span>
 			{/if}
 		</a>
-		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		{#if conversation.canDelete}
 			<button
 				type="button"
@@ -225,7 +223,7 @@
 {#snippet rows(shown: readonly Conversation[])}
 	<ul class="list">
 		{#each shown as conversation (conversation.id)}
-			{@render row(conversation, false)}
+			{@render row(conversation, flat)}
 		{/each}
 	</ul>
 {/snippet}
@@ -260,11 +258,15 @@
 			{#if pinned.length > 0}
 				{@render rows(pinned)}
 			{/if}
-			{#if !phone.current}
+			{#if !phone.current && !flat}
 				{@render listings(current)}
 			{:else if current.length > 0}
 				{@render rows(current)}
 			{/if}
+		</div>
+	{:else if empty}
+		<div class="vacant">
+			{@render empty()}
 		</div>
 	{/if}
 
@@ -291,7 +293,7 @@
 					class="groups"
 					transition:slide={{ duration: prefersReducedMotion() ? 0 : 220 }}
 				>
-					{#if phone.current}
+					{#if phone.current || flat}
 						{@render rows(hidden)}
 					{:else}
 						{@render listings(hidden)}
@@ -335,10 +337,19 @@
 		flex-direction: column;
 		justify-content: space-between;
 		gap: 16px;
+	}
+	.groups,
+	.hidden {
 		max-width: 720px;
 	}
 	.hidden {
 		margin-top: auto;
+	}
+	.vacant {
+		display: flex;
+		flex: 1 0 auto;
+		flex-direction: column;
+		justify-content: center;
 	}
 	.list {
 		display: flex;
@@ -361,6 +372,8 @@
 		box-shadow: var(--bg-shadow-rest);
 		color: inherit;
 		text-decoration: none;
+		-webkit-user-select: none;
+		user-select: none;
 		-webkit-touch-callout: none;
 	}
 	.row:hover,
@@ -427,8 +440,8 @@
 		padding: 0 6px;
 		box-sizing: border-box;
 		border-radius: 999px;
-		background: var(--bg-accent);
-		color: var(--bg-on-accent);
+		background: var(--bg-bubble-sent);
+		color: var(--bg-bubble-sent-ink);
 		font-size: 12px;
 		font-weight: 600;
 	}

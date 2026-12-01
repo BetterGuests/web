@@ -1,5 +1,8 @@
 import { readString } from '#lib/api/json.ts';
+import { trackKeyboardNavigation } from '#lib/ui/focusRing.ts';
 import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
+
+trackKeyboardNavigation();
 
 window.addEventListener('unhandledrejection', (event) => {
 	const reason: unknown = event.reason;

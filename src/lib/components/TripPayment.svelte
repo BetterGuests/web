@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -24,7 +25,7 @@
 
 	let { bookingId, totalCents, currency, onpaid }: Props = $props();
 
-	const CELEBRATION_COLORS = ['#22C55E', '#15803D', '#C9A24B', '#EADFCB'];
+	const CELEBRATION_COLORS = ['#22C55E', '#0071E3', '#15803D', '#C9A24B', '#EADFCB'];
 
 	function parseCheckout(json: unknown) {
 		return { clientSecret: readString(json, 'client_secret') };
@@ -125,7 +126,7 @@
 	<form onsubmit={pay} aria-label="Payment">
 		<div bind:this={mount} class:ready></div>
 		{#if !ready}<Skeleton height="200px" radius="var(--bg-radius-input)" />{/if}
-		{#if cardError}<p class="error" role="alert">{cardError}</p>{/if}
+		<ErrorToast message={cardError} />
 		<Button type="submit" variant="accent" fullWidth loading={paying} disabled={!ready}>
 			Pay {total}
 		</Button>

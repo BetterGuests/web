@@ -1,9 +1,10 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { refreshAll } from '$app/navigation';
 	import { describeError } from '#lib/cashback/cashbackErrors.ts';
 	import { startPayoutOnboarding, type PayoutStatus } from '#lib/cashback/payouts.ts';
 	import { Button, Skeleton } from '#lib/brand/index.ts';
-	import DashboardPage from '#lib/components/DashboardPage.svelte';
+	import HubPage from '#lib/components/HubPage.svelte';
 	import PayoutMoney from '#lib/components/PayoutMoney.svelte';
 	import PayoutSteps from '#lib/components/PayoutSteps.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
@@ -27,10 +28,10 @@
 	}
 </script>
 
-{#if !payouts}
-	<ProblemScreen error={data.error} onretry={refreshAll} backHref="/hosting" barTitle="Payouts" />
-{:else}
-	<DashboardPage title="Payouts">
+<HubPage title="Payouts">
+	{#if !payouts}
+		<ProblemScreen error={data.error} onretry={refreshAll} />
+	{:else}
 		<div class="layout">
 			{#if !payouts.ready}{@render account(payouts)}{/if}
 
@@ -62,8 +63,8 @@
 				<div class="steps"><PayoutSteps {payouts} {activity} /></div>
 			{/await}
 		</div>
-	</DashboardPage>
-{/if}
+	{/if}
+</HubPage>
 
 {#snippet account(status: PayoutStatus)}
 	<section class="block account" aria-labelledby="account-title">
@@ -91,7 +92,7 @@
 					? 'Finish setup'
 					: 'Set up payouts'}
 		</Button>
-		{#if error}<p class="error" role="alert">{error}</p>{/if}
+		<ErrorToast message={error} />
 	</section>
 {/snippet}
 
@@ -129,9 +130,6 @@
 		color: var(--bg-ink-2);
 		font-size: 15px;
 		line-height: 1.45;
-	}
-	.error {
-		color: var(--bg-error);
 	}
 	.money ~ .account,
 	.steps {

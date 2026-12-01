@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { saveChorePlan } from '#lib/api/chores.ts';
 	import { uploadChoreExample } from '#lib/api/listingMedia.ts';
 	import { Button } from '#lib/brand/index.ts';
@@ -202,7 +203,7 @@
 				Up to {dollars(draftTotal)} per stay, never more than 25% of what the guest paid.
 			{/if}
 		</p>
-		{#if problem}<p class="error" role="alert">{problem}</p>{/if}
+		<ErrorToast message={problem} />
 		<Button type="submit" size="md" loading={saving} disabled={uploading !== null}
 			>Save chores</Button
 		>
@@ -259,7 +260,7 @@
 		align-self: stretch;
 		gap: 8px;
 		padding: 12px;
-		border-radius: 18px;
+		border-radius: 30px;
 		background: var(--bg-sunken);
 	}
 	input[type='text'],
@@ -311,9 +312,5 @@
 		position: absolute;
 		opacity: 0;
 		pointer-events: none;
-	}
-	.error {
-		color: var(--bg-error);
-		font-size: 14px;
 	}
 </style>

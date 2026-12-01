@@ -55,6 +55,7 @@ export type OnboardingStep = 'name' | 'id';
 
 export interface NamedUser {
 	firstName?: string | null;
+	lastName?: string | null;
 }
 
 export interface OnboardingOptions {
@@ -71,16 +72,6 @@ export interface AuthOverlayState {
 	next: string | null;
 	requireId: boolean;
 	session: number;
-}
-
-export interface Inquiry {
-	inquiryId: string;
-	sessionToken: string;
-	hostedUrl: string;
-}
-
-export interface StartInquiryOptions {
-	replace?: boolean;
 }
 
 export type VerificationStatus =

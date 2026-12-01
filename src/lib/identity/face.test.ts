@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DOCUMENT_ONLY_VERSION, FACE_VERSION, disclosureFor } from './disclosure.ts';
-import { faceSummary, parseFaceMatch } from './face.ts';
+import { DOCUMENT_ONLY, faceSummary, parseFaceMatch, requirementsFrom } from './face.ts';
 
 void test('an unknown policy version has no consent screen', () => {
 	assert.equal(disclosureFor('native-id-2099-01-01'), null);
@@ -35,4 +35,19 @@ void test('a score is shown only when the faces were compared', () => {
 	assert.match(text, /0\.514/);
 	assert.match(text, /More than one face/);
 	assert.doesNotMatch(text, /pass|match|verified/i);
+});
+
+void test('the state question appears only when the server asks for it', () => {
+	assert.equal(DOCUMENT_ONLY.askState, false);
+	assert.equal(requirementsFrom({ policy_version: DOCUMENT_ONLY_VERSION }).askState, false);
+	assert.equal(requirementsFrom({ ask_state: true }).askState, true);
+});
+
+void test('a selfie is offered only when the server names its terms', () => {
+	assert.equal(requirementsFrom({ policy_version: DOCUMENT_ONLY_VERSION }).selfiePolicyVersion, '');
+	const offered = requirementsFrom({
+		policy_version: DOCUMENT_ONLY_VERSION,
+		selfie_policy_version: FACE_VERSION
+	});
+	assert.equal(offered.selfiePolicyVersion, FACE_VERSION);
 });

@@ -3,6 +3,7 @@
 	import type { CashbackBundle, CashbackTrip, TaskStatus } from '#lib/cashback/types.ts';
 	import type { CheckoutActions } from '#lib/checkout/types.ts';
 	import CheckoutJourney from '#lib/components/CheckoutJourney.svelte';
+	import HostRequest from '#lib/components/HostRequest.svelte';
 	import PageShell from '#lib/components/PageShell.svelte';
 	import ReviewSteps from '#lib/components/ReviewSteps.svelte';
 	import TripCard from '#lib/components/TripCard.svelte';
@@ -144,6 +145,7 @@
 			endsOn: '2026-11-26',
 			nights: 3,
 			nightlyPriceCents: 21_400,
+			stayCents: 64_200,
 			cleaningFeeCents: 0,
 			totalCents: 64_200,
 			currency: 'USD',
@@ -261,7 +263,16 @@
 {:else}
 	{@const card = previewCard(scene)}
 	<PageShell title="Your trip" heading="Juniper Cabin" column="card">
-		{#if card}
+		{#if card && scene === 'host-request'}
+			<HostRequest
+				booking={card.booking}
+				model={card.model}
+				stay={card.stay}
+				onapprove={() => undefined}
+				ondeny={() => undefined}
+				onmessage={() => undefined}
+			/>
+		{:else if card}
 			<TripCard
 				booking={card.booking}
 				model={card.model}

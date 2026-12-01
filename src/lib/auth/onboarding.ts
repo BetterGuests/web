@@ -1,9 +1,8 @@
-import { getPersonaEnvironmentId } from '#lib/auth/personaConfig.ts';
-import { getVerificationStatus } from '#lib/auth/persona.ts';
+import { getVerificationStatus } from '#lib/api/verificationStatus.ts';
 import type { NamedUser, OnboardingOptions, OnboardingStep } from '#lib/auth/types.ts';
 
 export function needsName(user: NamedUser | null | undefined): boolean {
-	return !(user?.firstName ?? '').trim();
+	return !(user?.firstName ?? '').trim() || !(user?.lastName ?? '').trim();
 }
 
 export async function nextOnboardingStep(
@@ -11,7 +10,7 @@ export async function nextOnboardingStep(
 	{ requireId = false }: OnboardingOptions = {}
 ): Promise<OnboardingStep | null> {
 	if (needsName(user)) return 'name';
-	if (!requireId || !getPersonaEnvironmentId()) return null;
+	if (!requireId) return null;
 	try {
 		const { verified } = await getVerificationStatus();
 		return verified ? null : 'id';

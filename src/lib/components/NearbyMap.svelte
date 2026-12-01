@@ -1,11 +1,16 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import type { COETMap } from '@coet/map';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import appleMapsIcon from '#lib/assets/apple-maps.png';
 	import googleMapsIcon from '#lib/assets/google-maps.png';
 	import Icon from '#lib/components/Icon.svelte';
 	import { debounce } from '#lib/ui/debounce.ts';
+	import { watchKeyboardInset } from '#lib/ui/keyboardInset.ts';
+	import { LOCATION_SECTION, useListingReturn } from '#lib/stays/listingReturn.ts';
 	import { MAP_MAX_ZOOM, MAP_TRACKPAD_ZOOM_RATE, MAP_WHEEL_ZOOM_RATE } from '#lib/stays/mapZoom.ts';
 	import { appleMapPalette, watchSiteTheme } from '#lib/stays/mapPalette.ts';
 	import { PIN_ICON } from '#lib/stays/mapPin.ts';
@@ -33,7 +38,7 @@
 	const TOOLTIP_CARET_PX = 6;
 	const NARROW_VIEWPORT_PX = 720;
 	const ROUTE_PADDING = { top: 96, right: 56, bottom: 176, left: 56 };
-	const ROUTE_PADDING_NARROW = { top: 88, right: 32, bottom: 232, left: 32 };
+	const ROUTE_PADDING_NARROW = { top: 128, right: 32, bottom: 200, left: 32 };
 	const PLACES_CREDIT =
 		'Places by <a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer">Geoapify</a>';
 	const HOUSE_ICON =
@@ -52,6 +57,14 @@
 	let searchHeight = $state(0);
 	let coetMap = $state<COETMap>();
 	const tilt = new MapTilt();
+	const narrow = new MediaQuery(`max-width: ${NARROW_VIEWPORT_PX}px`, false);
+	const backToListing = useListingReturn(() => ({
+		path: resolve('/stays/[id]', { id: stay.id }),
+		section: LOCATION_SECTION
+	}));
+	let inputEl = $state<HTMLInputElement>();
+	let searching = $state(false);
+	let keyboardHeight = $state(0);
 
 	let text = $state('');
 	let query = $state('');
@@ -68,6 +81,10 @@
 	let resultsOpen = $state(true);
 	const selectedPlace = $derived(results.find((place) => place.id === selectedId));
 	const listShown = $derived(resultsOpen && text.trim().length >= NEARBY_MIN_QUERY_LENGTH);
+	const typing = $derived(narrow.current && searching);
+	const expanded = $derived(embedded && narrow.current && page.state.nearbyMap === stay.id);
+	let wasExpanded = false;
+	const cardInSheet = $derived(narrow.current && selectedPlace !== undefined && !listShown);
 
 	const commitQuery = debounce((value: string) => {
 		query = value.trim();
@@ -110,6 +127,27 @@
 			});
 		return () => {
 			controller.abort();
+		};
+	});
+
+	$effect(() => {
+		if (!typing) return;
+		const stop = watchKeyboardInset((inset) => (keyboardHeight = inset));
+		return () => {
+			stop();
+			keyboardHeight = 0;
+		};
+	});
+
+	$effect(() => {
+		if (wasExpanded && !expanded) untrack(returnToSection);
+		wasExpanded = expanded;
+		if (!expanded) return;
+		const root = document.documentElement;
+		const overflow = root.style.overflow;
+		root.style.overflow = 'hidden';
+		return () => {
+			root.style.overflow = overflow;
 		};
 	});
 
@@ -200,6 +238,7 @@
 	}
 
 	function choose(place: NearbyPlace) {
+		endSearch();
 		selectedId = place.id;
 		resultsOpen = false;
 		routing?.abort();
@@ -221,6 +260,60 @@
 	function clearSearch() {
 		text = '';
 		clearRoute();
+		inputEl?.focus();
+	}
+
+	function startSearch() {
+		resultsOpen = true;
+		if (searching) return;
+		searching = true;
+		if (embedded && narrow.current && !expanded) expand();
+	}
+
+	function expand() {
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		void goto(page.url.href, { state: { ...page.state, nearbyMap: stay.id }, shallow: true });
+	}
+
+	function collapse() {
+		window.history.back();
+	}
+
+	function returnToSection() {
+		endSearch();
+		resultsOpen = false;
+		requestAnimationFrame(() => {
+			document.getElementById(LOCATION_SECTION)?.scrollIntoView({ block: 'start' });
+		});
+	}
+
+	function endSearch() {
+		searching = false;
+		inputEl?.blur();
+	}
+
+	function cancelSearch() {
+		endSearch();
+		resultsOpen = false;
+		if (expanded) collapse();
+	}
+
+	async function searchAgain() {
+		clearRoute();
+		resultsOpen = true;
+		await tick();
+		inputEl?.focus();
+	}
+
+	function submitSearch(event: SubmitEvent) {
+		event.preventDefault();
+		commitQuery.cancel();
+		query = text.trim();
+		endSearch();
+	}
+
+	function onSearchKey(event: KeyboardEvent) {
+		if (event.key === 'Escape') cancelSearch();
 	}
 
 	function onSearchInput() {
@@ -268,20 +361,64 @@
 	});
 </script>
 
-<div class="page" class:embedded style:--search-height="{searchHeight}px">
-	<div bind:this={mapEl} class="map" role="application" aria-label="Map around {stay.title}"></div>
+{#snippet placeLinks(place: NearbyPlace)}
+	<!-- eslint-disable svelte/no-navigation-without-resolve -->
+	<div class="place-links">
+		<a href={appleMapsUrl(origin, place)} target="_blank" rel="noopener noreferrer">
+			<img src={appleMapsIcon} alt="" width="24" height="24" style:--tilt="-10deg" />
+			Apple Maps
+		</a>
+		<a href={googleMapsUrl(origin, place)} target="_blank" rel="noopener noreferrer">
+			<img src={googleMapsIcon} alt="" width="24" height="24" style:--tilt="10deg" />
+			Google Maps
+		</a>
+	</div>
+	<!-- eslint-enable svelte/no-navigation-without-resolve -->
+{/snippet}
+
+{#snippet placeText(place: NearbyPlace)}
+	<div class="place-text">
+		<strong>{place.name}</strong>
+		<span>{formatMiles(place.distanceKm)} from {stay.title}</span>
+	</div>
+{/snippet}
+
+{#if expanded}
+	<div class="placeholder" aria-hidden="true"></div>
+{/if}
+
+<div
+	class="page"
+	class:embedded
+	class:expanded
+	class:typing
+	style:--search-height="{searchHeight}px"
+	style:--keyboard-height="{keyboardHeight}px"
+>
+	<div
+		bind:this={mapEl}
+		class="map"
+		role="application"
+		aria-label="Map around {stay.title}"
+		onpointerdown={endSearch}
+	></div>
 	{#if !coetMap}
 		<div class="map-skeleton" aria-hidden="true"></div>
 	{/if}
 
 	<header class="bar">
-		{#if embedded}
+		{#if expanded}
+			<button type="button" class="back control collapse" onclick={collapse}>
+				<Icon name="arrow" size={16} />
+				Back to stay
+			</button>
+		{:else if embedded}
 			<a class="back expand" href={resolve('/map/[stayId]', { stayId: stay.id })}>
 				<Icon name="area" size={16} />
 				Expand map
 			</a>
 		{:else}
-			<a class="back" href={resolve('/stays/[id]', { id: stay.id })}>
+			<a class="back" href={resolve('/stays/[id]', { id: stay.id })} onclick={backToListing}>
 				<Icon name="arrow" size={16} />
 				Back to stay
 			</a>
@@ -304,80 +441,87 @@
 	</header>
 
 	<div class="search" bind:offsetHeight={searchHeight}>
-		<label class="field">
-			<Icon name="search" size={18} />
-			<input
-				type="search"
-				placeholder="Search near {stay.title}"
-				autocomplete="off"
-				spellcheck="false"
-				aria-controls={listShown ? 'nearby-results' : undefined}
-				bind:value={text}
-				oninput={onSearchInput}
-				onfocus={() => (resultsOpen = true)}
-			/>
-			{#if text}
-				<button type="button" class="clear" aria-label="Clear search" onclick={clearSearch}>
-					<Icon name="close" size={14} />
-				</button>
-			{/if}
-		</label>
-
-		{#if listShown}
-			<ul id="nearby-results" class="results" aria-busy={status === 'loading'}>
-				{#if status === 'loading' || (status === 'idle' && text.trim() !== query)}
-					{#each [1, 2, 3] as n (n)}
-						<li class="skeleton-row" aria-hidden="true">
-							<span class="skeleton-line w1"></span>
-							<span class="skeleton-line w2"></span>
-						</li>
-					{/each}
-				{:else if status === 'error'}
-					<li class="note">Search is unavailable right now. Try again in a moment.</li>
-				{:else if results.length === 0}
-					<li class="note">Nothing found near this home.</li>
-				{:else}
-					{#each results as place (place.id)}
-						<li>
-							<button
-								type="button"
-								class="result"
-								class:selected={place.id === selectedId}
-								onclick={() => {
-									choose(place);
-								}}
-							>
-								<span class="result-text">
-									<span class="result-name">{place.name}</span>
-									{#if place.detail}<span class="result-detail">{place.detail}</span>{/if}
-								</span>
-								<span class="result-distance">{formatMiles(place.distanceKm)}</span>
-							</button>
-						</li>
-					{/each}
+		{#if cardInSheet && selectedPlace}
+			<div class="sheet-place" role="group" aria-label="Directions to {selectedPlace.name}">
+				<div class="sheet-place-head">
+					{@render placeText(selectedPlace)}
+					<button type="button" class="clear" aria-label="Back to search" onclick={searchAgain}>
+						<Icon name="close" size={14} />
+					</button>
+				</div>
+				{@render placeLinks(selectedPlace)}
+			</div>
+		{:else}
+			<form class="query" role="search" onsubmit={submitSearch}>
+				<label class="field">
+					<Icon name="search" size={18} />
+					<input
+						bind:this={inputEl}
+						type="search"
+						placeholder="Search near {stay.title}"
+						autocomplete="off"
+						autocapitalize="off"
+						enterkeyhint="search"
+						spellcheck="true"
+						aria-controls={listShown ? 'nearby-results' : undefined}
+						bind:value={text}
+						oninput={onSearchInput}
+						onfocus={startSearch}
+						onkeydown={onSearchKey}
+					/>
+					{#if text}
+						<button type="button" class="clear" aria-label="Clear search" onclick={clearSearch}>
+							<Icon name="close" size={14} />
+						</button>
+					{/if}
+				</label>
+				{#if typing}
+					<button type="button" class="cancel" onclick={cancelSearch}>Cancel</button>
 				{/if}
-			</ul>
+			</form>
+
+			{#if listShown}
+				<ul id="nearby-results" class="results" aria-busy={status === 'loading'}>
+					{#if status === 'loading' || (status === 'idle' && text.trim() !== query)}
+						{#each [1, 2, 3] as n (n)}
+							<li class="skeleton-row" aria-hidden="true">
+								<span class="skeleton-line w1"></span>
+								<span class="skeleton-line w2"></span>
+							</li>
+						{/each}
+					{:else if status === 'error'}
+						<li class="note">Search is unavailable right now. Try again in a moment.</li>
+					{:else if results.length === 0}
+						<li class="note">Nothing found near this home.</li>
+					{:else}
+						{#each results as place (place.id)}
+							<li>
+								<button
+									type="button"
+									class="result"
+									class:selected={place.id === selectedId}
+									onclick={() => {
+										choose(place);
+									}}
+								>
+									<span class="result-text">
+										<span class="result-name">{place.name}</span>
+										{#if place.detail}<span class="result-detail">{place.detail}</span>{/if}
+									</span>
+									<span class="result-distance">{formatMiles(place.distanceKm)}</span>
+								</button>
+							</li>
+						{/each}
+					{/if}
+				</ul>
+			{/if}
 		{/if}
 	</div>
 
-	{#if selectedPlace && !listShown}
+	{#if selectedPlace && !listShown && !narrow.current}
 		<div class="place-card" role="group" aria-label="Directions to {selectedPlace.name}">
-			<div class="place-text">
-				<strong>{selectedPlace.name}</strong>
-				<span>{formatMiles(selectedPlace.distanceKm)} from {stay.title}</span>
-			</div>
-			<!-- eslint-disable svelte/no-navigation-without-resolve -->
-			<div class="place-links">
-				<a href={appleMapsUrl(origin, selectedPlace)} target="_blank" rel="noopener noreferrer">
-					<img src={appleMapsIcon} alt="" width="24" height="24" style:--tilt="-10deg" />
-					Apple Maps
-				</a>
-				<a href={googleMapsUrl(origin, selectedPlace)} target="_blank" rel="noopener noreferrer">
-					<img src={googleMapsIcon} alt="" width="24" height="24" style:--tilt="10deg" />
-					Google Maps
-				</a>
-			</div>
-			<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			{@render placeText(selectedPlace)}
+			{@render placeLinks(selectedPlace)}
 		</div>
 	{/if}
 </div>
@@ -388,8 +532,11 @@
 		height: 100dvh;
 		overflow: hidden;
 	}
-	.page.embedded {
+	.page.embedded,
+	.placeholder {
 		height: 640px;
+	}
+	.page.embedded {
 		container-type: inline-size;
 		border-radius: var(--bg-radius-card);
 		isolation: isolate;
@@ -434,13 +581,15 @@
 	.actions {
 		display: flex;
 		gap: 8px;
+		margin-left: auto;
 	}
 	.control {
 		border: 0;
 		font-family: inherit;
 		cursor: pointer;
 	}
-	a.back:not(.expand) :global(svg) {
+	a.back:not(.expand) :global(svg),
+	.collapse :global(svg) {
 		transform: rotate(-135deg);
 	}
 	.tilt :global(svg) {
@@ -459,7 +608,14 @@
 		width: min(420px, calc(100% - 420px));
 		transform: translateX(-50%);
 	}
+	.query {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+	}
 	.field {
+		flex: 1;
+		min-width: 0;
 		display: flex;
 		align-items: center;
 		gap: 10px;
@@ -492,7 +648,38 @@
 	.field input::-webkit-search-cancel-button {
 		display: none;
 	}
+	.cancel {
+		flex-shrink: 0;
+		height: 44px;
+		padding: 0 8px;
+		border: 0;
+		border-radius: var(--bg-radius-pill);
+		background: transparent;
+		color: var(--bg-ink);
+		font: inherit;
+		font-size: 15px;
+		font-weight: 500;
+		cursor: pointer;
+	}
+	.cancel:focus-visible,
+	.clear:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
+	}
+	.sheet-place {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		color: var(--bg-ink);
+	}
+	.sheet-place-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+	}
 	.clear {
+		flex-shrink: 0;
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
@@ -634,7 +821,7 @@
 			padding: 24px 16px calc(16px + env(safe-area-inset-bottom));
 			border-radius: var(--bg-radius-sheet) var(--bg-radius-sheet) 0 0;
 			background: var(--bg-card);
-			box-shadow: var(--shadow-5, var(--bg-shadow-floating));
+			box-shadow: var(--bg-shadow-up);
 		}
 		.search::before {
 			content: '';
@@ -654,8 +841,32 @@
 		.page.embedded .search {
 			position: absolute;
 		}
-		.page .place-card {
-			bottom: calc(var(--search-height) + 60px);
+		.expand {
+			display: none;
+		}
+		.page.embedded.expanded {
+			position: fixed;
+			inset: 0;
+			z-index: 100;
+			height: auto;
+			border-radius: 0;
+		}
+		.page.expanded .bar {
+			top: calc(16px + env(safe-area-inset-top));
+		}
+		.clear {
+			width: 36px;
+			height: 36px;
+		}
+		.sheet-place .place-links a {
+			background: var(--bg-sunken);
+		}
+		.page.typing .search {
+			bottom: var(--keyboard-height);
+			padding-bottom: 12px;
+		}
+		.page.typing .results {
+			max-height: min(256px, 32dvh);
 		}
 		.page :global(.maplibregl-ctrl-bottom-left) {
 			bottom: var(--search-height);

@@ -7,12 +7,13 @@ import type {
 
 export const CONFETTI_PALETTE: readonly string[] = [
 	'#EA580C',
+	'#0071E3',
 	'#EADFCB',
 	'#6B5634',
 	'#1F1B16',
 	'#D9D1C4'
 ];
-const FIREWORK_PALETTE: readonly string[] = ['#EA580C', '#6B5634', '#1F1B16', '#EADFCB'];
+const FIREWORK_PALETTE: readonly string[] = ['#EA580C', '#0071E3', '#6B5634', '#1F1B16', '#EADFCB'];
 const MONEY: Readonly<
 	Record<'bill' | 'billInk' | 'billEdge' | 'coin' | 'coinRim' | 'coinInk', string>
 > = {

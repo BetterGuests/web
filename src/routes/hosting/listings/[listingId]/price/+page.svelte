@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -8,20 +9,25 @@
 	import {
 		fetchListingSetup,
 		setCleaningFee,
+		setMinimumNights,
 		setNightlyPrice,
 		type ListingSetup
 	} from '#lib/api/listingMedia.ts';
 	import { CLEANING_FEE_PROBLEM, cleaningFeeCents } from '#lib/stays/cleaningFee.ts';
+	import { MINIMUM_NIGHTS_PROBLEM, minimumNights } from '#lib/stays/minimumStay.ts';
 	import { BrandLoader, Button } from '#lib/brand/index.ts';
 	import ListingStepBar from '#lib/components/ListingStepBar.svelte';
 	import ListingTopBar from '#lib/components/ListingTopBar.svelte';
 	import { mediaFills } from '#lib/stays/listingBar.ts';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import { nightlyCents, priceInput } from '#lib/stays/listingMedia.ts';
+	import { toolSheet } from '#lib/ui/toolSheet.ts';
+	import { showToast } from '#lib/ui/toast.svelte.ts';
 
 	type Phase = 'loading' | 'ready' | 'error';
 
-	const listingId = $derived(page.params.listingId ?? '');
+	const sheet = toolSheet();
+	const listingId = $derived(sheet?.listingId ?? page.params.listingId ?? '');
 
 	let phase = $state<Phase>('loading');
 	let setup = $state<ListingSetup | null>(null);
@@ -29,6 +35,8 @@
 	let priceMessage = $state('');
 	let fee = $state('');
 	let feeMessage = $state('');
+	let nights = $state('');
+	let nightsMessage = $state('');
 	let saving = $state(false);
 	let failure = $state<unknown>(null);
 
@@ -37,6 +45,7 @@
 			setup = await fetchListingSetup(listingId);
 			price = priceInput(setup.nightlyCents);
 			fee = priceInput(setup.cleaningFeeCents);
+			nights = String(setup.minimumNights);
 			phase = 'ready';
 		} catch (error) {
 			failure = error;
@@ -55,6 +64,9 @@
 
 	async function storePrice(): Promise<boolean> {
 		if (saving || !setup) return false;
+		priceMessage = '';
+		feeMessage = '';
+		nightsMessage = '';
 		const cents = nightlyCents(price);
 		if (cents === null) {
 			priceMessage = 'Enter a price from $1 to $100,000.';
@@ -67,11 +79,24 @@
 			return false;
 		}
 		feeMessage = '';
+		const stay = minimumNights(nights);
+		if (stay === null) {
+			nightsMessage = MINIMUM_NIGHTS_PROBLEM;
+			return false;
+		}
+		nightsMessage = '';
 		saving = true;
 		try {
 			if (cents !== setup.nightlyCents) setup = await setNightlyPrice(listingId, cents);
 		} catch (error) {
 			priceMessage = await explain(error);
+			saving = false;
+			return false;
+		}
+		try {
+			if (stay !== setup.minimumNights) setup = await setMinimumNights(listingId, stay);
+		} catch (error) {
+			nightsMessage = await explain(error);
 			saving = false;
 			return false;
 		}
@@ -90,9 +115,13 @@
 
 	async function toProof(event: SubmitEvent) {
 		event.preventDefault();
-		if (await storePrice()) {
+		if (!(await storePrice())) return;
+		if (!sheet) {
 			await goto(resolve('/hosting/listings/[listingId]/welcome', { listingId }));
+			return;
 		}
+		showToast('Price saved.', { tone: 'info' });
+		sheet.close();
 	}
 
 	async function saveAndExit() {
@@ -137,8 +166,21 @@
 					/>
 				</label>
 				<p class="lede">per night, in US dollars</p>
-				{#if priceMessage}<p class="error" role="alert">{priceMessage}</p>{/if}
-				<label class="fee">
+				<ErrorToast message={priceMessage} />
+				<label class="field">
+					<span>Minimum stay in nights</span>
+					<input
+						type="text"
+						inputmode="numeric"
+						autocomplete="off"
+						aria-invalid={nightsMessage ? 'true' : undefined}
+						placeholder="1"
+						bind:value={nights}
+						oninput={() => (nightsMessage = '')}
+					/>
+				</label>
+				<ErrorToast message={nightsMessage} />
+				<label class="field">
 					<span>Cleaning fee in US dollars (optional)</span>
 					<input
 						type="text"
@@ -158,12 +200,16 @@
 					our fee. If a stay is cancelled, the guest gets the whole fee back. Changes apply to new
 					bookings.
 				</p>
-				{#if feeMessage}<p class="error" role="alert">{feeMessage}</p>{/if}
+				<ErrorToast message={feeMessage} />
 			</form>
 		{/if}
 	</main>
 
-	{#if phase === 'ready' && setup}
+	{#if phase === 'ready' && setup && sheet}
+		<Button variant="primary" fullWidth type="submit" form="price-form" loading={saving}>
+			Save
+		</Button>
+	{:else if phase === 'ready' && setup}
 		<div class="dock">
 			<ListingStepBar fills={mediaFills(setup.photos.length, setup.nightlyCents)} label="Price">
 				{#snippet back()}
@@ -270,7 +316,7 @@
 		letter-spacing: inherit;
 		outline: none;
 	}
-	.fee {
+	.field {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
@@ -279,7 +325,7 @@
 		font-size: 15px;
 		font-weight: 500;
 	}
-	.fee input {
+	.field input {
 		box-sizing: border-box;
 		width: 160px;
 		padding: 12px 14px;
@@ -290,7 +336,7 @@
 		letter-spacing: normal;
 		text-align: center;
 	}
-	.fee input:focus-visible {
+	.field input:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}
@@ -303,11 +349,5 @@
 	}
 	.lede.intro {
 		text-align: start;
-	}
-	.error {
-		white-space: pre-line;
-		margin: 0;
-		color: var(--bg-danger, #b3261e);
-		font-size: 14px;
 	}
 </style>

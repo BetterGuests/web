@@ -1,17 +1,18 @@
 <script lang="ts">
+	import Button from '#lib/brand/components/Button.svelte';
 	import { shareInterest } from '#lib/api/emailPreferences.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import { recordSearch } from '#lib/stays/recentSearches.ts';
+	import { describesTrip } from '#lib/stays/smartSearchFlag.svelte.ts';
+	import { smartSearch } from '#lib/stays/smartSearch.svelte.ts';
 	import SearchPanel from '#lib/components/SearchPanel.svelte';
 	import type { Search, SearchPanel as PanelName } from '#lib/stays/types.ts';
 
 	interface Props {
 		search: Search;
-		element?: HTMLDivElement;
-		showPanel?: boolean;
 	}
 
-	let { search, element = $bindable(), showPanel = true }: Props = $props();
+	let { search }: Props = $props();
 
 	let fieldNodes = $state<Partial<Record<PanelName, HTMLElement>>>({});
 	let slider = $state({ left: 0, width: 0, visible: false, travel: false });
@@ -19,8 +20,7 @@
 	let whereInput = $state<HTMLInputElement>();
 	const formId = $props.id();
 
-	function clearWhere() {
-		search.state.where = '';
+	function openWhere() {
 		search.openPanel('where');
 		whereInput?.focus();
 	}
@@ -43,98 +43,81 @@
 	});
 </script>
 
-<div class="host" data-search-host bind:this={element}>
-	<form
-		id={formId}
-		class="xbar"
-		role="search"
-		method="GET"
-		action="/map"
-		onsubmit={() => {
-			recordSearch({ where: search.state.where, when: search.whenText });
-			void shareInterest({ place: search.state.where });
+<form
+	id={formId}
+	class="xbar"
+	role="search"
+	method="GET"
+	action="/map"
+	onsubmit={() => {
+		if (describesTrip(search.state.where)) return;
+		recordSearch({ where: search.state.where, when: search.whenText });
+		void shareInterest({ place: search.state.where });
+	}}
+>
+	<span
+		class="slider"
+		class:visible={slider.visible}
+		class:travel={slider.travel}
+		style:left="{slider.left}px"
+		style:width="{slider.width}px"
+		aria-hidden="true"
+	></span>
+	<input type="hidden" name="where" value={search.state.where} />
+	<input type="hidden" name="dates" value={search.whenText} />
+	<input type="hidden" name="guests" value={search.whoText} />
+	<button
+		type="button"
+		class="xfield"
+		class:active={search.state.open === 'where'}
+		bind:this={fieldNodes.where}
+		onclick={openWhere}
+	>
+		<span>Where</span>
+		<span class="xvalue" class:empty={!search.state.where}
+			>{search.state.where || 'Search destinations'}</span
+		>
+	</button>
+	<button
+		type="button"
+		class="xfield"
+		class:active={search.state.open === 'when'}
+		bind:this={fieldNodes.when}
+		onclick={() => {
+			search.openPanel('when');
 		}}
 	>
-		<span
-			class="slider"
-			class:visible={slider.visible}
-			class:travel={slider.travel}
-			style:left="{slider.left}px"
-			style:width="{slider.width}px"
-			aria-hidden="true"
-		></span>
-		<input type="hidden" name="dates" value={search.whenText} />
-		<input type="hidden" name="guests" value={search.whoText} />
-		<label class="xfield" class:active={search.state.open === 'where'} bind:this={fieldNodes.where}>
-			<span>Where</span>
-			<input
-				name="where"
-				placeholder="Search destinations"
-				autocomplete="off"
-				bind:value={search.state.where}
-				bind:this={whereInput}
-				onfocus={() => {
-					search.openPanel('where');
-				}}
-				oninput={() => {
-					search.openPanel('where');
-				}}
-			/>
-			{#if search.state.where}
-				<button type="button" class="xclear" aria-label="Clear destination" onclick={clearWhere}>
-					<Icon name="close" size={14} />
-				</button>
-			{/if}
-		</label>
-		<button
-			type="button"
-			class="xfield"
-			class:active={search.state.open === 'when'}
-			bind:this={fieldNodes.when}
-			onclick={() => {
-				search.openPanel('when');
-			}}
-		>
-			<span>When</span>
-			<span class="xvalue" class:empty={!search.whenText}>{search.whenText || 'Add dates'}</span>
-		</button>
-		<button
-			type="button"
-			class="xfield"
-			class:active={search.state.open === 'who'}
-			bind:this={fieldNodes.who}
-			onclick={() => {
-				search.openPanel('who');
-			}}
-		>
-			<span>Who</span>
-			<span class="xvalue" class:empty={!search.whoText}>{search.whoText || 'Add guests'}</span>
-		</button>
-		<button class="leather xsearch" type="submit">
-			<span class="mag"><Icon name="search" size="lh" /></span>
-			Search
-		</button>
-	</form>
-	{#if showPanel}
-		<SearchPanel {search} {formId} />
-	{/if}
-</div>
+		<span>When</span>
+		<span class="xvalue" class:empty={!search.whenText}>{search.whenText || 'Add dates'}</span>
+	</button>
+	<button
+		type="button"
+		class="xfield"
+		class:active={search.state.open === 'who'}
+		bind:this={fieldNodes.who}
+		onclick={() => {
+			search.openPanel('who');
+		}}
+	>
+		<span>Who</span>
+		<span class="xvalue" class:empty={!search.whoText}>{search.whoText || 'Add guests'}</span>
+	</button>
+	<Button type="submit" size="md" class="xsearch" loading={smartSearch.busy}>
+		{#snippet leading()}<Icon name="search" size="lh" />{/snippet}
+		Search
+	</Button>
+</form>
+<SearchPanel {search} {formId} bind:whereInput onescape={() => fieldNodes.where?.focus()} />
 
 <style>
-	.host {
-		position: relative;
-		width: 100%;
-		max-width: 760px;
-		margin: 0 auto;
-	}
 	.xbar {
 		position: relative;
 		display: flex;
 		align-items: stretch;
 		box-sizing: border-box;
 		width: 100%;
-		height: 68px;
-		padding: 6px;
+		height: 56px;
+		padding: 5px;
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-sunken);
 		box-shadow: inset 0 0 0 1px var(--bg-hairline);
@@ -144,9 +127,9 @@
 		flex: 1 1 0;
 		flex-direction: column;
 		justify-content: center;
-		gap: 2px;
+		gap: 0;
 		min-width: 0;
-		padding: 0 28px;
+		padding: 0 14px;
 		border: 0;
 		border-radius: var(--bg-radius-pill);
 		background: transparent;
@@ -156,33 +139,22 @@
 		cursor: pointer;
 	}
 	.xfield > span:first-child {
-		font-size: 12px;
+		font-size: 11px;
 		font-weight: 600;
 	}
-	.xfield input {
-		min-width: 0;
-		padding: 0;
-		border: 0;
-		background: transparent;
-		color: var(--bg-ink);
-		font: inherit;
-		font-size: 15px;
-		outline: 0;
-	}
-	.xfield input::placeholder,
 	.xvalue.empty {
 		color: var(--bg-ink-2);
 	}
 	.xvalue {
 		overflow: hidden;
-		font-size: 15px;
+		font-size: 13px;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 	.slider {
 		position: absolute;
-		top: 6px;
-		bottom: 6px;
+		top: 5px;
+		bottom: 5px;
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-raised);
@@ -198,63 +170,16 @@
 		position: relative;
 		z-index: 1;
 	}
-	.xclear {
-		position: absolute;
-		top: 50%;
-		right: 14px;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 28px;
-		height: 28px;
-		padding: 0;
-		border: 0;
-		border-radius: 50%;
-		background: var(--bg-sunken);
-		color: var(--bg-ink);
-		cursor: pointer;
-		translate: 0 -50%;
-	}
-	.xclear:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
-	}
-	@media (hover: hover) {
-		.xclear:hover {
-			background: color-mix(in srgb, var(--bg-ink) 14%, var(--bg-sunken));
-		}
-	}
-	.xsearch {
-		display: flex;
-		align-items: center;
+	.xbar :global(.bg-button.xsearch) {
 		align-self: stretch;
-		gap: 8px;
+		height: auto;
+		margin-left: 4px;
+		padding: 0 18px;
+		font-size: 14px;
 	}
-	.leather.xsearch {
-		color: #ffffff;
-		margin-left: 6px;
-		padding: 0 26px;
-	}
-	.xfield:focus-visible,
-	.xsearch:focus-visible {
+	.xfield:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
-	}
-
-	@media (max-width: 720px) {
-		.xbar {
-			flex-direction: column;
-			height: auto;
-			border-radius: var(--bg-radius-card);
-		}
-		.xfield {
-			padding: 12px 20px;
-		}
-		.leather.xsearch {
-			justify-content: center;
-			margin: 6px 0 0;
-			padding: 14px 26px;
-		}
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
@@ -269,29 +194,6 @@
 				width var(--spring-smooth-time) var(--spring-smooth),
 				opacity 200ms var(--ease-out),
 				scale var(--spring-smooth-time) var(--spring-smooth);
-		}
-		.leather.xsearch {
-			transition: transform var(--spring-bouncy-time) var(--spring-bouncy);
-		}
-		.leather.xsearch:active {
-			transform: scale(0.95, 0.9);
-			transition-duration: 90ms;
-			transition-timing-function: ease-out;
-		}
-		.mag {
-			display: inline-flex;
-		}
-		.xsearch:hover .mag {
-			animation: bg-boop var(--spring-wobbly-time) var(--spring-wobbly) both;
-		}
-	}
-	@media (max-width: 720px) {
-		.slider {
-			display: none;
-		}
-		.xfield.active {
-			background: var(--bg-card);
-			box-shadow: var(--bg-shadow-raised);
 		}
 	}
 

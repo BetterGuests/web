@@ -114,13 +114,15 @@
 
 <style>
 	.menu {
+		--menu-radius: 16px;
+		--menu-inset: 6px;
 		position: fixed;
 		z-index: 70;
 		display: flex;
 		flex-direction: column;
 		min-width: 200px;
-		padding: 6px;
-		border-radius: 18px;
+		padding: var(--menu-inset);
+		border-radius: var(--menu-radius);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
 		color: var(--bg-ink);
@@ -143,7 +145,7 @@
 		gap: 10px;
 		padding: 10px 12px;
 		border: 0;
-		border-radius: 12px;
+		border-radius: calc(var(--menu-radius) - var(--menu-inset));
 		background: transparent;
 		color: inherit;
 		font: inherit;

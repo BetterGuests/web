@@ -1,25 +1,22 @@
 import { resolve } from '$app/paths';
+import type { DashboardTab } from './activeTab.ts';
 
-export interface DashboardTab {
-	readonly label: string;
-	readonly href: string;
-}
+export type { DashboardTab };
 
 export const HOST_TABS: readonly DashboardTab[] = [
-	{ label: 'Today', href: resolve('/hosting') },
-	{ label: 'Listings', href: resolve('/hosting/listings') },
-	{ label: 'Messages', href: resolve('/hosting/messages') },
+	{ label: 'Overview', href: resolve('/hosting') },
 	{ label: 'Payouts', href: resolve('/hosting/payouts') }
+];
+
+const ADMIN_SECTIONS: readonly DashboardTab[] = [
+	{ label: 'Reports', href: resolve('/admin/user-reports') },
+	{ label: 'Listings', href: resolve('/admin/listings') },
+	{ label: 'Bans', href: resolve('/admin/bans') },
+	{ label: 'Feedback', href: resolve('/admin/feedback') }
 ];
 
 export const ADMIN_TABS: readonly DashboardTab[] = [
 	{ label: 'Overview', href: resolve('/admin') },
-	{ label: 'Homeowners', href: resolve('/admin/property-proofs') },
-	{ label: 'ID checks', href: resolve('/admin/identity-reviews') },
-	{ label: 'Disputes', href: resolve('/admin/stay-reports') },
-	{ label: 'Payouts', href: resolve('/admin/payouts') },
-	{ label: 'Safety', href: resolve('/admin/user-reports') },
-	{ label: 'Feedback', href: resolve('/admin/feedback') },
-	{ label: 'Bans', href: resolve('/admin/bans') },
-	{ label: 'Listings', href: resolve('/admin/listings') }
+	{ label: 'Manage', href: resolve('/admin/user-reports'), sections: ADMIN_SECTIONS },
+	{ label: 'Payouts', href: resolve('/admin/payouts') }
 ];

@@ -1,42 +1,66 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { onDestroy, onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { safeNextPath } from '#lib/auth/paths.ts';
 	import { BrandLoader, Button, Checkbox, TopBar } from '#lib/brand/index.ts';
+	import ChoiceTiles from '#lib/components/ChoiceTiles.svelte';
+	import Dropdown from '#lib/components/Dropdown.svelte';
 	import IdCapture from '#lib/components/identity/IdCapture.svelte';
 	import IdHandoff from '#lib/components/identity/IdHandoff.svelte';
 	import IdResult from '#lib/components/identity/IdResult.svelte';
+	import TestIdSkip from '#lib/components/TestIdSkip.svelte';
+	import { getVerificationStatus } from '#lib/api/verificationStatus.ts';
 	import { failureOf } from '#lib/api/api.ts';
 	import { idRequirements, latestStatus, sessionStatus, startSession } from '#lib/identity/api.ts';
 	import { currentDevice, type Device } from '#lib/identity/device.ts';
 	import { disclosureFor } from '#lib/identity/disclosure.ts';
-	import { codeExpired, handoffLink, stopsPolling } from '#lib/identity/flow.ts';
+	import { codeExpired, handoffLink, openingStep, stopsPolling } from '#lib/identity/flow.ts';
 	import type { IdSession } from '#lib/identity/types.ts';
+	import { US_STATES } from '#lib/stays/macroRegions.ts';
 	import { leaveIdCheckTo } from '#lib/trips/pageAccess.ts';
 
 	const POLL_MS = 3000;
+	const OUTSIDE_US = 'none';
+	const CHECK_OPTIONS = [
+		{ value: 'document', label: 'ID only' },
+		{ value: 'selfie', label: 'ID and selfie' }
+	];
+	const RESIDENCE_OPTIONS = [...US_STATES, { value: OUTSIDE_US, label: 'I live outside the US' }];
 
 	type View = 'loading' | 'disclosure' | 'handoff' | 'capture' | 'result';
 
 	let view = $state<View>('loading');
 	let device = $state<Device>('phone');
 	let consented = $state(false);
-	let policyVersion = $state('');
+	let documentVersion = $state('');
+	let selfieVersion = $state('');
+	let checkChoice = $state<string>('document');
+	let askState = $state(false);
+	let residence = $state('');
 	let starting = $state(false);
 	let message = $state('');
 	let session = $state<IdSession | null>(null);
 	let link = $state('');
 	let linkExpiresAt = 0;
 	let linkExpired = $state(false);
+	let replacing = $state(false);
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let stopped = false;
 
 	const asked = $derived(safeNextPath(page.url.searchParams.get('next')));
 	const next = $derived(asked ?? '/');
 	const onward = $derived(leaveIdCheckTo(asked));
+	const updating = $derived(page.url.searchParams.has('update'));
+	const title = $derived(replacing ? 'Update your ID' : 'Verify your ID');
+	const policyVersion = $derived(
+		checkChoice === 'selfie' && selfieVersion ? selfieVersion : documentVersion
+	);
 	const disclosure = $derived(disclosureFor(policyVersion));
+	const declared = $derived(askState && residence !== OUTSIDE_US ? residence : '');
+	const awaitingResidence = $derived(askState && !residence);
 	const roomy = $derived(
 		view === 'disclosure' || view === 'handoff' || (view === 'capture' && device !== 'phone')
 	);
@@ -48,40 +72,57 @@
 
 	onMount(async () => {
 		device = currentDevice();
-		try {
-			const latest = await latestStatus();
-			if (stopped) return;
-			if (latest.state === 'verified' && onward) {
-				await leave(onward);
-				return;
-			}
-			if (['verified', 'manual_review', 'processing'].includes(latest.state)) {
-				session = latest;
-				view = 'result';
-				return;
-			}
-		} catch {
-			session = null;
+		const [standing, latest] = await Promise.all([
+			getVerificationStatus().catch(() => null),
+			latestStatus().catch(() => null)
+		]);
+		if (stopped) return;
+		replacing = updating && standing?.verified === true;
+		const opening = openingStep({ standing, latest, next: asked, updating });
+		if (opening.step === 'leave') {
+			await leave(opening.path);
+		} else if (opening.step === 'result') {
+			session = opening.session;
+			view = 'result';
+		} else {
+			await showDisclosure();
 		}
-		await showDisclosure();
 	});
 
 	async function showDisclosure() {
 		consented = false;
+		checkChoice = 'document';
 		try {
-			const { policyVersion: wanted } = await idRequirements();
-			policyVersion = wanted;
-			if (!disclosureFor(wanted)) message = 'Refresh the page to see the latest ID check terms.';
+			const wanted = await idRequirements(residence === OUTSIDE_US ? '' : residence);
+			documentVersion = wanted.policyVersion;
+			selfieVersion = wanted.selfiePolicyVersion;
+			askState = wanted.askState;
+			if (!disclosureFor(documentVersion)) {
+				message = 'Refresh the page to see the latest ID check terms.';
+			}
 		} catch (error) {
-			policyVersion = '';
+			documentVersion = '';
+			selfieVersion = '';
 			message = failureOf(error).message || 'We couldn’t load the ID check. Try again.';
 		}
 		view = 'disclosure';
 	}
 
+	async function chooseResidence() {
+		message = '';
+		await showDisclosure();
+	}
+
+	function chooseCheck(choice: string) {
+		checkChoice = choice;
+		consented = false;
+	}
+
 	async function termsChanged(): Promise<boolean> {
-		const latest = await idRequirements().catch(() => null);
-		if (!latest || latest.policyVersion === policyVersion) return false;
+		const latest = await idRequirements(declared).catch(() => null);
+		const unchanged =
+			latest?.policyVersion === documentVersion && latest.selfiePolicyVersion === selfieVersion;
+		if (!latest || unchanged) return false;
 		await showDisclosure();
 		message ||= 'The ID check terms changed. Review them again.';
 		return true;
@@ -113,11 +154,11 @@
 	}
 
 	async function start(target: 'handoff' | 'capture') {
-		if (!consented || starting) return;
+		if (!consented || starting || awaitingResidence) return;
 		starting = true;
 		message = '';
 		try {
-			const started = await startSession(true, policyVersion);
+			const started = await startSession(true, policyVersion, declared);
 			session = started.session;
 			linkExpiresAt = Date.parse(started.handoffExpiresAt);
 			linkExpired = false;
@@ -161,48 +202,73 @@
 </script>
 
 <svelte:head>
-	<title>Verify your ID · BetterGuest</title>
+	<title>{title} · BetterGuest</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
 <main class="page" class:roomy>
-	<TopBar title="Verify your ID" backHref={next} />
+	<TopBar {title} backHref={next} />
 
 	{#if view === 'loading'}
 		<BrandLoader />
 	{:else if view === 'disclosure' && disclosure}
 		<h1>Before you start</h1>
-		<dl class="disclosure">
-			{#each disclosure.items as item (item.heading)}
-				<div>
-					<dt>{item.heading}</dt>
-					<dd>{item.body}</dd>
-				</div>
-			{/each}
-		</dl>
-		<div class="agree">
-			<Checkbox checked={consented} onchange={(value: boolean) => (consented = value)}
-				>{disclosure.consentLabel}</Checkbox
-			>
-			{#if message}<p class="problem" role="alert">{message}</p>{/if}
-			<Button
-				variant="accent"
-				fullWidth
-				disabled={!consented}
-				loading={starting}
-				onclick={() => start(device === 'desktop' ? 'handoff' : 'capture')}
-			>
-				Continue
-			</Button>
-			<p class="small">
-				Agreeing here is separate from our Terms. You can cancel at any time before sending.
-			</p>
-		</div>
+		{#if replacing}
+			<p>Your current ID stays verified until we’ve reviewed the new one.</p>
+		{/if}
+		{#if askState}
+			<div class="residence">
+				<span aria-hidden="true">State you live in</span>
+				<Dropdown
+					label="State you live in"
+					placeholder="Choose your state"
+					options={RESIDENCE_OPTIONS}
+					bind:value={residence}
+					onchange={chooseResidence}
+				/>
+			</div>
+		{/if}
+		{#if !awaitingResidence}
+			{#if selfieVersion}
+				<ChoiceTiles
+					legend="How should we check your ID?"
+					name="id-check"
+					options={CHECK_OPTIONS}
+					bind:value={() => checkChoice, chooseCheck}
+				/>
+			{/if}
+			<dl class="disclosure">
+				{#each disclosure.items as item (item.heading)}
+					<div>
+						<dt>{item.heading}</dt>
+						<dd>{item.body}</dd>
+					</div>
+				{/each}
+			</dl>
+			<div class="agree">
+				<Checkbox checked={consented} onchange={(value: boolean) => (consented = value)}
+					>{disclosure.consentLabel}</Checkbox
+				>
+				<ErrorToast {message} />
+				<Button
+					variant="accent"
+					fullWidth
+					disabled={!consented}
+					loading={starting}
+					onclick={() => start(device === 'desktop' ? 'handoff' : 'capture')}
+				>
+					Continue
+				</Button>
+				<p class="small">
+					Agreeing here is separate from our Terms. You can cancel at any time before sending.
+				</p>
+			</div>
+		{/if}
 	{:else if view === 'disclosure'}
 		<p class="problem" role="alert">{message}</p>
 		<Button variant="primary" fullWidth onclick={retry}>Try again</Button>
 	{:else if view === 'handoff' && session}
-		{#if message}<p class="problem" role="alert">{message}</p>{/if}
+		<ErrorToast {message} />
 		<IdHandoff
 			{session}
 			{device}
@@ -213,11 +279,15 @@
 			onhere={useThisDevice}
 		/>
 	{:else if view === 'capture' && session}
-		<h1>Add your ID</h1>
-		{#if message}<p class="problem" role="alert">{message}</p>{/if}
+		<h1>{replacing ? 'Add your new ID' : 'Add your ID'}</h1>
+		<ErrorToast {message} />
 		<IdCapture {session} {device} onsession={updated} onswitch={() => start('handoff')} />
 	{:else if view === 'result' && session}
-		<IdResult {session} onretry={retry} doneHref={next} />
+		<IdResult {session} {replacing} onretry={retry} doneHref={next} />
+	{/if}
+
+	{#if !replacing && (view === 'disclosure' || view === 'handoff' || view === 'capture')}
+		<TestIdSkip onskipped={() => leave(onward ?? '/')} />
 	{/if}
 </main>
 
@@ -245,9 +315,13 @@
 	.disclosure dd {
 		margin: 4px 0 0;
 	}
-	.agree {
+	.agree,
+	.residence {
 		display: grid;
 		gap: 12px;
+	}
+	.residence {
+		gap: 8px;
 	}
 	.problem {
 		color: var(--bg-error);

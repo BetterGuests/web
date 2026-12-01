@@ -11,8 +11,10 @@
 	import { US_TIME_ZONES, formatClock } from '#lib/trips/trips.ts';
 	import type { ArrivalGuide } from '#lib/trips/types.ts';
 	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
+	import { toolSheet } from '#lib/ui/toolSheet.ts';
 
-	const listingId = $derived(page.params.listingId ?? '');
+	const sheet = toolSheet();
+	const listingId = $derived(sheet?.listingId ?? page.params.listingId ?? '');
 
 	let guide = $state<ArrivalGuide | null>(null);
 	let failed = $state(false);
@@ -59,8 +61,9 @@
 		<div class="bg-state-fill" aria-busy="true"><Skeleton height="240px" radius="22px" /></div>
 	{:else}
 		<p class="meta">
-			{guide.listingTitle}. Booked guests see the entry code and Wi-Fi from 48 hours before check-in
-			until checkout. Check-in times cannot change while a guest is staying.
+			{guide.listingTitle}. Booked guests see the entry code and Wi-Fi from 48 hours before
+			check-in, once free cancellation has ended, until checkout. Check-in times cannot change while
+			a guest is staying.
 		</p>
 		<p class="meta">
 			Send these to guests in

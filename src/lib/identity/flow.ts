@@ -1,7 +1,42 @@
+import type { VerificationState } from '#lib/auth/types.ts';
 import type { DocumentType, IdSession, SessionState, Side } from '#lib/identity/types.ts';
+import { verifiedReturnPath } from '#lib/trips/pageAccess.ts';
 
 export const CONTINUE_PATH = '/verify/continue';
+export const UPDATE_ID_PATH = '/verify/id?update=1&next=/account';
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{20,128}$/;
+const BEING_CHECKED: readonly SessionState[] = ['processing', 'manual_review'];
+
+export type Opening =
+	| { readonly step: 'leave'; readonly path: string }
+	| { readonly step: 'result'; readonly session: IdSession }
+	| { readonly step: 'disclosure' };
+
+interface Arrival {
+	readonly standing: VerificationState | null;
+	readonly latest: IdSession | null;
+	readonly next: string | null;
+	readonly updating: boolean;
+}
+
+export function openingStep({ standing, latest, next, updating }: Arrival): Opening {
+	const passed = standing && !updating ? verifiedReturnPath(standing, next) : null;
+	if (passed) return { step: 'leave', path: passed };
+	if (latest && BEING_CHECKED.includes(latest.state)) return { step: 'result', session: latest };
+	const lapsed = standing?.verified === false;
+	if (latest?.state === 'verified' && !lapsed && !updating) {
+		return { step: 'result', session: latest };
+	}
+	return { step: 'disclosure' };
+}
+
+export type UpdateStanding = 'open' | 'pending' | 'declined';
+
+export function updateStanding(latest: IdSession | null): UpdateStanding {
+	if (!latest) return 'open';
+	if (BEING_CHECKED.includes(latest.state)) return 'pending';
+	return latest.state === 'rejected' ? 'declined' : 'open';
+}
 
 export function handoffLink(origin: string, token: string): string {
 	return `${origin}${CONTINUE_PATH}#t=${encodeURIComponent(token)}`;

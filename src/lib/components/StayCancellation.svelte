@@ -2,6 +2,7 @@
 	import { cancelStay, getCancellationOptions, reportProblem } from '#lib/api/cancellations.ts';
 	import { formatMoney } from '#lib/api/bookings.ts';
 	import { Button } from '#lib/brand/index.ts';
+	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import { cancelledHeadline } from '#lib/trips/cancellation.ts';
 	import { bookingCancelledNotice, REPORT_SENT } from '#lib/trips/notices.ts';
@@ -46,6 +47,20 @@
 		const refundCents = updated.cancellation?.refundCents ?? 0;
 		const refund = refundCents > 0 ? formatMoney(refundCents, updated.currency) : undefined;
 		return bookingCancelledNotice(updated.role, refund);
+	}
+
+	function cancellationWarning(terms: CancellationOptions): string {
+		if (terms.role !== 'guest') {
+			return `Your guest gets back all ${money(terms.refundCents)}. These dates stay blocked.\nThree cancellations in 12 months pause the listing.`;
+		}
+		const lines = [`You get back ${money(terms.refundCents)} of ${money(terms.amountCents)}.`];
+		if (terms.cleaningFeeCents) {
+			lines.push(`That includes your whole ${money(terms.cleaningFeeCents)} cleaning fee.`);
+		}
+		if (terms.freeUntil) {
+			lines.push(`Full refund until ${formatMoment(terms.freeUntil, timeZone)}.`);
+		}
+		return lines.join('\n');
 	}
 
 	async function run(
@@ -132,35 +147,16 @@
 {#if options?.canCancel}
 	<Button variant="ghost" onclick={() => (confirming = true)}>Cancel booking</Button>
 
-	<Modal bind:open={confirming} title="Cancel this booking?" small>
-		<div class="sheet">
-			{#if isGuest}
-				<p>
-					You get back <strong>{money(options.refundCents)}</strong> of {money(
-						options.amountCents
-					)}.
-				</p>
-				{#if options.cleaningFeeCents}
-					<p>That includes your whole {money(options.cleaningFeeCents)} cleaning fee.</p>
-				{/if}
-				{#if options.freeUntil}
-					<p>Full refund until {formatMoment(options.freeUntil, timeZone)}.</p>
-				{/if}
-			{:else}
-				<p>Your guest gets back all {money(options.refundCents)}. These dates stay blocked.</p>
-				<p>Three cancellations in 12 months pause the listing.</p>
-			{/if}
-			<Button
-				variant="danger"
-				fullWidth
-				loading={busy}
-				onclick={() => run(() => cancelStay(bookingId, options?.refundCents ?? 0), cancelledNotice)}
-			>
-				Yes, cancel booking
-			</Button>
-			<Button variant="ghost" onclick={() => (confirming = false)}>Keep booking</Button>
-		</div>
-	</Modal>
+	<ConfirmDelete
+		bind:open={confirming}
+		title="Cancel this booking?"
+		message={cancellationWarning(options)}
+		confirmLabel="Cancel booking"
+		cancelLabel="Keep booking"
+		busyLabel="Cancelling…"
+		{busy}
+		onconfirm={() => run(() => cancelStay(bookingId, options?.refundCents ?? 0), cancelledNotice)}
+	/>
 {/if}
 
 <Modal bind:open={reporting} title="Report a problem" narrow>

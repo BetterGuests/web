@@ -26,6 +26,7 @@ const TOO_MANY_REQUESTS = 429;
 const REQUEST_TIMEOUT = 408;
 const SERVER_ERROR = 500;
 const BAD_REQUEST = 400;
+const UNPROCESSABLE = 422;
 const NOT_FOUND = 404;
 
 function isPending(message: ThreadMessage): boolean {
@@ -129,6 +130,10 @@ export function groupReactions(
 		groups.set(reaction.emoji, group);
 	}
 	return [...groups].map(([emoji, group]) => ({ emoji, ...group }));
+}
+
+export function isRefusedContent(status: number): boolean {
+	return status === UNPROCESSABLE;
 }
 
 export function isRetryable(status: number): boolean {

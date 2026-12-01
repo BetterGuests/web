@@ -3,6 +3,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { REACTION_EMOJI } from '#lib/api/messages.ts';
 	import { prefersReducedMotion } from '#lib/ui/motion.ts';
+	import { isTypingTarget } from '#lib/ui/keyboardViewport.ts';
 
 	const EDGE_PX = 12;
 	const GAP_PX = 8;
@@ -60,7 +61,9 @@
 		const fitsAbove = anchor.top - reactionsGap >= EDGE_PX;
 		let reactionsTop = fitsAbove ? anchor.top - reactionsGap : anchor.bottom + GAP_PX;
 		let actionsTop = fitsAbove ? anchor.bottom + GAP_PX : reactionsTop + reactionsGap;
-		const bottomLimit = window.innerHeight - EDGE_PX;
+		const visible = window.visualViewport;
+		const visibleBottom = visible ? visible.offsetTop + visible.height : window.innerHeight;
+		const bottomLimit = visibleBottom - EDGE_PX;
 		if (actionsTop + actions.height > bottomLimit) {
 			actionsTop = Math.max(EDGE_PX, anchor.top - GAP_PX - actions.height);
 			reactionsTop = Math.max(EDGE_PX, actionsTop - reactionsGap);
@@ -106,6 +109,7 @@
 	onMount(() => {
 		void tick().then(() => {
 			place();
+			if (isTypingTarget(document.activeElement)) return;
 			focusables()[0]?.focus({ preventScroll: true });
 		});
 		const close = () => {
@@ -130,6 +134,9 @@
 	class:end={side === 'end'}
 	bind:this={menu}
 	onkeydown={onKeydown}
+	onmousedown={(event) => {
+		event.preventDefault();
+	}}
 	oncontextmenu={(event) => {
 		event.preventDefault();
 	}}
@@ -193,6 +200,9 @@
 		z-index: 70;
 		pointer-events: none;
 		visibility: hidden;
+		-webkit-user-select: none;
+		user-select: none;
+		-webkit-touch-callout: none;
 	}
 	.menu.placed {
 		visibility: visible;
@@ -245,11 +255,13 @@
 		background: var(--bg-sand);
 	}
 	.actions {
+		--menu-radius: 16px;
+		--menu-inset: 6px;
 		display: flex;
 		flex-direction: column;
 		min-width: 200px;
-		padding: 6px;
-		border-radius: 18px;
+		padding: var(--menu-inset);
+		border-radius: var(--menu-radius);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
 	}
@@ -259,7 +271,7 @@
 		gap: 10px;
 		padding: 10px 12px;
 		border: 0;
-		border-radius: 12px;
+		border-radius: calc(var(--menu-radius) - var(--menu-inset));
 		background: transparent;
 		color: var(--bg-ink);
 		font: inherit;

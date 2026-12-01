@@ -40,7 +40,7 @@
 		},
 		{
 			question: 'Will a host see my ID?',
-			answer: 'No. Hosts see a confirmation. Never your ID, your selfie or your address.'
+			answer: 'No. Hosts see a confirmation. Never your ID or your address.'
 		},
 		{
 			question: 'Where will it be available?',

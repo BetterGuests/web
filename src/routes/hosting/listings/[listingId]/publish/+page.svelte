@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -16,9 +17,10 @@
 	import { publishListing } from '#lib/api/listings.ts';
 	import { trackConversion } from '#lib/analytics/conversions.ts';
 	import { idCheckPath, needsIdCheck } from '#lib/auth/hostGate.ts';
-	import { getVerificationStatus } from '#lib/auth/persona.ts';
+	import { getVerificationStatus } from '#lib/api/verificationStatus.ts';
 	import { BrandLoader, Button } from '#lib/brand/index.ts';
 	import { fireworks } from '#lib/brand/components/celebrate.ts';
+	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import ChoreEditor from '#lib/components/ChoreEditor.svelte';
 	import HouseRulesEditor from '#lib/components/HouseRulesEditor.svelte';
 	import ListingPreview from '#lib/components/ListingPreview.svelte';
@@ -34,7 +36,7 @@
 
 	type Phase = 'loading' | 'id' | 'ready' | 'error';
 
-	const FIREWORK_COLORS = ['#EA580C', '#F59E0B', '#FDBA74', '#EADFCB'];
+	const FIREWORK_COLORS = ['#EA580C', '#0071E3', '#F59E0B', '#FDBA74', '#EADFCB'];
 
 	const ctx = useClerkContext();
 	const listingId = $derived(page.params.listingId ?? '');
@@ -50,6 +52,8 @@
 	const blocker = $derived(setup ? publishBlocker(setup) : '');
 	const refused = $derived(setup ? refusedPhotos(setup.photos) : []);
 	let removing = $state('');
+	let doomedPhotoId = $state('');
+	let confirmingRemoval = $state(false);
 	let photoProblem = $state('');
 
 	let failure = $state<unknown>(null);
@@ -119,6 +123,16 @@
 		} finally {
 			publishing = false;
 		}
+	}
+
+	function askToRemove(photoId: string) {
+		doomedPhotoId = photoId;
+		confirmingRemoval = true;
+	}
+
+	function confirmRemoval() {
+		confirmingRemoval = false;
+		void removeRefused(doomedPhotoId);
 	}
 
 	async function removeRefused(photoId: string) {
@@ -192,12 +206,14 @@
 									size="md"
 									loading={removing === photo.id}
 									disabled={!!removing && removing !== photo.id}
-									onclick={() => removeRefused(photo.id)}>Remove</Button
+									onclick={() => {
+										askToRemove(photo.id);
+									}}>Remove</Button
 								>
 							</li>
 						{/each}
 					</ul>
-					{#if photoProblem}<p class="error" role="alert">{photoProblem}</p>{/if}
+					<ErrorToast message={photoProblem} />
 				</section>
 			{:else if blocker}
 				<p class="lede">{blocker}</p>
@@ -228,7 +244,7 @@
 		<div class="dock">
 			<ListingStepBar fills={publishFills(!blocker, published)} label="Publish">
 				{#snippet note()}
-					{#if message}<p class="error" role="alert">{message}</p>{/if}
+					<ErrorToast {message} />
 				{/snippet}
 				{#snippet back()}
 					<Button
@@ -260,6 +276,13 @@
 		</div>
 	{/if}
 </div>
+
+<ConfirmDelete
+	bind:open={confirmingRemoval}
+	title="Delete this photo?"
+	message="It will be removed from your listing."
+	onconfirm={confirmRemoval}
+/>
 
 <style>
 	:global(body) {
@@ -355,10 +378,5 @@
 		height: 64px;
 		border-radius: 12px;
 		object-fit: cover;
-	}
-	.error {
-		margin: 0;
-		color: var(--bg-danger, #b3261e);
-		font-size: 14px;
 	}
 </style>

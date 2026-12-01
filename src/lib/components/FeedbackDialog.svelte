@@ -1,4 +1,6 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { useClerkContext } from 'svelte-clerk/client';
@@ -86,6 +88,8 @@
 		void attach(file);
 	}
 
+	const phone = new MediaQuery('max-width: 720px');
+
 	function close() {
 		feedbackOverlay.open = false;
 	}
@@ -122,7 +126,12 @@
 
 <svelte:window onkeyup={handleKeyUp} onpaste={handlePaste} />
 
-<Modal bind:open={feedbackOverlay.open} {title} narrow small onclose={forgetSentFeedback}>
+<Modal
+	bind:open={feedbackOverlay.open}
+	{title}
+	narrow={!phone.current}
+	onclose={forgetSentFeedback}
+>
 	{#if sent}
 		<div class="sheet" role="status">
 			<p class="lead">Thanks. We got it.</p>
@@ -173,7 +182,7 @@
 					</label>
 				{/if}
 			</div>
-			{#if problem}<p class="problem" role="alert">{problem}</p>{/if}
+			<ErrorToast message={problem} />
 			<Button type="submit" fullWidth loading={busy} disabled={!canSendFeedback(draft)}>
 				Send feedback
 			</Button>
@@ -290,10 +299,6 @@
 		margin-bottom: 8px;
 		border-radius: var(--bg-radius-input);
 		box-shadow: var(--bg-shadow-rest);
-	}
-	.problem {
-		color: var(--bg-error);
-		font-size: 14px;
 	}
 	.team {
 		align-self: center;

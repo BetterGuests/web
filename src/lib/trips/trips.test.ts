@@ -22,15 +22,23 @@ void test('trips split into now, upcoming and past', () => {
 	assert.deepEqual(groups.now, [staying]);
 	assert.deepEqual(groups.upcoming, [asked, later]);
 	assert.deepEqual(groups.past, [done]);
+	assert.deepEqual(groups.cancelled, [dropped]);
 });
 
-void test('cancelled trips are left off the trips page, whatever their dates', () => {
+void test('cancelled trips are kept apart, latest arrival first, whatever their dates', () => {
 	const calledOffAhead = booking('cancelled', '2027-01-01', '2027-01-03');
 	const calledOffBefore = booking('cancelled', '2026-11-01', '2026-11-03');
 
-	const groups = groupTrips([calledOffAhead, calledOffBefore], '2026-12-03');
+	const hosted = booking('cancelled', '2027-02-01', '2027-02-03', 'host');
 
-	assert.deepEqual(groups, { now: [], upcoming: [], past: [] });
+	const groups = groupTrips([calledOffBefore, hosted, calledOffAhead], '2026-12-03');
+
+	assert.deepEqual(groups, {
+		now: [],
+		upcoming: [],
+		past: [],
+		cancelled: [calledOffAhead, calledOffBefore]
+	});
 });
 
 void test('a stay is still current on its checkout day', () => {
@@ -87,7 +95,7 @@ void test('ID notices lead to the ID check and the team to its queue', () => {
 	const about = { bookingId: '' };
 	assert.equal(notificationPath({ ...about, kind: 'id_expiring' }), '/verify');
 	assert.equal(notificationPath({ ...about, kind: 'identity_in_review' }), '/verify');
-	assert.equal(notificationPath({ ...about, kind: 'identity_review' }), '/admin/identity-reviews');
+	assert.equal(notificationPath({ ...about, kind: 'identity_review' }), '/admin/identity');
 });
 
 void test('every trip card opens its own trip page', () => {

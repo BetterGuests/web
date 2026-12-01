@@ -5,12 +5,11 @@
 	import MessageMenu from '#lib/components/MessageMenu.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { onMount, tick, untrack } from 'svelte';
-	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
+	import { SvelteMap } from 'svelte/reactivity';
 	import { cubicOut } from 'svelte/easing';
-	import { scale, slide } from 'svelte/transition';
+	import { fly, scale, slide } from 'svelte/transition';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { page } from '$app/state';
 	import { failureOf } from '#lib/api/api.ts';
 	import {
 		deleteMessage,
@@ -36,17 +35,18 @@
 		glideUp,
 		popIn,
 		reducedMotion,
+		resizeFrom,
 		snapshotComposer,
 		type ComposerSnapshot
 	} from '#lib/messages/motion.ts';
 	import { snapAway } from '#lib/messages/snap.ts';
 	import { shownText } from '#lib/messages/privateDetails.ts';
-	import { inboxHref } from '#lib/messages/inboxRoutes.ts';
 	import { armSandSound, playSandSound } from '#lib/ui/sandSound.ts';
 	import {
 		MAX_SEND_ATTEMPTS,
 		groupReactions,
 		isMissingConversation,
+		isRefusedContent,
 		isRetryable,
 		mergeMessages,
 		reconcileLatest,
@@ -59,22 +59,14 @@
 		withoutMessage,
 		type ThreadMessage
 	} from '#lib/messages/thread.ts';
-	import {
-		DraftStreamer,
-		LIVE_DRAFT_VISIBLE_MS,
-		TYPING_VISIBLE_MS,
-		TypingWatch
-	} from '#lib/messages/typing.ts';
+	import { TypingPinger, TypingWatch, type TypingSignal } from '#lib/messages/typing.ts';
 	import { refreshMessages } from '#lib/notifications/notificationState.svelte.ts';
 	import { showToast } from '#lib/ui/toast.svelte.ts';
 	import { clockTime, dayLabel, sameDay } from '../../routes/messages/messageTime.ts';
-	import { endsRun } from '../../routes/messages/messageRuns.ts';
+	import { dayRemains, runEndIds } from '../../routes/messages/messageRuns.ts';
 
 	type Phase = 'loading' | 'ready' | 'error';
-	type Arrival =
-		| { kind: 'sent'; from: ComposerSnapshot }
-		| { kind: 'morph'; from: ComposerSnapshot }
-		| { kind: 'received' };
+	type Arrival = { kind: 'sent'; from: ComposerSnapshot } | { kind: 'received' };
 
 	interface MenuTarget {
 		readonly id: string;
@@ -104,6 +96,8 @@
 	let { conversationId, seed, onactivity }: Props = $props();
 
 	let reporting = $state(false);
+	let moreOpen = $state(false);
+	let moreRoot = $state<HTMLDivElement>();
 
 	let phase = $state<Phase>('loading');
 	let conversation = $state<Conversation | null>(untrack(() => seed) ?? null);
@@ -115,9 +109,7 @@
 	let replyingTo = $state<ThreadMessage | null>(null);
 	let menu = $state<MenuTarget | null>(null);
 	let theyAreTyping = $state(false);
-	let theirDraft = $state('');
 	let theyAreHere = false;
-	let liveBubble = $state<HTMLElement>();
 	let scroller = $state<HTMLDivElement>();
 	let threadList = $state<HTMLOListElement>();
 	let field = $state<HTMLTextAreaElement>();
@@ -125,9 +117,8 @@
 	const rows = new Map<string, HTMLElement>();
 	const bubbles = new Map<string, HTMLElement>();
 	const outbox = new SvelteMap<string, OutgoingMessage>();
-	const vanishing = new SvelteSet<string>();
-	const streamer = new DraftStreamer();
-	let draftTimer: ReturnType<typeof setTimeout> | undefined;
+	const vanishing = new SvelteMap<string, boolean>();
+	const pinger = new TypingPinger();
 	const watch = new TypingWatch();
 	let typingTimer: ReturnType<typeof setTimeout> | undefined;
 	let pressTimer: ReturnType<typeof setTimeout> | undefined;
@@ -141,6 +132,7 @@
 	const latestBookingId = $derived(messages.findLast((message) => message.bookingId)?.bookingId);
 	const canSend = $derived(draft.trim().length > 0 && draft.length <= MAX_BODY);
 	const replyPace = $derived(replyTimeLabel(conversation?.counterpartyReplyMinutes));
+	const runEnds = $derived(runEndIds(messages, vanishing));
 	const menuMessage = $derived(
 		menu ? messages.find((message) => message.id === menu?.id) : undefined
 	);
@@ -173,6 +165,26 @@
 	async function scrollToBottom() {
 		await tick();
 		scroller?.scrollTo({ top: scroller.scrollHeight });
+	}
+
+	function keepEndInView(node: HTMLElement) {
+		let atEnd = true;
+		const track = () => {
+			atEnd = nearBottom();
+		};
+		const observer = new ResizeObserver(() => {
+			if (atEnd) node.scrollTop = node.scrollHeight;
+		});
+		node.addEventListener('scroll', track, { passive: true });
+		observer.observe(node);
+		return () => {
+			observer.disconnect();
+			node.removeEventListener('scroll', track);
+		};
+	}
+
+	function keepKeyboardUp(event: MouseEvent) {
+		if (document.activeElement === field) event.preventDefault();
 	}
 
 	function lastRowTop(): number | undefined {
@@ -239,8 +251,7 @@
 	}
 
 	async function leaveMissingConversation() {
-		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		await goto(inboxHref(page.url.pathname), { replace: true });
+		await goto(resolve('/messages'), { replace: true });
 	}
 
 	async function catchUp() {
@@ -302,8 +313,22 @@
 				if (hasEnded() || !outbox.has(outgoing.id)) return;
 				return deliver(outgoing, attempt + 1);
 			}
+			if (isRefusedContent(status)) {
+				handBack(outgoing, message);
+				return;
+			}
 			messages = withStatus(messages, outgoing.id, 'failed', message);
 		}
+	}
+
+	function handBack(outgoing: OutgoingMessage, reason: string) {
+		outbox.delete(outgoing.id);
+		messages = withoutMessage(messages, outgoing.id);
+		if (!hasEnded() && !draft.trim()) {
+			draft = outgoing.body;
+			rememberDraft();
+		}
+		showToast(reason);
 	}
 
 	function retry(id: string) {
@@ -335,22 +360,58 @@
 		outbox.set(outgoing.id, outgoing);
 		draft = '';
 		replyingTo = null;
-		resetSharing();
+		pinger.reset();
 		forgetDraft();
 		await appendLive([pending], from ? { kind: 'sent', from } : { kind: 'received' });
 		void deliver(outgoing);
 	}
 
+	function dayHeading(row: HTMLElement | undefined): HTMLElement | undefined {
+		const previous = row?.previousElementSibling;
+		return previous instanceof HTMLElement && previous.classList.contains('day')
+			? previous
+			: undefined;
+	}
+
+	function emptiedDayHeading(id: string): HTMLElement | undefined {
+		const message = messages.find((candidate) => candidate.id === id);
+		if (!message || dayRemains(messages, vanishing, message.createdAt)) return undefined;
+		return dayHeading(rows.get(id));
+	}
+
+	async function blankReplies(id: string, duration?: number) {
+		const quoting = messages.filter(
+			(message) => message.replyTo?.id === id && message.replyTo.body
+		);
+		const echoes = quoting.flatMap((message) => {
+			const echo = rows.get(message.id)?.querySelector<HTMLElement>('.echo');
+			return echo ? [{ echo, before: echo.getBoundingClientRect() }] : [];
+		});
+		messages = messages.map((message) =>
+			message.replyTo?.id === id
+				? { ...message, replyTo: { ...message.replyTo, body: '' } }
+				: message
+		);
+		await tick();
+		for (const { echo, before } of echoes) resizeFrom(echo, before, duration);
+	}
+
 	async function vanish(id: string, leaveNote = false, audible = false) {
 		if (vanishing.has(id)) return;
-		vanishing.add(id);
+		vanishing.set(id, leaveNote);
 		const bubble = bubbles.get(id);
 		const row = rows.get(id);
 		const extras = [...(row?.querySelectorAll<HTMLElement>('.chips, .echo, .face') ?? [])];
 		await Promise.all(extras.map(clearAway));
-		let closing: Promise<void> | undefined;
+		let closing: Promise<unknown> | undefined;
 		const closeGap = (duration?: number) => {
-			if (row) closing ??= collapse(row, { duration, leavesNote: leaveNote });
+			if (!row || closing) return;
+			const heading = emptiedDayHeading(id);
+			void blankReplies(id, duration);
+			closing = Promise.all([
+				collapse(row, { duration, leavesNote: leaveNote }),
+				heading && collapse(heading, { duration, fades: true })
+			]);
 		};
 		if (bubble) {
 			await snapAway(bubble, {
@@ -361,11 +422,6 @@
 		closeGap();
 		await closing;
 		messages = leaveNote ? withRemovalNote(messages, id) : withoutMessage(messages, id);
-		messages = messages.map((message) =>
-			message.replyTo?.id === id
-				? { ...message, replyTo: { ...message.replyTo, body: '' } }
-				: message
-		);
 		vanishing.delete(id);
 	}
 
@@ -386,6 +442,9 @@
 		}
 		messages = mergeMessages(messages, [message]);
 		showToast('That message was not deleted. Try again.');
+		await tick();
+		const restored = bubbles.get(message.id);
+		if (restored) popIn(restored, isMine(message) ? 'end' : 'start');
 	}
 
 	async function react(message: ThreadMessage, emoji: string) {
@@ -516,40 +575,19 @@
 	function onPresence(data: unknown) {
 		if (readString(data, 'role') === conversation?.role) return;
 		theyAreHere = readBoolean(data, 'here');
-		resetSharing();
-		if (theyAreHere) {
-			shareTyping();
-			return;
-		}
+		pinger.reset();
+		if (theyAreHere) return;
 		watch.stopped();
 		refreshTyping();
 	}
 
-	function emitTyping(update: { draft?: string; idle?: boolean }): boolean {
-		return sendRealtime('typing', { conversation_id: conversationId, ...update });
+	function emitTyping(signal: TypingSignal | null) {
+		if (!signal) return;
+		sendRealtime('typing', { conversation_id: conversationId, idle: signal === 'idle' });
 	}
 
 	function shareTyping() {
-		clearTimeout(draftTimer);
-		draftTimer = undefined;
-		const text = draft.trim() ? draft : '';
-		if (!theyAreHere) return;
-		const step = streamer.next(text, Date.now());
-		if (step.retryIn > 0) draftTimer = setTimeout(shareTyping, step.retryIn);
-		if (!step.send) return;
-		emitTyping(text ? { draft: text } : { idle: true });
-	}
-
-	function resetSharing() {
-		clearTimeout(draftTimer);
-		draftTimer = undefined;
-		streamer.reset();
-	}
-
-	function stopSharing() {
-		const wasShowing = streamer.showing;
-		resetSharing();
-		if (wasShowing) emitTyping({ idle: true });
+		if (theyAreHere) emitTyping(pinger.next(draft, Date.now()));
 	}
 
 	function onInput() {
@@ -574,7 +612,6 @@
 		const now = Date.now();
 		theyAreTyping = watch.isTyping(now);
 		if (theyAreTyping) typingTimer = setTimeout(refreshTyping, watch.remaining(now));
-		else theirDraft = '';
 	}
 
 	async function heardTyping(data: unknown) {
@@ -583,14 +620,10 @@
 			refreshTyping();
 			return;
 		}
-		const stick = nearBottom();
-		const wasTyping = theyAreTyping;
-		const text = readString(data, 'draft');
-		const grew = text !== theirDraft;
-		theirDraft = text;
-		watch.heard(Date.now(), text ? LIVE_DRAFT_VISIBLE_MS : TYPING_VISIBLE_MS);
+		const appearing = !theyAreTyping && nearBottom();
+		watch.heard(Date.now());
 		refreshTyping();
-		if (stick && (!wasTyping || grew)) await scrollToBottom();
+		if (appearing) await scrollToBottom();
 	}
 
 	function onDeleted(messageId: string) {
@@ -603,7 +636,7 @@
 	async function onFrame(type: string, data: unknown) {
 		if (type === 'ready') {
 			theyAreHere = false;
-			resetSharing();
+			pinger.reset();
 			if (stillInChat()) announcePresence(true);
 			await catchUp();
 			return;
@@ -636,22 +669,18 @@
 			return;
 		}
 		const fromThem = incoming.senderRole !== 'system' && incoming.senderRole !== conversation?.role;
-		const liveFrom = fromThem && theirDraft && liveBubble ? snapshotComposer(liveBubble) : null;
 		if (fromThem) {
 			watch.stopped();
 			refreshTyping();
 		}
-		await appendLive(
-			[incoming],
-			liveFrom ? { kind: 'morph', from: liveFrom } : { kind: 'received' }
-		);
+		await appendLive([incoming], { kind: 'received' });
 		if (fromThem) void acknowledge();
 		if (incoming.private) await catchUp();
 	}
 
 	function onVisible() {
 		if (!stillInChat()) {
-			stopSharing();
+			emitTyping(pinger.stop());
 			announcePresence(false);
 			return;
 		}
@@ -674,7 +703,7 @@
 		const disarmSand = armSandSound();
 		return () => {
 			lifecycle.ended = true;
-			stopSharing();
+			emitTyping(pinger.stop());
 			announcePresence(false);
 			unsubscribe();
 			clearTimeout(typingTimer);
@@ -684,10 +713,21 @@
 		};
 	});
 
+	function closeMoreOutside(event: PointerEvent) {
+		if (moreOpen && event.target instanceof Node && !moreRoot?.contains(event.target))
+			moreOpen = false;
+	}
+
+	function closeMoreOnEscape(event: KeyboardEvent) {
+		if (event.key === 'Escape') moreOpen = false;
+	}
+
 	function chipIn(node: Element) {
 		return scale(node, { start: 0.6, duration: reducedMotion() ? 0 : 200, easing: cubicOut });
 	}
 </script>
+
+<svelte:window onpointerdown={closeMoreOutside} onkeydown={closeMoreOnEscape} />
 
 <svelte:head>
 	<title>{conversation?.counterpartyName ?? 'Conversation'} · Messages · Better Guests</title>
@@ -697,21 +737,39 @@
 <section class="screen">
 	<header class="head" class:bare={phase === 'error'}>
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-		<a class="back" href={inboxHref(page.url.pathname)} aria-label="Back to messages">
+		<a class="back" href={resolve('/messages')} aria-label="Back to messages">
 			<Icon name="back" size={22} />
 		</a>
 		{#if conversation}
 			<ConversationPeople {conversation} bookingId={latestBookingId} />
 			{@const other = conversation.role === 'guest' ? 'host' : 'guest'}
-			<button
-				class="report"
-				type="button"
-				aria-label="Report {conversation.counterpartyName}"
-				title="Report this {other}"
-				onclick={() => (reporting = true)}
-			>
-				<Icon name="flag" size={20} />
-			</button>
+			<div class="more" bind:this={moreRoot}>
+				<button
+					class="more-trigger"
+					type="button"
+					aria-label="More options"
+					aria-haspopup="menu"
+					aria-expanded={moreOpen}
+					onclick={() => (moreOpen = !moreOpen)}
+				>
+					<Icon name="more" size={22} />
+				</button>
+				{#if moreOpen}
+					<div class="more-menu" role="menu" in:chipIn>
+						<button
+							type="button"
+							role="menuitem"
+							onclick={() => {
+								moreOpen = false;
+								reporting = true;
+							}}
+						>
+							<Icon name="flag" size={18} />
+							Report this {other}
+						</button>
+					</div>
+				{/if}
+			</div>
 			{#key conversation.id}
 				<ReportDialog
 					bind:open={reporting}
@@ -739,7 +797,14 @@
 		<ProblemScreen error={failure} onretry={load} />
 	{:else if conversation}
 		{#if !realtime.connected}
-			<p class="offline" role="status">Reconnecting. New messages may be a moment late.</p>
+			<p
+				class="reconnecting"
+				role="status"
+				transition:fly={{ y: -24, duration: reducedMotion() ? 0 : 220, easing: cubicOut }}
+			>
+				<span class="spinner" aria-hidden="true"></span>
+				Reconnecting
+			</p>
 		{/if}
 		<div class="viewport">
 			{#if replyPace}
@@ -748,7 +813,12 @@
 					{conversation.counterpartyName} usually replies {replyPace}
 				</p>
 			{/if}
-			<div class="scroll" bind:this={scroller} aria-busy={phase === 'loading'}>
+			<div
+				class="scroll"
+				bind:this={scroller}
+				{@attach keepEndInView}
+				aria-busy={phase === 'loading'}
+			>
 				{#if phase === 'ready'}
 					{#if hasMore}
 						<div class="earlier">
@@ -805,12 +875,28 @@
 								<li class="line" class:mine {@attach register(message.id, rows)}>
 									{#if !mine}
 										<span class="face">
-											{#if endsRun(messages, index)}
-												<Avatar
-													name={conversation.counterpartyName}
-													src={conversation.counterpartyAvatarUrl}
-													size="sm"
-												/>
+											{#if runEnds.has(message.id)}
+												<span class="portrait" in:chipIn>
+													{#if conversation.role === 'host' && conversation.counterpartyId}
+														<a
+															class="profile"
+															href={resolve('/users/[id]', { id: conversation.counterpartyId })}
+															aria-label="View {conversation.counterpartyName}'s profile"
+														>
+															<Avatar
+																name={conversation.counterpartyName}
+																src={conversation.counterpartyAvatarUrl}
+																size="sm"
+															/>
+														</a>
+													{:else}
+														<Avatar
+															name={conversation.counterpartyName}
+															src={conversation.counterpartyAvatarUrl}
+															size="sm"
+														/>
+													{/if}
+												</span>
 											{/if}
 										</span>
 									{/if}
@@ -833,7 +919,7 @@
 										<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 										<div
 											class="bubble"
-											class:tail={endsRun(messages, index)}
+											class:tail={runEnds.has(message.id)}
 											class:held={menu?.id === message.id}
 											class:failed={message.status === 'failed'}
 											tabindex="0"
@@ -906,26 +992,12 @@
 										size="sm"
 									/>
 								</span>
-								{#if theirDraft}
-									<div
-										class="bubble live tail"
-										bind:this={liveBubble}
-										in:scale={{
-											start: 0.85,
-											duration: reducedMotion() ? 0 : 200,
-											easing: cubicOut
-										}}
-									>
-										<p>{theirDraft}<span class="caret"></span></p>
-									</div>
-								{:else}
-									<div
-										class="bubble dots tail"
-										in:scale={{ start: 0.7, duration: reducedMotion() ? 0 : 220, easing: cubicOut }}
-									>
-										<span></span><span></span><span></span>
-									</div>
-								{/if}
+								<div
+									class="bubble dots tail"
+									in:scale={{ start: 0.7, duration: reducedMotion() ? 0 : 220, easing: cubicOut }}
+								>
+									<span></span><span></span><span></span>
+								</div>
 							</li>
 						{/if}
 					</ol>
@@ -954,6 +1026,7 @@
 						type="button"
 						class="cancel"
 						aria-label="Cancel reply"
+						onmousedown={keepKeyboardUp}
 						onclick={() => (replyingTo = null)}
 					>
 						<Icon name="close" size={18} />
@@ -970,7 +1043,25 @@
 					maxlength={MAX_BODY}
 					placeholder="Write a message"
 					aria-label="Message to {conversation.counterpartyName}"></textarea>
-				<Button type="submit" size="md" disabled={!canSend}>Send</Button>
+				<button
+					type="submit"
+					class="send"
+					aria-label="Send"
+					disabled={!canSend}
+					onmousedown={keepKeyboardUp}
+				>
+					<svg
+						viewBox="0 0 24 24"
+						width="20"
+						height="20"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2.2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg
+					>
+				</button>
 			</div>
 		</form>
 	{/if}
@@ -993,7 +1084,9 @@
 			startReply(target);
 		}}
 		oncopy={() => void copy(target)}
-		ondelete={() => void remove(target)}
+		ondelete={() => {
+			void remove(target);
+		}}
 		onretry={() => {
 			retry(target.id);
 		}}
@@ -1010,8 +1103,7 @@
 		min-height: 0;
 	}
 	.column,
-	.earlier,
-	.offline {
+	.earlier {
 		box-sizing: border-box;
 		width: 100%;
 		max-width: 760px;
@@ -1036,18 +1128,21 @@
 		width: 44px;
 		height: 44px;
 		border-radius: var(--bg-radius-pill);
-		background: var(--bg-card);
-		box-shadow: inset 0 0 0 1px var(--bg-hairline);
 		color: inherit;
 	}
 	.back:focus-visible,
-	.report:focus-visible {
+	.more-trigger:focus-visible,
+	.more-menu button:focus-visible,
+	.send:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}
-	.report {
-		display: flex;
+	.more {
+		position: relative;
 		grid-column: 3;
+	}
+	.more-trigger {
+		display: flex;
 		align-items: center;
 		justify-content: center;
 		width: 44px;
@@ -1056,13 +1151,42 @@
 		border: 0;
 		border-radius: var(--bg-radius-pill);
 		background: transparent;
-		color: var(--bg-ink-2);
+		color: var(--bg-ink);
 		cursor: pointer;
 		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
 	}
-	.report:hover {
-		background: var(--bg-sunken);
-		color: var(--bg-ink);
+	.more-menu {
+		position: absolute;
+		top: calc(100% + 4px);
+		right: 0;
+		z-index: 10;
+		padding: 6px;
+		border-radius: 18px;
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-floating);
+		transform-origin: top right;
+	}
+	.more-menu button {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-height: 44px;
+		padding: 0 14px;
+		border: 0;
+		border-radius: 12px;
+		background: transparent;
+		color: var(--bg-error);
+		font: inherit;
+		font-size: 15px;
+		font-weight: 500;
+		white-space: nowrap;
+		cursor: pointer;
+	}
+	@media (hover: hover) {
+		.more-trigger:hover,
+		.more-menu button:hover {
+			background: var(--bg-sunken);
+		}
 	}
 	.pace {
 		display: flex;
@@ -1092,11 +1216,37 @@
 		background: inherit;
 		animation: ripple 2.4s ease-out infinite;
 	}
-	.offline {
-		margin-block: 8px 0;
-		color: var(--bg-error);
-		font-size: 13px;
-		text-align: center;
+	.reconnecting {
+		position: fixed;
+		top: calc(env(safe-area-inset-top) + 8px);
+		left: 50%;
+		z-index: 80;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		margin: 0;
+		padding: 10px 18px 10px 14px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-primary);
+		box-shadow: var(--bg-shadow-floating);
+		color: var(--bg-on-primary);
+		font-size: 14px;
+		font-weight: 500;
+		white-space: nowrap;
+		translate: -50% 0;
+	}
+	.spinner {
+		width: 14px;
+		height: 14px;
+		border: 2px solid currentColor;
+		border-right-color: transparent;
+		border-radius: 50%;
+		animation: spin 700ms linear infinite;
+	}
+	@keyframes spin {
+		to {
+			rotate: 360deg;
+		}
 	}
 	.viewport {
 		position: relative;
@@ -1138,6 +1288,12 @@
 		overflow-y: auto;
 		overflow-x: hidden;
 		overscroll-behavior: contain;
+		-webkit-user-select: none;
+		user-select: none;
+		-webkit-touch-callout: none;
+	}
+	:global(:root[data-keyboard-open]) .head {
+		touch-action: none;
 	}
 	.earlier {
 		display: flex;
@@ -1203,6 +1359,25 @@
 		display: flex;
 		flex: 0 0 44px;
 	}
+	.portrait {
+		display: flex;
+		align-self: flex-end;
+	}
+	.profile {
+		display: flex;
+		align-self: flex-end;
+		padding: 0;
+		border: 0;
+		border-radius: var(--bg-radius-pill);
+		background: none;
+		color: inherit;
+		text-decoration: none;
+		cursor: pointer;
+	}
+	.profile:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
+	}
 	.stack {
 		display: flex;
 		flex-direction: column;
@@ -1220,7 +1395,6 @@
 		border-radius: 18px 18px 18px 6px;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
-		-webkit-touch-callout: none;
 		transition:
 			transform var(--bg-card-time) var(--bg-card-ease),
 			box-shadow var(--bg-card-time) var(--bg-card-ease);
@@ -1296,7 +1470,7 @@
 		overflow: hidden;
 		border: 0;
 		border-radius: 16px;
-		background: var(--bg-card);
+		background: var(--bg-bubble-received);
 		box-shadow: var(--bg-shadow-rest);
 		color: var(--bg-ink);
 		font: inherit;
@@ -1317,6 +1491,8 @@
 		color: var(--bg-bubble-sent-ink);
 	}
 	.echo:disabled {
+		max-width: none;
+		white-space: nowrap;
 		font-style: italic;
 		cursor: default;
 	}
@@ -1346,14 +1522,24 @@
 		cursor: pointer;
 	}
 	.chips {
+		position: relative;
+		z-index: 1;
 		display: flex;
-		flex-wrap: wrap;
+		box-sizing: border-box;
+		max-width: 100%;
 		gap: 4px;
-		margin-top: -6px;
-		padding-inline: 8px;
+		margin-top: -8px;
+		padding: 2px 8px;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scrollbar-width: none;
+	}
+	.chips::-webkit-scrollbar {
+		display: none;
 	}
 	.chip {
 		display: inline-flex;
+		flex: 0 0 auto;
 		align-items: center;
 		gap: 3px;
 		min-height: 26px;
@@ -1381,18 +1567,6 @@
 	.chip:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
-	}
-	.live {
-		color: var(--bg-ink-2);
-	}
-	.caret {
-		display: inline-block;
-		width: 2px;
-		height: 1.05em;
-		margin-left: 2px;
-		vertical-align: text-bottom;
-		background: currentColor;
-		animation: blink 1s steps(1) infinite;
 	}
 	.sr-only {
 		position: absolute;
@@ -1505,9 +1679,29 @@
 		outline: 2px solid var(--bg-focus);
 	}
 	.entry {
+		position: relative;
 		display: flex;
 		align-items: flex-end;
-		gap: 8px;
+	}
+	.send {
+		position: absolute;
+		right: 5px;
+		bottom: 5px;
+		display: grid;
+		place-items: center;
+		width: 38px;
+		height: 38px;
+		padding: 0;
+		border: 0;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-primary);
+		color: var(--bg-on-primary);
+		cursor: pointer;
+		transition: opacity var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.send:disabled {
+		cursor: default;
+		opacity: 0.25;
 	}
 	textarea {
 		flex: 1;
@@ -1515,7 +1709,7 @@
 		min-width: 0;
 		max-height: 140px;
 		min-height: 48px;
-		padding: 13px 18px;
+		padding: 13px 52px 13px 18px;
 		border: 0;
 		border-radius: 24px;
 		background: var(--bg-sunken);
@@ -1539,11 +1733,6 @@
 		30% {
 			opacity: 1;
 			transform: translateY(-4px);
-		}
-	}
-	@keyframes blink {
-		50% {
-			opacity: 0;
 		}
 	}
 	@keyframes glow {
@@ -1585,9 +1774,11 @@
 		.empty img,
 		.empty p,
 		.pulse::after,
-		.sending,
-		.caret {
+		.sending {
 			animation: none;
+		}
+		.spinner {
+			animation-duration: 1.6s;
 		}
 		.dots span {
 			animation-name: glow;
@@ -1604,11 +1795,10 @@
 	}
 	@media (max-width: 720px) {
 		.head {
-			padding: max(24px, env(safe-area-inset-top)) 12px 8px;
+			padding: max(4px, env(safe-area-inset-top)) 8px 6px;
 		}
 		.column,
-		.earlier,
-		.offline {
+		.earlier {
 			padding-inline: 12px;
 		}
 		.composer {
@@ -1622,5 +1812,8 @@
 			height: 36px;
 			font-size: 16px;
 		}
+	}
+	:global(:root[data-keyboard-open]) .composer {
+		padding-bottom: 8px;
 	}
 </style>

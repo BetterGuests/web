@@ -33,7 +33,9 @@
 <section class="state" class:fill {role}>
 	<img class="art" src={image} {alt} width="160" height="160" draggable="false" />
 	<h2 class="title">{title}</h2>
-	<p class="message">{message}</p>
+	{#if message}
+		<p class="message">{message}</p>
+	{/if}
 	{#if hasActions}
 		<div class="actions">
 			{#if actionLabel}

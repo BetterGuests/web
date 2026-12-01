@@ -5,7 +5,14 @@ import {
 	readHostListings,
 	rememberHostListing
 } from '#lib/stays/hostListings.ts';
-import { alreadyGone, refusalReason, removeEach } from '#lib/stays/listingRemoval.ts';
+import {
+	alreadyGone,
+	refusalReason,
+	refusalReport,
+	removalTitle,
+	removalWarning,
+	removeEach
+} from '#lib/stays/listingRemoval.ts';
 
 function memory() {
 	const saved = new Map<string, string>();
@@ -53,19 +60,54 @@ void test('a real refusal reads the reason the server gave as a sentence', () =>
 	assert.equal(refusalReason({ status: 0, message: '' }), 'That did not go through. Try again.');
 });
 
-void test('removing several keeps the refused one and counts an already deleted one as gone', async () => {
+void test('removing several keeps each refused one with its own reason', async () => {
 	const refusals: Record<string, { status: number; message: string }> = {
 		missing: { status: 404, message: 'listing not found' },
-		booked: { status: 409, message: 'listing has bookings' }
+		booked: { status: 409, message: 'a listing with bookings cannot be deleted' },
+		offline: { status: 0, message: '' }
 	};
 	const outcome = await removeEach(
-		['fine', 'missing', 'booked'],
+		['booked', 'fine', 'missing', 'offline'],
 		(id) => (id in refusals ? Promise.reject(new Error(id)) : Promise.resolve()),
-		(error) => refusals[(error as Error).message] ?? { status: 0, message: '' }
+		(error) => refusals[(error as Error).message] ?? { status: 500, message: '' }
 	);
 	assert.deepEqual(outcome, {
 		gone: ['fine', 'missing'],
-		kept: ['booked'],
-		reason: 'Listing has bookings.'
+		kept: [
+			{ id: 'booked', reason: 'A listing with bookings cannot be deleted.', final: true },
+			{ id: 'offline', reason: 'That did not go through. Try again.', final: false }
+		]
 	});
+});
+
+void test('the confirmation asks a question that fits the count', () => {
+	assert.equal(removalTitle(1), 'Delete listing?');
+	assert.equal(removalTitle(3), 'Delete 3 listings?');
+	assert.match(removalWarning(1), /A listing that is paused/);
+	assert.match(removalWarning(3), /these 3 listings.*Listings that are paused/);
+});
+
+void test('a single refusal reads as one sentence about that listing', () => {
+	assert.equal(
+		refusalReport(0, [{ title: 'Cabin', reason: 'A paused listing cannot be deleted.' }]),
+		'The listing was not deleted. A paused listing cannot be deleted.'
+	);
+});
+
+void test('a partial failure counts what went and names what stayed', () => {
+	assert.equal(
+		refusalReport(2, [
+			{ title: 'Cabin', reason: 'A paused listing cannot be deleted.' },
+			{ title: '', reason: 'That did not go through. Try again.' }
+		]),
+		[
+			'2 listings deleted. 2 listings were not deleted.',
+			'Cabin: A paused listing cannot be deleted.',
+			'Untitled listing: That did not go through. Try again.'
+		].join('\n')
+	);
+	assert.equal(
+		refusalReport(1, [{ title: 'Cabin', reason: 'A paused listing cannot be deleted.' }]),
+		'Listing deleted. One listing was not deleted.\nCabin: A paused listing cannot be deleted.'
+	);
 });

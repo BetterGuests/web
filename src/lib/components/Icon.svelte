@@ -39,6 +39,10 @@
 			{ t: 'circle', cx: 12, cy: 12, r: 1.9, fill: true },
 			{ t: 'circle', cx: 19, cy: 12, r: 1.9, fill: true }
 		],
+		eye: [
+			{ t: 'path', d: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z' },
+			{ t: 'circle', cx: 12, cy: 12, r: 3, m: true }
+		],
 		pencil: [{ t: 'path', d: 'M4 20l1-4.5L16 4.5a2.1 2.1 0 0 1 3 3L8.5 19z M14 6.5l3 3' }],
 		flag: [{ t: 'path', d: 'M6 21V4.5M6 5h11.5l-2.3 4 2.3 4H6', m: true }],
 		trash: [{ t: 'path', d: 'M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.9 12.5h9.2L17.5 7M10 11v5M14 11v5' }],
@@ -78,6 +82,10 @@
 		bath: [
 			{ t: 'path', d: 'M4 12h16v3a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM7 19l-1 2M17 19l1 2' },
 			{ t: 'path', d: 'M6 12V6a2 2 0 0 1 4 0', m: true }
+		],
+		map: [
+			{ t: 'path', d: 'M3.5 6.5 9 4l6 2.5L20.5 4v13.5L15 20l-6-2.5L3.5 20z', m: true },
+			{ t: 'path', d: 'M9 4v13.5M15 6.5V20', m: true }
 		],
 		pin: [
 			{ t: 'path', d: 'M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z', m: true },

@@ -1,0 +1,3 @@
+:root:not([data-keyboard-nav]) :focus-visible:not(input, textarea, [contenteditable], .leather) {
+	outline: none !important;
+}

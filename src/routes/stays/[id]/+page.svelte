@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { loadQuote } from '#lib/api/pricing.ts';
+	import { nightsCount, quotedLine, tooShortFor, type Quote } from '#lib/stays/quote.ts';
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { onMount, untrack } from 'svelte';
 	import type { PageProps } from './$types';
 	import { useClerkContext } from 'svelte-clerk';
@@ -31,7 +34,9 @@
 	import MoneyBackCard from '#lib/components/MoneyBackCard.svelte';
 	import PhotoTour from '#lib/components/PhotoTour.svelte';
 	import BookingFields from '#lib/components/BookingFields.svelte';
-	import RangeCalendar from '#lib/components/RangeCalendar.svelte';
+	import DatesSheet from '#lib/components/DatesSheet.svelte';
+	import { checkoutQuery, isoDay } from '#lib/checkout/tripChange.ts';
+	import { keepTrip, keptTrip, releaseSettled } from '#lib/checkout/tripMemory.ts';
 	import { loadBooked } from '#lib/api/availability.ts';
 	import { defaultSelection, type BookedRange } from '#lib/stays/availability.ts';
 	import SiteBar from '#lib/components/SiteBar.svelte';
@@ -39,11 +44,14 @@
 	import ReportDialog from '#lib/components/ReportDialog.svelte';
 	import { signedInToReport } from '#lib/reports/startReport.ts';
 	import { SHOWN, nextScrollTuck } from '#lib/ui/scrollTuck.ts';
+	import { backdropDrift } from '#lib/ui/parallax.ts';
 	import { recordCityVisit } from '#lib/stays/cityVisits.ts';
 	import { recordViewedStay } from '#lib/stays/viewedStays.svelte.ts';
 	import { dragScroll } from '#lib/dragScroll.ts';
 	import NearbyMap from '#lib/components/NearbyMap.svelte';
 	import OwnerListingActions from '#lib/components/OwnerListingActions.svelte';
+	import ListingToolSheet from '#lib/components/ListingToolSheet.svelte';
+	import { showListingTool } from '#lib/ui/toolSheet.ts';
 	import { useOwnedListing } from '#lib/stays/ownedListing.svelte.ts';
 	import { amenityIcon } from '#lib/stays/amenityIcons.ts';
 	import { listingTripStatus } from '#lib/trips/listingTrip.ts';
@@ -60,6 +68,7 @@
 
 	const SHARE_NOTE_MS = 2000;
 	const PHONE_QUERY = '(max-width: 720px)';
+	const GALLERY_TINT_MARGIN_PX = 80;
 	const VISIBLE_AMENITIES = 10;
 	const VISIBLE_REVIEWS = 6;
 	const BEDROOM_STEP_PX = 212;
@@ -102,8 +111,17 @@
 	);
 	let barScroll = $state.raw(SHOWN);
 
+	let driftsByScript = false;
+	let galleryHeight = $state(0);
+	let scrolled = $state.raw(0);
+	const galleryDrift = $derived(backdropDrift(scrolled, galleryHeight));
+
+	let pastGallery = $state(false);
+
 	function trackScroll() {
 		barScroll = nextScrollTuck(barScroll, window.scrollY);
+		pastGallery = window.scrollY > galleryHeight - GALLERY_TINT_MARGIN_PX;
+		if (driftsByScript) scrolled = window.scrollY;
 	}
 
 	let bedroomRow = $state<HTMLElement>();
@@ -163,16 +181,32 @@
 	const rareFind = $derived(isRareFind(booked, new Date()));
 	const cancellation = $derived(start ? freeCancellationNote(start, new Date()) : undefined);
 
+	function blockDates() {
+		showListingTool({ listingId: stay.id, tool: 'block' });
+	}
+
 	function showBooked(ranges: BookedRange[]) {
 		booked = ranges;
 		({ start, end } = defaultSelection({ start, end }, new Date(), ranges, stay.minimumNights));
+	}
+
+	function restoreTrip(listingId: string) {
+		const kept = keptTrip(listingId);
+		if (!kept) return;
+		start = localDay(kept.start);
+		end = localDay(kept.end);
+		guests = { ...kept.party };
 	}
 
 	$effect(() => {
 		const listingId = stay.id;
 		let stale = false;
 		booked = [];
-		untrack(() => loadBooked(listingId))
+		untrack(() => {
+			restoreTrip(listingId);
+		});
+		releaseSettled()
+			.then(() => loadBooked(listingId))
 			.then((ranges) => {
 				if (!stale) showBooked(ranges);
 			})
@@ -221,12 +255,38 @@
 	const was = $derived(nightlyWas(stay));
 	const hasPrice = $derived(stay.total !== null);
 	const hasRating = $derived(stay.rating !== null && stay.reviewCount > 0);
-	const subtotal = $derived(exactNightly(stay) * nights);
-	const charge = $derived(stayCharge(stay, nights));
-	const backLimit = $derived(earnableBack(subtotal, offeredBack(stay.cashBack), stay.cleaningFee));
+	let quote = $state<Quote | null>(null);
+
+	$effect(() => {
+		const listingId = stay.id;
+		const from = start;
+		const to = end;
+		let stale = false;
+		quote = null;
+		if (!from || !to || nights < 1) return;
+		loadQuote(listingId, isoDay(from), isoDay(to))
+			.then((found) => {
+				if (!stale) quote = found;
+			})
+			.catch((failure: unknown) => {
+				console.warn('Could not load the quote', failure);
+			});
+		return () => {
+			stale = true;
+		};
+	});
+
+	const subtotal = $derived(quote ? quote.stayCents / 100 : exactNightly(stay) * nights);
+	const charge = $derived(quote ? quote.totalCents / 100 : stayCharge(stay, nights));
+	const cleaningFee = $derived(quote ? quote.cleaningFeeCents / 100 : stay.cleaningFee);
+	const nightsLine = $derived(
+		quote
+			? quotedLine(quote, (cents) => formatMoney(cents / 100))
+			: `${formatMoney(exactNightly(stay))} × ${nightsCount(nights)}`
+	);
+	const tooShort = $derived(tooShortFor(quote, nights));
+	const backLimit = $derived(earnableBack(subtotal, offeredBack(stay.cashBack), cleaningFee));
 	const memberSavings = $derived(was > 0 ? (was - nightly) * nights : 0);
-	const isoDay = (day: Date) =>
-		`${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
 	const listingTrip = useListingTrip(
 		() => stay.id,
 		() => isoDay(new Date())
@@ -245,10 +305,18 @@
 
 	onMount(() => {
 		interactive = true;
+		driftsByScript = !CSS.supports('animation-timeline: scroll()');
+		trackScroll();
 	});
 
 	async function reserve(event?: Event) {
 		event?.preventDefault();
+		reserveHint = '';
+		if (tooShort) {
+			reserveHint = tooShort;
+			if (window.matchMedia(PHONE_QUERY).matches) datesOpen = true;
+			return;
+		}
 		if (!start || !end) {
 			reserveHint = 'Add your dates to continue.';
 			if (window.matchMedia(PHONE_QUERY).matches) datesOpen = true;
@@ -262,25 +330,26 @@
 			reserveHint = 'We could not reach the server. Check your connection and try again.';
 			return;
 		}
-		const params = new URLSearchParams({
+		const trip = {
 			listing: stay.id,
 			start: isoDay(start),
 			end: isoDay(end),
-			guests: String(guests.adults + guests.children)
-		});
+			guests: guests.adults + guests.children
+		};
+		keepTrip(trip, guests);
+		const query = checkoutQuery(trip);
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		await goto(`${resolve('/checkout')}?${params.toString()}`);
+		await goto(`${resolve('/checkout')}?${query}`);
 	}
-	const dateSummary = $derived(
-		start && end ? `${formatShort(start)} – ${formatShort(end)}` : 'Add dates'
-	);
+	const shortDay = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
+	const dateSummary = $derived(start && end ? shortDay.formatRange(start, end) : 'Add dates');
 
 	function localDay(isoDate: string) {
 		return new Date(`${isoDate}T00:00`);
 	}
 
 	function formatShort(day: Date) {
-		return day.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+		return shortDay.format(day);
 	}
 
 	function trackSlide(event: Event & { currentTarget: HTMLElement }) {
@@ -332,7 +401,7 @@
 
 <svelte:window onscroll={trackScroll} />
 
-<div class="page">
+<div class="page" class:over-gallery={!pastGallery}>
 	<SiteBar hideOnMobile back hidden={barScroll.tucked} />
 
 	{#snippet heartGlyph()}
@@ -372,6 +441,12 @@
 		</button>
 	{/snippet}
 
+	{#snippet ownerMenu()}
+		{#if ownership.owned}
+			<OwnerListingActions listingId={stay.id} title={stay.title} />
+		{/if}
+	{/snippet}
+
 	{#snippet backButton()}
 		<button class="round" type="button" aria-label="Back" onclick={goBack}>
 			<Icon name="back" size={20} />
@@ -393,10 +468,17 @@
 					{#snippet leading()}{@render heartGlyph()}{/snippet}
 					{saved ? 'Saved' : 'Save'}
 				</Button>
+				{@render ownerMenu()}
 			</div>
 		</div>
 
-		<section id="photos" class="gallery-wrap" aria-label="Photos">
+		<section
+			id="photos"
+			class="gallery-wrap"
+			aria-label="Photos"
+			bind:clientHeight={galleryHeight}
+			style:--gallery-drift="{galleryDrift}px"
+		>
 			<div class="gallery" onscroll={trackSlide}>
 				{#each stay.photos as photo, index (photo)}
 					<button
@@ -419,17 +501,16 @@
 			<span class="counter">{slide} / {stay.photos.length}</span>
 			<div class="float">
 				{@render backButton()}
-				<div class="topbar-right">{@render roundActions()}</div>
+				<div class="topbar-right">
+					{@render roundActions()}
+					{@render ownerMenu()}
+				</div>
 			</div>
 			<button class="show-all glass" type="button" onclick={() => (tourOpen = true)}>
 				<Icon name="grid" size="lh" />
 				Show all photos
 			</button>
 		</section>
-
-		{#if ownership.owned}
-			<OwnerListingActions listingId={stay.id} />
-		{/if}
 
 		<div class="columns">
 			<div class="details">
@@ -452,7 +533,9 @@
 							</span>
 							{#if stay.badge}
 								<span class="stat badge-stat">
+									<Laurel side="left" size={40} />
 									<strong>{stay.badge}</strong>
+									<Laurel side="right" size={40} />
 								</span>
 							{/if}
 							<span class="stat">
@@ -510,7 +593,7 @@
 						</li>
 					{/each}
 					<li>
-						<span class="hl-icon"><Stamp size={26} color="var(--bg-verified-ink)" /></span>
+						<span class="hl-icon"><Stamp size={26} color="var(--bg-bubble-sent)" /></span>
 						<span class="hl-text">
 							<strong>Verified host</strong>
 							<span class="muted-line">Identity checked by Better Guests.</span>
@@ -552,7 +635,6 @@
 					{#if stay.earnsMoneyBack}
 						<MoneyBackCard offer={stay.cashBack} limit={backLimit} cleaningFee={stay.cleaningFee} />
 					{/if}
-					{#if !myTrip}<div class="phone-only">{@render cancellationNote()}</div>{/if}
 					<div class="phone-rules">{@render houseRulesCard()}</div>
 				</section>
 				<hr />
@@ -676,7 +758,7 @@
 							<Avatar name={stay.host.name} src={hostPhoto} size="lg" />
 							<strong>{hostName}</strong>
 							<span class="verified">
-								<Stamp size={16} color="var(--bg-verified-ink)" />
+								<Stamp size={16} color="var(--bg-bubble-sent)" />
 								Verified host
 							</span>
 						</a>
@@ -772,12 +854,14 @@
 						{/if}
 					{/if}
 
-					{#if myTrip}
+					{#if ownership.owned}
+						<Button size="md" fullWidth onclick={blockDates}>Block dates</Button>
+					{:else if myTrip}
 						<div class="my-trip" role="status">
 							<strong class="serif">{myTrip.headline}</strong>
 							<span class="muted-line">{myTrip.dates}</span>
 						</div>
-						<Button href={myTrip.href} variant="accent" fullWidth>{myTrip.action}</Button>
+						<Button size="md" href={myTrip.href} variant="accent" fullWidth>{myTrip.action}</Button>
 					{:else}
 						<form class="book-form" onsubmit={reserve}>
 							<BookingFields
@@ -790,26 +874,25 @@
 							/>
 							{@render cancellationNote()}
 							<Button
+								size="md"
 								type={interactive ? 'submit' : 'button'}
 								variant="accent"
 								fullWidth
 								loading={!interactive}>Request to book</Button
 							>
-							{#if reserveHint}<p class="reserve-hint" role="alert">{reserveHint}</p>{/if}
+							<ErrorToast message={reserveHint || tooShort} />
 						</form>
 
 						{#if nights}
 							<dl class="breakdown">
 								<div>
-									<dt>
-										{formatMoney(exactNightly(stay))} × {nights} night{nights === 1 ? '' : 's'}
-									</dt>
+									<dt>{nightsLine}</dt>
 									<dd>{formatMoney(subtotal)}</dd>
 								</div>
-								{#if stay.cleaningFee > 0}
+								{#if cleaningFee > 0}
 									<div>
 										<dt>Cleaning fee</dt>
-										<dd>{formatMoney(stay.cleaningFee)}</dd>
+										<dd>{formatMoney(cleaningFee)}</dd>
 									</div>
 								{/if}
 								{#if memberSavings > 0}
@@ -840,13 +923,13 @@
 							>
 						</span>
 					{/if}
-					{#if !myTrip}
+					{#if !myTrip && !ownership.owned}
 						<hr />
 						<div class="assurance">
-							<Stamp size={22} color="var(--bg-verified-ink)" />
+							<Stamp size={22} color="var(--bg-bubble-sent)" />
 							<span>
-								Your host approves each request, and you are charged only if they say yes.
-								Verification takes about two minutes and is shared only with hosts you book.
+								Your host approves each request, and you are charged only if they say yes. A team
+								member reviews your ID, usually within a day. Hosts never see it.
 							</span>
 						</div>
 					{/if}
@@ -857,7 +940,10 @@
 	</main>
 
 	<div class="reserve-bar">
-		{#if myTrip}
+		{#if ownership.owned}
+			<span class="reserve-trip"><strong>Your place</strong></span>
+			<Button onclick={blockDates} size="md">Block dates</Button>
+		{:else if myTrip}
 			<div class="reserve-trip" role="status">
 				<strong>{myTrip.headline}</strong>
 				<span class="muted-line">{myTrip.dates}</span>
@@ -870,25 +956,30 @@
 						{#if was > 0}
 							<s class="was-total">{formatMoney(was * nights + stay.cleaningFee)}</s>
 						{/if}
-						<strong>{formatMoney(charge)}</strong>
+						<strong class="bar-total">{formatMoney(charge)}</strong>
 					</span>
 					<span class="muted-line">
-						for {nights} night{nights === 1 ? '' : 's'}{stay.cleaningFee > 0
-							? ' with cleaning fee'
-							: ''} · {dateSummary}
+						for {nights} night{nights === 1 ? '' : 's'} · {dateSummary}
 					</span>
 				{:else}
 					<span>
-						<strong>{formatUsd(nightly)}</strong> night{#if stay.cleaningFee > 0}
+						From <strong>{formatUsd(nightly)}</strong> night{#if stay.cleaningFee > 0}
 							+ {formatMoney(stay.cleaningFee)} cleaning{/if}
 					</span>
 					<span class="muted-line">{dateSummary}</span>
+				{/if}
+				{#if cancellation}
+					<span class="bar-cancel"><Icon name="check" size={14} />Free cancellation</span>
 				{/if}
 			</button>
 			<Button onclick={reserve} variant="accent" size="md">Request to book</Button>
 		{/if}
 	</div>
 </div>
+
+{#if ownership.owned}
+	<ListingToolSheet />
+{/if}
 
 {#snippet rareFindCard()}
 	{#if rareFind && !myTrip && !ownership.owned}
@@ -949,24 +1040,7 @@
 	</ul>
 </Modal>
 
-<Modal bind:open={datesOpen} title="Select dates">
-	<div class="dates-sheet">
-		<RangeCalendar bind:start bind:end {booked} stacked />
-	</div>
-	<div class="dates-foot">
-		<Button
-			variant="ghost"
-			size="md"
-			onclick={() => {
-				start = null;
-				end = null;
-			}}
-		>
-			Clear dates
-		</Button>
-		<Button size="md" onclick={() => (datesOpen = false)}>Done</Button>
-	</div>
-</Modal>
+<DatesSheet bind:open={datesOpen} bind:start bind:end {booked} />
 
 <Modal bind:open={rulesOpen} title="House rules">
 	<ul class="amenity-list">
@@ -1007,6 +1081,7 @@
 		flex-direction: column;
 		align-items: center;
 		width: 100%;
+		background: var(--bg-ground);
 	}
 
 	.serif {
@@ -1094,11 +1169,20 @@
 		display: none;
 	}
 	.topbar-right {
+		--dots-size: 40px;
+		--dots-border: 1px solid rgba(255, 255, 255, 0.14);
+		--dots-surface: rgba(31, 27, 22, 0.42);
+		--dots-ink: #faf8f3;
 		display: flex;
 		gap: 10px;
 	}
 	.tools {
+		--dots-size: 48px;
+		--dots-border: 1px solid var(--bg-secondary-border);
+		--dots-surface: var(--bg-card);
+		--dots-ink: var(--bg-ink);
 		display: flex;
+		align-items: center;
 		gap: 10px;
 	}
 	.heart {
@@ -1152,6 +1236,14 @@
 		}
 		to {
 			scale: 1;
+		}
+	}
+	@keyframes gallery-delay {
+		from {
+			transform: translate3d(0, 0, 0);
+		}
+		to {
+			transform: translate3d(0, 50%, 0);
 		}
 	}
 	@keyframes ray-out {
@@ -1317,7 +1409,7 @@
 		padding: 0 12px 0 9px;
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-verified-bg);
-		color: var(--bg-verified-ink);
+		color: var(--bg-bubble-sent);
 		font-size: 13px;
 		font-weight: 500;
 		user-select: none;
@@ -1560,8 +1652,8 @@
 		display: flex;
 		flex-direction: column;
 		gap: 24px;
-		padding: 32px;
-		border-radius: var(--bg-radius-card);
+		padding: 16px;
+		border-radius: var(--bg-radius-action-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-raised);
 	}
@@ -1656,8 +1748,8 @@
 		gap: 18px;
 		box-sizing: border-box;
 		min-width: 0;
-		padding: clamp(20px, 3vw, 28px);
-		border-radius: var(--bg-radius-card);
+		padding: 16px;
+		border-radius: var(--bg-radius-action-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
 		scroll-margin-top: 96px;
@@ -1688,14 +1780,24 @@
 		text-align: center;
 		text-wrap: balance;
 	}
+	.bar-cancel {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		margin: 4px 0 0 -8px;
+		padding: 4px 12px 4px 10px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-sunken);
+		font-size: 13px;
+		line-height: 1.4;
+	}
+	.bar-total {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
 	.free-cancel strong {
 		font-weight: 600;
 		white-space: nowrap;
-	}
-	.reserve-hint {
-		margin: 0;
-		color: var(--bg-error);
-		font-size: 13px;
 	}
 	.my-trip,
 	.reserve-trip {
@@ -1848,17 +1950,6 @@
 	.reserve-bar {
 		display: none;
 	}
-	.dates-sheet {
-		display: flex;
-		flex-direction: column;
-		height: 64dvh;
-	}
-	.dates-foot {
-		display: flex;
-		justify-content: space-between;
-		gap: 12px;
-		padding-top: 16px;
-	}
 
 	.prose {
 		display: flex;
@@ -1873,7 +1964,7 @@
 
 	@media (max-width: 900px) {
 		.main {
-			padding-bottom: 120px;
+			padding-bottom: 152px;
 		}
 		.reserve-bar {
 			position: fixed;
@@ -1888,8 +1979,11 @@
 			padding: 12px var(--bg-page-x) calc(12px + env(safe-area-inset-bottom));
 			border-top: 1px solid var(--bg-hairline);
 			background: var(--bg-ground);
+			box-shadow: var(--bg-shadow-up);
 		}
 		.reserve-text {
+			flex: 1 1 0;
+			min-width: 0;
 			display: flex;
 			flex-direction: column;
 			align-items: flex-start;
@@ -2025,7 +2119,16 @@
 			font-size: 16px;
 			font-weight: 600;
 		}
+		.stats:has(.badge-stat) {
+			grid-template-columns: 1fr 1.6fr 1fr;
+		}
+		.badge-stat {
+			flex-direction: row;
+			justify-content: center;
+			gap: 2px;
+		}
 		.badge-stat strong {
+			max-width: 5em;
 			font-family: var(--bg-serif);
 			font-size: 18px;
 			font-weight: 400;
@@ -2054,6 +2157,9 @@
 			position: relative;
 			z-index: 1;
 		}
+		.columns:has(:global(.page.expanded)) {
+			z-index: 60;
+		}
 		.tools {
 			display: none;
 		}
@@ -2075,10 +2181,24 @@
 		.main {
 			gap: 16px;
 			padding-top: 0;
-			padding-bottom: 120px;
+			padding-bottom: 152px;
 		}
 		.gallery-wrap {
 			margin: 0 calc(-1 * var(--bg-page-x));
+			overflow: clip;
+		}
+		:global(html:has(.page.over-gallery > .main > .gallery-wrap)),
+		:global(html:has(.page.over-gallery > .main > .gallery-wrap) body) {
+			background-color: #1f1b16;
+		}
+		.gallery-wrap::before {
+			content: '';
+			position: absolute;
+			inset: 0 0 auto;
+			z-index: 1;
+			height: 96px;
+			background: linear-gradient(180deg, #1f1b16, rgba(31, 27, 22, 0));
+			pointer-events: none;
 		}
 		.gallery {
 			display: flex;
@@ -2087,6 +2207,20 @@
 			border-radius: 0;
 			scroll-snap-type: x mandatory;
 			scrollbar-width: none;
+		}
+		@media (prefers-reduced-motion: no-preference) {
+			.gallery {
+				transform: translate3d(0, var(--gallery-drift, 0px), 0);
+			}
+			@supports (animation-timeline: scroll()) {
+				.gallery {
+					animation-name: gallery-delay;
+					animation-timing-function: linear;
+					animation-fill-mode: both;
+					animation-timeline: scroll(root block);
+					animation-range: 0px 75vw;
+				}
+			}
 		}
 		.photo-btn,
 		.photo-btn:nth-child(n + 6) {
@@ -2126,12 +2260,14 @@
 			display: flex;
 			align-items: center;
 			justify-content: space-between;
-			gap: 16px;
+			gap: 8px 16px;
 			padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
 			border-top: 1px solid var(--bg-hairline);
 			background: var(--bg-ground);
 		}
 		.reserve-text {
+			flex: 1 1 0;
+			min-width: 0;
 			display: flex;
 			flex-direction: column;
 			align-items: flex-start;

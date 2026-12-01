@@ -1,3 +1,4 @@
+import { getPublicProfile, type PublicProfile } from '#lib/api/publicProfile.ts';
 import { api, failureOf, setApiBaseUrl } from '#lib/api/api.ts';
 import {
 	isRecord,
@@ -19,6 +20,7 @@ import type {
 	StayCategory,
 	StayType
 } from '#lib/stays/types.ts';
+import { amenityLabel } from '#lib/stays/stayFilters.ts';
 
 const CENTS_PER_DOLLAR = 100;
 const PARAGRAPH_BREAK = /\n{2,}/;
@@ -41,11 +43,6 @@ function stayCategory(listing: unknown): StayCategory {
 	if (type && type !== 'entire_place') return 'Room';
 	if (readOptionalString(listing, 'property_type') === 'unique') return 'Unique stay';
 	return 'House';
-}
-
-function amenityLabel(key: string): string {
-	const words = key.replaceAll('_', ' ');
-	return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 export function hostId(name: string): string {
@@ -154,6 +151,19 @@ export async function loadStay({ fetch, parent }: LoadContext, id: string): Prom
 	} catch (failure) {
 		const { status } = failureOf(failure);
 		if (status === NOT_FOUND || status === BAD_REQUEST) return null;
+		throw failure;
+	}
+}
+
+export async function loadPublicProfile(
+	{ fetch, parent }: LoadContext,
+	userId: string
+): Promise<PublicProfile | null> {
+	await configureApi(parent);
+	try {
+		return await getPublicProfile(userId, { fetch });
+	} catch (failure) {
+		if (failureOf(failure).status === NOT_FOUND) return null;
 		throw failure;
 	}
 }

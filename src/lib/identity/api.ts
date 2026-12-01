@@ -43,19 +43,24 @@ function parseQuality(raw: unknown): PhotoQuality {
 	return { problems: isRecord(raw) ? strings(raw, 'Problems') : [] };
 }
 
-export async function idRequirements(): Promise<Requirements> {
+export async function idRequirements(state = ''): Promise<Requirements> {
+	const query = state ? `?${new URLSearchParams({ state }).toString()}` : '';
 	try {
-		return requirementsFrom(await api(`${BASE}/requirements`));
+		return requirementsFrom(await api(`${BASE}/requirements${query}`));
 	} catch (error) {
 		if (error instanceof ApiError && error.status === 404) return DOCUMENT_ONLY;
 		throw error;
 	}
 }
 
-export async function startSession(consent: boolean, policyVersion: string): Promise<Started> {
+export async function startSession(
+	consent: boolean,
+	policyVersion: string,
+	state = ''
+): Promise<Started> {
 	const raw = await api(`${BASE}/sessions`, {
 		method: 'POST',
-		body: { consent, policy_version: policyVersion }
+		body: { consent, policy_version: policyVersion, ...(state ? { state } : {}) }
 	});
 	const session = isRecord(raw) ? raw.session : undefined;
 	return {

@@ -67,16 +67,8 @@ function reviewNext({ booking, reviews }: Moments): Next {
 	const guest = booking.role === 'guest';
 	if (reviews?.canReview) {
 		return guest
-			? say(
-					'How was your stay?',
-					`Three quick taps. ${booking.hostName} reviews you too.`,
-					'review'
-				)
-			: say(
-					`How was ${booking.guestName}?`,
-					'Three quick taps. It helps other hosts say yes.',
-					'review'
-				);
+			? say('How was your stay?', `${booking.hostName} reviews you too.`, 'review')
+			: say(`How was ${booking.guestName}?`, 'Your rating is shown to other hosts.', 'review');
 	}
 	if (reviews?.mine ?? reviews?.theirs) return say('Stay finished', '', 'see_reviews');
 	return say('Stay finished', '', guest ? 'rebook' : 'none');
@@ -126,7 +118,7 @@ function hostStayNext(moments: Moments, stay: TripStay): Next {
 		case 'completed':
 			return reviewNext(moments);
 		case 'checked_out':
-			return say(`${guest} has left`, 'Check the task photos before review closes.');
+			return say(`${guest} has left`, 'Check the chore photos before review closes.');
 		case 'checked_in':
 			return say(
 				`${guest} is staying`,
@@ -157,7 +149,7 @@ function guestNext(moments: Moments): Next {
 			return say(
 				`Waiting for ${host}`,
 				booking.paymentStatus === 'authorized'
-					? 'They have 12 hours to answer, never past check-in. Your card is on hold and is charged only if they approve.'
+					? 'They have 12 hours to answer, or until check-in if that is sooner. Your card is on hold and is charged only if they approve.'
 					: 'We are confirming the hold on your card. You are charged only if they approve.'
 			);
 		case 'pending':
@@ -183,16 +175,16 @@ function hostNext(moments: Moments): Next {
 			return booking.paymentStatus === 'authorized'
 				? say(
 						`${guest} wants to stay`,
-						'Answer within 12 hours, never past check-in. They are charged only if you approve.',
+						'Answer within 12 hours, or by check-in if that is sooner. They are charged only if you approve.',
 						'approve'
 					)
 				: say(`${guest} wants to stay`, 'We are still confirming the hold on their card.');
 		case 'pending':
 			return isConfirmingPayment(booking)
-				? say('You said yes', 'We are taking the payment.')
+				? say('Request approved', 'We are taking the payment.')
 				: say('Waiting for payment', `${guest} has not paid yet.`);
 		case 'declined':
-			return say('You declined', 'Your dates are open again.');
+			return say('Request denied', 'Your dates are free again.');
 		case 'cancelled':
 			return say('Booking cancelled');
 		case 'completed':

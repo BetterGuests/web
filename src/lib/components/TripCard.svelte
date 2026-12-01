@@ -1,8 +1,10 @@
 <script lang="ts">
+	import { stayLine } from '#lib/stays/quote.ts';
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { formatDay, formatMoney, type BookingDetail } from '#lib/api/bookings.ts';
 	import { Button } from '#lib/brand/index.ts';
+	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { addressLines, mapsLink } from '#lib/trips/address.ts';
 	import type { TripCardModel } from '#lib/trips/tripCard.ts';
@@ -16,7 +18,6 @@
 		messaging?: boolean;
 		oncheckin?: () => void;
 		onrebook?: () => void;
-		onapprove?: () => void;
 		onwithdraw?: () => void;
 		onmessage: () => void;
 		pay?: Snippet;
@@ -31,7 +32,6 @@
 		messaging = false,
 		oncheckin,
 		onrebook,
-		onapprove,
 		onwithdraw,
 		onmessage,
 		pay,
@@ -44,26 +44,6 @@
 	const arrival = $derived(
 		booking.status === 'confirmed' && stay?.phase !== 'checked_out' ? stay?.arrival : undefined
 	);
-	const nightsLabel = $derived(`${booking.nights} night${booking.nights === 1 ? '' : 's'}`);
-	const withdrawable = $derived(
-		model.canWithdraw || (!guest && booking.status === 'requested' && !!onwithdraw)
-	);
-	const withdrawal = $derived(
-		guest
-			? {
-					start: 'Cancel request',
-					ask: 'Cancel this request? Your dates will be released.',
-					yes: 'Yes, cancel request',
-					keep: 'Keep request'
-				}
-			: {
-					start: 'Decline',
-					ask: `Decline ${booking.guestName}? Their card hold is released.`,
-					yes: 'Yes, decline',
-					keep: 'Go back'
-				}
-	);
-
 	let confirming = $state(false);
 </script>
 
@@ -75,22 +55,29 @@
 
 	{#if model.action === 'pay'}
 		{@render pay?.()}
-	{:else if model.action === 'approve'}
-		<Button {variant} fullWidth loading={busy} onclick={onapprove}>
-			Approve {booking.guestName}
-		</Button>
 	{:else if model.action === 'check_in'}
-		<Button {variant} fullWidth loading={busy} onclick={oncheckin}>Check in</Button>
+		<Button size="md" {variant} fullWidth loading={busy} onclick={oncheckin}>Check in</Button>
 	{:else if model.action === 'checkout'}
-		<Button {variant} fullWidth href={resolve('/trips/[id]/checkout', { id: booking.id })}>
+		<Button
+			size="md"
+			{variant}
+			fullWidth
+			href={resolve('/trips/[id]/checkout', { id: booking.id })}
+		>
 			{stay?.phase === 'checked_out' ? 'Finish checkout' : 'Start checkout'}
 		</Button>
 	{:else if model.action === 'review'}
-		<Button {variant} fullWidth href={resolve('/reviews/[bookingId]', { bookingId: booking.id })}>
+		<Button
+			size="md"
+			{variant}
+			fullWidth
+			href={resolve('/reviews/[bookingId]', { bookingId: booking.id })}
+		>
 			{guest ? 'Leave a review' : `Review ${booking.guestName}`}
 		</Button>
 	{:else if model.action === 'see_reviews'}
 		<Button
+			size="md"
 			variant="secondary"
 			fullWidth
 			href={resolve('/reviews/[bookingId]', { bookingId: booking.id })}
@@ -98,7 +85,7 @@
 			See reviews
 		</Button>
 	{:else if model.action === 'rebook'}
-		<Button {variant} fullWidth onclick={onrebook}>
+		<Button size="md" {variant} fullWidth onclick={onrebook}>
 			{booking.status === 'completed' ? 'Book again' : 'Try other dates'}
 		</Button>
 	{/if}
@@ -168,8 +155,12 @@
 			</div>
 		{/if}
 		<div>
-			<dt>{formatMoney(booking.nightlyPriceCents, booking.currency)} × {nightsLabel}</dt>
-			<dd>{formatMoney(booking.nightlyPriceCents * booking.nights, booking.currency)}</dd>
+			<dt>
+				{stayLine(booking.nightlyPriceCents, booking.stayCents, booking.nights, (cents) =>
+					formatMoney(cents, booking.currency)
+				)}
+			</dt>
+			<dd>{formatMoney(booking.stayCents, booking.currency)}</dd>
 		</div>
 		{#if booking.cleaningFeeCents > 0}
 			<div>
@@ -184,27 +175,35 @@
 	</dl>
 
 	<div class="part actions">
-		<Button variant="secondary" fullWidth disabled={messaging} onclick={onmessage}>
+		<Button size="md" variant="secondary" fullWidth disabled={messaging} onclick={onmessage}>
 			Message {guest ? booking.hostName : booking.guestName}
 		</Button>
-		{#if withdrawable}
-			{#if confirming}
-				<p class="note" role="alert">{withdrawal.ask}</p>
-				<Button variant="danger" fullWidth loading={busy} onclick={onwithdraw}>
-					{withdrawal.yes}
-				</Button>
-				<Button variant="ghost" fullWidth onclick={() => (confirming = false)}>
-					{withdrawal.keep}
-				</Button>
-			{:else}
-				<Button variant="danger" fullWidth disabled={busy} onclick={() => (confirming = true)}>
-					{withdrawal.start}
-				</Button>
-			{/if}
+		{#if model.canWithdraw}
+			<Button
+				size="md"
+				variant="danger"
+				fullWidth
+				loading={busy}
+				onclick={() => (confirming = true)}
+			>
+				Cancel request
+			</Button>
 		{/if}
 		{@render extras?.()}
 	</div>
 </aside>
+
+<ConfirmDelete
+	bind:open={confirming}
+	title="Cancel this request?"
+	message="Your dates will be released."
+	confirmLabel="Cancel request"
+	cancelLabel="Keep request"
+	onconfirm={() => {
+		confirming = false;
+		onwithdraw?.();
+	}}
+/>
 
 <style>
 	.maps {
@@ -228,8 +227,8 @@
 		box-sizing: border-box;
 		width: 100%;
 		min-width: 0;
-		padding: clamp(20px, 3vw, 28px);
-		border-radius: var(--bg-radius-card);
+		padding: 16px;
+		border-radius: var(--bg-radius-action-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
 		text-align: left;

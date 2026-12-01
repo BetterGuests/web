@@ -1,4 +1,6 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
+	import { showDialog } from '#lib/ui/showDialog.ts';
 	import { onDestroy } from 'svelte';
 	import { Button } from '#lib/brand/index.ts';
 	import ChoiceTiles from '#lib/components/ChoiceTiles.svelte';
@@ -47,7 +49,7 @@
 
 	$effect(() => {
 		if (!cameraDialog) return;
-		if (shooting && !cameraDialog.open) cameraDialog.showModal();
+		if (shooting && !cameraDialog.open) showDialog(cameraDialog);
 		if (!shooting && cameraDialog.open) cameraDialog.close();
 	});
 
@@ -230,9 +232,7 @@
 		{/if}
 
 		<div class="actions">
-			{#if message}
-				<p class="problem" role="alert">{message}</p>
-			{/if}
+			<ErrorToast {message} />
 
 			{#if ready}
 				<Button variant="accent" fullWidth loading={busy} onclick={send}>Send for review</Button>
@@ -282,15 +282,11 @@
 		}
 	}
 	.using,
-	.problem,
 	.small {
 		margin: 0;
 	}
 	.using {
 		font-weight: 600;
-	}
-	.problem {
-		color: var(--bg-error);
 	}
 	.small {
 		color: var(--bg-ink-2);

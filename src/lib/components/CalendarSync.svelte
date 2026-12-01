@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { onMount } from 'svelte';
 	import {
 		addCalendarFeed,
@@ -86,6 +87,7 @@
 
 	async function add(event: SubmitEvent) {
 		event.preventDefault();
+		message = '';
 		if (!name.trim() || !address.trim()) {
 			message = 'Add a name and the calendar link.';
 			return;
@@ -221,13 +223,13 @@
 				</Button>
 			</form>
 		</div>
-		{#if message}<p class="error" role="alert">{message}</p>{/if}
+		<ErrorToast {message} />
 	{/if}
 </section>
 
 <ConfirmDelete
 	bind:open={removing}
-	title="Remove calendar"
+	title="Remove calendar?"
 	message="The dates it blocked open up again."
 	confirmLabel="Remove"
 	busyLabel="Removing…"
@@ -334,8 +336,7 @@
 		min-width: 0;
 		overflow-wrap: anywhere;
 	}
-	.failed,
-	.error {
+	.failed {
 		color: var(--bg-error);
 	}
 	.conflicts {

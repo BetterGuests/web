@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { showDialog } from '#lib/ui/showDialog.ts';
 	import { beforeNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { useClerkContext } from 'svelte-clerk/client';
@@ -8,6 +9,7 @@
 		Avatar,
 		Banner,
 		Button,
+		CloseButton,
 		ProviderMark,
 		Row,
 		TextField,
@@ -15,7 +17,6 @@
 	} from '#lib/brand/index.ts';
 	import { clerkMessage } from '#lib/auth/errors.ts';
 	import { connectProvider, disconnectProvider } from '#lib/auth/linkMethods.ts';
-	import { getPersonaEnvironmentId } from '#lib/auth/personaConfig.ts';
 	import { deleteAccountData, previewAccountDeletion } from '#lib/api/accountDeletion.ts';
 	import { deletionMessage, type DeletionPreview } from '#lib/auth/accountDeletion.ts';
 	import { providerLabel } from '#lib/auth/providers.ts';
@@ -26,6 +27,8 @@
 		readProfileDetails
 	} from '#lib/auth/profileDetails.ts';
 	import type { Provider } from '#lib/auth/types.ts';
+	import { latestStatus } from '#lib/identity/api.ts';
+	import { UPDATE_ID_PATH, updateStanding, type UpdateStanding } from '#lib/identity/flow.ts';
 	import {
 		loadVerification,
 		loadVerificationFor,
@@ -33,13 +36,12 @@
 	} from '#lib/auth/verificationState.svelte.ts';
 	import { keepsAnotherWayIn } from '#lib/auth/signInMethods.ts';
 	import AddEmailModal from '#lib/components/AddEmailModal.svelte';
-	import IdCheck from '#lib/components/IdCheck.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import { passesGuard } from '#lib/ui/typedGuard.ts';
-	import Modal from '#lib/components/Modal.svelte';
 	import PicksToggle from '#lib/components/PicksToggle.svelte';
 	import PmsPlatforms from '#lib/components/PmsPlatforms.svelte';
+	import ProfilePhotoCropper from '#lib/components/ProfilePhotoCropper.svelte';
 	import Stamp from '#lib/components/Stamp.svelte';
 	import { notePmsImport } from '#lib/stays/pmsImports.svelte.ts';
 	import {
@@ -62,7 +64,6 @@
 		sub: string;
 	}
 
-	const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 	const DELETE_PHRASE = 'delete';
 	const DELETE_CHECK_FAILURE = 'We could not check your account. Close this and try again.';
 	const DELETE_FAILURE = 'We could not delete your account. Try again in a moment.';
@@ -107,15 +108,12 @@
 	let profileSaved = $state(false);
 	let savedTimer: ReturnType<typeof setTimeout> | undefined;
 
-	let photoBusy = $state(false);
-	let photoError = $state('');
-	let photoInput = $state<HTMLInputElement>();
-
-	let changeIdOpen = $state(false);
-	const canChangeId = getPersonaEnvironmentId() !== '';
+	let photoOpen = $state(false);
 
 	let prefs = $state({ booking: true, tasks: true, messages: true });
 	let prefsError = $state('');
+
+	let idUpdate = $state<UpdateStanding | null>(null);
 
 	let addOpen = $state(false);
 	let linkingProvider = $state('');
@@ -180,14 +178,13 @@
 		};
 		profileError = '';
 		profileSaved = false;
-		photoError = '';
 	}
 
 	$effect(() => {
 		if (!dialog) return;
 		if (settingsOverlay.open && !dialog.open) {
 			seed();
-			dialog.showModal();
+			showDialog(dialog);
 		}
 		if (!settingsOverlay.open && dialog.open) dialog.close();
 	});
@@ -197,7 +194,32 @@
 		if (userId && settingsOverlay.open) loadVerificationFor(userId);
 	});
 
+	$effect(() => {
+		if (!settingsOverlay.open || settingsOverlay.tab !== 'verification') return;
+		if (!ctx.auth.userId || verification.phase !== 'verified') return;
+		let current = true;
+		idUpdate = null;
+		void latestStatus()
+			.catch(() => null)
+			.then((latest) => {
+				if (current) idUpdate = updateStanding(latest);
+			});
+		return () => {
+			current = false;
+		};
+	});
+
 	beforeNavigate(closeSettings);
+
+	function revealWhenSelected(selected: boolean) {
+		return (node: HTMLElement) => {
+			if (selected) {
+				requestAnimationFrame(() => {
+					node.scrollIntoView({ block: 'nearest', inline: 'center' });
+				});
+			}
+		};
+	}
 
 	function handleBackdrop(event: MouseEvent) {
 		if (event.target === dialog) closeSettings();
@@ -214,8 +236,8 @@
 		clearTimeout(savedTimer);
 		profileSaved = false;
 		profileError = '';
-		if (!firstName.trim()) {
-			profileError = 'Add your first name so hosts know who is coming.';
+		if (!firstName.trim() || !lastName.trim()) {
+			profileError = 'Add your first and last name so hosts know who is coming.';
 			return;
 		}
 		saving = true;
@@ -229,30 +251,6 @@
 			profileError = clerkMessage(error, 'We could not save your profile. Try again.');
 		} finally {
 			saving = false;
-		}
-	}
-
-	async function changePhoto(event: Event & { currentTarget: HTMLInputElement }) {
-		const input = event.currentTarget;
-		const file = input.files?.[0];
-		input.value = '';
-		if (!file || !user) return;
-		photoError = '';
-		if (!file.type.startsWith('image/')) {
-			photoError = 'Pick a photo file, like a JPG or PNG.';
-			return;
-		}
-		if (file.size > MAX_PHOTO_BYTES) {
-			photoError = 'That photo is too big. Pick one under 10 MB.';
-			return;
-		}
-		photoBusy = true;
-		try {
-			await user.setProfileImage({ file });
-		} catch (error) {
-			photoError = clerkMessage(error, 'We could not update your photo. Try again.');
-		} finally {
-			photoBusy = false;
 		}
 	}
 
@@ -305,11 +303,6 @@
 		}
 	}
 
-	function idChangeVerified() {
-		changeIdOpen = false;
-		void loadVerification();
-	}
-
 	function openDelete() {
 		deletePhrase = '';
 		deleteError = '';
@@ -355,9 +348,7 @@
 >
 	<div class="shell">
 		<nav class="side" aria-label="Settings sections">
-			<button type="button" class="close" aria-label="Close settings" onclick={closeSettings}>
-				<Icon name="close" size={22} />
-			</button>
+			<CloseButton label="Close settings" onclick={closeSettings} />
 			<div class="tabs" role="tablist" aria-orientation="vertical">
 				{#each NAV as item (item.tab)}
 					<button
@@ -369,6 +360,7 @@
 						onclick={() => {
 							settingsOverlay.tab = item.tab;
 						}}
+						{@attach revealWhenSelected(settingsOverlay.open && settingsOverlay.tab === item.tab)}
 					>
 						<Icon name={item.icon} size={22} />
 						<span>{item.label}</span>
@@ -391,29 +383,25 @@
 									required
 									bind:value={firstName}
 								/>
-								<TextField label="Last name" autocomplete="family-name" bind:value={lastName} />
+								<TextField
+									label="Last name"
+									autocomplete="family-name"
+									required
+									bind:value={lastName}
+								/>
 							</div>
 							<button
 								type="button"
 								class="photo"
 								aria-label="Change your photo"
-								disabled={photoBusy}
-								onclick={() => photoInput?.click()}
+								onclick={() => {
+									photoOpen = true;
+								}}
 							>
 								<Avatar name={fullName} src={photoSrc} size="lg" />
-								<span class="photo-tag">{photoBusy ? 'Saving…' : 'Edit'}</span>
+								<span class="photo-tag">Edit</span>
 							</button>
-							<input
-								bind:this={photoInput}
-								class="file"
-								type="file"
-								accept="image/*"
-								tabindex="-1"
-								aria-hidden="true"
-								onchange={changePhoto}
-							/>
 						</div>
-						{#if photoError}<Banner tone="error">{photoError}</Banner>{/if}
 
 						<label class="area">
 							<span class="area-head">
@@ -445,18 +433,21 @@
 								<Button variant="secondary" size="md" onclick={loadVerification}>Try again</Button>
 							{:else if verification.phase === 'verified'}
 								<p class="status good">
-									<Stamp size={20} color="var(--bg-verified-ink)" />
+									<Stamp size={20} color="var(--bg-bubble-sent)" />
 									Verified
 								</p>
 								<p class="body">You can earn money back on your stays.</p>
-								{#if canChangeId}
-									<Button
-										variant="secondary"
-										size="md"
-										onclick={() => {
-											changeIdOpen = true;
-										}}>Change my ID</Button
-									>
+								{#if idUpdate === 'pending'}
+									<p class="body">
+										Your new ID is in review. Your current one stays verified while we check.
+									</p>
+								{:else if idUpdate}
+									{#if idUpdate === 'declined'}
+										<p class="body">
+											We couldn’t accept your new ID. Your current one is still verified.
+										</p>
+									{/if}
+									<Button href={UPDATE_ID_PATH} variant="secondary" size="md">Update my ID</Button>
 								{/if}
 							{:else if verification.phase === 'review'}
 								<p class="status">In review</p>
@@ -464,28 +455,12 @@
 									We are looking at your ID. This can take a day or so. You do not need to do
 									anything.
 								</p>
-								{#if canChangeId}
-									<Button
-										variant="secondary"
-										size="md"
-										onclick={() => {
-											changeIdOpen = true;
-										}}>Use a different ID</Button
-									>
-								{/if}
 							{:else if verification.phase === 'stale'}
 								<p class="status">Time to verify again</p>
 								<p class="body">
 									Your last ID check is more than a year old. Check your ID again to keep booking.
 								</p>
-								{#if canChangeId}
-									<Button
-										size="md"
-										onclick={() => {
-											changeIdOpen = true;
-										}}>Verify again</Button
-									>
-								{/if}
+								<Button href={VERIFY_URL} size="md">Verify again</Button>
 							{:else if verification.phase === 'failed'}
 								<p class="status bad">We could not check your ID</p>
 								<p class="body">Use a clear photo in good light, then try again.</p>
@@ -617,18 +592,9 @@
 	</div>
 </dialog>
 
-<AddEmailModal bind:open={addOpen} {user} />
+<ProfilePhotoCropper bind:open={photoOpen} />
 
-<Modal bind:open={changeIdOpen} title="Change your ID" narrow onclose={loadVerification}>
-	{#if changeIdOpen}
-		<IdCheck
-			replace
-			purpose="change"
-			onverified={idChangeVerified}
-			onageneeded={() => (changeIdOpen = false)}
-		/>
-	{/if}
-</Modal>
+<AddEmailModal bind:open={addOpen} {user} />
 
 <ConfirmDelete
 	bind:open={disconnectOpen}
@@ -644,7 +610,7 @@
 <ConfirmDelete
 	bind:open={deleteOpen}
 	bind:typed={deletePhrase}
-	title="Delete account"
+	title="Delete account?"
 	message={deleteNotice}
 	blocked={!deletePreview?.allowed}
 	guard={DELETE_PHRASE}
@@ -690,20 +656,6 @@
 		border-right: 1px solid var(--bg-hairline);
 		background: var(--bg-ground);
 	}
-	.close {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 44px;
-		height: 44px;
-		margin-left: 4px;
-		padding: 0;
-		border: 0;
-		border-radius: var(--bg-radius-pill);
-		background: transparent;
-		color: var(--bg-ink);
-		cursor: pointer;
-	}
 	.tabs {
 		display: flex;
 		flex-direction: column;
@@ -734,15 +686,13 @@
 		color: var(--bg-ink);
 		font-weight: 500;
 	}
-	.close:focus-visible,
 	.tab:focus-visible,
 	.photo:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}
 	@media (hover: hover) {
-		.tab:hover,
-		.close:hover {
+		.tab:hover {
 			background: var(--bg-sunken);
 			color: var(--bg-ink);
 		}
@@ -758,9 +708,10 @@
 	}
 	.title {
 		margin: 0;
-		font-size: 28px;
-		font-weight: 600;
-		letter-spacing: -0.02em;
+		font-size: 16px;
+		font-weight: 500;
+		line-height: 1.3;
+		letter-spacing: -0.03em;
 	}
 	.stack {
 		display: flex;
@@ -791,9 +742,6 @@
 		background: none;
 		cursor: pointer;
 	}
-	.photo:disabled {
-		cursor: default;
-	}
 	.photo-tag {
 		color: var(--bg-ink);
 		position: absolute;
@@ -805,9 +753,6 @@
 		box-shadow: var(--bg-shadow-raised);
 		font-size: 13px;
 		font-weight: 500;
-	}
-	.file {
-		display: none;
 	}
 	.area {
 		display: flex;
@@ -848,12 +793,15 @@
 		border-radius: 22px;
 		background: var(--bg-sunken);
 	}
+	.card.pad {
+		border-radius: var(--bg-radius-action-card);
+	}
 	.pad {
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
 		gap: 12px;
-		padding: 20px;
+		padding: 16px;
 	}
 	.list {
 		padding: 4px 16px;
@@ -883,7 +831,7 @@
 		font-weight: 500;
 	}
 	.status.good {
-		color: var(--bg-verified-ink);
+		color: var(--bg-bubble-sent);
 	}
 	.status.bad {
 		color: var(--bg-error);
@@ -916,10 +864,18 @@
 	}
 
 	@media (max-width: 720px) {
+		:global(html:has(dialog.overlay[open])),
+		:global(html:has(dialog.overlay[open]) body) {
+			background-color: var(--bg-card);
+		}
 		.overlay {
 			width: 100%;
-			height: 100dvh;
+			height: 100%;
 			border-radius: 0;
+			box-shadow: none;
+		}
+		.overlay::backdrop {
+			background: var(--bg-card);
 		}
 		.shell {
 			grid-template-columns: minmax(0, 1fr);
@@ -931,7 +887,7 @@
 			gap: 8px;
 			padding: 12px;
 			border-right: 0;
-			border-bottom: 1px solid var(--bg-hairline);
+			background: var(--bg-card);
 		}
 		.tabs {
 			flex-direction: row;
@@ -949,11 +905,17 @@
 		}
 		.photo-row {
 			flex-direction: column-reverse;
+			align-items: stretch;
+		}
+		.photo {
+			align-self: center;
+		}
+		.actions {
+			flex-direction: column;
 		}
 	}
 	@media (prefers-reduced-motion: no-preference) {
-		.tab:active :global(.icon),
-		.close:active :global(.icon) {
+		.tab:active :global(.icon) {
 			transform: scale(0.82);
 		}
 		.overlay[open] {

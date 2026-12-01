@@ -4,15 +4,17 @@ import {
 	codeExpired,
 	desktopStep,
 	handoffLink,
+	openingStep,
 	photoTips,
 	readyToSend,
 	sidesFor,
 	stopsPolling,
 	takeHandoffToken,
-	tokenFromFragment
+	tokenFromFragment,
+	updateStanding
 } from './flow.ts';
 import { isCacheableRead } from '../api/readCachePolicy.ts';
-import type { IdSession } from './types.ts';
+import type { IdSession, SessionState } from './types.ts';
 
 const base: IdSession = {
 	id: 's1',
@@ -103,4 +105,60 @@ void test('a check that requires a selfie cannot be sent without one', () => {
 	assert.deepEqual(sidesFor('passport', true), ['passport', 'selfie']);
 	assert.equal(readyToSend(session), false);
 	assert.equal(readyToSend({ ...session, sidesUploaded: ['passport', 'selfie'] }), true);
+});
+
+const session = (state: SessionState): IdSession => ({ ...base, state });
+const verified = { status: 'completed' as const, verified: true };
+const unverified = { status: 'none' as const, verified: false };
+
+void test('a verified visitor leaves the ID check unless they came to update', () => {
+	const arrival = { standing: verified, latest: session('verified'), next: '/account' };
+	assert.deepEqual(openingStep({ ...arrival, updating: false }), {
+		step: 'leave',
+		path: '/account'
+	});
+	assert.deepEqual(openingStep({ ...arrival, updating: true }), { step: 'disclosure' });
+});
+
+void test('an update already in review shows its progress instead of a second check', () => {
+	for (const state of ['processing', 'manual_review'] as const) {
+		const latest = session(state);
+		assert.deepEqual(
+			openingStep({ standing: verified, latest, next: '/account', updating: true }),
+			{ step: 'result', session: latest }
+		);
+	}
+});
+
+void test('a rejected or abandoned update can be started again', () => {
+	for (const state of ['rejected', 'cancelled', 'expired'] as const) {
+		assert.deepEqual(
+			openingStep({
+				standing: verified,
+				latest: session(state),
+				next: '/account',
+				updating: true
+			}),
+			{ step: 'disclosure' }
+		);
+	}
+});
+
+void test('a lapsed approval starts a new check', () => {
+	assert.deepEqual(
+		openingStep({
+			standing: unverified,
+			latest: session('verified'),
+			next: null,
+			updating: false
+		}),
+		{ step: 'disclosure' }
+	);
+});
+
+void test('settings offer an update unless one is already being checked', () => {
+	assert.equal(updateStanding(null), 'open');
+	assert.equal(updateStanding(session('verified')), 'open');
+	assert.equal(updateStanding(session('manual_review')), 'pending');
+	assert.equal(updateStanding(session('rejected')), 'declined');
 });

@@ -111,7 +111,7 @@
 		<ProfileEmpty
 			image="/icons/guests.png"
 			title="Nobody is banned"
-			message="Ban someone from a safety report or from the Listings tab."
+			message="Ban someone from a safety report or from Listings."
 		/>
 	{:else}
 		<ul class="row">

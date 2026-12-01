@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -13,10 +14,10 @@
 		type ListingSetup
 	} from '#lib/api/listingMedia.ts';
 	import { BrandLoader, Button } from '#lib/brand/index.ts';
+	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import ListingStepBar from '#lib/components/ListingStepBar.svelte';
 	import ListingTopBar from '#lib/components/ListingTopBar.svelte';
 	import Modal from '#lib/components/Modal.svelte';
-	import Icon from '#lib/components/Icon.svelte';
 	import PhotoGrid from '#lib/components/PhotoGrid.svelte';
 	import PhotoUploadToast from '#lib/components/PhotoUploadToast.svelte';
 	import { mediaFills } from '#lib/stays/listingBar.ts';
@@ -29,14 +30,18 @@
 		refusedPhotoNotice,
 		photoChoiceProblem
 	} from '#lib/stays/listingMedia.ts';
+	import { toolSheet } from '#lib/ui/toolSheet.ts';
 
 	type Phase = 'loading' | 'ready' | 'error';
 
-	const listingId = $derived(page.params.listingId ?? '');
+	const sheet = toolSheet();
+	const listingId = $derived(sheet?.listingId ?? page.params.listingId ?? '');
 
 	let phase = $state<Phase>('loading');
 	let setup = $state<ListingSetup | null>(null);
 	let photoMessage = $state('');
+	let doomedPhotoId = $state('');
+	let confirmingRemoval = $state(false);
 	let uploading = $state(false);
 	let inFlight = $state(0);
 	let removingIds = $state<string[]>([]);
@@ -189,6 +194,16 @@
 		return { ...latest, photos: [...latest.photos, ...addedElsewhere] };
 	}
 
+	function askToRemove(photoId: string) {
+		doomedPhotoId = photoId;
+		confirmingRemoval = true;
+	}
+
+	function confirmRemoval() {
+		confirmingRemoval = false;
+		void remove(doomedPhotoId);
+	}
+
 	async function remove(photoId: string) {
 		if (removingIds.includes(photoId)) return;
 		removingIds = [...removingIds, photoId];
@@ -246,15 +261,15 @@
 					pending={inFlight}
 					{sortable}
 					onadd={addPhotos}
-					onremove={remove}
+					onremove={askToRemove}
 					onreorder={reorder}
 				/>
-				{#if photoMessage && !overlayOpen}{@render notice()}{/if}
+				<ErrorToast message={photoMessage} />
 			</section>
 		{/if}
 	</main>
 
-	{#if phase === 'ready' && setup}
+	{#if phase === 'ready' && setup && !sheet}
 		<div class="dock">
 			<ListingStepBar fills={mediaFills(count, setup.nightlyCents)} label="Photos">
 				{#snippet back()}
@@ -266,27 +281,11 @@
 	{/if}
 </div>
 
-{#snippet notice()}
-	<div class="notice" role="alert">
-		<p>{photoMessage}</p>
-		<button
-			type="button"
-			class="dismiss"
-			aria-label="Dismiss"
-			onclick={() => {
-				photoMessage = '';
-			}}
-		>
-			<Icon name="close" size={16} />
-		</button>
-	</div>
-{/snippet}
-
 {#if progress}
 	<PhotoUploadToast {...progress} />
 {/if}
 
-<Modal bind:open={overlayOpen} small title="Upload photos">
+<Modal bind:open={overlayOpen} title="Upload photos">
 	{#if setup}
 		<div class="overlay">
 			<p class="lede" role="status">
@@ -297,10 +296,9 @@
 				pending={inFlight}
 				{sortable}
 				onadd={addPhotos}
-				onremove={remove}
+				onremove={askToRemove}
 				onreorder={reorder}
 			/>
-			{#if photoMessage}{@render notice()}{/if}
 			{#if enough}
 				<Button variant="primary" fullWidth disabled={uploading} onclick={toPrice}>Continue</Button>
 			{:else}
@@ -315,6 +313,13 @@
 		</div>
 	{/if}
 </Modal>
+
+<ConfirmDelete
+	bind:open={confirmingRemoval}
+	title="Delete this photo?"
+	message="It will be removed from your listing."
+	onconfirm={confirmRemoval}
+/>
 
 <style>
 	:global(body) {
@@ -384,51 +389,5 @@
 		color: var(--bg-ink-2);
 		font-size: 15px;
 		line-height: 1.45;
-	}
-	.notice {
-		display: flex;
-		align-items: flex-start;
-		gap: 12px;
-		padding: 12px 8px 12px 16px;
-		border-radius: 14px;
-		background: color-mix(in srgb, var(--bg-error) 10%, var(--bg-card));
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bg-error) 30%, transparent);
-		color: var(--bg-ink);
-		font-size: 14px;
-		line-height: 1.45;
-	}
-	.notice p {
-		flex: 1;
-		min-width: 0;
-		margin: 2px 0 0;
-		white-space: pre-line;
-		overflow-wrap: anywhere;
-	}
-	.dismiss {
-		position: relative;
-		flex-shrink: 0;
-		display: grid;
-		place-items: center;
-		width: 28px;
-		height: 28px;
-		padding: 0;
-		border: 0;
-		border-radius: var(--bg-radius-pill);
-		background: transparent;
-		color: var(--bg-ink-2);
-		cursor: pointer;
-	}
-	.dismiss::before {
-		content: '';
-		position: absolute;
-		inset: -8px;
-	}
-	.dismiss:hover {
-		background: color-mix(in srgb, var(--bg-ink) 8%, transparent);
-		color: var(--bg-ink);
-	}
-	.dismiss:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
 	}
 </style>

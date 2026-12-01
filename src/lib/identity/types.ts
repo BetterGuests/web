@@ -66,5 +66,6 @@ export interface FaceMatch {
 
 export interface Requirements {
 	readonly policyVersion: string;
-	readonly selfieRequired: boolean;
+	readonly selfiePolicyVersion: string;
+	readonly askState: boolean;
 }

@@ -5,12 +5,6 @@ export const STAY_TYPES: readonly StayTypeFilter[] = ['Any', 'Room', 'House', 'U
 
 export const FILTER_AMENITIES: readonly FilterAmenity[] = [
 	{ key: 'parking', label: 'Free parking', image: '/icons/parking.webp', pattern: /parking/i },
-	{
-		key: 'selfCheckin',
-		label: 'Self check-in',
-		image: '/icons/self-checkin.webp',
-		pattern: /self check-in/i
-	},
 	{ key: 'pets', label: 'Pets allowed', image: '/icons/pets.webp', pattern: /^pets allowed$/i },
 	{ key: 'wifi', label: 'Fast wifi', image: '/icons/wifi.webp', pattern: /wifi/i },
 	{ key: 'pool', label: 'Pool', image: '/icons/pool.webp', pattern: /pool/i }
@@ -22,8 +16,18 @@ export const DEFAULT_FILTERS: StayFilters = {
 	minNightly: 0,
 	maxNightly: DEFAULT_MAX_NIGHTLY,
 	type: 'Any',
+	propertyType: 'Any',
 	amenities: []
 };
+
+export function amenityLabel(key: string): string {
+	const words = key.replaceAll('_', ' ');
+	return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+export function toggledAmenity(amenities: readonly string[], key: string): string[] {
+	return amenities.includes(key) ? amenities.filter((item) => item !== key) : [...amenities, key];
+}
 
 export function matchesFilters(stay: Stay, filters: StayFilters): boolean {
 	const nightly = nightlyPrice(stay);
@@ -32,9 +36,10 @@ export function matchesFilters(stay: Stay, filters: StayFilters): boolean {
 		nightly >= filters.minNightly &&
 		(nightly <= filters.maxNightly || filters.maxNightly >= DEFAULT_MAX_NIGHTLY) &&
 		(filters.type === 'Any' || stay.category === filters.type) &&
+		(filters.propertyType === 'Any' || stay.type === filters.propertyType) &&
 		filters.amenities.every((key) => {
 			const option = FILTER_AMENITIES.find((item) => item.key === key);
-			if (!option) return true;
+			if (!option) return stay.amenities.includes(amenityLabel(key));
 			const offered = key === 'pets' ? [...stay.amenities, ...stay.rules] : stay.amenities;
 			return offered.some((name) => option.pattern.test(name));
 		})
@@ -46,7 +51,7 @@ export function countActiveFilters(filters: StayFilters): number {
 		filters.guests !== DEFAULT_FILTERS.guests,
 		filters.minNightly !== DEFAULT_FILTERS.minNightly ||
 			filters.maxNightly !== DEFAULT_FILTERS.maxNightly,
-		filters.type !== DEFAULT_FILTERS.type,
+		filters.type !== DEFAULT_FILTERS.type || filters.propertyType !== DEFAULT_FILTERS.propertyType,
 		filters.amenities.length > 0
 	].filter(Boolean).length;
 }

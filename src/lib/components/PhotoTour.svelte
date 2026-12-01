@@ -1,7 +1,10 @@
 <script lang="ts">
+	import { showDialog } from '#lib/ui/showDialog.ts';
+	import CloseButton from '#lib/brand/components/CloseButton.svelte';
 	import { tick } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
+	import { isWidePhoto } from '#lib/stays/photoLayout.ts';
 
 	interface TourSection {
 		id: string;
@@ -42,7 +45,7 @@
 	$effect(() => {
 		if (!viewer) return;
 		if (viewerIndex >= 0 && !viewer.open) {
-			viewer.showModal();
+			showDialog(viewer);
 			current = viewerIndex;
 			void tick().then(() => {
 				if (track) track.scrollLeft = viewerIndex * track.clientWidth;
@@ -103,11 +106,11 @@
 	{#each sections as section, sectionIndex (section.id)}
 		<section id="tour-{section.id}" class="section" aria-labelledby="tour-title-{section.id}">
 			<h3 id="tour-title-{section.id}" class="serif">{section.title}</h3>
-			<div class="grid" class:single={section.photos.length === 1}>
+			<div class="grid">
 				{#each section.photos as photo, photoIndex (photo)}
 					<button
 						class="photo"
-						class:lead={photoIndex === 0 && section.photos.length > 1}
+						class:wide={isWidePhoto(photoIndex, section.photos.length)}
 						type="button"
 						aria-label="Open {section.title} photo {photoIndex + 1}"
 						onclick={() => {
@@ -131,14 +134,7 @@
 	onclick={closeOnBackdrop}
 >
 	<header class="viewer-head">
-		<button
-			class="vbtn"
-			type="button"
-			aria-label="Close photo viewer"
-			onclick={() => (viewerIndex = -1)}
-		>
-			<Icon name="close" size={18} />
-		</button>
+		<CloseButton label="Close photo viewer" tone="onDark" onclick={() => (viewerIndex = -1)} />
 		<span class="viewer-meta">
 			<strong>{flat[current]?.section}</strong>
 			<span>{current + 1} / {flat.length}</span>
@@ -249,10 +245,7 @@
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 8px;
-	}
-	.grid.single {
-		grid-template-columns: minmax(0, 1fr);
+		gap: 16px;
 	}
 	.photo {
 		display: block;
@@ -263,7 +256,7 @@
 		background: var(--bg-sunken);
 		cursor: pointer;
 	}
-	.photo.lead {
+	.photo.wide {
 		grid-column: 1 / -1;
 	}
 	.photo img {
@@ -272,9 +265,6 @@
 		aspect-ratio: 3 / 2;
 		object-fit: cover;
 		transition: transform var(--bg-card-time) var(--bg-card-ease);
-	}
-	.photo.lead img {
-		aspect-ratio: 16 / 9;
 	}
 	.photo:hover img {
 		transform: scale(1.02);
@@ -314,7 +304,7 @@
 		padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
 	}
 	.vspacer {
-		width: 40px;
+		width: 44px;
 	}
 	.viewer-meta {
 		display: flex;
@@ -328,7 +318,6 @@
 		color: rgba(250, 248, 243, 0.7);
 		font-size: 13px;
 	}
-	.vbtn,
 	.arrow {
 		display: inline-flex;
 		align-items: center;
@@ -343,11 +332,9 @@
 		cursor: pointer;
 		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
 	}
-	.vbtn:hover,
 	.arrow:hover:not(:disabled) {
 		background: rgba(255, 255, 255, 0.2);
 	}
-	.vbtn:focus-visible,
 	.arrow:focus-visible {
 		outline: 2px solid #faf8f3;
 		outline-offset: 2px;

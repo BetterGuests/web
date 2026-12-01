@@ -5,7 +5,7 @@ import { requestRefusal } from './requestRefusal.ts';
 void test('a refusal names the guest and shows the server reason', () => {
 	assert.equal(
 		requestRefusal('Sam', { status: 409, message: 'those dates are no longer open' }),
-		'Sam’s request: Those dates are no longer open.'
+		'We could not update Sam’s request. Those dates are no longer open.'
 	);
 });
 

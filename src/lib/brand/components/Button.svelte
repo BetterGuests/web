@@ -7,7 +7,18 @@
 		HTMLAttributes<HTMLElement>,
 		'children' | 'onclick' | 'onpointerenter'
 	> {
-		variant?: 'primary' | 'secondary' | 'accent' | 'ghost' | 'link' | 'leather' | 'danger';
+		variant?:
+			| 'primary'
+			| 'secondary'
+			| 'accent'
+			| 'ghost'
+			| 'link'
+			| 'leather'
+			| 'danger'
+			| 'dangerSoft'
+			| 'deny'
+			| 'dark'
+			| 'approve';
 		size?: 'lg' | 'md' | 'sm';
 		loading?: boolean;
 		disabled?: boolean;
@@ -30,6 +41,7 @@
 		fullWidth = false,
 		href,
 		type = 'button',
+		class: extraClass = '',
 		children,
 		leading,
 		trailing,
@@ -39,7 +51,7 @@
 	}: Props = $props();
 
 	const inactive = $derived(disabled || loading);
-	const leathered = $derived(['primary', 'accent', 'leather'].includes(variant));
+	const leathered = $derived(['primary', 'accent', 'leather', 'approve'].includes(variant));
 
 	let nudging = $state(false);
 
@@ -74,10 +86,11 @@
 {/snippet}
 
 {#if href}
+	<!-- eslint-disable svelte/no-navigation-without-resolve -->
 	<a
 		{...rest}
-		href={inactive ? undefined : resolve(href)}
-		class="bg-button {variant} {size}"
+		href={inactive ? undefined : href.startsWith('/') ? resolve(href) : href}
+		class="bg-button {variant} {size} {extraClass}"
 		class:leather={leathered}
 		class:full={fullWidth}
 		aria-disabled={inactive || undefined}
@@ -87,11 +100,12 @@
 	>
 		{@render content()}
 	</a>
+	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {:else}
 	<button
 		{...rest}
 		{type}
-		class="bg-button {variant} {size}"
+		class="bg-button {variant} {size} {extraClass}"
 		class:leather={leathered}
 		class:full={fullWidth}
 		{disabled}
@@ -161,11 +175,46 @@
 	}
 	.bg-button.leather {
 		border: 1px solid rgba(255, 214, 186, 0.28);
+		transition:
+			box-shadow var(--leather-time) ease-in-out,
+			outline-color var(--leather-time) ease-in-out,
+			scale var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.bg-button.leather.approve {
+		border-color: rgba(240, 208, 120, 0.3);
+		background: radial-gradient(120% 160% at 30% 0%, #3a96ee 0%, #0071e3 55%, #005bb8 100%);
+		--leather-gleam: rgba(205, 230, 255, 0.22);
+		--leather-edge-shade: rgba(0, 32, 72, 0.3);
+	}
+	@media (hover: hover) {
+		.bg-button.leather.approve:not(:disabled):not([aria-disabled]):hover {
+			--leather-veil: rgba(0, 24, 64, 0.24);
+		}
+	}
+	.bg-button.leather.approve:not(:focus-visible) {
+		outline-color: #f0cd70;
+	}
+	.bg-button.leather.approve::before {
+		background-image: url('/felt-grain.png');
+		background-size: 96px 96px;
+		opacity: 0.4;
 	}
 	.danger {
 		background: transparent;
 		color: var(--bg-error);
 		box-shadow: inset 0 0 0 1.5px var(--bg-error);
+	}
+	.dangerSoft {
+		background: color-mix(in srgb, var(--bg-error) 14%, transparent);
+		color: var(--bg-error);
+	}
+	.deny {
+		background: var(--bg-sunken);
+		color: var(--bg-ink);
+	}
+	.dark {
+		background: var(--bg-primary);
+		color: var(--bg-on-primary);
 	}
 	.ghost {
 		background: transparent;
@@ -189,6 +238,15 @@
 		}
 		.danger:not(:disabled):not([aria-disabled]):hover {
 			background: color-mix(in srgb, var(--bg-error) 12%, transparent);
+		}
+		.dangerSoft:not(:disabled):not([aria-disabled]):hover {
+			background: color-mix(in srgb, var(--bg-error) 22%, transparent);
+		}
+		.deny:not(:disabled):not([aria-disabled]):hover {
+			background: var(--bg-clear);
+		}
+		.dark:not(:disabled):not([aria-disabled]):hover {
+			background: color-mix(in srgb, var(--bg-primary) 85%, var(--bg-card));
 		}
 		.ghost:not(:disabled):not([aria-disabled]):hover {
 			background: color-mix(in srgb, var(--bg-ink) 7%, transparent);

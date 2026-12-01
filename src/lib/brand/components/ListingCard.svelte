@@ -46,6 +46,7 @@
 		loading = 'lazy'
 	}: Props = $props();
 
+	const titleId = $props.id();
 	const photos = $derived(images?.length ? images : imageUrl ? [imageUrl] : []);
 	const ratingText = $derived(rating != null && reviewCount > 0 ? rating.toFixed(1) : null);
 </script>
@@ -64,12 +65,12 @@
 	</div>
 
 	{#if onfavoritetoggle}
-		<FavoriteButton {title} {favorite} ontoggle={onfavoritetoggle} inset="6px" />
+		<FavoriteButton {title} {favorite} ontoggle={onfavoritetoggle} inset="10px" />
 	{/if}
 
-	<div class="body">
+	<a class="body link" href={resolve(href)} aria-labelledby={titleId}>
 		<div class="title-row">
-			<h3 class="title"><a class="link" href={resolve(href)}>{title}</a></h3>
+			<h3 id={titleId} class="title">{title}</h3>
 			{#if ratingText}
 				<span class="rating">
 					<span aria-hidden="true">★ {ratingText}</span>
@@ -85,7 +86,7 @@
 				{priceUnit}{#if saving}<span class="saving"> · {saving}</span>{/if}
 			</p>
 		{/if}
-	</div>
+	</a>
 </article>
 
 <style>
@@ -107,20 +108,20 @@
 		background: var(--bg-sunken);
 	}
 	.media :global(.chip) {
-		top: 6px;
-		left: 6px;
+		top: 12px;
+		left: 12px;
 		box-sizing: border-box;
-		max-width: calc(100% - 40px);
+		max-width: calc(100% - 56px);
 		overflow: hidden;
 		gap: 3px;
 		height: 24px;
-		padding: 0 8px 0 6px;
+		padding: 0 9px 0 5px;
 		font-size: 11px;
 	}
 	.media :global(.chip svg) {
 		flex-shrink: 0;
-		width: 12px;
-		height: 12px;
+		width: 14px;
+		height: 14px;
 	}
 	.media :global(.arrow) {
 		width: 28px;

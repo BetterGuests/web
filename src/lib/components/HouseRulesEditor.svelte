@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { resolve } from '$app/paths';
 	import { setHouseRules, type ListingSetup } from '#lib/api/listingMedia.ts';
 	import { Button, Checkbox } from '#lib/brand/index.ts';
@@ -102,7 +103,7 @@
 				{/if}
 			</div>
 		{/each}
-		{#if problem}<p class="error" role="alert">{problem}</p>{/if}
+		<ErrorToast message={problem} />
 		<Button type="submit" size="md" loading={saving} disabled={!drafts.length}>Save rules</Button>
 	</form>
 </Modal>
@@ -144,10 +145,5 @@
 	.note a {
 		color: inherit;
 		font-weight: 600;
-	}
-	.error {
-		margin: 0;
-		color: var(--bg-error);
-		font-size: 14px;
 	}
 </style>

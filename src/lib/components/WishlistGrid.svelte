@@ -51,7 +51,7 @@
 	let newName = $state('');
 	const ids = $derived(wishlists.items.map((list) => list.id));
 	const cleanNew = $derived(cleanWishlistName(newName));
-	const doomedTitle = $derived(doomed.length === 1 ? 'Delete wishlist' : 'Delete wishlists');
+	const doomedTitle = $derived(doomed.length === 1 ? 'Delete wishlist?' : 'Delete wishlists?');
 
 	function ask(targets: string[]) {
 		doomed = targets;

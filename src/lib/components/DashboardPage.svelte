@@ -1,8 +1,10 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { page } from '$app/state';
 	import DashboardTabs from '#lib/components/DashboardTabs.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
-	import { HOST_TABS, type DashboardTab } from '#lib/content/dashboardTabs.ts';
+	import { activeTab } from '#lib/content/activeTab.ts';
+	import type { DashboardTab } from '#lib/content/dashboardTabs.ts';
 
 	interface Props {
 		title: string;
@@ -12,13 +14,9 @@
 		children: Snippet;
 	}
 
-	let {
-		title,
-		area = 'Dashboard',
-		tabs = HOST_TABS,
-		fullBleed = false,
-		children
-	}: Props = $props();
+	let { title, area = 'Hosting', tabs = [], fullBleed = false, children }: Props = $props();
+
+	const sections = $derived(activeTab(tabs, page.url.pathname)?.sections);
 </script>
 
 <svelte:head>
@@ -27,13 +25,15 @@
 </svelte:head>
 
 <div class="shell" class:full-bleed={fullBleed}>
-	<SiteBar back>
-		{#snippet center()}
-			<DashboardTabs {tabs} label={area} />
-		{/snippet}
-	</SiteBar>
+	{#snippet areaTabs()}
+		<DashboardTabs {tabs} label={area} />
+	{/snippet}
+	<SiteBar back center={tabs.length > 0 ? areaTabs : undefined} />
 	<main class="body">
 		<h1 class="heading">{title}</h1>
+		{#if sections}
+			<DashboardTabs tabs={sections} label="{area} sections" />
+		{/if}
 		{@render children()}
 	</main>
 </div>
@@ -81,6 +81,14 @@
 		}
 		.full-bleed .body {
 			min-height: 0;
+		}
+		.full-bleed :global(.site-bar) {
+			background: transparent;
+			box-shadow: none;
+		}
+		.full-bleed :global(.site-bar .bg-segmented) {
+			background: color-mix(in srgb, var(--bg-card) 58%, transparent);
+			backdrop-filter: blur(20px) saturate(1.4);
 		}
 	}
 	.full-bleed .body {

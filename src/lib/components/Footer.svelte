@@ -35,12 +35,18 @@
 			links: [
 				{ path: '/map', href: resolve('/map'), label: 'Stays' },
 				{ path: '/trips', href: tripsHref(), label: 'Trips' },
+				{ path: '/messages', href: resolve('/messages'), label: 'Messages' },
 				{ path: '/account', href: resolve('/account'), label: 'Account' }
 			]
 		},
 		{
 			title: 'Hosts',
-			links: [legalSlugLink({ href: '/host', label: 'For hosts' })]
+			links: [
+				{ path: '/hosting/new', href: resolve('/hosting/new'), label: 'List your place' },
+				{ path: '/hosting', href: resolve('/hosting'), label: 'Hosting' },
+				{ path: '/hosting/listings', href: resolve('/hosting/listings'), label: 'Listings' },
+				{ path: '/hosting/payouts', href: resolve('/hosting/payouts'), label: 'Payouts' }
+			]
 		},
 		{
 			title: 'Legal',
@@ -101,7 +107,7 @@
 								openHowItWorks('verification');
 							}}
 						>
-							How verification works
+							ID verification
 						</button>
 						<a href="mailto:support@better-guests.com">Contact</a>
 					{/if}
@@ -116,7 +122,7 @@
 	</div>
 	<div class="footer-bottom">
 		<div class="footer-meta">
-			<span>Stay where you’re already trusted</span>
+			<span>Where guests and hosts trust each other</span>
 			<span>© {copyrightYear} Better Guests</span>
 		</div>
 	</div>
@@ -304,8 +310,17 @@
 			padding: 40px 24px 56px;
 		}
 		.footer-columns {
-			flex-direction: column;
-			gap: 40px;
+			gap: 32px 24px;
+		}
+		.footer-column {
+			flex: 1 1 calc(50% - 12px);
+			gap: 8px;
+			font-size: 14px;
+			line-height: 24px;
+		}
+		.footer-column h2 {
+			margin: 0 0 4px;
+			font-size: 15px;
 		}
 		.footer-bottom {
 			padding: 32px 24px;

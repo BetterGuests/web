@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { useClerkContext } from 'svelte-clerk';
-	import { Banner, Button, TopBar } from '#lib/brand/index.ts';
+	import { Banner, Button } from '#lib/brand/index.ts';
 	import { describeError } from '#lib/auth/errors.ts';
 	import { DEFAULT_DESTINATION, SIGN_IN_PATH } from '#lib/auth/paths.ts';
 
@@ -33,7 +33,6 @@
 </svelte:head>
 
 <div class="screen">
-	<TopBar backHref={SIGN_IN_PATH} />
 	<main class="content">
 		<h1 class="serif">Signing you in.</h1>
 		{#if failure}
@@ -60,7 +59,7 @@
 		max-width: 480px;
 		min-height: 100dvh;
 		margin: 0 auto;
-		padding: 8px 20px 24px;
+		padding: 72px 20px 24px;
 		box-sizing: border-box;
 	}
 	.content {

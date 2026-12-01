@@ -9,23 +9,19 @@
 		type ReportOutcome,
 		type UserReport
 	} from '#lib/api/userReports.ts';
-	import { Button, Skeleton, TextField } from '#lib/brand/index.ts';
+	import { Button, Skeleton, TextField, Toggle } from '#lib/brand/index.ts';
 	import BanDialog from '#lib/components/BanDialog.svelte';
-	import Segmented from '#lib/brand/components/Segmented.svelte';
 	import DashboardPage from '#lib/components/DashboardPage.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import { ADMIN_TABS } from '#lib/content/dashboardTabs.ts';
 	import { reasonLabel } from '#lib/reports/reports.ts';
 	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
 
-	const VIEWS = [
-		{ value: 'open', label: 'Open' },
-		{ value: 'closed', label: 'Closed' }
-	];
 	const TARGET_LABELS = { listing: 'Listing', host: 'Host', guest: 'Guest' } as const;
 	const OUTCOME_LABELS = { actioned: 'Action taken', dismissed: 'Dismissed' } as const;
 
-	let view = $state('open');
+	let showClosed = $state(false);
+	const view = $derived(showClosed ? 'closed' : 'open');
 	let phase = $state<'loading' | 'ready' | 'error'>('loading');
 	let reports = $state<UserReport[]>([]);
 	let notes = $state<Record<string, string>>({});
@@ -43,7 +39,7 @@
 		const request = ++latestLoad;
 		phase = 'loading';
 		try {
-			const found = await fetchReports(view === 'closed' ? 'closed' : 'open');
+			const found = await fetchReports(view);
 			if (request !== latestLoad) return;
 			for (const report of found) notes[report.id] ??= '';
 			reports = found;
@@ -108,11 +104,10 @@
 
 <DashboardPage title="Safety reports" area="Admin" tabs={ADMIN_TABS}>
 	<div class="views">
-		<Segmented
-			options={VIEWS}
-			bind:value={view}
-			label="Report status"
-			fullWidth={false}
+		<Toggle
+			label="Show closed"
+			divider={false}
+			bind:checked={showClosed}
 			onchange={() => void load()}
 		/>
 	</div>
@@ -230,7 +225,7 @@
 
 <style>
 	.views {
-		display: flex;
+		width: fit-content;
 	}
 	.lede,
 	.notice {

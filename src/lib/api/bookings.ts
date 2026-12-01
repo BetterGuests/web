@@ -23,6 +23,7 @@ export interface BookingDetail {
 	readonly endsOn: string;
 	readonly nights: number;
 	readonly nightlyPriceCents: number;
+	readonly stayCents: number;
 	readonly cleaningFeeCents: number;
 	readonly totalCents: number;
 	readonly currency: string;
@@ -30,6 +31,7 @@ export interface BookingDetail {
 	readonly listingPlace: string;
 	readonly hostName: string;
 	readonly hostAvatarUrl?: string;
+	readonly guestId?: string;
 	readonly guestName: string;
 	readonly guestVerified: boolean;
 	// Progressive verification: 'basic' = verified phone and guest agreement,
@@ -70,6 +72,11 @@ export function parseBooking(raw: unknown): BookingDetail {
 		endsOn: dateOnly(readString(raw, 'ends_on')),
 		nights: readNumber(raw, 'nights'),
 		nightlyPriceCents: readNumber(raw, 'nightly_price_cents'),
+		stayCents: readNumber(
+			raw,
+			'stay_cents',
+			readNumber(raw, 'nights') * readNumber(raw, 'nightly_price_cents')
+		),
 		cleaningFeeCents: readNumber(raw, 'cleaning_fee_cents'),
 		totalCents: readNumber(raw, 'total_cents'),
 		currency: readString(raw, 'currency', 'USD'),
@@ -77,6 +84,7 @@ export function parseBooking(raw: unknown): BookingDetail {
 		listingPlace: place,
 		hostName: readString(raw, 'host_name', 'Your host'),
 		hostAvatarUrl: readOptionalString(raw, 'host_avatar_url'),
+		guestId: readOptionalString(raw, 'guest_id'),
 		guestName: readString(raw, 'guest_name', 'A guest'),
 		guestVerified: readBoolean(raw, 'guest_verified'),
 		verificationLevel: readString(raw, 'verification_level'),

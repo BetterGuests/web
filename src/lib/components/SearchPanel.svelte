@@ -1,13 +1,16 @@
 <script lang="ts">
+	import { wherePlaceholder } from '#lib/stays/smartSearch.ts';
+	import { describesTrip, smartSearchFlag } from '#lib/stays/smartSearchFlag.svelte.ts';
 	import { fade } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
 	import { motionMs } from '#lib/ui/motion.ts';
+	import CloseButton from '#lib/brand/components/CloseButton.svelte';
 	import RangeCalendar from '#lib/components/RangeCalendar.svelte';
 	import { debounce } from '#lib/ui/debounce.ts';
 	import { CITY_PLACES, artFor } from '#lib/stays/cityArt.ts';
 	import { loadRecentSearches } from '#lib/stays/recentSearches.ts';
 	import { FLEX_OPTIONS, GUEST_KINDS, STAY_LENGTHS } from '#lib/stays/search.svelte.ts';
-	import { MONTH_TILES } from '#lib/stays/calendar.ts';
+	import { upcomingMonthTiles } from '#lib/stays/calendar.ts';
 	import type { CityArt, Search, SearchPanel } from '#lib/stays/types.ts';
 
 	const WHO_DELAY_MS = 500;
@@ -23,9 +26,24 @@
 		embedded?: boolean;
 		section?: SearchPanel | null;
 		formId?: string;
+		whereInput?: HTMLInputElement;
+		onescape?: () => void;
 	}
 
-	let { search, embedded = false, section = null, formId }: Props = $props();
+	let {
+		search,
+		embedded = false,
+		section = null,
+		formId,
+		whereInput = $bindable(),
+		onescape
+	}: Props = $props();
+
+	function selectOnOpen(node: HTMLInputElement) {
+		whereInput = node;
+		node.focus({ preventScroll: true });
+		node.select();
+	}
 
 	let whoTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -41,10 +59,17 @@
 	});
 
 	const PLACES = CITY_PLACES;
+	const monthTiles = upcomingMonthTiles(new Date());
 	const recents = $state(loadRecentSearches());
 
 	const criteria = $derived(search.state);
-	const current = $derived(embedded ? section : criteria.open);
+	let lastOpen: SearchPanel = 'where';
+	const shown = $derived.by(() => {
+		if (criteria.open) lastOpen = criteria.open;
+		return lastOpen;
+	});
+	const current = $derived(embedded ? section : shown);
+	let panelHeight = $state(0);
 	let query = $state('');
 	const commitQuery = debounce((value: string) => {
 		query = value;
@@ -65,13 +90,14 @@
 		PLACES.some((place) => place.value.toLowerCase() === typedWhere.toLowerCase())
 	);
 	const offerTypedSearch = $derived(typedWhere !== '' && !typedIsSuggestion);
+	const typedIsDescription = $derived(describesTrip(typedWhere));
 </script>
 
 {#snippet tile(art: CityArt)}
 	<span class="icon-tile {art.tint}">
 		<svg
-			width="30"
-			height="30"
+			width="20"
+			height="20"
 			viewBox="0 0 24 24"
 			fill="none"
 			stroke="currentColor"
@@ -94,7 +120,11 @@
 						{@render tile(SEARCH_TYPED_ART)}
 						<span class="place-text">
 							<span class="place-name">Search “{typedWhere}”</span>
-							<span class="place-hint">See every stay that matches</span>
+							<span class="place-hint">
+								{typedIsDescription
+									? 'We’ll set the dates, guests and filters'
+									: 'See every stay that matches'}
+							</span>
 						</span>
 					</button>
 				</li>
@@ -125,7 +155,7 @@
 		{#if visiblePlaces.length}
 			<span class="suggested">Suggested destinations</span>
 		{/if}
-		{#if visiblePlaces.length || !offerTypedSearch}
+		{#if visiblePlaces.length || (!offerTypedSearch && !typedIsDescription)}
 			<ul class="places">
 				{#each visiblePlaces as place, index (place.label)}
 					<li style:--i={index}>
@@ -186,7 +216,7 @@
 			<div class="flexible">
 				<div class="block">
 					<span class="block-title">Stay for a</span>
-					<div class="flex-row center">
+					<div class="flex-row">
 						{#each STAY_LENGTHS as length (length.value)}
 							<button
 								type="button"
@@ -201,7 +231,7 @@
 				<div class="block">
 					<span class="block-title">Go any time in</span>
 					<div class="month-tiles">
-						{#each MONTH_TILES as tile (tile.index)}
+						{#each monthTiles as tile (tile.index)}
 							<button
 								type="button"
 								class="tile"
@@ -212,8 +242,8 @@
 								}}
 							>
 								<svg
-									width="22"
-									height="22"
+									width="16"
+									height="16"
 									viewBox="0 0 24 24"
 									fill="none"
 									stroke="currentColor"
@@ -225,7 +255,8 @@
 										d="M3.5 10h17M8 3v4M16 3v4"
 									/></svg
 								>
-								{tile.label}
+								<span>{tile.label}</span>
+								<span class="tile-year">{tile.year}</span>
 							</button>
 						{/each}
 					</div>
@@ -251,8 +282,8 @@
 							}}
 						>
 							<svg
-								width="16"
-								height="16"
+								width="14"
+								height="14"
 								viewBox="0 0 24 24"
 								fill="none"
 								stroke="currentColor"
@@ -273,8 +304,8 @@
 							}}
 						>
 							<svg
-								width="16"
-								height="16"
+								width="14"
+								height="14"
 								viewBox="0 0 24 24"
 								fill="none"
 								stroke="currentColor"
@@ -294,66 +325,88 @@
 	<div class="inner embedded">
 		{@render body()}
 	</div>
-{:else if criteria.open}
-	<div
-		class="panel {criteria.open}"
-		role="dialog"
-		aria-label={`Choose ${criteria.open}`}
-		out:fade={{ duration: motionMs(140) }}
-	>
-		{#key criteria.open}
-			<div class="inner" in:fade={{ duration: motionMs(220), easing: cubicOut }}>
-				{@render body()}
-			</div>
-		{/key}
+{:else}
+	<div class="grow" style:height={panelHeight ? `${panelHeight}px` : undefined}>
+		<div class="panel" role="dialog" aria-label={`Choose ${shown}`} bind:offsetHeight={panelHeight}>
+			{#key shown}
+				<div class="inner" in:fade={{ duration: motionMs(220), easing: cubicOut }}>
+					{#if shown === 'where'}
+						<div class="where-head">
+							<input
+								class="where-input"
+								form={formId}
+								placeholder={wherePlaceholder(smartSearchFlag.on)}
+								aria-label="Search locations"
+								autocomplete="off"
+								bind:value={criteria.where}
+								onkeydown={(event) => {
+									if (event.key === 'Escape') onescape?.();
+								}}
+								{@attach selectOnOpen}
+							/>
+							<CloseButton size="sm" label="Close search" onclick={search.closePanel} />
+						</div>
+					{/if}
+					{@render body()}
+				</div>
+			{/key}
+		</div>
 	</div>
 {/if}
 
 <style>
+	.grow {
+		--panel-x: 19px;
+		overflow: hidden;
+		margin-top: var(--search-gap, 12px);
+		border-radius: 28px;
+	}
 	.panel {
-		position: absolute;
-		top: calc(100% + 12px);
-		z-index: 30;
 		display: flex;
 		flex-direction: column;
-		gap: 20px;
 		box-sizing: border-box;
-		max-width: calc(100vw - 32px);
-		padding: 24px 16px;
-		border-radius: 32px;
-		background: var(--bg-card);
-		box-shadow:
-			0 0 0 1px rgba(0, 0, 0, 0.02),
-			0 6px 16px rgba(0, 0, 0, 0.12),
-			0 24px 48px -16px rgba(0, 0, 0, 0.22);
+		padding: 16px var(--panel-x);
 		color: var(--bg-ink);
 		text-align: left;
 	}
-	.panel.where {
-		left: 0;
-		translate: 0 0;
-		width: 440px;
+	.panel:has(.where-head) {
+		padding-top: 0;
 	}
-	.panel.where .places {
+	.where-head {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 48px;
+		margin: 0 calc(-1 * var(--panel-x));
+		padding: 0 16px 0 var(--panel-x);
+		border-bottom: 1px solid var(--bg-hairline);
+	}
+	.where-input {
+		flex: 1;
+		min-width: 0;
 		padding: 0;
+		border: 0;
+		background: transparent;
+		color: var(--bg-ink);
+		font: inherit;
+		font-size: 16px;
+		outline: 0;
 	}
-	.panel.when {
-		left: 50%;
-		width: 760px;
-		translate: -50% 0;
-	}
-	.panel.who {
-		left: 100%;
-		translate: -100% 0;
-		width: 400px;
+	.where-input::placeholder {
+		color: var(--bg-ink-3);
 	}
 
 	.suggested {
 		flex: none;
-		padding: 0 8px;
 		color: var(--bg-ink-2);
-		font-size: 17px;
+		font-size: 12px;
 		font-weight: 400;
+	}
+	.embedded .suggested {
+		padding: 0 8px;
+	}
+	.panel .places {
+		margin: 0 -8px;
 	}
 	.embedded .places {
 		max-height: none;
@@ -362,19 +415,19 @@
 	.places {
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
-		max-height: calc(6 * 72px + 5 * 4px);
+		gap: 0;
+		max-height: calc(6 * 48px);
 		margin: 0;
-		padding: 0 8px;
+		padding: 0;
 		overflow-y: auto;
 		list-style: none;
 		justify-items: start;
 		overscroll-behavior: contain;
 	}
 	.empty {
-		padding: 24px 0;
+		padding: 16px 0;
 		color: var(--bg-ink-2);
-		font-size: 15px;
+		font-size: 13px;
 		text-align: center;
 	}
 	.place {
@@ -386,13 +439,13 @@
 			opacity 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
 		display: flex;
 		align-items: center;
-		gap: 16px;
+		gap: 12px;
 		box-sizing: border-box;
 		width: 100%;
-		height: 72px;
-		padding: 8px;
+		height: 48px;
+		padding: 6px 8px;
 		border: 0;
-		border-radius: 18px;
+		border-radius: 12px;
 		background: transparent;
 		color: var(--bg-ink);
 		font: inherit;
@@ -407,9 +460,9 @@
 		flex: 0 0 auto;
 		align-items: center;
 		justify-content: center;
-		width: 56px;
-		height: 56px;
-		border-radius: 14px;
+		width: 36px;
+		height: 36px;
+		border-radius: 8px;
 	}
 	.icon-tile.blue {
 		background: #e8f0f8;
@@ -434,26 +487,26 @@
 	.place-text {
 		display: flex;
 		flex-direction: column;
-		gap: 2px;
+		gap: 0;
 		min-width: 0;
 	}
 	.place-name {
-		font-size: 16px;
+		font-size: 13px;
 		font-weight: 500;
 	}
 	.place-hint {
 		color: var(--bg-ink-2);
-		font-size: 15px;
+		font-size: 12px;
 	}
 
 	.seg {
 		display: flex;
 		align-self: center;
 		box-sizing: border-box;
-		width: 320px;
+		width: 220px;
 		max-width: calc(100% - 48px);
-		margin: 12px auto 16px;
-		padding: 4px;
+		margin: 4px auto 8px;
+		padding: 3px;
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-sunken);
 	}
@@ -461,7 +514,10 @@
 		margin: 0 auto;
 	}
 	.embedded .seg {
-		margin-bottom: -10px;
+		flex: none;
+		width: 100%;
+		max-width: none;
+		margin: 0 0 -10px;
 	}
 	.seg button {
 		transition:
@@ -471,13 +527,13 @@
 			color 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
 			opacity 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
 		flex: 1;
-		height: 40px;
+		height: 28px;
 		border: 0;
 		border-radius: var(--bg-radius-pill);
 		background: transparent;
 		color: var(--bg-ink-2);
 		font: inherit;
-		font-size: 15px;
+		font-size: 12px;
 		font-weight: 500;
 		cursor: pointer;
 	}
@@ -490,10 +546,7 @@
 	.flex-row {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 10px;
-	}
-	.flex-row.center {
-		justify-content: center;
+		gap: 6px;
 	}
 	.chip {
 		transition:
@@ -502,14 +555,14 @@
 			border-color 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
 			color 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
 			opacity 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
-		height: 44px;
-		padding: 0 18px;
+		height: 30px;
+		padding: 0 12px;
 		border: 1px solid var(--bg-hairline);
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-card);
 		color: var(--bg-ink);
 		font: inherit;
-		font-size: 14px;
+		font-size: 12px;
 		font-weight: 500;
 		cursor: pointer;
 	}
@@ -521,23 +574,37 @@
 	.flexible {
 		display: flex;
 		flex-direction: column;
-		gap: 24px;
+		gap: 16px;
+	}
+	.embedded .flexible {
+		flex: 1 1 auto;
+		min-height: 0;
+		margin: 0 calc(-1 * var(--sheet-inset));
+		padding: 18px var(--sheet-inset) 8px;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scrollbar-width: none;
 	}
 	.block {
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
-		align-items: center;
+		gap: 8px;
+		align-items: flex-start;
 	}
 	.block-title {
-		font-size: 18px;
+		font-size: 14px;
 		font-weight: 500;
 	}
 	.month-tiles {
 		display: grid;
 		grid-template-columns: repeat(6, minmax(0, 1fr));
-		gap: 10px;
+		gap: 6px;
 		width: 100%;
+	}
+	.tile-year {
+		color: var(--bg-ink-2);
+		font-size: 11px;
+		font-weight: 400;
 	}
 	.tile {
 		transition:
@@ -550,14 +617,14 @@
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: 6px;
-		height: 88px;
+		gap: 2px;
+		height: 58px;
 		border: 1px solid var(--bg-hairline);
-		border-radius: 20px;
+		border-radius: 12px;
 		background: var(--bg-card);
 		color: var(--bg-ink);
 		font: inherit;
-		font-size: 14px;
+		font-size: 12px;
 		font-weight: 500;
 		cursor: pointer;
 	}
@@ -578,7 +645,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		padding: 16px 0;
+		padding: 10px 0;
 		border-bottom: 1px solid var(--bg-hairline);
 	}
 	.person:last-child {
@@ -595,21 +662,21 @@
 		flex-direction: column;
 	}
 	.person-label {
-		font-size: 16px;
+		font-size: 13px;
 		font-weight: 500;
 	}
 	.person-hint {
 		color: var(--bg-ink-2);
-		font-size: 13px;
+		font-size: 12px;
 	}
 	.stepper {
 		display: flex;
 		align-items: center;
-		gap: 14px;
+		gap: 8px;
 	}
 	.count {
-		width: 28px;
-		font-size: 16px;
+		width: 20px;
+		font-size: 13px;
 		font-weight: 500;
 		text-align: center;
 	}
@@ -623,8 +690,8 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		width: 40px;
-		height: 40px;
+		width: 28px;
+		height: 28px;
 		border: 1px solid var(--bg-hairline);
 		border-radius: 50%;
 		background: var(--bg-card);
@@ -642,22 +709,14 @@
 	}
 
 	@media (max-width: 800px) {
-		.panel.where,
-		.panel.when,
-		.panel.who {
-			left: 0;
-			width: calc(100vw - 32px);
-			translate: 0 0;
-		}
 		.month-tiles {
 			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
-		.panel {
-			transform-origin: 50% 0;
-			animation: bg-panel-in var(--spring-smooth-time) var(--spring-smooth) both;
+		.grow {
+			transition: height var(--spring-smooth-time) var(--spring-smooth);
 		}
 		.places li,
 		.person {
@@ -716,10 +775,80 @@
 		}
 	}
 
+	.embedded .month-tiles {
+		gap: 8px;
+	}
+	.embedded .tile {
+		height: 92px;
+		gap: 4px;
+		font-size: 15px;
+	}
+	.embedded .tile-year {
+		font-size: 13px;
+	}
+	.embedded .seg button {
+		height: 40px;
+		font-size: 15px;
+	}
+	.embedded .chip {
+		height: 40px;
+		padding: 0 16px;
+		font-size: 14px;
+	}
+	.embedded .block-title {
+		font-size: 16px;
+	}
+	.embedded .suggested {
+		font-size: 13px;
+	}
+	.embedded .place {
+		height: 56px;
+	}
+	.embedded .icon-tile {
+		width: 44px;
+		height: 44px;
+		border-radius: 10px;
+	}
+	.embedded .place-name,
+	.embedded .person-label {
+		font-size: 15px;
+	}
+	.embedded .place-hint,
+	.embedded .person-hint {
+		font-size: 13px;
+	}
+	.embedded .person {
+		padding: 16px 0;
+	}
+	.embedded .round {
+		width: 36px;
+		height: 36px;
+	}
+	.embedded .count {
+		width: 28px;
+		font-size: 15px;
+	}
+	.inner.embedded {
+		--cal-stack-row: 44px;
+		--cal-title: 16px;
+		--cal-text: 15px;
+		--cal-weekday: 26px;
+	}
+
 	.inner {
+		--cal-day: 34px;
+		--cal-row: 34px;
+		--cal-band: 30px;
+		--cal-stack-row: 40px;
+		--cal-nav: 28px;
+		--cal-head: 28px;
+		--cal-weekday: 22px;
+		--cal-title: 13px;
+		--cal-text: 12px;
+		--cal-gap: 24px;
 		display: flex;
 		flex-direction: column;
-		gap: 20px;
+		gap: 12px;
 	}
 	.embedded {
 		flex: 1 1 auto;
@@ -728,8 +857,8 @@
 	.chips-bar {
 		flex: none;
 		flex-wrap: nowrap;
-		margin: 0 -16px;
-		padding: 16px 16px 8px;
+		margin: 0 calc(-1 * var(--sheet-inset));
+		padding: 10px var(--sheet-inset) 6px;
 		overflow-x: auto;
 		border-top: 1px solid var(--bg-hairline);
 		scrollbar-width: none;

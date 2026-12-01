@@ -11,10 +11,7 @@
 	import ReviewRow from '#lib/components/ReviewRow.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
 	import Stamp from '#lib/components/Stamp.svelte';
-	import StayFiltersPanel from '#lib/components/StayFiltersPanel.svelte';
-	import { fade, fly } from 'svelte/transition';
-	import { cubicOut } from 'svelte/easing';
-	import { motionMs } from '#lib/ui/motion.ts';
+	import StayFiltersOverlay from '#lib/components/StayFiltersOverlay.svelte';
 	import { DEFAULT_FILTERS, countActiveFilters, matchesFilters } from '#lib/stays/stayFilters.ts';
 	import { tileFields } from '#lib/stays/stayPricing.ts';
 	import { toggleSavedStay } from '#lib/stays/saveToWishlist.svelte.ts';
@@ -32,14 +29,18 @@
 
 	let publicTab = $state('listings');
 	let copied = $state(false);
+	let cover = $state<HTMLElement>();
 	let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 	const filters = $state({ ...DEFAULT_FILTERS });
 	let filtersOpen = $state(false);
 	let listingsLimit = $state(LISTINGS_PAGE_SIZE);
 	let moreSentinel = $state<HTMLElement>();
 
-	const host = $derived(data.host);
-	const filtered = $derived(host.stays.filter((stay) => matchesFilters(stay, filters)));
+	const profile = $derived(data.profile);
+	const hosts = $derived(profile.stays.length > 0);
+	const guestReviews = $derived(profile.guestReviews);
+	const section = $derived(hosts ? publicTab : 'reviews');
+	const filtered = $derived(profile.stays.filter((stay) => matchesFilters(stay, filters)));
 	const shown = $derived(filtered.slice(0, listingsLimit));
 	const hasMore = $derived(listingsLimit < filtered.length);
 	const activeFilterCount = $derived(countActiveFilters(filters));
@@ -90,36 +91,37 @@
 </script>
 
 <svelte:head>
-	<title>{host.name} · Better Guests</title>
+	<title>{profile.name} · Better Guests</title>
 </svelte:head>
 
 <div class="page">
-	<SiteBar back placement="fixed" overlay />
+	<span class="toolbar-ground" aria-hidden="true"></span>
+	<SiteBar back placement="fixed" overlay clearOver={cover} />
 
 	<main class="content">
-		<section class="hero" aria-label={host.name}>
-			<div class="cover"></div>
+		<section class="hero" aria-label={profile.name}>
+			<div class="cover" bind:this={cover}></div>
 			<div class="id">
 				<span class="ring"
-					><Avatar name={host.name} src={host.avatarUrl || undefined} size="lg" /></span
+					><Avatar name={profile.name} src={profile.avatarUrl || undefined} size="lg" /></span
 				>
 				<div class="who">
 					<h1 class="serif name">
-						<span class="name-text">{host.name}</span>
-						<span class="verified-badge" role="img" aria-label="Verified host">
-							<Stamp size={28} color="var(--bg-verified-ink)" />
-							<span class="verified-tip" aria-hidden="true">Verified host</span>
-						</span>
+						<span class="name-text">{profile.name}</span>
+						{#if profile.verifiedLabel}
+							<span class="verified-badge" role="img" aria-label={profile.verifiedLabel}>
+								<Stamp size={28} color="var(--bg-bubble-sent)" />
+								<span class="verified-tip" aria-hidden="true">{profile.verifiedLabel}</span>
+							</span>
+						{/if}
 					</h1>
-					<span class="meta"
-						>Hosting since {host.since}{host.replies ? ` · ${host.replies}` : ''}</span
-					>
+					{#if profile.meta}<span class="meta">{profile.meta}</span>{/if}
 				</div>
 			</div>
 
-			<div class="bar">
+			<div class="bar" class:solo={section !== 'listings'}>
 				<div class="bar-left">
-					{#if publicTab === 'listings' && host.stays.length > 0}
+					{#if section === 'listings'}
 						<button
 							type="button"
 							class="round"
@@ -129,6 +131,7 @@
 							}}
 						>
 							<Icon name="sliders" size={20} />
+							<span class="filter-label" aria-hidden="true">Filters</span>
 							{#if activeFilterCount}
 								<span class="filter-badge" aria-hidden="true">{activeFilterCount}</span>
 							{/if}
@@ -136,12 +139,14 @@
 					{/if}
 				</div>
 				<div class="bar-mid">
-					<Segmented
-						options={PUBLIC_TABS}
-						bind:value={publicTab}
-						label="Profile sections"
-						fullWidth={false}
-					/>
+					{#if hosts}
+						<Segmented
+							options={PUBLIC_TABS}
+							bind:value={publicTab}
+							label="Profile sections"
+							fullWidth={false}
+						/>
+					{/if}
 				</div>
 				<div class="bar-right">
 					<button
@@ -162,136 +167,97 @@
 		<div
 			id="profile-panel"
 			class="public"
-			role="tabpanel"
-			aria-label={PUBLIC_TABS.find((tab) => tab.value === publicTab)?.label}
+			role={hosts ? 'tabpanel' : undefined}
+			aria-label={hosts ? PUBLIC_TABS.find((tab) => tab.value === section)?.label : undefined}
 		>
-			{#if publicTab === 'listings'}
-				{#if host.stays.length === 0}
+			{#if section === 'listings'}
+				{#if filtered.length === 0}
 					<ProfileEmpty
 						image="/icons/oak-leaf.png"
-						title="No listings yet"
-						message="This host has no listings right now."
+						title="No listings match"
+						message="Try loosening your filters."
+						actionLabel="Clear filters"
+						onaction={clearFilters}
 					/>
 				{:else}
-					{#if filtered.length === 0}
-						<ProfileEmpty
-							image="/icons/oak-leaf.png"
-							title="No listings match"
-							message="Try loosening your filters."
-							actionLabel="Clear filters"
-							onaction={clearFilters}
-						/>
-					{:else}
-						<ul class="listings">
-							{#each shown as stay, index (stay.id)}
-								{@const fields = tileFields(stay)}
-								<li class="listing">
-									<StayTile
-										href={`/stays/${stay.id}`}
-										title={stay.title}
-										imageUrl={fields.imageUrl}
-										images={fields.images}
-										meta={fields.meta}
-										price={fields.price}
-										was={fields.was}
-										saving={fields.saving}
-										favorite={isSaved(stay.id)}
-										onfavoritetoggle={(celebrate: () => void) =>
-											toggleSavedStay(stay.id, { onsaved: celebrate, image: fields.imageUrl })}
-										rating={fields.rating}
-										reviewCount={fields.reviewCount}
-										isNew={fields.isNew}
-										badge={fields.badge}
-										loading={index < 4 ? 'eager' : 'lazy'}
-									/>
-								</li>
-							{/each}
-						</ul>
-						{#if hasMore}
-							<div bind:this={moreSentinel} class="more" aria-hidden="true"></div>
-						{/if}
-					{/if}
-					{#if filtersOpen}
-						<div
-							class="filters-scrim"
-							role="presentation"
-							transition:fade={{ duration: motionMs(240), easing: cubicOut }}
-							onclick={() => {
-								filtersOpen = false;
-							}}
-							onkeydown={(event) => {
-								if (event.key === 'Escape') filtersOpen = false;
-							}}
-						>
-							<div
-								class="filters-sheet"
-								role="presentation"
-								in:fly={{ y: 24, duration: motionMs(380), easing: cubicOut }}
-								out:fade={{ duration: motionMs(180) }}
-								onclick={(event) => {
-									event.stopPropagation();
-								}}
-								onkeydown={(event) => {
-									event.stopPropagation();
-								}}
-							>
-								<StayFiltersPanel
-									{filters}
-									stays={host.stays}
-									count={filtered.length}
-									onclose={() => {
-										filtersOpen = false;
-									}}
+					<ul class="listings">
+						{#each shown as stay, index (stay.id)}
+							{@const fields = tileFields(stay)}
+							<li class="listing">
+								<StayTile
+									href={`/stays/${stay.id}`}
+									title={stay.title}
+									imageUrl={fields.imageUrl}
+									images={fields.images}
+									meta={fields.meta}
+									price={fields.price}
+									was={fields.was}
+									saving={fields.saving}
+									favorite={isSaved(stay.id)}
+									onfavoritetoggle={(celebrate: () => void) =>
+										toggleSavedStay(stay.id, { onsaved: celebrate, image: fields.imageUrl })}
+									rating={fields.rating}
+									reviewCount={fields.reviewCount}
+									isNew={fields.isNew}
+									badge={fields.badge}
+									loading={index < 4 ? 'eager' : 'lazy'}
 								/>
-							</div>
-						</div>
+							</li>
+						{/each}
+					</ul>
+					{#if hasMore}
+						<div bind:this={moreSentinel} class="more" aria-hidden="true"></div>
 					{/if}
 				{/if}
-			{:else if reviews.length === 0}
+				<StayFiltersOverlay
+					bind:open={filtersOpen}
+					{filters}
+					stays={profile.stays}
+					count={filtered.length}
+				/>
+			{:else if reviews.length === 0 && guestReviews.count === 0}
 				<ProfileEmpty
 					image="/icons/guests.png"
 					title="No reviews yet"
 					message="Every review here comes from a verified stay."
 				/>
 			{:else}
-				<ReviewRow {reviews} label="Reviews of this host's places" showListing />
+				<div class="reviews">
+					{#if reviews.length > 0}
+						<section>
+							<h2>About their places</h2>
+							<ReviewRow {reviews} label="Reviews of {profile.name}’s places" showListing />
+						</section>
+					{/if}
+					{#if guestReviews.count > 0}
+						<section>
+							<h2>From hosts · ★ {guestReviews.average.toFixed(1)}</h2>
+							<ReviewRow
+								reviews={guestReviews.reviews}
+								label="Reviews of {profile.name} from hosts"
+							/>
+						</section>
+					{/if}
+				</div>
 			{/if}
 		</div>
 
-		<div class="report-host">
-			{#key host.id}
-				<ReportButton target="host" label="Report this host" name={host.name} places={host.stays} />
-			{/key}
-		</div>
+		{#if hosts}
+			<div class="report-host">
+				{#key profile.key}
+					<ReportButton
+						target="host"
+						label="Report this host"
+						name={profile.name}
+						places={profile.stays}
+					/>
+				{/key}
+			</div>
+		{/if}
 	</main>
 </div>
 
 <style>
-	.filters-scrim {
-		position: fixed;
-		inset: 0;
-		z-index: 40;
-		display: grid;
-		place-items: center;
-		background: rgba(31, 27, 22, 0.5);
-	}
-	.filters-sheet {
-		width: min(780px, calc(100% - 32px));
-		height: min(780px, calc(100dvh - 64px));
-		border-radius: var(--bg-radius-card);
-		overflow: hidden;
-		box-shadow: var(--bg-shadow-floating);
-	}
-	@media (max-width: 700px) {
-		.filters-scrim {
-			place-items: end center;
-		}
-		.filters-sheet {
-			width: 100%;
-			height: 92dvh;
-			border-radius: var(--bg-radius-sheet) var(--bg-radius-sheet) 0 0;
-		}
-	}
 	:global(body) {
 		margin: 0;
 		background: var(--bg-ground);
@@ -305,6 +271,7 @@
 		align-items: center;
 		min-height: 100dvh;
 		overflow-x: clip;
+		background: var(--bg-ground);
 	}
 	.content {
 		display: flex;
@@ -321,6 +288,15 @@
 		height: 120px;
 		background: linear-gradient(180deg, rgba(31, 27, 22, 0.4), rgba(31, 27, 22, 0));
 		pointer-events: none;
+	}
+	@media (max-width: 720px) {
+		:global(html:has(.site-bar.over-photo):has(.cover)),
+		:global(html:has(.site-bar.over-photo):has(.cover) body) {
+			background-color: var(--bg-accent);
+		}
+		.cover::before {
+			background: linear-gradient(180deg, var(--bg-accent), transparent);
+		}
 	}
 	.serif {
 		margin: 0;
@@ -395,7 +371,7 @@
 		z-index: 5;
 		padding: 6px 12px;
 		border-radius: 10px;
-		background: var(--bg-verified-ink);
+		background: var(--bg-bubble-sent);
 		color: #ffffff;
 		font-family: var(--bg-sans);
 		font-size: 13px;
@@ -418,7 +394,7 @@
 		width: 10px;
 		height: 10px;
 		border-radius: 2px;
-		background: var(--bg-verified-ink);
+		background: var(--bg-bubble-sent);
 		transform: translateX(-50%) rotate(45deg);
 	}
 	.verified-badge:hover .verified-tip,
@@ -434,7 +410,7 @@
 		display: grid;
 		grid-template-columns: 1fr auto 1fr;
 		align-items: center;
-		gap: 8px;
+		gap: 12px;
 	}
 	.bar-left {
 		display: flex;
@@ -484,7 +460,8 @@
 		cursor: pointer;
 		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
 	}
-	.share-label {
+	.share-label,
+	.filter-label {
 		display: none;
 	}
 	@media (min-width: 641px) {
@@ -509,26 +486,28 @@
 	@media (max-width: 640px) {
 		.cover {
 			width: calc(100% + 2 * var(--bg-page-x));
-			height: 220px;
+			height: calc(150px + env(safe-area-inset-top));
 			margin: -8px calc(-1 * var(--bg-page-x)) 0;
 			border-radius: 0;
 		}
 		.id {
 			gap: 12px;
-			margin: -27px 0 0 0;
+			margin: -27px 0 0 -4px;
 		}
 		.ring :global(.bg-avatar) {
-			width: 72px;
-			height: 72px;
-			font-size: 32px;
+			width: 80px;
+			height: 80px;
+			font-size: 34px;
 		}
 		.who {
-			flex: 1 1 auto;
+			flex: 1 1 0;
 		}
 		.name {
 			flex-wrap: nowrap;
 			gap: 8px;
-			font-size: 20px;
+			font-size: 24px;
+			font-weight: 600;
+			letter-spacing: -0.03em;
 		}
 		.name-text {
 			min-width: 0;
@@ -537,30 +516,101 @@
 			white-space: nowrap;
 		}
 		.meta {
-			font-size: 12px;
+			font-size: 13px;
 		}
 		.content {
-			gap: 56px;
+			gap: 20px;
 		}
 		.bar {
-			grid-template-columns: 52px 1fr 52px;
-			grid-template-areas: 'left mid right';
-			gap: 12px;
+			gap: 20px 8px;
+			grid-template-columns: 1fr auto;
+			grid-template-areas:
+				'left right'
+				'mid mid';
 		}
 		.bar-left {
 			grid-area: left;
-			grid-column: auto;
-			justify-content: flex-start;
-		}
-		.bar-mid {
-			grid-area: mid;
-			grid-column: auto;
-			display: flex;
-			justify-content: center;
 		}
 		.bar-right {
 			grid-area: right;
-			grid-column: auto;
+		}
+		.bar .round {
+			position: relative;
+			width: 40px;
+			height: 40px;
+			font-size: 15px;
+			font-weight: 600;
+		}
+		.bar .round::after {
+			content: '';
+			position: absolute;
+			inset: -3px;
+		}
+		.bar .bar-left .round,
+		.bar.solo .round.share {
+			gap: 8px;
+			width: 100%;
+		}
+		.filter-label,
+		.bar.solo .share-label {
+			display: inline;
+		}
+		.bar .filter-badge {
+			position: static;
+		}
+		.bar.solo .bar-left {
+			display: none;
+		}
+		.bar.solo .bar-right {
+			grid-column: 1 / -1;
+			grid-row: 1;
+		}
+		.bar.solo .round.share {
+			flex: 1;
+		}
+		.bar-mid {
+			grid-area: mid;
+			display: flex;
+			justify-content: center;
+			margin-inline: calc(-1 * var(--bg-page-x));
+		}
+		.bar-mid:empty {
+			display: none;
+		}
+		.bar-mid :global(.bg-segmented) {
+			display: grid;
+			gap: 0;
+			width: 100%;
+			padding: 0;
+			border-radius: 0;
+			box-shadow: inset 0 -1px 0 var(--bg-hairline);
+		}
+		.bar-mid :global(.bg-segmented .thumb) {
+			top: auto;
+			height: 2px;
+			bottom: 0;
+			border-radius: 0;
+			background: var(--bg-ink);
+		}
+		.bar-mid :global(.bg-segmented button) {
+			border-radius: 0;
+			background: transparent;
+			color: var(--bg-ink-2);
+		}
+		.bar-mid :global(.bg-segmented button.selected) {
+			background: transparent;
+			color: var(--bg-ink);
+			font-weight: 600;
+		}
+		.bar-mid :global(.bg-segmented:not(.has-thumb) button.selected) {
+			box-shadow: inset 0 -2px 0 var(--bg-ink);
+		}
+		.bar-mid :global(.bg-segmented button:focus-visible) {
+			outline: 2px solid var(--bg-focus);
+			outline-offset: -4px;
+		}
+		.public {
+			--bg-state-min-height: 0;
 		}
 	}
 	.public {
@@ -581,6 +631,23 @@
 	.listing {
 		flex: 0 0 var(--stay-column);
 		min-width: 0;
+	}
+	.reviews,
+	.reviews section {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.reviews {
+		gap: 28px;
+	}
+	.reviews section {
+		gap: 10px;
+	}
+	.reviews h2 {
+		margin: 0;
+		font-size: 19px;
+		font-weight: 500;
 	}
 	.report-host {
 		display: flex;

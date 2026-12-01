@@ -3,6 +3,7 @@
 	import { Button } from '#lib/brand/index.ts';
 	import Stamp from '#lib/components/Stamp.svelte';
 	import Wordmark from '#lib/components/Wordmark.svelte';
+	import { toolSheet } from '#lib/ui/toolSheet.ts';
 
 	interface Props {
 		onexit: () => void;
@@ -11,15 +12,19 @@
 	}
 
 	let { onexit, busy = false, label = 'Save and exit' }: Props = $props();
+
+	const sheet = toolSheet();
 </script>
 
-<header class="listing-bar">
-	<a class="brand" href={resolve('/')} aria-label="Better Guests home">
-		<span class="coin"><Stamp size={30} color="currentColor" /></span>
-		<span class="wordmark"><Wordmark /></span>
-	</a>
-	<Button variant="secondary" size="sm" loading={busy} onclick={onexit}>{label}</Button>
-</header>
+{#if !sheet}
+	<header class="listing-bar">
+		<a class="brand" href={resolve('/')} aria-label="Better Guests home">
+			<span class="coin"><Stamp size={30} color="currentColor" /></span>
+			<span class="wordmark"><Wordmark /></span>
+		</a>
+		<Button variant="secondary" size="sm" loading={busy} onclick={onexit}>{label}</Button>
+	</header>
+{/if}
 
 <style>
 	.listing-bar {

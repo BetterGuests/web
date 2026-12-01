@@ -8,20 +8,23 @@
 	import { macroRegionNamed, placeAround, staysInMacroRegion } from '#lib/stays/macroRegions.ts';
 	import { fade, fly, scale } from 'svelte/transition';
 	import { cubicOut, cubicInOut } from 'svelte/easing';
-	import { goto, refreshAll } from '$app/navigation';
+	import { afterNavigate, goto, refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { SvelteSet, SvelteURLSearchParams } from 'svelte/reactivity';
+	import { MediaQuery, SvelteSet, SvelteURLSearchParams } from 'svelte/reactivity';
 	import { Banner, Button, ListingCard, ListingCardSkeleton } from '#lib/brand/index.ts';
 	import { toggleSavedStay } from '#lib/stays/saveToWishlist.svelte.ts';
 	import { isSaved } from '#lib/stays/wishlists.svelte.ts';
 	import BaseMap from '#lib/components/BaseMap.svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import StayFiltersPanel from '#lib/components/StayFiltersPanel.svelte';
+	import StayFiltersOverlay from '#lib/components/StayFiltersOverlay.svelte';
+	import StayFilterChips from '#lib/components/StayFilterChips.svelte';
 	import { motionMs } from '#lib/ui/motion.ts';
+	import { pullsSheetDown } from '#lib/ui/pullSheet.ts';
 	import StateScreen from '#lib/components/StateScreen.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
 	import { createSearch } from '#lib/stays/search.svelte.ts';
+	import { guestsFromText, whenFromText } from '#lib/stays/searchText.ts';
 	import type { PageData } from './$types';
 	import { clusterLabel, clusterPoints } from '#lib/stays/cluster.ts';
 	import type { Cluster, LatLon, Stay } from '#lib/stays/types.ts';
@@ -30,6 +33,7 @@
 	import { SPIN_MAX_ZOOM, spinGlobe, type GlobeSpin } from '#lib/stays/globeSpin.ts';
 	import { MapTilt } from '#lib/stays/mapTilt.svelte.ts';
 	import { DEFAULT_FILTERS, countActiveFilters, matchesFilters } from '#lib/stays/stayFilters.ts';
+	import { filterKey, filtersFromParams } from '#lib/stays/smartSearch.ts';
 	import { formatMoney } from '#lib/cashback/bundles.ts';
 	import { formatUsd, nightlyPrice, nightlyWas, savingLabel } from '#lib/stays/stayPricing.ts';
 
@@ -59,6 +63,7 @@
 	const TRAY_MIN_VIEWPORT = 900;
 	const TRAY_SLIDE_MS = 320;
 	const SITE_BAR_HEIGHT = 81;
+	const CHIP_ROW_HEIGHT = 50;
 	const TRAY_DESKTOP_TOP = 96;
 	const SKELETON_CARDS = [1, 2, 3, 4, 5, 6];
 	const RESULTS_PAGE_SIZE = 12;
@@ -134,68 +139,95 @@
 
 	function openFilters() {
 		filtersOpen = true;
-		setStage('full');
-	}
-	function closeFilters() {
-		filtersOpen = false;
-	}
-	function onFiltersKeydown(event: KeyboardEvent) {
-		if (event.key === 'Escape') {
-			event.stopPropagation();
-			closeFilters();
-		}
 	}
 
 	const TRAY_STAGES = ['closed', 'half', 'full'] as const;
 	type TrayStage = (typeof TRAY_STAGES)[number];
 	const TRAY_FULL_TOP = SITE_BAR_HEIGHT + 8;
-	const CHIPS_TOP_OFFSET = 12;
-	const CHIPS_HEIGHT = 44;
-	const CHIPS_GAP = 12;
-	const TRAY_FULL_TOP_NARROW = SITE_BAR_HEIGHT + CHIPS_TOP_OFFSET + CHIPS_HEIGHT + CHIPS_GAP;
+	const phone = new MediaQuery('(max-width: 720px)');
+	const barHeight = $derived(SITE_BAR_HEIGHT + (phone.current ? CHIP_ROW_HEIGHT : 0));
 	const HALF_RATIO = 0.5;
+	const PEEK_HEIGHT = 84;
 	const SWIPE_THRESHOLD = 40;
 	let trayStage = $state<TrayStage>('half');
 	const trayOpen = $derived(trayStage !== 'closed');
+	const peeking = $derived(narrow && !trayOpen);
+	const staysLabel = $derived(`${listed.length} ${listed.length === 1 ? 'stay' : 'stays'}`);
 	let viewportHeight = $state(800);
 	let viewportWidth = $state(1280);
 	let dragTop = $state<number | null>(null);
 	let dragStartY = 0;
 	let dragStartTop = 0;
+	const BAR_RETURN_SCROLL = 8;
+	let scrolledPastBar = $state(false);
+	const phoneList = $derived(phone.current && trayStage === 'full');
+	const barTucked = $derived(
+		narrow && !phone.current && trayStage === 'full' && scrolledPastBar && !filtersOpen
+	);
+	const narrowFullTop = $derived(phone.current ? SITE_BAR_HEIGHT : barTucked ? 0 : barHeight);
 	const stageTops = $derived({
-		full: narrow ? TRAY_FULL_TOP_NARROW : TRAY_FULL_TOP,
+		full: narrow ? narrowFullTop : TRAY_FULL_TOP,
 		half: viewportHeight * HALF_RATIO,
-		closed: viewportHeight
+		closed: narrow ? viewportHeight - PEEK_HEIGHT : viewportHeight
 	});
 	const trayTop = $derived(dragTop ?? stageTops[trayStage]);
-
-	$effect(() => {
-		if (!trayOpen) filtersOpen = false;
-	});
 
 	const DRAG_START_DISTANCE = 6;
 	let pressed = false;
 	let resultsEl = $state<HTMLElement>();
+	let trayEl = $state<HTMLElement>();
+
+	function holdListForPull(list: HTMLElement) {
+		let startX = 0;
+		let startY = 0;
+		const start = (event: TouchEvent) => {
+			startX = event.touches[0]?.clientX ?? 0;
+			startY = event.touches[0]?.clientY ?? 0;
+		};
+		const move = (event: TouchEvent) => {
+			const touch = event.touches[0];
+			if (!touch || !narrow || trayStage !== 'full' || !event.cancelable) return;
+			const deltaX = touch.clientX - startX;
+			const deltaY = touch.clientY - startY;
+			if (dragTop !== null || pullsSheetDown(deltaX, deltaY, list.scrollTop)) {
+				event.preventDefault();
+			}
+		};
+		list.addEventListener('touchstart', start, { passive: true });
+		list.addEventListener('touchmove', move, { passive: false });
+		return () => {
+			list.removeEventListener('touchstart', start);
+			list.removeEventListener('touchmove', move);
+		};
+	}
+
+	function onResultsScroll(event: Event & { currentTarget: HTMLElement }) {
+		const { scrollTop, scrollHeight, clientHeight } = event.currentTarget;
+		if (scrollTop <= BAR_RETURN_SCROLL) scrolledPastBar = false;
+		else if (scrollTop > barHeight && scrollHeight - clientHeight > barHeight * 2) {
+			scrolledPastBar = true;
+		}
+	}
 
 	function onTrayPointerDown(event: PointerEvent) {
-		if (!narrow) return;
+		if (!narrow || !event.isPrimary || event.button !== 0) return;
 		pressed = true;
 		dragStartY = event.clientY;
 		dragStartTop = trayTop;
 	}
-	function onTrayPointerMove(event: PointerEvent & { currentTarget: HTMLElement }) {
+	function onTrayPointerMove(event: PointerEvent) {
 		if (!pressed) return;
 		const delta = event.clientY - dragStartY;
 		if (dragTop === null) {
 			if (Math.abs(delta) < DRAG_START_DISTANCE) return;
 			const inHeader = event.target instanceof Element && !!event.target.closest('.tray-head');
 			const listAtTop = (resultsEl?.scrollTop ?? 0) <= 0;
-			const canDrag = inHeader || (delta > 0 && listAtTop);
+			const canDrag = inHeader || trayStage !== 'full' || (delta > 0 && listAtTop);
 			if (!canDrag) return;
 			dragTop = trayTop;
-			event.currentTarget.setPointerCapture(event.pointerId);
+			trayEl?.setPointerCapture(event.pointerId);
 		}
-		dragTop = Math.min(viewportHeight, Math.max(stageTops.full, dragStartTop + delta));
+		dragTop = Math.min(stageTops.closed, Math.max(stageTops.full, dragStartTop + delta));
 	}
 	function shiftStage(step: number) {
 		const index = TRAY_STAGES.indexOf(trayStage);
@@ -211,6 +243,7 @@
 		dragTop = null;
 	}
 	function setStage(stage: TrayStage) {
+		if (phone.current && stage !== 'full') resultsEl?.scrollTo({ top: 0 });
 		trayStage = stage;
 		if (stage === 'closed') {
 			selectedId = null;
@@ -229,8 +262,30 @@
 		});
 	});
 
+	const rawWhen = $derived(page.url.searchParams.get('dates') ?? '');
+	const rawGuests = $derived(page.url.searchParams.get('guests') ?? '');
+
 	$effect(() => {
 		search.state.where = rawWhere;
+	});
+
+	$effect(() => {
+		Object.assign(search.state, whenFromText(rawWhen, new Date()), {
+			guests: guestsFromText(rawGuests)
+		});
+	});
+
+	const urlFilters = $derived(filterKey(page.url.searchParams));
+
+	$effect(() => {
+		dependOn(urlFilters);
+		untrack(() => {
+			Object.assign(filters, filtersFromParams(page.url.searchParams));
+		});
+	});
+
+	afterNavigate(() => {
+		search.closePanel();
 	});
 
 	$effect(() => {
@@ -255,14 +310,14 @@
 		search.closePanel();
 		openForQuery(params.get('where') ?? '');
 		const target = params.size ? resolve(`/map?${params.toString()}`) : resolve('/map');
-		void goto(target);
+		void goto(target, { replace: true });
 	}
 
 	function onSearchClear() {
 		search.clearAll();
 		search.closePanel();
 		openForQuery('');
-		void goto(resolve('/map'));
+		void goto(resolve('/map'), { replace: true });
 	}
 
 	interface Preview {
@@ -490,7 +545,7 @@
 
 	function mapPadding() {
 		const wide = viewportWidth >= TRAY_MIN_VIEWPORT;
-		return { left: trayOpen && wide ? TRAY_WIDTH + TRAY_GUTTER * 2 : 0, top: SITE_BAR_HEIGHT };
+		return { left: trayOpen && wide ? TRAY_WIDTH + TRAY_GUTTER * 2 : 0, top: barHeight };
 	}
 
 	function globeFitZoom(padding: { left: number; top: number }) {
@@ -702,7 +757,13 @@
 	<title>Map · Better Guests</title>
 </svelte:head>
 
-<svelte:window bind:innerHeight={viewportHeight} bind:innerWidth={viewportWidth} />
+<svelte:window
+	bind:innerHeight={viewportHeight}
+	bind:innerWidth={viewportWidth}
+	onpointermove={onTrayPointerMove}
+	onpointerup={onTrayPointerUp}
+	onpointercancel={onTrayPointerUp}
+/>
 
 <div
 	class="page"
@@ -710,7 +771,7 @@
 	style:--tray-width="{TRAY_WIDTH}px"
 	style:--tray-gutter="{TRAY_GUTTER}px"
 	style:--tray-desktop-top="{TRAY_DESKTOP_TOP}px"
-	style:--site-bar-height="{SITE_BAR_HEIGHT}px"
+	style:--site-bar-height="{barHeight}px"
 >
 	<div class="map">
 		<BaseMap
@@ -728,13 +789,22 @@
 	<SiteBar
 		{search}
 		placement="fixed"
+		tucked={barTucked}
 		back
+		backHome
 		mobileQuery={NARROW_QUERY}
 		onsearch={onSearchSubmit}
 		onclear={onSearchClear}
 		onfilters={openFilters}
 		filterCount={activeFilterCount}
-	/>
+		detailed={phone.current}
+		belowHidden={phoneList}
+		raised={phoneList}
+	>
+		{#snippet below()}
+			<StayFilterChips {filters} />
+		{/snippet}
+	</SiteBar>
 
 	<div class="controls">
 		<div class="bar-actions">
@@ -775,26 +845,36 @@
 
 	<aside
 		class="tray"
-		class:open={trayOpen}
+		class:open={trayOpen || narrow}
+		class:peek={peeking}
 		class:full={trayStage === 'full'}
+		class:tucked={barTucked}
 		ondragstart={(event) => {
 			event.preventDefault();
 		}}
 		class:dragging={dragTop !== null}
 		onpointerdown={onTrayPointerDown}
-		onpointermove={onTrayPointerMove}
-		onpointerup={onTrayPointerUp}
-		onpointercancel={onTrayPointerUp}
+		bind:this={trayEl}
+		class:phone-list={phoneList && dragTop === null}
 		style:--tray-top="{trayTop}px"
 		aria-label="Stays"
-		inert={!trayOpen}
+		inert={!trayOpen && !narrow}
+		style:--peek-height="{PEEK_HEIGHT}px"
 	>
 		<div class="tray-head">
 			<span class="grab" aria-hidden="true"></span>
-			<span class="tray-title" aria-live="polite"
-				>{listed.length} {listed.length === 1 ? 'stay' : 'stays'}</span
-			>
+			<span class="tray-title" aria-live="polite">{staysLabel}</span>
 			<span class="tray-count" aria-live="polite">{trayHeading}</span>
+			{#if peeking}
+				<button
+					type="button"
+					class="peek-open"
+					aria-label="Show {staysLabel}"
+					onclick={() => {
+						setStage('half');
+					}}
+				></button>
+			{/if}
 			<div class="tray-actions">
 				<button type="button" class="close" aria-label="Collapse list" onclick={closeTray}>
 					<svg
@@ -811,7 +891,14 @@
 				</button>
 			</div>
 		</div>
-		<ul class="results" bind:this={resultsEl} aria-busy={!resultsReady}>
+		<ul
+			class="results"
+			{@attach holdListForPull}
+			bind:this={resultsEl}
+			onscroll={onResultsScroll}
+			aria-busy={!resultsReady}
+			inert={peeking}
+		>
 			{#if mapFailed}
 				<li class="map-failed">
 					<Banner tone="error" title="The map did not load">You can still browse stays here.</Banner
@@ -855,21 +942,23 @@
 				</li>
 			{/if}
 		</ul>
-		{#if filtersOpen}
-			<div
-				class="filters-layer"
-				role="presentation"
-				onpointerdown={(event) => {
-					event.stopPropagation();
-				}}
-				onkeydown={onFiltersKeydown}
-				in:fly={{ y: 18, duration: motionMs(380), easing: cubicOut }}
-				out:fade={{ duration: motionMs(200), easing: cubicOut }}
-			>
-				<StayFiltersPanel {filters} {stays} count={visible.length} onclose={closeFilters} />
-			</div>
-		{/if}
 	</aside>
+
+	{#if phoneList}
+		<button
+			type="button"
+			class="map-pill"
+			onclick={() => {
+				setStage('half');
+			}}
+			transition:fly={{ y: 24, duration: motionMs(260), easing: cubicOut }}
+		>
+			Map
+			<Icon name="map" size={18} />
+		</button>
+	{/if}
+
+	<StayFiltersOverlay bind:open={filtersOpen} {filters} {stays} count={visible.length} />
 
 	{#if preview && previewStay}
 		<div
@@ -912,12 +1001,12 @@
 		class="tray-handle"
 		class:visible={!trayOpen}
 		inert={trayOpen}
-		aria-label="Show {listed.length} {listed.length === 1 ? 'stay' : 'stays'}"
+		aria-label="Show {staysLabel}"
 		onclick={() => {
 			setStage('half');
 		}}
 	>
-		<span class="tray-handle-title">{listed.length} {listed.length === 1 ? 'stay' : 'stays'}</span>
+		<span class="tray-handle-title">{staysLabel}</span>
 		<svg
 			viewBox="0 0 24 24"
 			width="18"
@@ -1170,14 +1259,6 @@
 		font-weight: 500;
 		letter-spacing: -0.06em;
 		line-height: 1;
-	}
-	.filters-layer {
-		position: absolute;
-		inset: 0;
-		z-index: 5;
-		border-radius: inherit;
-		background: var(--bg-card);
-		overflow: hidden;
 	}
 	.tray-title {
 		display: none;
@@ -1451,6 +1532,10 @@
 		.tray-title {
 			display: block;
 		}
+		.tray .results {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 20px 16px;
+		}
 	}
 	@media (max-width: 899px) {
 		.controls {
@@ -1496,6 +1581,145 @@
 	.results li {
 		min-width: 0;
 	}
+	.results :global(.bg-listing-card .media),
+	.results :global(.bg-stay-media) {
+		aspect-ratio: 16 / 9;
+	}
+	.preview :global(.bg-listing-card .media) {
+		aspect-ratio: 16 / 9;
+	}
+	.results :global(.bg-listing-card .rating),
+	.results :global(.bg-listing-card .meta),
+	.results :global(.bg-listing-card .price),
+	.results :global(.bg-listing-card .saving),
+	.preview :global(.bg-listing-card .rating),
+	.preview :global(.bg-listing-card .meta),
+	.preview :global(.bg-listing-card .price),
+	.preview :global(.bg-listing-card .saving) {
+		font-size: 14px;
+	}
+	.results :global(.bg-listing-card .favorite) {
+		top: 8px;
+		right: 8px;
+	}
+	.results :global(.bg-listing-card .media .chip) {
+		top: 8px;
+		left: 8px;
+		max-width: calc(100% - 52px);
+	}
+	@media (max-width: 899px) {
+		.page .tray .results {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 20px;
+		}
+		.page .tray:not(.full) .results {
+			overflow-y: hidden;
+			touch-action: pan-x;
+		}
+		.page:has(.tray.full) .controls {
+			visibility: hidden;
+		}
+		.page .tray.tucked {
+			border-radius: 0;
+		}
+		.page .tray.tucked .tray-head {
+			padding-top: calc(22px + env(safe-area-inset-top));
+		}
+	}
+	.map-pill {
+		position: fixed;
+		bottom: calc(24px + env(safe-area-inset-bottom));
+		left: 50%;
+		z-index: 6;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		height: 48px;
+		padding: 0 22px;
+		border: 0;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-ink);
+		box-shadow: var(--bg-shadow-floating);
+		color: var(--bg-ground);
+		font: inherit;
+		font-size: 15px;
+		font-weight: 600;
+		cursor: pointer;
+		translate: -50% 0;
+	}
+	.map-pill:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 3px;
+	}
+	@media (max-width: 720px) {
+		.controls .filter-icon {
+			display: none;
+		}
+		.page .tray.phone-list {
+			border-radius: 0;
+			box-shadow: none;
+		}
+		.page .tray.phone-list .tray-head {
+			display: none;
+		}
+		.page .tray.phone-list .results {
+			padding-top: 16px;
+			padding-bottom: calc(96px + env(safe-area-inset-bottom));
+		}
+	}
+	@media (max-width: 599px) {
+		.page .result :global(.bg-listing-card) {
+			padding: 8px 8px 12px;
+			border-radius: calc(var(--bg-radius-photo) + 8px);
+			background: var(--bg-card);
+			box-shadow: var(--bg-shadow-lift);
+		}
+		.page .result :global(.bg-listing-card .body) {
+			padding: 0 6px;
+		}
+		.results :global(.bg-listing-card .favorite) {
+			top: 16px;
+			right: 16px;
+		}
+	}
+	@media (min-width: 600px) and (max-width: 899px) {
+		.page .tray .results {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 20px 16px;
+		}
+	}
+	.peek-open {
+		position: absolute;
+		inset: 0;
+		border: 0;
+		border-radius: var(--bg-radius-card) var(--bg-radius-card) 0 0;
+		background: none;
+		cursor: pointer;
+	}
+	.peek-open:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: -4px;
+	}
+	@media (max-width: 899px) {
+		.page .tray-handle {
+			display: none;
+		}
+		.page.tray-closed :global(.maplibregl-ctrl-bottom-right) {
+			bottom: calc(84px + env(safe-area-inset-bottom) + 4px);
+		}
+		.page .tray.peek:not(.dragging) {
+			top: calc(100dvh - var(--peek-height) - env(safe-area-inset-bottom));
+		}
+		.page .tray.peek .tray-head {
+			flex: 0 0 auto;
+			box-sizing: border-box;
+			height: var(--peek-height);
+		}
+		.page .tray.peek .tray-actions,
+		.page .tray.peek:not(.dragging) .results {
+			visibility: hidden;
+		}
+	}
 	.map-failed {
 		grid-column: 1 / -1;
 		display: flex;
@@ -1525,6 +1749,9 @@
 		border-radius: calc(var(--bg-radius-photo) + 8px);
 		background: var(--bg-card);
 		transform-origin: 50% 100%;
+	}
+	.preview :global(.bg-listing-card .body) {
+		padding: 0 8px 8px;
 	}
 	.preview.below {
 		transform-origin: 50% 0;

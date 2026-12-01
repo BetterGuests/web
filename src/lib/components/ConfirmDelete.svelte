@@ -1,12 +1,14 @@
 <script lang="ts">
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { Button, TextField } from '#lib/brand/index.ts';
 	import Modal from '#lib/components/Modal.svelte';
 	import { passesGuard } from '#lib/ui/typedGuard.ts';
+	import type { Snippet } from 'svelte';
 
 	interface Props {
 		open: boolean;
 		title: string;
-		message: string;
+		message?: string;
 		busy?: boolean;
 		error?: string;
 		onconfirm: () => void;
@@ -17,12 +19,16 @@
 		confirmLabel?: string;
 		busyLabel?: string;
 		blocked?: boolean;
+		cancelLabel?: string;
+		hideConfirm?: boolean;
+		onclose?: () => void;
+		children?: Snippet;
 	}
 
 	let {
 		open = $bindable(false),
 		title,
-		message,
+		message = '',
 		busy = false,
 		error = '',
 		onconfirm,
@@ -32,54 +38,73 @@
 		typed = $bindable(''),
 		confirmLabel = 'Delete',
 		busyLabel = 'Deleting…',
-		blocked = false
+		blocked = false,
+		cancelLabel = 'Cancel',
+		hideConfirm = false,
+		onclose,
+		children
 	}: Props = $props();
 
 	const unlocked = $derived(passesGuard(typed, guard));
 </script>
 
-<Modal bind:open narrow small {title}>
-	<div class="confirm">
-		<p>{message}</p>
+<Modal bind:open narrow confirm {title} {onclose}>
+	<div class="confirm-body">
+		{#if message}<p>{message}</p>{/if}
+		{@render children?.()}
 		{#if guard && !blocked}
 			<TextField label={`Type ${guard} to confirm`} bind:value={typed} autocomplete="off" />
 		{/if}
-		{#if error}<p class="error" role="alert">{error}</p>{/if}
-		<Button variant="danger" fullWidth disabled={busy || blocked || !unlocked} onclick={onconfirm}>
-			{busy ? busyLabel : confirmLabel}
-		</Button>
-		{#if error && fallbackLabel && onfallback}
-			<Button variant="danger" fullWidth disabled={busy} onclick={onfallback}>
-				{fallbackLabel}
-			</Button>
-		{/if}
-		<Button
-			variant="secondary"
-			fullWidth
-			disabled={busy}
-			onclick={() => {
-				open = false;
-			}}>Keep</Button
-		>
+		<ErrorToast message={error} />
+		<div class="actions">
+			<Button
+				variant="deny"
+				size="md"
+				disabled={busy}
+				onclick={() => {
+					open = false;
+				}}>{cancelLabel}</Button
+			>
+			{#if error && fallbackLabel && onfallback}
+				<Button variant="dangerSoft" size="md" disabled={busy} onclick={onfallback}>
+					{fallbackLabel}
+				</Button>
+			{/if}
+			{#if !hideConfirm}
+				<Button
+					variant="dangerSoft"
+					size="md"
+					disabled={busy || blocked || !unlocked}
+					onclick={onconfirm}
+				>
+					{busy ? busyLabel : confirmLabel}
+				</Button>
+			{/if}
+		</div>
 	</div>
 </Modal>
 
 <style>
-	.confirm {
+	.confirm-body {
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: 16px;
 	}
 	p {
 		margin: 0;
 		color: var(--bg-ink-2);
 		font-size: 15px;
-		line-height: 1.45;
-		text-align: center;
-		text-wrap: balance;
+		line-height: 1.5;
 		white-space: pre-line;
 	}
-	.error {
-		color: var(--bg-error);
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: 10px;
+		margin-top: 4px;
+	}
+	.actions :global(.bg-button) {
+		border-radius: var(--bg-radius-input);
 	}
 </style>

@@ -4,8 +4,7 @@
 	import { DEMO_STAY_REPORTS, isDemo } from '#lib/admin/demo.ts';
 	import { decideReport, listStayReports } from '#lib/api/cancellations.ts';
 	import { formatMoney } from '#lib/api/bookings.ts';
-	import { Button, Skeleton, TextField } from '#lib/brand/index.ts';
-	import Segmented from '#lib/brand/components/Segmented.svelte';
+	import { Button, Skeleton, TextField, Toggle } from '#lib/brand/index.ts';
 	import DashboardPage from '#lib/components/DashboardPage.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
@@ -14,13 +13,10 @@
 	import type { TeamStayReport } from '#lib/trips/types.ts';
 	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
 
-	const VIEWS = [
-		{ value: 'open', label: 'Open' },
-		{ value: 'resolved', label: 'Resolved' }
-	];
 	const SKELETON_ROWS = 5;
 
-	let view = $state('open');
+	let showResolved = $state(false);
+	const view = $derived(showResolved ? 'resolved' : 'open');
 	let phase = $state<'loading' | 'ready' | 'error'>('loading');
 	let reports = $state<TeamStayReport[]>([]);
 	let selected = $state<TeamStayReport | null>(null);
@@ -40,7 +36,7 @@
 		const request = ++latestLoad;
 		phase = 'loading';
 		try {
-			const found = await fetchReports(view === 'resolved' ? 'resolved' : 'open');
+			const found = await fetchReports(view);
 			if (request !== latestLoad) return;
 			reports = found;
 			phase = 'ready';
@@ -106,11 +102,10 @@
 
 <DashboardPage title="Disputes" area="Admin" tabs={ADMIN_TABS}>
 	<div class="views">
-		<Segmented
-			options={VIEWS}
-			bind:value={view}
-			label="Dispute status"
-			fullWidth={false}
+		<Toggle
+			label="Show resolved"
+			divider={false}
+			bind:checked={showResolved}
 			onchange={() => void load()}
 		/>
 	</div>
@@ -181,7 +176,7 @@
 	{/if}
 </DashboardPage>
 
-<Modal bind:open={detailOpen} title={selected?.listingTitle ?? 'Dispute'} narrow small>
+<Modal bind:open={detailOpen} title={selected?.listingTitle ?? 'Dispute'} narrow>
 	{#if selected}
 		<form class="detail" onsubmit={decide}>
 			<p class="meta">
@@ -216,7 +211,7 @@
 
 <style>
 	.views {
-		display: flex;
+		width: fit-content;
 	}
 	.notice {
 		margin: 0;

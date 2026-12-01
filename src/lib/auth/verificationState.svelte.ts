@@ -1,4 +1,4 @@
-import { getVerificationStatus } from '#lib/auth/persona.ts';
+import { getVerificationStatus } from '#lib/api/verificationStatus.ts';
 
 export type VerifyPhase = 'loading' | 'error' | 'none' | 'review' | 'failed' | 'stale' | 'verified';
 

@@ -46,6 +46,7 @@
 	const RIGHT_WIDTH = 340;
 	const BOTTOM_HEIGHT = 244;
 	const HEADING_SPACE = 64;
+	const TOP_BAR_HEIGHT = 80;
 	const WIDE_LAYOUT = '(min-width: 1100px)';
 	const PERIOD_LEVELS: Record<string, readonly ActivityLevel[]> = {
 		today: ['online', 'today'],
@@ -126,7 +127,7 @@
 	const mapPadding = $derived(
 		wide
 			? {
-					top: HEADING_SPACE,
+					top: TOP_BAR_HEIGHT + HEADING_SPACE,
 					right: EDGE + RIGHT_WIDTH + GAP,
 					bottom: EDGE + BOTTOM_HEIGHT + GAP,
 					left: EDGE + LEFT_WIDTH + GAP
@@ -304,6 +305,7 @@
 		style:--left="{LEFT_WIDTH}px"
 		style:--right="{RIGHT_WIDTH}px"
 		style:--bottom="{BOTTOM_HEIGHT}px"
+		style:--top-bar="{TOP_BAR_HEIGHT}px"
 	>
 		<UserWorldMap {points} live={liveKeys} padding={mapPadding} onview={showView} bind:celebrate />
 	</div>
@@ -380,17 +382,9 @@
 						{/each}
 					</ol>
 				{/if}
-				{#if summary.unplaced > 0 || summary.truncated}
+				{#if summary.truncated}
 					<p class="sub footnote">
-						{#if summary.unplaced > 0}
-							{number.format(summary.unplaced)}
-							{summary.unplaced === 1
-								? 'member without a sign-in location is'
-								: 'members without a sign-in location are'} not on the globe.
-						{/if}
-						{#if summary.truncated}
-							The globe shows the newest {number.format(summary.members.length)} members.
-						{/if}
+						The globe shows the newest {number.format(summary.members.length)} members.
 					</p>
 				{/if}
 			</aside>
@@ -470,7 +464,7 @@
 <style>
 	.backdrop {
 		position: absolute;
-		inset: 0;
+		inset: calc(var(--top-bar) * -1) 0 0;
 		z-index: 0;
 	}
 	.backdrop :global(.maplibregl-ctrl-bottom-right) {

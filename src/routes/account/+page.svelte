@@ -7,8 +7,11 @@
 	import { readProfileDetails } from '#lib/auth/profileDetails.ts';
 	import { loadVerificationFor, verification } from '#lib/auth/verificationState.svelte.ts';
 	import { listHostListings } from '#lib/api/hosting.ts';
+	import { getOwnProfile } from '#lib/api/publicProfile.ts';
+	import { resolve } from '$app/paths';
 	import { Avatar, Segmented, Skeleton } from '#lib/brand/index.ts';
-	import BannerCropper from '#lib/components/BannerCropper.svelte';
+	import PhotoCropper from '#lib/components/PhotoCropper.svelte';
+	import ProfilePhotoCropper from '#lib/components/ProfilePhotoCropper.svelte';
 	import HostDashboardWidget from '#lib/components/HostDashboardWidget.svelte';
 	import HostListingsGrid from '#lib/components/HostListingsGrid.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -33,7 +36,6 @@
 
 	const PUBLIC_TABS = [
 		{ value: 'wishlists', label: 'Wishlists' },
-		{ value: 'trips', label: 'Trips', manual: true },
 		{ value: 'listings', label: 'Listings' },
 		{ value: 'reviews', label: 'Reviews' }
 	];
@@ -50,9 +52,14 @@
 	let staysLoaded = $state(false);
 	let publicTab = $state('wishlists');
 	let copied = $state(false);
+	let cover = $state<HTMLElement>();
 	let bannerOpen = $state(false);
 	let hintDismissed = $state(true);
+	let photoEditShown = $state(false);
+	let photoOpen = $state(false);
 	let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+	let publicId = $state('');
+	const publicHref = $derived(publicId ? resolve('/users/[id]', { id: publicId }) : undefined);
 
 	const fullName = $derived.by(() => {
 		const trimmed = user?.fullName?.trim();
@@ -108,6 +115,23 @@
 	});
 
 	$effect(() => {
+		if (!ctx.auth.userId) return;
+		let current = true;
+		publicId = '';
+		getOwnProfile().then(
+			(own) => {
+				if (current) publicId = own.id;
+			},
+			() => {
+				if (current) publicId = '';
+			}
+		);
+		return () => {
+			current = false;
+		};
+	});
+
+	$effect(() => {
 		if (!ctx.auth.userId || publicTab !== 'listings') return;
 		dependOn(pmsImports.count);
 		dependOn(listingsAttempt);
@@ -139,10 +163,6 @@
 		});
 	});
 
-	function openTab(tab: string) {
-		if (tab === 'trips') void goto(tripsHref());
-	}
-
 	function retryListings() {
 		listingsFailure = null;
 		listingsAttempt += 1;
@@ -161,9 +181,24 @@
 		}
 	}
 
+	function editPhoto() {
+		if (!photoEditShown && window.matchMedia('(hover: none)').matches) {
+			photoEditShown = true;
+			return;
+		}
+		photoEditShown = false;
+		photoOpen = true;
+	}
+
+	function hidePhotoEditOutside(event: MouseEvent) {
+		if (event.target instanceof Element && event.target.closest('.avatar-edit')) return;
+		photoEditShown = false;
+	}
+
 	async function share() {
+		if (!publicHref) return;
 		try {
-			await navigator.clipboard.writeText(window.location.href);
+			await navigator.clipboard.writeText(new URL(publicHref, window.location.origin).href);
 			copied = true;
 			clearTimeout(copiedTimer);
 			copiedTimer = setTimeout(() => (copied = false), COPIED_NOTICE_MS);
@@ -173,12 +208,15 @@
 	}
 </script>
 
+<svelte:window onclick={hidePhotoEditOutside} />
+
 <svelte:head>
 	<title>{fullName} · Better Guests</title>
 </svelte:head>
 
 <div class="page">
-	<SiteBar back placement="fixed" overlay />
+	<span class="toolbar-ground" aria-hidden="true"></span>
+	<SiteBar back placement="fixed" overlay clearOver={cover} />
 
 	<main class="content">
 		{#if !ready}
@@ -190,8 +228,10 @@
 		{:else if user}
 			<section class="hero" aria-label="You">
 				<button
+					bind:this={cover}
 					type="button"
 					class="cover"
+					class:pictured={banner.src !== ''}
 					aria-label="Change your banner"
 					style:background-image={banner.src ? `url("${banner.src}")` : undefined}
 					onclick={() => {
@@ -206,10 +246,9 @@
 						<button
 							type="button"
 							class="avatar-edit"
+							class:shown={photoEditShown}
 							aria-label="Change your photo"
-							onclick={() => {
-								openSettings('profile');
-							}}
+							onclick={editPhoto}
 						>
 							<span class="edit-chip" aria-hidden="true"><Icon name="pencil" size={18} /></span>
 						</button>
@@ -219,7 +258,7 @@
 							<span class="name-text">{fullName}</span>
 							{#if verified}
 								<span class="verified-badge" role="img" aria-label="ID verified">
-									<Stamp size={28} color="var(--bg-verified-ink)" />
+									<Stamp size={28} color="var(--bg-bubble-sent)" />
 									<span class="verified-tip" aria-hidden="true">ID verified</span>
 								</span>
 							{/if}
@@ -278,16 +317,23 @@
 						<Segmented
 							options={PUBLIC_TABS}
 							bind:value={publicTab}
-							onchange={openTab}
 							label="Profile sections"
 							fullWidth={false}
 						/>
 					</div>
 					<div class="bar-right">
+						{#if publicHref}
+							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+							<a class="round share" href={publicHref} aria-label="View public profile">
+								<Icon name="eye" size={20} />
+								<span class="share-label">View public profile</span>
+							</a>
+						{/if}
 						<button
 							type="button"
 							class="round share"
 							aria-label={copied ? 'Link copied' : 'Share profile'}
+							disabled={!publicHref}
 							onclick={() => {
 								void share();
 							}}
@@ -299,12 +345,27 @@
 				</div>
 			</section>
 
-			<BannerCropper
+			<PhotoCropper
 				bind:open={bannerOpen}
-				hasBanner={banner.src !== ''}
+				title="Change your banner"
+				saveLabel="Save banner"
+				saveFailure="We could not save that banner. Try again."
+				aspect={4.4}
+				outputWidth={1600}
+				maxMegabytes={15}
+				removal={banner.src
+					? {
+							label: 'Remove banner',
+							title: 'Remove banner?',
+							message: 'Your profile goes back to having no banner.',
+							failure: 'We could not remove that banner. Try again.'
+						}
+					: undefined}
 				onsave={saveBanner}
 				onremove={clearBanner}
 			/>
+
+			<ProfilePhotoCropper bind:open={photoOpen} />
 
 			<div
 				id="profile-panel"
@@ -315,7 +376,7 @@
 				{#if publicTab === 'listings'}
 					<div class={hostListings?.length ? 'hosting' : 'first-listing'}>
 						<div class="pms">
-							<PmsPrompt onimported={notePmsImport} />
+							<PmsPrompt framed onimported={notePmsImport} />
 						</div>
 						{#if hostListings === null && listingsFailure}
 							<ProblemScreen error={listingsFailure} onretry={retryListings} />
@@ -365,6 +426,7 @@
 		align-items: center;
 		min-height: 100dvh;
 		overflow-x: clip;
+		background: var(--bg-ground);
 	}
 	.content {
 		display: flex;
@@ -381,6 +443,22 @@
 		height: 120px;
 		background: linear-gradient(180deg, rgba(31, 27, 22, 0.4), rgba(31, 27, 22, 0));
 		pointer-events: none;
+	}
+	@media (max-width: 720px) {
+		:global(html:has(.site-bar.over-photo):has(.cover)),
+		:global(html:has(.site-bar.over-photo):has(.cover) body) {
+			background-color: var(--bg-accent);
+		}
+		:global(html:has(.site-bar.over-photo):has(.cover.pictured)),
+		:global(html:has(.site-bar.over-photo):has(.cover.pictured) body) {
+			background-color: #1f1b16;
+		}
+		.cover::before {
+			background: linear-gradient(180deg, var(--bg-accent), transparent);
+		}
+		.cover.pictured::before {
+			background: linear-gradient(180deg, #1f1b16, rgba(31, 27, 22, 0));
+		}
 	}
 	.serif {
 		margin: 0;
@@ -467,8 +545,10 @@
 			backdrop-filter var(--bg-hover-time) var(--bg-hover-ease);
 	}
 	.avatar-edit:hover,
-	.avatar-edit:focus-visible {
-		background: color-mix(in srgb, var(--bg-ground) 30%, transparent);
+	.avatar-edit:focus-visible,
+	.avatar-edit.shown {
+		background: rgba(21, 18, 15, 0.32);
+		-webkit-backdrop-filter: blur(6px);
 		backdrop-filter: blur(6px);
 	}
 	.avatar-edit .edit-chip {
@@ -484,9 +564,17 @@
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 3px;
 	}
+	.avatar-edit.shown .edit-chip {
+		opacity: 1;
+	}
 	@media (hover: none) {
-		.avatar-edit .edit-chip {
-			opacity: 1;
+		.avatar-edit:hover:not(.shown) {
+			background: transparent;
+			-webkit-backdrop-filter: none;
+			backdrop-filter: none;
+		}
+		.avatar-edit:hover:not(.shown) .edit-chip {
+			opacity: 0;
 		}
 	}
 	.id {
@@ -540,7 +628,7 @@
 		z-index: 5;
 		padding: 6px 12px;
 		border-radius: 10px;
-		background: var(--bg-verified-ink);
+		background: var(--bg-bubble-sent);
 		color: #ffffff;
 		font-family: var(--bg-sans);
 		font-size: 13px;
@@ -563,7 +651,7 @@
 		width: 10px;
 		height: 10px;
 		border-radius: 2px;
-		background: var(--bg-verified-ink);
+		background: var(--bg-bubble-sent);
 		transform: translateX(-50%) rotate(45deg);
 	}
 	.verified-badge:hover .verified-tip,
@@ -620,6 +708,7 @@
 		display: flex;
 		align-items: center;
 		gap: 12px;
+		box-sizing: border-box;
 		width: max-content;
 		max-width: min(420px, calc(100vw - 2 * var(--bg-page-x)));
 		padding: 12px 12px 12px 18px;
@@ -715,6 +804,9 @@
 		width: 52px;
 		padding: 0;
 	}
+	a.round {
+		text-decoration: none;
+	}
 	.share-label {
 		display: none;
 	}
@@ -741,26 +833,28 @@
 		.cover,
 		.skeleton .bone.banner {
 			width: calc(100% + 2 * var(--bg-page-x));
-			height: 220px;
+			height: calc(150px + env(safe-area-inset-top));
 			margin: -8px calc(-1 * var(--bg-page-x)) 0;
 			border-radius: 0;
 		}
 		.id {
 			gap: 12px;
-			margin: -27px 0 0 0;
+			margin: -27px 0 0 -4px;
 		}
 		.ring :global(.bg-avatar) {
-			width: 72px;
-			height: 72px;
-			font-size: 32px;
+			width: 80px;
+			height: 80px;
+			font-size: 34px;
 		}
 		.who {
-			flex: 1 1 auto;
+			flex: 1 1 0;
 		}
 		.name {
 			flex-wrap: nowrap;
 			gap: 8px;
-			font-size: 20px;
+			font-size: 24px;
+			font-weight: 600;
+			letter-spacing: -0.03em;
 		}
 		.name-text {
 			min-width: 0;
@@ -769,13 +863,16 @@
 			white-space: nowrap;
 		}
 		.meta {
-			font-size: 12px;
+			font-size: 13px;
+		}
+		.about {
+			padding-inline: 0;
 		}
 		.content {
-			gap: 56px;
+			gap: 20px;
 		}
 		.bar {
-			gap: 56px 12px;
+			gap: 20px 8px;
 			grid-template-columns: 1fr auto;
 			grid-template-areas:
 				'left right'
@@ -787,10 +884,65 @@
 		.bar-left .pill {
 			width: 100%;
 		}
+		.bar .pill,
+		.bar .round {
+			position: relative;
+			height: 40px;
+			font-size: 15px;
+			font-weight: 600;
+		}
+		.bar .round {
+			width: 40px;
+		}
+		.bar .pill::after,
+		.bar .round::after {
+			content: '';
+			position: absolute;
+			inset: -3px;
+		}
+		.bar-right {
+			gap: 8px;
+		}
 		.bar-mid {
 			grid-area: mid;
 			display: flex;
 			justify-content: center;
+			margin-inline: calc(-1 * var(--bg-page-x));
+		}
+		.bar-mid :global(.bg-segmented) {
+			display: grid;
+			gap: 0;
+			width: 100%;
+			padding: 0;
+			border-radius: 0;
+			box-shadow: inset 0 -1px 0 var(--bg-hairline);
+		}
+		.bar-mid :global(.bg-segmented .thumb) {
+			top: auto;
+			height: 2px;
+			bottom: 0;
+			border-radius: 0;
+			background: var(--bg-ink);
+		}
+		.bar-mid :global(.bg-segmented button) {
+			border-radius: 0;
+			background: transparent;
+			color: var(--bg-ink-2);
+		}
+		.bar-mid :global(.bg-segmented button.selected) {
+			background: transparent;
+			color: var(--bg-ink);
+			font-weight: 600;
+		}
+		.bar-mid :global(.bg-segmented:not(.has-thumb) button.selected) {
+			box-shadow: inset 0 -2px 0 var(--bg-ink);
+		}
+		.bar-mid :global(.bg-segmented button:focus-visible) {
+			outline: 2px solid var(--bg-focus);
+			outline-offset: -4px;
+		}
+		.public {
+			--bg-state-min-height: 0;
 		}
 		.bar-left {
 			grid-area: left;

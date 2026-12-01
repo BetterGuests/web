@@ -141,12 +141,13 @@
 		['sand', 'Sand', 'Accent fill, counts'],
 		['sand-ink', 'Sand ink', 'Text on sand'],
 		['accent', 'Orange 600', 'Large italics, marks, fills'],
-		['verified', 'Green 500', 'Verified and savings only'],
+		['verified', 'Green 500', 'Savings and success only'],
 		['error', 'Rust', 'Errors, declines']
 	];
 
-	const variants: ('primary' | 'secondary' | 'accent' | 'ghost' | 'link')[] = [
+	const variants: ('primary' | 'approve' | 'secondary' | 'accent' | 'ghost' | 'link')[] = [
 		'primary',
+		'approve',
 		'secondary',
 		'accent',
 		'ghost',
@@ -310,8 +311,8 @@
 		<div class="section-head">
 			<h2 id="color-h" class="serif">Color</h2>
 			<p class="meta">
-				Warm paper, espresso ink, two accents. Orange speaks; green means verified or savings and
-				nothing else.
+				Warm paper, espresso ink, two accents. Orange speaks; blue marks verified IDs and alerts,
+				green means savings.
 			</p>
 		</div>
 		<ul class="swatches">
@@ -329,7 +330,8 @@
 		<div class="section-head">
 			<h2 id="button-h" class="serif">Button</h2>
 			<p class="meta">
-				Every control is a pill. Hover and press take 160ms, eased out. Nothing bounces.
+				Every control is a pill. On hover, leather buttons darken and their labels shine. Nothing
+				bounces.
 			</p>
 		</div>
 		<div class="card">
@@ -344,7 +346,11 @@
 							>{variant.charAt(0).toUpperCase() + variant.slice(1)}</span
 						>
 						{#each sizes as size (size)}
-							<span role="cell"><Button {variant} {size}>Request to book</Button></span>
+							<span role="cell"
+								><Button {variant} {size}
+									>{variant === 'approve' ? 'Approve' : 'Request to book'}</Button
+								></span
+							>
 						{/each}
 					</div>
 				{/each}

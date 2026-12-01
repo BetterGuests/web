@@ -1,8 +1,10 @@
 <script lang="ts">
-	import { tick, untrack } from 'svelte';
+	import ErrorToast from '#lib/components/ErrorToast.svelte';
+	import { untrack } from 'svelte';
 	import { beforeNavigate } from '$app/navigation';
 	import { Button } from '#lib/brand/index.ts';
 	import AutoMessageForm from '#lib/components/AutoMessageForm.svelte';
+	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import {
 		hasChanges,
@@ -35,8 +37,6 @@
 	let shown = $state<Editing | null>(null);
 	let original = $state.raw<AutoMessageDraft | null>(null);
 	let asking = $state(false);
-	let keepButton = $state<HTMLElement>();
-	let returnTo: HTMLElement | null = null;
 
 	const dirty = $derived(Boolean(shown && original && hasChanges(original, shown.draft)));
 	const complete = $derived(Boolean(shown && isComplete(shown.draft)));
@@ -53,24 +53,10 @@
 		});
 	});
 
-	async function askToDiscard() {
-		if (document.activeElement instanceof HTMLElement && !asking) {
-			returnTo = document.activeElement;
-		}
-		asking = true;
-		await tick();
-		keepButton?.querySelector('button')?.focus();
-	}
-
-	function keepEditing() {
-		asking = false;
-		returnTo?.focus();
-	}
-
 	function canClose(): boolean {
 		if (saving) return false;
 		if (!dirty) return true;
-		void askToDiscard();
+		asking = true;
 		return false;
 	}
 
@@ -87,12 +73,6 @@
 		if (complete && !saving) onsave();
 	}
 
-	function handleKey(event: KeyboardEvent) {
-		if (!asking || event.key !== 'Escape') return;
-		event.preventDefault();
-		keepEditing();
-	}
-
 	beforeNavigate((navigation) => {
 		if (!open) return;
 		if (!dirty) {
@@ -100,7 +80,7 @@
 			return;
 		}
 		navigation.cancel();
-		if (!navigation.willUnload) void askToDiscard();
+		if (!navigation.willUnload) asking = true;
 	});
 </script>
 
@@ -111,36 +91,32 @@
 		{/key}
 	{/if}
 	{#snippet footer()}
-		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<div onkeydown={handleKey}>
-			{#if asking}
-				<div class="ask" role="group" aria-labelledby="{formId}-ask">
-					<p id="{formId}-ask" role="alert">Discard your changes?</p>
-					<div class="actions">
-						<span bind:this={keepButton}>
-							<Button variant="secondary" size="md" onclick={keepEditing}>Keep editing</Button>
-						</span>
-						<Button variant="danger" size="md" onclick={dismiss}>Discard</Button>
-					</div>
-				</div>
-			{:else}
-				{#if problem}<p class="problem" role="alert">{problem}</p>{/if}
-				<div class="actions">
-					{#if shown?.id}
-						<span class="delete">
-							<Button variant="danger" size="md" disabled={saving} onclick={ondelete}>Delete</Button
-							>
-						</span>
-					{/if}
-					<Button variant="ghost" size="md" disabled={saving} onclick={cancel}>Cancel</Button>
-					<Button type="submit" form={formId} size="md" loading={saving} disabled={!complete}>
-						Save
-					</Button>
-				</div>
+		<ErrorToast message={problem} />
+		<div class="actions">
+			{#if shown?.id}
+				<span class="delete">
+					<Button variant="danger" size="md" disabled={saving} onclick={ondelete}>Delete</Button>
+				</span>
 			{/if}
+			<Button variant="ghost" size="md" disabled={saving} onclick={cancel}>Cancel</Button>
+			<Button type="submit" form={formId} size="md" loading={saving} disabled={!complete}>
+				Save
+			</Button>
 		</div>
 	{/snippet}
 </Modal>
+
+<ConfirmDelete
+	bind:open={asking}
+	title="Discard your changes?"
+	message="What you changed in this message will be lost."
+	confirmLabel="Discard"
+	cancelLabel="Keep editing"
+	onconfirm={() => {
+		asking = false;
+		dismiss();
+	}}
+/>
 
 <style>
 	.actions {
@@ -151,29 +127,5 @@
 	}
 	.delete {
 		margin-right: auto;
-	}
-	.ask {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 8px 16px;
-	}
-	.ask .actions {
-		margin-left: auto;
-	}
-	p {
-		margin: 0;
-		font-size: 15px;
-	}
-	.problem {
-		margin-bottom: 8px;
-		color: var(--bg-error);
-		font-size: 14px;
-	}
-	@media (prefers-reduced-motion: no-preference) {
-		.ask {
-			animation: bg-row-in var(--motion-base) var(--ease-out);
-		}
 	}
 </style>
