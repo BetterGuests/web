@@ -11,7 +11,7 @@ import { guestsFromText, whenFromText } from '#lib/stays/searchText.ts';
 import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
 import type { Search } from '#lib/stays/types.ts';
 
-const ROUTE_MISSING = 404;
+const SWITCHED_OFF: readonly number[] = [401, 404];
 const NOT_UNDERSTOOD = 422;
 
 export const smartSearch = $state({ busy: false });
@@ -44,7 +44,7 @@ async function describeSearch(search: Search, text: string): Promise<void> {
 		if (notice) showToast(notice, { tone: 'info' });
 	} catch (failure) {
 		const { status } = failureOf(failure);
-		if (status === ROUTE_MISSING) {
+		if (SWITCHED_OFF.includes(status)) {
 			await showResults(search, new SvelteURLSearchParams({ where: text }));
 			return;
 		}
