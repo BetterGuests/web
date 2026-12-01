@@ -1,10 +1,9 @@
 <script lang="ts">
 	import CloseButton from '#lib/brand/components/CloseButton.svelte';
 	import { tick } from 'svelte';
-	import { cubicIn, cubicOut } from 'svelte/easing';
-	import { fade, type TransitionConfig } from 'svelte/transition';
+	import Modal from '#lib/components/Modal.svelte';
 	import NotificationList from '#lib/components/NotificationList.svelte';
-	import { cssMs, motionMs, popIn, popOut, prefersReducedMotion } from '#lib/ui/motion.ts';
+	import { popIn, popOut } from '#lib/ui/motion.ts';
 	import { closeNotifications, notificationsOverlay } from '#lib/ui/notificationsOverlay.svelte.ts';
 
 	const SHEET_QUERY = '(max-width: 720px)';
@@ -36,7 +35,7 @@
 	});
 
 	$effect(() => {
-		if (!notificationsOverlay.open) return;
+		if (!notificationsOverlay.open || sheet) return;
 		returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 		void tick().then(() => panel?.focus({ preventScroll: true }));
 		return () => {
@@ -46,7 +45,7 @@
 	});
 
 	function handleKey(event: KeyboardEvent) {
-		if (notificationsOverlay.open && event.key === 'Escape') closeNotifications();
+		if (!sheet && notificationsOverlay.open && event.key === 'Escape') closeNotifications();
 	}
 
 	function handlePointer(event: PointerEvent) {
@@ -56,49 +55,27 @@
 		if (target.closest('[data-notifications-panel], [data-notifications-anchor]')) return;
 		closeNotifications();
 	}
-
-	function sheetSlide(entering: boolean) {
-		return (): TransitionConfig => ({
-			duration: prefersReducedMotion()
-				? 0
-				: entering
-					? cssMs('--spring-sheet-time', 400)
-					: cssMs('--motion-base', 200),
-			easing: entering ? cubicOut : cubicIn,
-			css: (_t: number, u: number) => `transform: translateY(${u * 100}%)`
-		});
-	}
-
-	const enter = (node: HTMLElement) => (sheet ? sheetSlide(true)() : popIn(node));
-	const leave = (node: HTMLElement) => (sheet ? sheetSlide(false)() : popOut(node));
 </script>
 
 <svelte:window onkeydown={handleKey} onpointerdown={handlePointer} />
 
-{#if notificationsOverlay.open}
-	{#if sheet}
-		<div
-			class="scrim"
-			aria-hidden="true"
-			onclick={closeNotifications}
-			transition:fade={{ duration: motionMs(200) }}
-		></div>
-	{/if}
+{#if sheet}
+	<Modal open={notificationsOverlay.open} title="Notifications" sheet onclose={closeNotifications}>
+		<NotificationList onopen={closeNotifications} />
+	</Modal>
+{:else if notificationsOverlay.open}
 	<div
 		class="panel"
-		class:sheet
 		data-notifications-panel
 		role="dialog"
-		aria-modal={sheet}
 		aria-label="Notifications"
 		tabindex="-1"
 		style:top={besideMenu ? `${besideMenu.top}px` : undefined}
 		style:right={besideMenu ? `${besideMenu.right}px` : undefined}
 		bind:this={panel}
-		in:enter
-		out:leave
+		in:popIn
+		out:popOut
 	>
-		{#if sheet}<div class="grabber" aria-hidden="true"></div>{/if}
 		<header>
 			<CloseButton onclick={closeNotifications} />
 			<h2>Notifications</h2>
@@ -110,15 +87,6 @@
 {/if}
 
 <style>
-	:global(body:has(.panel.sheet[data-notifications-panel])) {
-		overflow: hidden;
-	}
-	.scrim {
-		position: fixed;
-		inset: 0;
-		z-index: 80;
-		background: rgba(21, 18, 15, 0.55);
-	}
 	.panel {
 		position: fixed;
 		top: 84px;
@@ -130,7 +98,7 @@
 		width: 440px;
 		max-height: min(640px, calc(100dvh - 108px));
 		overflow: hidden;
-		border-radius: 28px;
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		color: var(--bg-ink);
 		box-shadow: var(--bg-shadow-floating);
@@ -138,28 +106,11 @@
 	.panel:focus {
 		outline: none;
 	}
-	.panel.sheet {
-		top: auto;
-		right: 0;
-		bottom: 0;
-		left: 0;
-		width: 100%;
-		max-height: 88dvh;
-		padding-bottom: env(safe-area-inset-bottom);
-		border-radius: var(--bg-radius-sheet) var(--bg-radius-sheet) 0 0;
-	}
-	.grabber {
-		width: 36px;
-		height: 5px;
-		margin: 8px auto 0;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-hairline);
-	}
 	header {
 		display: flex;
 		align-items: center;
 		gap: 12px;
-		padding: 16px 16px 8px;
+		padding: 12px;
 	}
 	h2 {
 		margin: 0;
