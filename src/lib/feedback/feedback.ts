@@ -36,10 +36,6 @@ export function stepForPath(pathname: string): FeedbackStep {
 	return STEP_PATHS.find(([pattern]) => pattern.test(pathname))?.[1] ?? 'general';
 }
 
-export function stepLabel(step: string): string {
-	return FEEDBACK_STEPS.find((option) => option.value === step)?.label ?? 'General';
-}
-
 export function parseStep(value: string): FeedbackStep {
 	return FEEDBACK_STEPS.find((option) => option.value === value)?.value ?? 'general';
 }

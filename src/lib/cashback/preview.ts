@@ -1,4 +1,4 @@
-import { BUNDLE_AMOUNT, BUNDLE_COUNT } from './constants.ts';
+import { BUNDLE_AMOUNT } from './constants.ts';
 
 export interface PreviewTask {
 	readonly label: string;
@@ -98,8 +98,6 @@ export const PREVIEW_ROOMS: readonly PreviewRoom[] = numbered(
 );
 
 export const PREVIEW_STEPS = PREVIEW_ROOMS.flatMap((room) => room.tasks).length;
-
-export const PREVIEW_MAX_BACK = BUNDLE_AMOUNT * BUNDLE_COUNT;
 
 export function isRoomEarned(room: PreviewRoom, checkedSteps: number): boolean {
 	return room.tasks.every((task) => task.step <= checkedSteps);
