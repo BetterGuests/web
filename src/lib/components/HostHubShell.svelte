@@ -141,7 +141,7 @@
 	{#snippet hostTabs()}
 		<DashboardTabs tabs={HOST_TABS} label="Hosting" fallback={HOST_TABS[0]?.href} />
 	{/snippet}
-	<SiteBar back condense center={hostTabs} />
+	<SiteBar condense center={hostTabs} />
 	{#if phase === 'loading'}
 		<HubSkeleton view={skeletonView} />
 	{:else if phase === 'error'}
