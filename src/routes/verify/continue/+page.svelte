@@ -69,7 +69,6 @@
 			it.
 		</p>
 	{:else if view === 'capture' && session}
-		<h1>Add your ID</h1>
 		<IdCapture {session} {device} onsession={updated} />
 		<p class="small">You can also finish on the screen that showed the code.</p>
 	{:else if view === 'result' && session}

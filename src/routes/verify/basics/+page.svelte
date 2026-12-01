@@ -145,101 +145,99 @@
 	{:else if !status || done}
 		<BrandLoader />
 	{:else}
-		<p class="lead">Two quick steps before your first booking. Hosts see that you’ve done both.</p>
+		<p class="lead">Step {status.phoneVerified ? 2 : 1} of 2</p>
 		<ErrorToast message={problem} />
 
-		<section class="step" aria-labelledby="phone-heading">
-			<div class="step-head">
-				<div class="step-art"><IdArt name="phone" done={status.phoneVerified} /></div>
-				<h2 id="phone-heading">1. Your mobile number</h2>
-			</div>
-			{#if status.phoneVerified}
-				<p class="done">Verified.</p>
-			{:else if !pending}
-				<form class="stack" onsubmit={(event) => void sendCode(event)} novalidate>
-					<TextField
-						label="Mobile number"
-						type="tel"
-						inputmode="tel"
-						autocomplete="tel"
-						name="phone"
-						disabled={busy !== ''}
-						bind:value={typed}
-					/>
-					<p class="fine">
-						We’ll text a one-time code to confirm it’s yours. Message and data rates may apply. We
-						don’t send marketing texts, and we keep only a scrambled form of your number to spot
-						repeat accounts.
-					</p>
-					<Button type="submit" fullWidth loading={busy === 'send'} disabled={!typed.trim()}>
-						Text me a code
-					</Button>
-				</form>
-			{:else}
-				<div class="stack">
-					<p class="lead">Enter the code we texted to <strong>{pending.phoneNumber}</strong>.</p>
-					{#key attempt}
-						<OtpInput
-							autofocus
-							length={CODE_LENGTH}
-							label="Verification code"
-							disabled={busy !== ''}
-							bind:value={code}
-							onComplete={(entered: string) => {
-								void verify(entered);
-							}}
-						/>
-					{/key}
-					<Button
-						variant="ghost"
-						size="md"
-						disabled={busy !== ''}
-						onclick={() => {
-							pending = null;
-							code = '';
-						}}>Use a different number</Button
-					>
+		{#if !status.phoneVerified}
+			<section class="step" aria-labelledby="phone-heading">
+				<div class="step-head">
+					<div class="step-art"><IdArt name="phone" /></div>
+					<h2 id="phone-heading">Your mobile number</h2>
 				</div>
-			{/if}
-		</section>
-
-		<section class="step" aria-labelledby="agreement-heading">
-			<div class="step-head">
-				<div class="step-art"><IdArt name="agreement" done={status.agreementAccepted} /></div>
-				<h2 id="agreement-heading">2. The guest agreement</h2>
-			</div>
-			{#if status.agreementAccepted}
-				<p class="done">Accepted.</p>
-			{:else if !versionMatches}
-				<Banner tone="error"
-					>This page is out of date. Reload it to see the current agreement.</Banner
-				>
-			{:else}
-				<article class="agreement" aria-label={AGREEMENT_TITLE}>
-					<h3>{AGREEMENT_TITLE}</h3>
-					{#each AGREEMENT_SECTIONS as section (section.heading)}
-						<h4>{section.heading}</h4>
-						<p>{section.body}</p>
-					{/each}
-					<p class="fine">
-						Version {AGREEMENT_VERSION}. This adds to our
-						<a href={resolve('/[slug]', { slug: 'terms' })} target="_blank">terms</a> and
-						<a href={resolve('/[slug]', { slug: 'privacy' })} target="_blank">privacy policy</a>.
-					</p>
-				</article>
-				<Checkbox bind:checked={agreed} disabled={busy !== ''}>
-					I have read and agree to the BetterGuests guest agreement.
-				</Checkbox>
-				<Button
-					fullWidth
-					loading={busy === 'agree'}
-					disabled={!agreed || !status.phoneVerified}
-					onclick={() => void agree()}
-				>
-					{status.phoneVerified ? 'Agree and continue' : 'Verify your number first'}
-				</Button>
-			{/if}
-		</section>
+				{#if !pending}
+					<form class="stack" onsubmit={(event) => void sendCode(event)} novalidate>
+						<TextField
+							label="Mobile number"
+							type="tel"
+							inputmode="tel"
+							autocomplete="tel"
+							name="phone"
+							disabled={busy !== ''}
+							bind:value={typed}
+						/>
+						<p class="fine">
+							We’ll text a one-time code to confirm it’s yours. Message and data rates may apply. We
+							don’t send marketing texts, and we keep only a scrambled form of your number to spot
+							repeat accounts.
+						</p>
+						<Button type="submit" fullWidth loading={busy === 'send'} disabled={!typed.trim()}>
+							Text me a code
+						</Button>
+					</form>
+				{:else}
+					<div class="stack">
+						<p class="lead">Enter the code we texted to <strong>{pending.phoneNumber}</strong>.</p>
+						{#key attempt}
+							<OtpInput
+								autofocus
+								length={CODE_LENGTH}
+								label="Verification code"
+								disabled={busy !== ''}
+								bind:value={code}
+								onComplete={(entered: string) => {
+									void verify(entered);
+								}}
+							/>
+						{/key}
+						<Button
+							variant="ghost"
+							size="md"
+							disabled={busy !== ''}
+							onclick={() => {
+								pending = null;
+								code = '';
+							}}>Use a different number</Button
+						>
+					</div>
+				{/if}
+			</section>
+		{:else}
+			<section class="step" aria-labelledby="agreement-heading">
+				<div class="step-head">
+					<div class="step-art"><IdArt name="agreement" /></div>
+					<h2 id="agreement-heading">The guest agreement</h2>
+				</div>
+				{#if !versionMatches}
+					<Banner tone="error"
+						>This page is out of date. Reload it to see the current agreement.</Banner
+					>
+				{:else}
+					<article class="agreement" aria-label={AGREEMENT_TITLE}>
+						<h3>{AGREEMENT_TITLE}</h3>
+						{#each AGREEMENT_SECTIONS as section (section.heading)}
+							<h4>{section.heading}</h4>
+							<p>{section.body}</p>
+						{/each}
+						<p class="fine">
+							Version {AGREEMENT_VERSION}. This adds to our
+							<a href={resolve('/[slug]', { slug: 'terms' })} target="_blank">terms</a> and
+							<a href={resolve('/[slug]', { slug: 'privacy' })} target="_blank">privacy policy</a>.
+						</p>
+					</article>
+					<Checkbox bind:checked={agreed} disabled={busy !== ''}>
+						I have read and agree to the BetterGuests guest agreement.
+					</Checkbox>
+					<Button
+						fullWidth
+						loading={busy === 'agree'}
+						disabled={!agreed}
+						onclick={() => void agree()}
+					>
+						Agree and continue
+					</Button>
+				{/if}
+			</section>
+		{/if}
 	{/if}
 </main>
 
@@ -269,11 +267,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
-	}
-	.done {
-		margin: 0;
-		color: var(--bg-verified-ink);
-		font-weight: 600;
 	}
 	.fine {
 		margin: 0;

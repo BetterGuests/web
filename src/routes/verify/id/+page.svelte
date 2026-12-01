@@ -319,7 +319,6 @@
 			onhere={useThisDevice}
 		/>
 	{:else if view === 'capture' && session}
-		<h1>{replacing ? 'Add your new ID' : 'Add your ID'}</h1>
 		<ErrorToast {message} />
 		<IdCapture {session} {device} onsession={updated} onswitch={() => start('handoff')} />
 	{:else if view === 'result' && session}
