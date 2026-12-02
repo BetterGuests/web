@@ -6,13 +6,10 @@
 	let { view }: { view: HubSkeletonView } = $props();
 
 	const RAIL_TILES = [1, 2, 3, 4];
-	const railed = $derived(!hubSkeletonIsWide(view));
+	const railed = $derived(!hubSkeletonIsWide(view) && view !== 'overview');
 </script>
 
 <div class="hub" role="status" aria-label="Loading hosting">
-	{#if view === 'overview'}
-		<Skeleton height="clamp(180px, 30vw, 220px)" radius="var(--bg-radius-photo)" />
-	{/if}
 	{#if railed}
 		<div class="rail">
 			{#each RAIL_TILES as tile (tile)}

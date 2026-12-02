@@ -21,13 +21,6 @@
 			<Skeleton height="332px" radius="var(--bg-radius-chip)" />
 			<Skeleton height="220px" radius="var(--bg-radius-chip)" />
 		</div>
-	{:else if view === 'reviews'}
-		{#if heading}<Skeleton height="36px" width="150px" radius="12px" />{/if}
-		<div class="split even">
-			<Skeleton height="120px" radius="var(--bg-radius-card)" />
-			<Skeleton height="120px" radius="var(--bg-radius-card)" />
-		</div>
-		<Skeleton height="220px" radius="var(--bg-radius-card)" />
 	{:else if view === 'requests'}
 		{#if heading}<Skeleton height="36px" width="220px" radius="12px" />{/if}
 		<Skeleton height="330px" radius="var(--bg-radius-card)" />

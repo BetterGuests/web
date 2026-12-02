@@ -11,8 +11,7 @@
 		'/hosting/listings/[listingId]',
 		'/hosting/payouts',
 		'/hosting/requests',
-		'/hosting/reservations/[bookingId]',
-		'/hosting/reviews'
+		'/hosting/reservations/[bookingId]'
 	];
 	const inHub = $derived(HUB_ROUTES.includes(page.route.id ?? ''));
 </script>

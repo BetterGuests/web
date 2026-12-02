@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { fetchListingSetup } from '#lib/api/listingMedia.ts';
 	import Icon from '#lib/components/Icon.svelte';
@@ -8,9 +8,13 @@
 
 	interface Props {
 		listing: HostListing;
+		/** Wraps the card in a stroked, shadowed frame. */
+		framed?: boolean;
+		/** Extra content shown under the name, such as stats. */
+		children?: Snippet;
 	}
 
-	let { listing }: Props = $props();
+	let { listing, framed = false, children }: Props = $props();
 
 	const RING_RADIUS = 8;
 	const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
@@ -45,46 +49,63 @@
 	});
 </script>
 
-<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-<a class="place" {href} draggable="false">
-	<span class="cover">
-		{#if photo}
-			<img class="photo" src={photo} alt="" draggable="false" />
-		{:else}
-			<img class="house" src="/icons/house.webp" alt="" draggable="false" />
-		{/if}
-		{#if unfinished}
-			<span class="step">
-				{#if progress}
-					<svg class="ring" viewBox="0 0 20 20" aria-hidden="true">
-						<circle class="track" cx="10" cy="10" r={RING_RADIUS} />
-						<circle
-							class="fill"
-							cx="10"
-							cy="10"
-							r={RING_RADIUS}
-							stroke-dasharray={`${filled * RING_LENGTH} ${RING_LENGTH}`}
-						/>
-					</svg>
-				{/if}
-				<span class="step-label">{label}</span>
-				<Icon name="chevron" size={14} />
-			</span>
-		{/if}
-	</span>
-	<span class="name">{listing.title}</span>
-	<span class="meta">{unfinished ? listing.city : `${listing.city} · Published`}</span>
-</a>
+<div class="place" class:framed>
+	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+	<a class="link" {href} draggable="false">
+		<span class="cover">
+			{#if photo}
+				<img class="photo" src={photo} alt="" draggable="false" />
+			{:else}
+				<img class="house" src="/icons/house.webp" alt="" draggable="false" />
+			{/if}
+			{#if unfinished}
+				<span class="step">
+					{#if progress}
+						<svg class="ring" viewBox="0 0 20 20" aria-hidden="true">
+							<circle class="track" cx="10" cy="10" r={RING_RADIUS} />
+							<circle
+								class="fill"
+								cx="10"
+								cy="10"
+								r={RING_RADIUS}
+								stroke-dasharray={`${filled * RING_LENGTH} ${RING_LENGTH}`}
+							/>
+						</svg>
+					{/if}
+					<span class="step-label">{label}</span>
+					<Icon name="chevron" size={14} />
+				</span>
+			{/if}
+		</span>
+		<span class="name">{listing.title}</span>
+		<span class="meta">{unfinished ? listing.city : `${listing.city} · Published`}</span>
+	</a>
+
+	{@render children?.()}
+</div>
 
 <style>
 	.place {
+		min-width: 0;
+	}
+	.place.framed {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		padding: 12px;
+		border: 1px solid var(--bg-hairline);
+		border-radius: var(--bg-radius-card);
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-rest);
+	}
+	.link {
 		display: flex;
 		flex-direction: column;
 		gap: 4px;
 		color: inherit;
 		text-decoration: none;
 	}
-	.place:focus-visible {
+	.link:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 4px;
 		border-radius: var(--bg-radius-photo);

@@ -6,15 +6,11 @@
 	import { listHostBookings, listHostListings } from '#lib/api/hosting.ts';
 	import { listConversations, type Conversation } from '#lib/api/messages.ts';
 	import { subscribeRealtime } from '#lib/api/realtime.svelte.ts';
-	import DashboardTabs from '#lib/components/DashboardTabs.svelte';
-	import HostHero from '#lib/components/HostHero.svelte';
 	import HostRail from '#lib/components/HostRail.svelte';
 	import HubSkeleton from '#lib/components/HubSkeleton.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
-	import { HOST_TABS } from '#lib/content/dashboardTabs.ts';
 	import type { BlockedDates } from '#lib/stays/calendarSync.ts';
-	import { HOST_RUST } from '#lib/stays/hostTint.ts';
 	import { setHostHub } from '#lib/stays/hostHub.ts';
 	import { hubSkeletonIsWide, hubSkeletonView } from '#lib/stays/hubSkeleton.ts';
 	import type { HostListing } from '#lib/stays/hostListings.ts';
@@ -33,15 +29,9 @@
 	let conversations = $state<Conversation[]>([]);
 	let blocks = $state<Record<string, BlockedDates[]>>({});
 	let failure = $state<unknown>(null);
-	let heroEl = $state<HTMLElement>();
 
 	const skeletonView = $derived(hubSkeletonView(page.route.id, page.params));
-	const railed = $derived(!hubSkeletonIsWide(skeletonView));
-	const tabbed = $derived(
-		['/hosting', '/hosting/reviews', '/hosting/payouts'].includes(page.route.id ?? '')
-	);
-	const overview = $derived(page.route.id === '/hosting');
-	const tinted = $derived(overview && phase === 'ready');
+	const railed = $derived(!hubSkeletonIsWide(skeletonView) && page.route.id !== '/hosting');
 	const stayListingId = $derived(
 		bookings.find((booking) => booking.id === page.params.bookingId)?.listingId
 	);
@@ -140,38 +130,15 @@
 </svelte:head>
 
 <div class="shell">
-	{#snippet hostTabs()}
-		<DashboardTabs tabs={HOST_TABS} label="Hosting" fallback={HOST_TABS[0]?.href} />
-	{/snippet}
-	{#if tabbed}
-		<SiteBar
-			placement={tinted ? 'fixed' : 'sticky'}
-			overlay={tinted}
-			statusTint={tinted ? HOST_RUST : null}
-			clearOver={tinted ? heroEl : undefined}
-		/>
-	{:else}
-		<SiteBar condense center={hostTabs} />
-	{/if}
+	<SiteBar condense />
 	{#if phase === 'loading'}
 		<HubSkeleton view={skeletonView} />
 	{:else if phase === 'error'}
 		<div class="waiting"><ProblemScreen error={failure} onretry={load} /></div>
 	{:else}
-		{#if overview}
-			<HostHero {bookings} bind:el={heroEl} />
-		{/if}
 		<div class="hub">
 			{#if railed}
 				<HostRail {listings} {conversations} {stayListingId} />
-			{/if}
-			{#if tabbed}
-				<DashboardTabs
-					tabs={HOST_TABS}
-					label="Hosting"
-					fallback={HOST_TABS[0]?.href}
-					variant="underline"
-				/>
 			{/if}
 			<main class="detail">
 				{@render children()}

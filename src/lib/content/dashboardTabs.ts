@@ -3,12 +3,6 @@ import type { DashboardTab } from './activeTab.ts';
 
 export type { DashboardTab };
 
-export const HOST_TABS: readonly DashboardTab[] = [
-	{ label: 'Overview', href: resolve('/hosting') },
-	{ label: 'Reviews', href: resolve('/hosting/reviews') },
-	{ label: 'Payouts', href: resolve('/hosting/payouts') }
-];
-
 const ADMIN_SECTIONS: readonly DashboardTab[] = [
 	{ label: 'Reports', href: resolve('/admin/user-reports') },
 	{ label: 'Listings', href: resolve('/admin/listings') },
