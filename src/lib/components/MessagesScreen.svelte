@@ -190,9 +190,11 @@
 			min-height: 0;
 			overflow: visible;
 		}
-		.panes,
-		.chat {
+		.panes {
 			align-items: flex-start;
+			min-height: auto;
+		}
+		.chat {
 			min-height: auto;
 		}
 		.inbox {
@@ -202,7 +204,11 @@
 			overflow-y: visible;
 			padding-bottom: calc(92px + env(safe-area-inset-bottom));
 		}
+		.screen.reading {
+			min-height: 100dvh;
+		}
 		.reading .panes {
+			align-items: stretch;
 			padding-inline: 0;
 			border-top: 0;
 		}
