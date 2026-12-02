@@ -133,7 +133,9 @@
 			bookingInView = entries.at(-1)?.isIntersecting ?? true;
 		});
 		watcher.observe(bookingCard);
-		return () => watcher.disconnect();
+		return () => {
+			watcher.disconnect();
+		};
 	});
 
 	const showSectionBar = $derived(pastGallery && !bookingInView);
@@ -483,7 +485,12 @@
 		<div class="section-bar-inner">
 			<nav class="section-links" aria-label="Sections">
 				{#each SECTION_LINKS as link (link.id)}
-					<button type="button" onclick={() => jumpToSection(link.id)}>{link.label}</button>
+					<button
+						type="button"
+						onclick={() => {
+							jumpToSection(link.id);
+						}}>{link.label}</button
+					>
 				{/each}
 			</nav>
 			<div class="section-price">

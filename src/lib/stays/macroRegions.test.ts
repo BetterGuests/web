@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { groupByMacroRegion, macroRegionNamed, placeAround, staysInMacroRegion } from './macroRegions.ts';
+import {
+	groupByMacroRegion,
+	macroRegionNamed,
+	placeAround,
+	staysInMacroRegion
+} from './macroRegions.ts';
 
 const maui = { location: 'Kihei, HI', coords: { lat: 20.7, lon: -156.4 } };
 const denver = { location: 'Denver, Colorado', coords: { lat: 39.7, lon: -105 } };
