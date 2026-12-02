@@ -12,8 +12,7 @@
 	import SiteBar from '#lib/components/SiteBar.svelte';
 	import { createSearch } from '#lib/stays/search.svelte.ts';
 	import LazyRow from '#lib/components/LazyRow.svelte';
-	import { groupByMacroRegion } from '#lib/stays/macroRegions.ts';
-	import type { MacroRegionGroup } from '#lib/stays/types.ts';
+	import { groupByPlace, type PlaceGroup } from '#lib/stays/placeGroups.ts';
 	import { openHowItWorks } from '#lib/content/howItWorks.svelte.ts';
 	import { tileFields } from '#lib/stays/stayPricing.ts';
 	import { toggleSavedStay } from '#lib/stays/saveToWishlist.svelte.ts';
@@ -67,15 +66,15 @@
 	});
 
 	const rowTitle = (group: { title: string }) => group.title;
-	const rowHref = (group: { name: string }) => `/map?where=${encodeURIComponent(group.name)}`;
-	const rowLabel = (group: { name: string }) => `See all stays in ${group.name}`;
+	const rowHref = (group: { href: string }) => group.href;
+	const rowLabel = (group: { title: string }) => `See all: ${group.title}`;
 
 	const LOADING_ROWS = [0, 1];
 
 	let { data }: PageProps = $props();
 
 	let status = $state<'loading' | 'ready' | 'failed'>('loading');
-	let cityGroups = $state<MacroRegionGroup<ReturnType<typeof cardOf>>[]>([]);
+	let cityGroups = $state<PlaceGroup<ReturnType<typeof cardOf>>[]>([]);
 
 	$effect(() => {
 		const pending = data.stays;
@@ -84,7 +83,10 @@
 		void pending.then(
 			(stays) => {
 				if (!current) return;
-				cityGroups = groupByMacroRegion(stays.map(cardOf));
+				cityGroups = groupByPlace(stays).map((group) => ({
+					...group,
+					items: group.items.map(cardOf)
+				}));
 				status = 'ready';
 			},
 			() => {

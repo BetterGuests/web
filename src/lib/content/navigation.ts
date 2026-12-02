@@ -28,8 +28,8 @@ export function mainNav(hosting: boolean): NavItem[] {
 	return [NAV.trips, NAV.messages, NAV.wishlists, ...(hosting ? [NAV.hosting] : []), NAV.profile];
 }
 
-export function tabBarNav(hosting: boolean): NavItem[] {
-	return [NAV.explore, ...(hosting ? [NAV.hosting] : []), NAV.trips, NAV.messages, NAV.profile];
+export function tabBarNav(): NavItem[] {
+	return [NAV.explore, NAV.wishlists, NAV.trips, NAV.messages, NAV.profile];
 }
 
 export function navAlerts(

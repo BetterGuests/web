@@ -124,6 +124,32 @@
 		if (driftsByScript) scrolled = window.scrollY;
 	}
 
+	let bookingCard = $state<HTMLElement>();
+	let bookingInView = $state(true);
+
+	$effect(() => {
+		if (!bookingCard) return;
+		const watcher = new IntersectionObserver((entries) => {
+			bookingInView = entries.at(-1)?.isIntersecting ?? true;
+		});
+		watcher.observe(bookingCard);
+		return () => watcher.disconnect();
+	});
+
+	const showSectionBar = $derived(pastGallery && !bookingInView);
+
+	const SECTION_LINKS = [
+		{ id: 'photos', label: 'Photos' },
+		{ id: 'rooms', label: 'Rooms' },
+		{ id: 'amenities', label: 'Amenities' },
+		{ id: 'reviews', label: 'Reviews' },
+		{ id: 'location', label: 'Location' }
+	];
+
+	function jumpToSection(id: string) {
+		document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+	}
+
 	let bedroomRow = $state<HTMLElement>();
 	let bedroomsMore = $state(false);
 
@@ -453,6 +479,33 @@
 		</button>
 	{/snippet}
 
+	<div class="section-bar" class:shown={showSectionBar} inert={!showSectionBar}>
+		<div class="section-bar-inner">
+			<nav class="section-links" aria-label="Sections">
+				{#each SECTION_LINKS as link (link.id)}
+					<button type="button" onclick={() => jumpToSection(link.id)}>{link.label}</button>
+				{/each}
+			</nav>
+			<div class="section-price">
+				<strong>{hasPrice ? `${formatUsd(nightly)} night` : 'Add dates for prices'}</strong>
+				{#if hasRating}
+					<span class="muted-line">
+						<Icon name="star" size={12} filled />
+						{oneDecimal(stay.rating)} · {stay.reviewCount}
+						{stay.reviewCount === 1 ? 'review' : 'reviews'}
+					</span>
+				{/if}
+			</div>
+			{#if ownership.owned}
+				<Button onclick={blockDates} size="md">Block dates</Button>
+			{:else if myTrip}
+				<Button href={myTrip.href} variant="accent" size="md">{myTrip.action}</Button>
+			{:else}
+				<Button onclick={reserve} variant="accent" size="md">Request to book</Button>
+			{/if}
+		</div>
+	</div>
+
 	<main class="main">
 		<div class="title-row">
 			<div class="title-text">
@@ -640,7 +693,7 @@
 				</section>
 				<hr />
 
-				<section class="block" aria-labelledby="sleep-title">
+				<section id="rooms" class="block" aria-labelledby="sleep-title">
 					<h2 id="sleep-title" class="serif">Where you’ll sleep</h2>
 					<p class="muted-line">{stay.bedsLabel}</p>
 					<div class="bedrooms-frame">
@@ -828,7 +881,7 @@
 
 			<div class="sidebar" class:bar-tucked={barScroll.tucked}>
 				{@render rareFindCard()}
-				<aside id="booking" class="booking" aria-label="Book this stay">
+				<aside id="booking" class="booking" aria-label="Book this stay" bind:this={bookingCard}>
 					{#if hasPrice}
 						<div class="price-row">
 							<span class="serif price">{formatUsd(nightly)}</span>
@@ -1930,6 +1983,84 @@
 
 	.reserve-bar {
 		display: none;
+	}
+
+	.section-bar {
+		display: none;
+	}
+	#photos,
+	#rooms,
+	#amenities,
+	#reviews,
+	#location {
+		scroll-margin-top: 96px;
+	}
+	@media (min-width: 901px) {
+		.section-bar {
+			position: fixed;
+			top: 0;
+			right: 0;
+			left: 0;
+			z-index: 30;
+			display: block;
+			background: var(--bg-ground);
+			box-shadow: 0 1px 0 var(--bg-hairline);
+			transform: translateY(-100%);
+			visibility: hidden;
+		}
+		.section-bar.shown {
+			transform: none;
+			visibility: visible;
+		}
+		.section-bar-inner {
+			box-sizing: border-box;
+			display: flex;
+			align-items: center;
+			gap: 32px;
+			width: 100%;
+			max-width: calc(var(--bg-detail-max) + 2 * var(--bg-page-x));
+			margin-inline: auto;
+			padding: 12px var(--bg-page-x);
+		}
+		.section-links {
+			display: flex;
+			flex: 1 1 0;
+			gap: 8px;
+			min-width: 0;
+		}
+		.section-links button {
+			padding: 8px 12px;
+			border: 0;
+			border-radius: var(--bg-radius-pill);
+			background: transparent;
+			color: inherit;
+			font: inherit;
+			font-size: 15px;
+			cursor: pointer;
+		}
+		.section-links button:focus-visible {
+			outline: 2px solid var(--bg-focus);
+			outline-offset: 2px;
+		}
+		.section-price {
+			display: flex;
+			flex-direction: column;
+			align-items: flex-end;
+			gap: 2px;
+			font-size: 16px;
+		}
+		@media (hover: hover) {
+			.section-links button:hover {
+				background: var(--bg-sunken);
+			}
+		}
+		@media (prefers-reduced-motion: no-preference) {
+			.section-bar {
+				transition:
+					transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
+					visibility 240ms;
+			}
+		}
 	}
 
 	.prose {

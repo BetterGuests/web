@@ -5,6 +5,7 @@
 	import { cubicOut } from 'svelte/easing';
 	import { motionMs } from '#lib/ui/motion.ts';
 	import CloseButton from '#lib/brand/components/CloseButton.svelte';
+	import Segmented from '#lib/brand/components/Segmented.svelte';
 	import RangeCalendar from '#lib/components/RangeCalendar.svelte';
 	import { debounce } from '#lib/ui/debounce.ts';
 	import { CITY_PLACES, artFor } from '#lib/stays/cityArt.ts';
@@ -13,6 +14,10 @@
 	import { upcomingMonthTiles } from '#lib/stays/calendar.ts';
 	import type { CityArt, Search, SearchPanel } from '#lib/stays/types.ts';
 
+	const DATE_MODES = [
+		{ value: 'dates', label: 'Dates' },
+		{ value: 'flex', label: 'Flexible' }
+	];
 	const WHO_DELAY_MS = 500;
 	const MAX_DROPDOWN_ITEMS = 6;
 	const MAX_RECENTS = 4;
@@ -174,19 +179,14 @@
 			</ul>
 		{/if}
 	{:else if current === 'when'}
-		<div class="seg" role="group" aria-label="Date mode">
-			<button
-				type="button"
-				class:on={criteria.dateMode === 'dates'}
-				aria-pressed={criteria.dateMode === 'dates'}
-				onclick={() => (criteria.dateMode = 'dates')}>Dates</button
-			>
-			<button
-				type="button"
-				class:on={criteria.dateMode === 'flex'}
-				aria-pressed={criteria.dateMode === 'flex'}
-				onclick={() => (criteria.dateMode = 'flex')}>Flexible</button
-			>
+		<div class="seg">
+			<Segmented
+				label="Date mode"
+				mode="radio"
+				options={DATE_MODES}
+				value={criteria.dateMode}
+				onchange={(mode) => (criteria.dateMode = mode === 'flex' ? 'flex' : 'dates')}
+			/>
 		</div>
 
 		{#if criteria.dateMode === 'dates'}
@@ -498,12 +498,12 @@
 		display: flex;
 		align-self: center;
 		box-sizing: border-box;
-		width: 220px;
+		width: 320px;
 		max-width: calc(100% - 48px);
 		margin: 4px auto 8px;
-		padding: 3px;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-sunken);
+	}
+	.seg :global(.bg-segmented) {
+		width: 100%;
 	}
 	.panel .seg {
 		margin: 0 auto;
@@ -513,29 +513,6 @@
 		width: 100%;
 		max-width: none;
 		margin: 0 0 -10px;
-	}
-	.seg button {
-		transition:
-			background-color 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
-			box-shadow 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
-			border-color 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
-			color 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
-			opacity 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
-		flex: 1;
-		height: 28px;
-		border: 0;
-		border-radius: var(--bg-radius-pill);
-		background: transparent;
-		color: var(--bg-ink-2);
-		font: inherit;
-		font-size: 12px;
-		font-weight: 500;
-		cursor: pointer;
-	}
-	.seg button.on {
-		background: var(--bg-card);
-		color: var(--bg-ink);
-		box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 	}
 
 	.flex-row {
@@ -743,8 +720,7 @@
 
 	.place,
 	.chip,
-	.tile,
-	.seg button {
+	.tile {
 		transition:
 			background-color 220ms var(--ease-out),
 			border-color 220ms var(--ease-out),
@@ -764,10 +740,6 @@
 			border-color: var(--bg-ink);
 			background: var(--bg-sunken);
 		}
-		.seg button:not(.on):hover {
-			background: color-mix(in srgb, var(--bg-ink) 7%, transparent);
-			color: var(--bg-ink);
-		}
 	}
 
 	.embedded .month-tiles {
@@ -780,10 +752,6 @@
 	}
 	.embedded .tile-year {
 		font-size: 13px;
-	}
-	.embedded .seg button {
-		height: 40px;
-		font-size: 15px;
 	}
 	.embedded .chip {
 		height: 40px;

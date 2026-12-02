@@ -2,12 +2,10 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { useClerkContext } from 'svelte-clerk/client';
-	import { untrack } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import NotificationBadge from '#lib/components/NotificationBadge.svelte';
 	import { navAlerts, tabBarNav } from '#lib/content/navigation.ts';
 	import { notificationState } from '#lib/notifications/notificationState.svelte.ts';
-	import { hostState, refreshHosting } from '#lib/stays/hostState.svelte.ts';
 
 	const ICON_SIZE = 24;
 	const PHOTO_SIZE = 26;
@@ -28,12 +26,7 @@
 
 	const ctx = useClerkContext();
 
-	$effect(() => {
-		const userId = ctx.auth.userId;
-		untrack(() => void refreshHosting(userId));
-	});
-
-	const tabs = $derived(tabBarNav(hostState.hosting));
+	const tabs = $derived(tabBarNav());
 	const photoSrc = $derived(ctx.user?.hasImage ? ctx.user.imageUrl : undefined);
 	const alerts = $derived(
 		navAlerts(notificationState.items, notificationState.messages, notificationState.unread)
@@ -47,6 +40,7 @@
 	);
 
 	function isActive(href: string) {
+		if (href === resolve('/wishlists')) return path.startsWith(href) || path.startsWith('/saved/');
 		if (href === resolve('/'))
 			return path === '/' || path.startsWith('/stays') || path.startsWith('/search');
 		return path.startsWith(href);

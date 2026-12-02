@@ -103,7 +103,8 @@ export function groupByMacroRegion<T extends LocatedItem>(
 			title,
 			items: staysInMacroRegion(items, name)
 		}))
-		.filter((group) => group.items.length > 0);
+		.filter((group) => group.items.length > 0)
+		.sort((first, second) => second.items.length - first.items.length);
 }
 
 export function macroRegionNamed(query: string): string | null {
