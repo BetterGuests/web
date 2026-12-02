@@ -40,6 +40,7 @@
 	import { loadBooked } from '#lib/api/availability.ts';
 	import { defaultSelection, type BookedRange } from '#lib/stays/availability.ts';
 	import SiteBar from '#lib/components/SiteBar.svelte';
+	import AppBanner from '#lib/components/AppBanner.svelte';
 	import ReportButton from '#lib/components/ReportButton.svelte';
 	import ReportDialog from '#lib/components/ReportDialog.svelte';
 	import { signedInToReport } from '#lib/reports/startReport.ts';
@@ -430,6 +431,7 @@
 <svelte:window onscroll={trackScroll} />
 
 <div class="page" class:over-gallery={!pastGallery}>
+	<AppBanner />
 	<SiteBar hideOnMobile back hidden={barScroll.tucked} />
 
 	{#snippet heartGlyph()}
