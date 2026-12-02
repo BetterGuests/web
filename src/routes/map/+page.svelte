@@ -868,6 +868,8 @@
 		bind:this={trayEl}
 		class:phone-list={phoneList && dragTop === null}
 		style:--tray-top="{trayTop}px"
+		style:--tray-full-top="{stageTops.full}px"
+		style:--tray-offset="{Math.max(0, trayTop - stageTops.full)}px"
 		aria-label="Stays"
 		inert={!trayOpen && !narrow}
 		style:--peek-height="{PEEK_HEIGHT}px"
@@ -1570,6 +1572,29 @@
 		}
 		.page .tray.peek:not(.dragging) .results {
 			visibility: hidden;
+		}
+	}
+	/* On phones the tray moves with transform, so dragging never re-lays-out the list. */
+	@media (max-width: 899px) {
+		.page .tray.open {
+			top: var(--tray-full-top);
+			transform: translate3d(0, var(--tray-offset), 0);
+			transition:
+				transform 320ms var(--bg-card-ease),
+				top 320ms var(--bg-card-ease);
+			will-change: transform;
+		}
+		.page .tray.open.peek:not(.dragging) {
+			top: var(--tray-full-top);
+			transform: translate3d(0, calc(var(--tray-offset) - env(safe-area-inset-bottom)), 0);
+		}
+		.page .tray.open.dragging {
+			transition: none;
+		}
+	}
+	@media (max-width: 899px) and (prefers-reduced-motion: reduce) {
+		.page .tray.open {
+			transition: none;
 		}
 	}
 	.map-failed {
