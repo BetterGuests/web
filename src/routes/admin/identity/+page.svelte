@@ -17,7 +17,9 @@
 		quality_low: 'Blurry, glare or dark photo',
 		processing_error: 'Automatic check failed; review by eye',
 		unsupported_document: 'Unsupported document',
-		under_age: 'Birth date on the ID is under 18'
+		under_age: 'Birth date on the ID is under 18',
+		name_mismatch: 'Name on the ID doesn’t match the account name',
+		name_missing: 'Account has no first and last name'
 	};
 	const REJECT_REASONS = [
 		['unreadable', 'Unreadable'],
