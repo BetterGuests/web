@@ -330,17 +330,16 @@
 <style>
 	.lists {
 		display: flex;
-		flex: 1 0 auto;
+		flex: 0 0 auto;
 		flex-direction: column;
-		justify-content: space-between;
+		align-items: flex-start;
+		justify-content: flex-start;
 		gap: 16px;
 	}
 	.groups,
 	.hidden {
+		width: 100%;
 		max-width: 720px;
-	}
-	.hidden {
-		margin-top: auto;
 	}
 	.vacant {
 		display: flex;
@@ -570,6 +569,11 @@
 		color: var(--bg-ink-2);
 		font-size: 13px;
 		font-weight: 400;
+	}
+	@media (max-width: 720px) {
+		.row {
+			border-radius: calc(var(--bg-radius-chip) + 2px);
+		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.chevron {
