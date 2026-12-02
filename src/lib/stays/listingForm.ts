@@ -40,7 +40,7 @@ export type ListingFormErrors = Partial<Record<keyof ListingForm, string>>;
 export interface ListingStep {
 	id: 'pms' | 'place' | 'access' | 'address' | 'space' | 'story';
 	heading: string;
-	lede: string;
+	lede?: string;
 	fields: readonly (keyof ListingForm)[];
 }
 
@@ -48,25 +48,23 @@ export const LISTING_STEPS: readonly [ListingStep, ...ListingStep[]] = [
 	{
 		id: 'pms',
 		heading: 'Have a property system?',
-		lede: 'Bring your places across instead of typing them.',
 		fields: []
 	},
 	{
 		id: 'place',
 		heading: 'What are you listing?',
-		lede: 'This saves a private draft. To publish, you verify your ID.',
+		lede: 'Saved as a private draft. Publishing needs a verified ID.',
 		fields: ['propertyType']
 	},
 	{
 		id: 'access',
 		heading: 'How much space do guests get?',
-		lede: 'Pick the one that matches the stay.',
 		fields: ['type']
 	},
 	{
 		id: 'address',
 		heading: 'Where is it?',
-		lede: 'Search, use your location, or tap the map. Guests only see an approximate spot.',
+		lede: 'Guests only see an approximate location.',
 		fields: [
 			'line1',
 			'line2',
@@ -81,13 +79,11 @@ export const LISTING_STEPS: readonly [ListingStep, ...ListingStep[]] = [
 	{
 		id: 'space',
 		heading: 'Rooms and guests',
-		lede: 'Set what fits comfortably and who can book.',
 		fields: ['maxGuests', 'bedrooms', 'beds', 'bathrooms', 'minimumAge']
 	},
 	{
 		id: 'story',
 		heading: 'Describe your place',
-		lede: 'A clear title and a few honest sentences work best.',
 		fields: ['title', 'description']
 	}
 ];

@@ -38,7 +38,7 @@ void test('the step starts on the part of the stay the page belongs to', () => {
 	assert.equal(stepForPath('/book/abc/pay'), 'booking');
 	assert.equal(stepForPath('/hosting/requests'), 'host_approval');
 	assert.equal(stepForPath('/trips/abc'), 'arrival');
-	assert.equal(stepForPath('/trips/abc/tasks'), 'checkout');
+	assert.equal(stepForPath('/trips/abc/checkout'), 'checkout');
 	assert.equal(stepForPath('/hosting/payouts'), 'payout');
 	assert.equal(stepForPath('/trips'), 'general');
 	assert.equal(stepForPath('/'), 'general');

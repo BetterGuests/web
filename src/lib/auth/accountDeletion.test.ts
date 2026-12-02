@@ -8,7 +8,7 @@ void test('a blocked account is told what to finish', () => {
 		blockers: [{ reason: 'payout_owed', listing_title: 'Desert House' }]
 	});
 	assert.equal(preview.allowed, false);
-	assert.match(deletionMessage(preview), /Desert House: We still owe you a payout/);
+	assert.match(deletionMessage(preview), /Desert House: You are owed a payout/);
 });
 
 void test('a host is warned that upcoming bookings are refunded', () => {

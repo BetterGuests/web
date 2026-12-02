@@ -5,6 +5,7 @@
 	import { onMount, untrack } from 'svelte';
 	import type { COETMap } from '@coet/map';
 	import { findPlace, type FoundPlace } from '#lib/stays/reverseAddress.ts';
+	import { destinationNamed } from '#lib/stays/destinations.ts';
 	import { macroRegionNamed, placeAround, staysInMacroRegion } from '#lib/stays/macroRegions.ts';
 	import { fade, fly, scale } from 'svelte/transition';
 	import { cubicOut, cubicInOut } from 'svelte/easing';
@@ -713,7 +714,12 @@
 
 	function mapPadding() {
 		const wide = viewportWidth >= TRAY_MIN_VIEWPORT;
-		return { left: trayOpen && wide ? TRAY_WIDTH + TRAY_GUTTER * 2 : 0, top: barHeight };
+		const sheetStage = trayStage === 'full' ? 'half' : trayStage;
+		return {
+			left: trayOpen && wide ? TRAY_WIDTH + TRAY_GUTTER * 2 : 0,
+			top: barHeight,
+			bottom: narrow ? Math.max(0, viewportHeight - stageTops[sheetStage]) : 0
+		};
 	}
 
 	function globeFitZoom(padding: { left: number; top: number }) {
@@ -741,6 +747,7 @@
 		const settled =
 			current.left === padding.left &&
 			current.top === padding.top &&
+			current.bottom === padding.bottom &&
 			(!atGlobe || Math.abs(map.map.getZoom() - fitZoom) < 0.01);
 		if (settled) return;
 		map.map.easeTo({
@@ -753,10 +760,6 @@
 	function clearFilters() {
 		Object.assign(filters, DEFAULT_FILTERS, { amenities: [] });
 	}
-	function closeTray() {
-		setStage('closed');
-	}
-
 	function markerHolder(content: HTMLElement) {
 		const holder = document.createElement('div');
 		holder.className = 'marker-holder';
@@ -855,6 +858,7 @@
 			bearing: 0,
 			pitch: 0
 		};
+		map.map.setPadding(mapPadding());
 		map.fly(camera, { duration: RECENTER_SECONDS, altitudeStyle: 'overviewFirst' });
 	}
 
@@ -875,7 +879,9 @@
 		}
 		if (serverSearch) return;
 		const lookup = new AbortController();
-		findPlace(query, lookup.signal)
+		const destination = destinationNamed(query);
+		const found = destination ? Promise.resolve(destination) : findPlace(query, lookup.signal);
+		found
 			.then((place) => {
 				if (!place || lookup.signal.aborted) return;
 				placeFound = true;
@@ -1038,8 +1044,6 @@
 		{search}
 		placement="fixed"
 		tucked={barTucked}
-		back
-		backHome
 		mobileQuery={NARROW_QUERY}
 		onsearch={onSearchSubmit}
 		onclear={onSearchClear}
@@ -1135,21 +1139,6 @@
 					}}
 				></button>
 			{/if}
-			<div class="tray-actions">
-				<button type="button" class="close" aria-label="Collapse list" onclick={closeTray}>
-					<svg
-						viewBox="0 0 24 24"
-						width="18"
-						height="18"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.8"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg
-					>
-				</button>
-			</div>
 		</div>
 		<ul
 			class:stale={searching && !!result}
@@ -1176,8 +1165,7 @@
 			{/if}
 			{#if mapFailed}
 				<li class="map-failed">
-					<Banner tone="error" title="The map did not load">You can still browse stays here.</Banner
-					>
+					<Banner tone="error">The map did not load</Banner>
 					<Button variant="secondary" size="sm" onclick={reloadPage}>Try again</Button>
 				</li>
 			{/if}
@@ -1272,7 +1260,6 @@
 			{:else}
 				<StateScreen
 					title="No stays yet"
-					message="There are no listings to show right now. Check back soon, or list your own place."
 					actionLabel="Check again"
 					onaction={() => {
 						void refreshAll();
@@ -1283,30 +1270,6 @@
 			{/if}
 		</div>
 	{/if}
-
-	<button
-		type="button"
-		class="tray-handle"
-		class:visible={!trayOpen}
-		inert={trayOpen}
-		aria-label="Show {staysLabel}"
-		onclick={() => {
-			setStage('half');
-		}}
-	>
-		<span class="tray-handle-title">{staysLabel}</span>
-		<svg
-			viewBox="0 0 24 24"
-			width="18"
-			height="18"
-			fill="none"
-			stroke="currentColor"
-			stroke-width="1.8"
-			stroke-linecap="round"
-			stroke-linejoin="round"
-			aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg
-		>
-	</button>
 </div>
 
 <style>
@@ -1395,7 +1358,7 @@
 		display: flex;
 		flex-direction: column;
 		width: min(var(--tray-width), calc(100% - 2 * var(--tray-gutter)));
-		border-radius: var(--bg-radius-card) var(--bg-radius-card) 0 0;
+		border-radius: 28px 28px 0 0;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
 		transform: translateY(100%);
@@ -1445,13 +1408,9 @@
 			center / 20px no-repeat;
 	}
 	@media (max-width: 899px) {
-		.page .tray,
-		.page .tray-handle {
+		.page .tray {
 			left: 0;
 			width: 100%;
-		}
-		.page.tray-closed :global(.maplibregl-ctrl-bottom-right) {
-			bottom: calc(52px + 4px);
 		}
 		.page.tray-closed :global(.maplibregl-ctrl-attrib.maplibregl-compact) {
 			margin-bottom: 0;
@@ -1465,51 +1424,12 @@
 	.tray.dragging {
 		transition: none;
 	}
-	.tray-handle {
-		position: fixed;
-		bottom: 0;
-		left: var(--tray-gutter);
-		z-index: 1;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 24px;
-		width: min(var(--tray-width), calc(100% - 2 * var(--tray-gutter)));
-		height: 52px;
-		padding: 0 20px;
-		border: 0;
-		border-radius: var(--bg-radius-card) var(--bg-radius-card) 0 0;
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-floating);
-		color: var(--bg-ink);
-		cursor: pointer;
-		transform: translateY(100%);
-		visibility: hidden;
-		transition:
-			transform 320ms var(--bg-card-ease),
-			visibility 0s linear 320ms;
-	}
-	.tray-handle.visible {
-		transform: none;
-		visibility: visible;
-		transition: transform 320ms var(--bg-card-ease) 120ms;
-	}
-	.tray-handle-title {
-		font-size: 22px;
-		font-weight: 500;
-		letter-spacing: -0.06em;
-		line-height: 1;
-	}
-	.tray-handle:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
-	}
 	.tray-head {
 		position: relative;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		padding: 22px 20px 12px;
+		padding: 34px 20px 14px;
 		cursor: grab;
 		touch-action: none;
 	}
@@ -1518,7 +1438,7 @@
 	}
 	.grab {
 		position: absolute;
-		top: 8px;
+		top: 12px;
 		left: 50%;
 		width: 40px;
 		height: 4px;
@@ -1550,32 +1470,6 @@
 	}
 	.tray-title {
 		display: none;
-	}
-	.tray-actions {
-		margin-left: auto;
-		display: flex;
-		align-items: center;
-		gap: 8px;
-	}
-	.close {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		width: 36px;
-		height: 36px;
-		border: 0;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-sunken);
-		color: var(--bg-ink);
-		cursor: pointer;
-		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
-	}
-	.close:hover {
-		background: var(--bg-clear);
-	}
-	.close:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
 	}
 	.results {
 		display: grid;
@@ -1654,9 +1548,6 @@
 		}
 	}
 	@media (max-width: 899px) {
-		.page.tray-closed :global(.maplibregl-ctrl-bottom-right) {
-			bottom: calc(52px + 4px);
-		}
 		.page.tray-closed :global(.maplibregl-ctrl-attrib.maplibregl-compact) {
 			margin-bottom: 0;
 		}
@@ -1668,45 +1559,6 @@
 	}
 	.tray.dragging {
 		transition: none;
-	}
-	.tray-handle {
-		position: fixed;
-		bottom: 0;
-		left: var(--tray-gutter);
-		z-index: 1;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 24px;
-		width: min(var(--tray-width), calc(100% - 2 * var(--tray-gutter)));
-		height: 52px;
-		padding: 0 20px;
-		border: 0;
-		border-radius: var(--bg-radius-card) var(--bg-radius-card) 0 0;
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-floating);
-		color: var(--bg-ink);
-		cursor: pointer;
-		transform: translateY(100%);
-		visibility: hidden;
-		transition:
-			transform 320ms var(--bg-card-ease),
-			visibility 0s linear 320ms;
-	}
-	.tray-handle.visible {
-		transform: none;
-		visibility: visible;
-		transition: transform 320ms var(--bg-card-ease) 120ms;
-	}
-	.tray-handle-title {
-		font-size: 22px;
-		font-weight: 500;
-		letter-spacing: -0.06em;
-		line-height: 1;
-	}
-	.tray-handle:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
 	}
 	.tray-head {
 		position: relative;
@@ -1754,12 +1606,6 @@
 	}
 	.tray-title {
 		display: none;
-	}
-	.tray-actions {
-		margin-left: auto;
-		display: flex;
-		align-items: center;
-		gap: 8px;
 	}
 	.results {
 		display: grid;
@@ -1958,12 +1804,16 @@
 	@media (max-width: 599px) {
 		.page .result :global(.bg-listing-card) {
 			padding: 8px 8px 12px;
-			border-radius: calc(var(--bg-radius-photo) + 8px);
+			border-radius: var(--bg-radius-card);
 			background: var(--bg-card);
 			box-shadow: var(--bg-shadow-lift);
 		}
 		.page .result :global(.bg-listing-card .body) {
-			padding: 0 6px;
+			padding: 0 8px;
+		}
+		.page .result :global(.bg-listing-card .media),
+		.page .result :global(.bg-listing-card .link::after) {
+			border-radius: 8px;
 		}
 		.results :global(.bg-listing-card .favorite) {
 			top: 16px;
@@ -1989,9 +1839,6 @@
 		outline-offset: -4px;
 	}
 	@media (max-width: 899px) {
-		.page .tray-handle {
-			display: none;
-		}
 		.page.tray-closed :global(.maplibregl-ctrl-bottom-right) {
 			bottom: calc(84px + env(safe-area-inset-bottom) + 4px);
 		}
@@ -2003,7 +1850,6 @@
 			box-sizing: border-box;
 			height: var(--peek-height);
 		}
-		.page .tray.peek .tray-actions,
 		.page .tray.peek:not(.dragging) .results {
 			visibility: hidden;
 		}
@@ -2083,12 +1929,16 @@
 	.preview {
 		box-sizing: border-box;
 		padding: 8px;
-		border-radius: calc(var(--bg-radius-photo) + 8px);
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		transform-origin: 50% 100%;
 	}
 	.preview :global(.bg-listing-card .body) {
 		padding: 0 8px 8px;
+	}
+	.preview :global(.bg-listing-card .media),
+	.preview :global(.bg-listing-card .link::after) {
+		border-radius: 8px;
 	}
 	.preview.below {
 		transform-origin: 50% 0;

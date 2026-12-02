@@ -49,6 +49,7 @@
 	// zone). Before then there is no photo button at all.
 	const photos = $derived(photoButton(photoAccess(cashbackTrip, phase)));
 	const open = $derived(booking.status === 'requested' || booking.status === 'pending');
+	const photosHref = $derived(`${resolve('/trips/[id]/checkout', { id: booking.id })}?from=photos`);
 
 	async function loadCashback(bookingId: string) {
 		const trip = await getCashbackTrip(bookingId).catch(() => null);
@@ -132,24 +133,22 @@
 	{/snippet}
 	{#snippet extras()}
 		{#if details.failed}
-			<Button variant="secondary" fullWidth onclick={details.reload}>
+			<Button size="md" variant="secondary" fullWidth onclick={details.reload}>
 				Load check-in details again
 			</Button>
 		{/if}
 		{#if photos === 'send'}
-			<Button variant="secondary" fullWidth href={resolve('/trips/[id]/tasks', { id: booking.id })}>
-				Cash back photos
-			</Button>
+			<Button size="md" variant="secondary" fullWidth href={photosHref}>Cash back photos</Button>
 		{:else if photos === 'status'}
-			<Button variant="link" href={resolve('/trips/[id]/tasks', { id: booking.id })}>
-				Cash back status
-			</Button>
+			<Button size="md" variant="link" href={photosHref}>Cash back status</Button>
 		{:else if earning && maxBack}
-			<Button variant="link" href={resolve('/trips/[id]/tasks', { id: booking.id })}>
+			<Button size="md" variant="link" href={photosHref}>
 				Up to {formatMoney(maxBack)} back after you check out
 			</Button>
 		{:else if open && !booking.guestVerified}
-			<Button variant="link" href={resolve('/verify')}>Verify your ID to earn money back</Button>
+			<Button size="md" variant="link" href={resolve('/verify')}
+				>Verify your ID to earn money back</Button
+			>
 		{/if}
 		{#if !open}
 			{#key booking.id}

@@ -5,6 +5,7 @@ export type { DashboardTab };
 
 export const HOST_TABS: readonly DashboardTab[] = [
 	{ label: 'Overview', href: resolve('/hosting') },
+	{ label: 'Reviews', href: resolve('/hosting/reviews') },
 	{ label: 'Payouts', href: resolve('/hosting/payouts') }
 ];
 

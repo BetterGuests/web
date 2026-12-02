@@ -5,7 +5,7 @@
 		image?: string;
 		alt?: string;
 		title: string;
-		message: string;
+		message?: string;
 		actionLabel?: string;
 		onaction?: () => void;
 		href?: string;

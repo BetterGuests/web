@@ -162,7 +162,6 @@
 				onclick={onaccept}>Approve</Button
 			>
 		</div>
-		<p class="hint">Swipe right to approve, left to deny.</p>
 		<a
 			class="open"
 			href={resolve('/hosting/reservations/[bookingId]', { bookingId: request.id })}
@@ -194,7 +193,7 @@
 		box-sizing: border-box;
 		width: 100%;
 		padding: 16px;
-		border-radius: var(--bg-radius-action-card);
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 		transition:
@@ -241,8 +240,7 @@
 		font-weight: 600;
 	}
 	.meta,
-	.dates,
-	.hint {
+	.dates {
 		margin: 0;
 		color: var(--bg-ink-2);
 		font-size: 14px;
@@ -250,10 +248,6 @@
 	.dates {
 		color: var(--bg-ink);
 		font-size: 18px;
-	}
-	.hint {
-		font-size: 13px;
-		text-align: center;
 	}
 	.open {
 		align-self: flex-start;
@@ -264,6 +258,7 @@
 	}
 	.actions {
 		display: flex;
+		align-items: center;
 		flex-wrap: wrap;
 		gap: 8px;
 		margin-top: 12px;

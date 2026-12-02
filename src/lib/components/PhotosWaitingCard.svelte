@@ -45,10 +45,7 @@
 				{photos.length}
 				{photos.length === 1 ? 'photo' : 'photos'} to review
 			</strong>
-			<span
-				>From {guests}
-				{guests === 1 ? 'guest' : 'guests'}. Accept them so they get their cash back.</span
-			>
+			<span>From {guests} {guests === 1 ? 'guest' : 'guests'}</span>
 		</span>
 		<svg
 			width="18"

@@ -195,7 +195,7 @@
 				{/if}
 				<span class="stay">{stayLine(conversation.stay)}</span>
 				<span class="preview">
-					{conversation.lastMessagePreview || 'No messages yet. Say hello.'}
+					{conversation.lastMessagePreview || 'No messages yet'}
 				</span>
 			</span>
 			{#if unread}
@@ -282,10 +282,7 @@
 				}}
 			>
 				<span class="chevron" class:open={showHidden}><Icon name="chevron" size={16} /></span>
-				<span class="toggle-text">
-					<span class="toggle-title">Hidden · {hidden.length}</span>
-					<span class="toggle-hint">Past and canceled stays</span>
-				</span>
+				<span class="toggle-title">Hidden · {hidden.length}</span>
 			</button>
 			{#if showHidden}
 				<div
@@ -324,7 +321,7 @@
 <ConfirmDelete
 	bind:open={confirmingDelete}
 	title="Delete this conversation?"
-	message={`It will be removed from your messages. ${pendingDelete?.counterpartyName ?? 'The other person'} keeps their copy. If either of you writes again, it comes back with only the new messages.`}
+	message={`${pendingDelete?.counterpartyName ?? 'The other person'} keeps their copy. A new message brings it back without the old ones.`}
 	busy={deleting}
 	error={deleteError}
 	onconfirm={() => void removeConversation()}
@@ -367,7 +364,7 @@
 		align-items: center;
 		gap: 14px;
 		padding: 12px 14px;
-		border-radius: 18px;
+		border-radius: var(--bg-radius-chip);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 		color: inherit;
@@ -514,17 +511,10 @@
 	.chevron.open {
 		transform: rotate(90deg);
 	}
-	.toggle-text {
-		display: flex;
-		flex-direction: column;
-	}
 	.toggle-title {
 		color: var(--bg-ink);
 		font-size: 15px;
 		font-weight: 600;
-	}
-	.toggle-hint {
-		font-size: 13px;
 	}
 	.hidden .groups {
 		padding-top: 8px;

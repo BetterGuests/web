@@ -321,7 +321,6 @@
 				minHeight="360px"
 				image="/icons/verified-shield.png"
 				title="We could not load members"
-				message="This page is only for the Better Guests team."
 				actionLabel="Try again"
 				onaction={retry}
 			/>
@@ -384,7 +383,7 @@
 				{/if}
 				{#if summary.truncated}
 					<p class="sub footnote">
-						The globe shows the newest {number.format(summary.members.length)} members.
+						Showing the newest {number.format(summary.members.length)} members
 					</p>
 				{/if}
 			</aside>

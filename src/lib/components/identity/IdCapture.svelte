@@ -1,21 +1,32 @@
 <script lang="ts">
 	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { showDialog } from '#lib/ui/showDialog.ts';
-	import { onDestroy } from 'svelte';
-	import { Button } from '#lib/brand/index.ts';
+	import { onDestroy, tick, untrack } from 'svelte';
+	import { Button, Checkbox } from '#lib/brand/index.ts';
 	import ChoiceTiles from '#lib/components/ChoiceTiles.svelte';
 	import DocumentCamera from '#lib/components/identity/DocumentCamera.svelte';
+	import Dropdown from '#lib/components/Dropdown.svelte';
+	import IdArt from '#lib/components/identity/IdArt.svelte';
 	import { failureOf } from '#lib/api/api.ts';
 	import { cancelSession, sessionStatus, submitSession, uploadSide } from '#lib/identity/api.ts';
 	import type { Device } from '#lib/identity/device.ts';
 	import {
 		DOCUMENT_LABELS,
 		SIDE_NAMES,
+		SIDE_PROMPTS,
 		photoTips,
 		readyToSend,
 		sidesFor
 	} from '#lib/identity/flow.ts';
+	import {
+		captureSteps,
+		nextOpenStep,
+		openingCaptureStep,
+		stepBefore,
+		type CaptureStep
+	} from '#lib/identity/steps.ts';
 	import type { DocumentType, IdSession, Side } from '#lib/identity/types.ts';
+	import { ISSUERS, needsIssuer, passportOnly, readsBarcode } from '#lib/identity/issuers.ts';
 
 	interface Props {
 		session: IdSession;
@@ -28,9 +39,9 @@
 
 	const KINDS: DocumentType[] = ['drivers_license', 'state_id', 'passport'];
 	const KIND_OPTIONS = KINDS.map((value) => ({ value, label: DOCUMENT_LABELS[value] }));
+	const ISSUER_OPTIONS = ISSUERS.map(([value, label]) => ({ value, label }));
 
 	let chosenKind = $state<string>('drivers_license');
-	let pinned = $state<Side | null>(null);
 	let shooting = $state(false);
 	let sending = $state(false);
 	let busy = $state(false);
@@ -42,10 +53,62 @@
 	const handheld = $derived(device !== 'desktop');
 	const kind = $derived(session.documentType ?? (chosenKind as DocumentType));
 	const locked = $derived(session.documentType !== null);
-	const sides = $derived(sidesFor(kind, session.selfieRequired));
-	const missing = $derived(sides.find((side) => !session.sidesUploaded.includes(side)) ?? null);
-	const current = $derived(pinned && sides.includes(pinned) ? pinned : missing);
-	const ready = $derived(readyToSend(session) && pinned === null);
+	let issuer = $state('');
+	let skipBarcode = $state(false);
+	const askIssuer = $derived(needsIssuer(kind));
+	const frontOnly = $derived(askIssuer && !readsBarcode(issuer, skipBarcode));
+	const needsPassport = $derived(askIssuer && passportOnly(issuer));
+	const issuerBlocks = $derived(askIssuer && (issuer === '' || needsPassport));
+	const issuerName = $derived(ISSUER_OPTIONS.find(({ value }) => value === issuer)?.label ?? '');
+	const sides = $derived(sidesFor(kind, session.selfieRequired, frontOnly));
+	const steps = $derived(captureSteps(askIssuer, sides));
+	let wanted = $state<CaptureStep>(
+		untrack(() =>
+			openingCaptureStep(
+				session,
+				sidesFor(session.documentType ?? 'drivers_license', session.selfieRequired)
+			)
+		)
+	);
+	const step = $derived<CaptureStep>(
+		issuerBlocks && wanted !== 'kind' ? 'issuer' : steps.includes(wanted) ? wanted : 'review'
+	);
+	const side = $derived(sides.find((candidate) => candidate === step) ?? null);
+	const added = $derived(side !== null && session.sidesUploaded.includes(side));
+	const previous = $derived(stepBefore(steps, step, locked));
+	const ready = $derived(readyToSend(session, frontOnly) && !issuerBlocks);
+	const title = $derived(
+		side
+			? SIDE_PROMPTS[side].title
+			: step === 'kind'
+				? 'Choose your ID'
+				: step === 'issuer'
+					? 'Where was it issued?'
+					: 'Check and send'
+	);
+	let retaking = $state(false);
+	let heading = $state<HTMLHeadingElement | null>(null);
+
+	async function go(target: CaptureStep) {
+		retaking = false;
+		message = '';
+		wanted = target;
+		await tick();
+		heading?.focus();
+	}
+
+	function advance() {
+		void go(nextOpenStep(sides, session.sidesUploaded));
+	}
+
+	function goBack() {
+		if (previous) void go(previous);
+	}
+
+	function usePassport() {
+		chosenKind = 'passport';
+		void go('passport');
+	}
 
 	$effect(() => {
 		if (!cameraDialog) return;
@@ -60,19 +123,13 @@
 
 	onDestroy(forgetPreviews);
 
-	function shoot(side: Side | null) {
-		pinned = side;
-		shooting = handheld;
-	}
-
 	function closeCamera() {
 		shooting = false;
-		pinned = null;
 	}
 
 	function finishedSide() {
-		pinned = null;
-		if (missing === null) shooting = false;
+		shooting = false;
+		advance();
 	}
 
 	function keepCameraWhileSending(event: Event) {
@@ -80,10 +137,16 @@
 	}
 
 	async function sendPhoto(side: Side, photo: Blob): Promise<string[]> {
-		pinned = side;
 		message = '';
 		try {
-			const result = await uploadSide(session.id, kind, side, photo);
+			const result = await uploadSide(
+				session.id,
+				kind,
+				side,
+				photo,
+				askIssuer ? issuer : '',
+				skipBarcode
+			);
 			if (previews[side]) URL.revokeObjectURL(previews[side]);
 			previews = { ...previews, [side]: URL.createObjectURL(photo) };
 			const found = photoTips(result.quality.problems, side);
@@ -110,7 +173,7 @@
 		busy = true;
 		message = '';
 		try {
-			const result = await submitSession(session.id);
+			const result = await submitSession(session.id, askIssuer ? issuer : '', skipBarcode);
 			forgetPreviews();
 			onsession(result);
 		} catch (error) {
@@ -140,168 +203,258 @@
 </script>
 
 <div class="capture-flow">
-	<div class="flow" class:split={!handheld && current !== null}>
-		<div class="pick">
-			{#if !locked}
-				<ChoiceTiles
-					legend="Which ID are you using?"
-					name="id-kind"
-					options={KIND_OPTIONS}
-					bind:value={chosenKind}
-				/>
-			{:else}
-				<p class="using">Using your {DOCUMENT_LABELS[kind].toLowerCase()}</p>
-			{/if}
+	<header class="step-head">
+		{#if previous}
+			<Button variant="ghost" size="sm" disabled={busy || sending} onclick={goBack}>Back</Button>
+		{/if}
+		<p class="count">Step {steps.indexOf(step) + 1} of {steps.length}</p>
+		{#if !(side && !handheld && (!added || retaking))}
+			<h1 bind:this={heading} tabindex="-1">{title}</h1>
+		{/if}
+	</header>
 
-			<ol class="sides" class:wide={device === 'tablet'} aria-label="Photos needed">
-				{#each sides as side (side)}
-					{@const added = session.sidesUploaded.includes(side)}
-					<li class:added>
-						{#if previews[side]}
-							<img src={previews[side]} alt="" />
-						{/if}
-						<div class="about">
-							<span class="name">{SIDE_NAMES[side]}</span>
-							<span class="state">{added ? 'Added' : 'Needed'}</span>
-							{#each tips[side] ?? [] as tip (tip)}
-								<span class="tip">{tip}</span>
-							{/each}
-						</div>
-						{#if added}
-							<Button
-								variant="ghost"
-								size="sm"
-								disabled={busy || sending}
-								onclick={() => {
-									shoot(side);
-								}}
-							>
-								Retake<span class="sr-only"> {SIDE_NAMES[side].toLowerCase()}</span>
-							</Button>
-						{/if}
-					</li>
-				{/each}
-			</ol>
+	{#if step === 'kind'}
+		<ChoiceTiles
+			legend="Which ID are you using?"
+			name="id-kind"
+			options={KIND_OPTIONS}
+			bind:value={chosenKind}
+		/>
+		<Button
+			variant="accent"
+			fullWidth
+			onclick={() => {
+				void go(askIssuer ? 'issuer' : nextOpenStep(sides, session.sidesUploaded));
+			}}
+		>
+			Continue
+		</Button>
+	{:else if step === 'issuer'}
+		<div class="issuer">
+			<span aria-hidden="true">State that issued it</span>
+			<Dropdown
+				label="State that issued it"
+				placeholder="Choose a state"
+				options={ISSUER_OPTIONS}
+				bind:value={issuer}
+			/>
 		</div>
-
-		{#if handheld}
-			{#if missing}
-				<Button
-					variant="accent"
-					fullWidth
-					onclick={() => {
-						shoot(null);
-					}}
-				>
-					{missing === 'selfie'
-						? 'Take selfie'
-						: `Take photo: ${SIDE_NAMES[missing].toLowerCase()}`}
-				</Button>
-			{/if}
-			<dialog
-				bind:this={cameraDialog}
-				class="camera"
-				aria-label="Camera"
-				oncancel={keepCameraWhileSending}
-				onclose={closeCamera}
-			>
-				{#if shooting && current}
-					{#key current}
-						<DocumentCamera
-							immersive
-							side={current}
-							bind:sending
-							onsend={(photo: Blob) => sendPhoto(current, photo)}
-							ondone={finishedSide}
-							onclose={sending ? undefined : closeCamera}
-						/>
-					{/key}
+		{#if needsPassport}
+			<div class="notice" role="status">
+				<div class="notice-art"><IdArt name="passport" /></div>
+				<div>
+					<p class="notice-title">Use your passport</p>
+					<p>{issuerName} law limits recording driver’s licenses.</p>
+				</div>
+				{#if !locked}
+					<Button variant="accent" size="md" disabled={busy} onclick={usePassport}>
+						Switch to passport
+					</Button>
 				{/if}
-			</dialog>
-		{:else if current}
-			<div class="viewfinder">
-				{#key current}
+			</div>
+		{:else}
+			{#if issuer !== '' && readsBarcode(issuer, false)}
+				<Checkbox bind:checked={skipBarcode} disabled={busy}>
+					Don’t read my barcode. Review the front instead.
+				</Checkbox>
+			{:else if issuer !== ''}
+				<p class="front-only">Front only. We don’t read {issuerName} barcodes.</p>
+			{/if}
+			<Button variant="accent" fullWidth disabled={issuerBlocks} onclick={advance}>Continue</Button>
+		{/if}
+	{:else if side && !handheld && (!added || retaking)}
+		{#key side}
+			<DocumentCamera
+				{side}
+				bind:sending
+				onsend={(photo: Blob) => sendPhoto(side, photo)}
+				ondone={finishedSide}
+			/>
+		{/key}
+	{:else if side}
+		<div class="shot">
+			{#if previews[side]}
+				<img src={previews[side]} alt="Your {SIDE_NAMES[side].toLowerCase()} photo" />
+			{:else}
+				<div class="shot-art"><IdArt name={side} done={added} /></div>
+			{/if}
+			<p>{added ? 'Added' : SIDE_PROMPTS[side].hint}</p>
+			{#each tips[side] ?? [] as tip (tip)}
+				<p class="tip">{tip}</p>
+			{/each}
+		</div>
+		{#if added}
+			<Button variant="accent" fullWidth onclick={advance}>Continue</Button>
+			<Button
+				variant="secondary"
+				fullWidth
+				disabled={sending}
+				onclick={() => {
+					retaking = true;
+					shooting = handheld;
+				}}
+			>
+				Retake
+			</Button>
+		{:else}
+			<Button
+				variant="accent"
+				fullWidth
+				onclick={() => {
+					shooting = true;
+				}}
+			>
+				{side === 'selfie' ? 'Take selfie' : 'Take photo'}
+			</Button>
+		{/if}
+	{:else}
+		<ol class="sides" aria-label="Photos to send">
+			{#each sides as each (each)}
+				{@const uploaded = session.sidesUploaded.includes(each)}
+				<li>
+					{#if previews[each]}
+						<img src={previews[each]} alt="" />
+					{:else}
+						<div class="side-art"><IdArt name={each} done={uploaded} /></div>
+					{/if}
+					<div class="about">
+						<span class="name">{SIDE_NAMES[each]}</span>
+						<span class="state">{uploaded ? 'Added' : 'Needed'}</span>
+					</div>
+					<Button
+						variant="ghost"
+						size="sm"
+						disabled={busy}
+						onclick={() => {
+							void go(each);
+						}}
+					>
+						View<span class="sr-only"> {SIDE_NAMES[each].toLowerCase()}</span>
+					</Button>
+				</li>
+			{/each}
+		</ol>
+		<Button variant="accent" fullWidth disabled={!ready} loading={busy} onclick={send}>
+			Send for review
+		</Button>
+	{/if}
+
+	{#if handheld}
+		<dialog
+			bind:this={cameraDialog}
+			class="camera"
+			aria-label="Camera"
+			oncancel={keepCameraWhileSending}
+			onclose={closeCamera}
+		>
+			{#if shooting && side}
+				{#key side}
 					<DocumentCamera
-						side={current}
+						immersive
+						{side}
 						bind:sending
-						onsend={(photo: Blob) => sendPhoto(current, photo)}
+						onsend={(photo: Blob) => sendPhoto(side, photo)}
 						ondone={finishedSide}
+						onclose={sending ? undefined : closeCamera}
 					/>
 				{/key}
-			</div>
-		{/if}
-
-		<div class="actions">
-			<ErrorToast {message} />
-
-			{#if ready}
-				<Button variant="accent" fullWidth loading={busy} onclick={send}>Send for review</Button>
 			{/if}
-			{#if onswitch}
-				<Button variant="secondary" fullWidth disabled={busy || sending} onclick={onswitch}>
-					Continue on another device
-				</Button>
-				{#if locked}
-					<p class="small">Switching deletes the photos you added, and you take them again.</p>
-				{/if}
-			{/if}
-			<Button variant="ghost" fullWidth disabled={busy || sending} onclick={cancel}>
-				Cancel and delete photos
+		</dialog>
+	{/if}
+
+	<div class="leave">
+		<ErrorToast {message} />
+		{#if onswitch && !previous}
+			<Button variant="secondary" fullWidth disabled={busy || sending} onclick={onswitch}>
+				Continue on another device
 			</Button>
-		</div>
+			{#if locked}
+				<p class="small">Switching deletes the photos you added, and you take them again.</p>
+			{/if}
+		{/if}
+		<Button variant="ghost" fullWidth disabled={busy || sending} onclick={cancel}>
+			Cancel and delete photos
+		</Button>
 	</div>
 </div>
 
 <style>
 	.capture-flow {
-		container-type: inline-size;
-	}
-	.flow,
-	.pick,
-	.actions {
 		display: grid;
 		gap: 16px;
-		align-content: start;
-		min-width: 0;
+		width: 100%;
+		max-width: 560px;
+		margin: 0 auto;
 	}
-	@container (min-width: 720px) {
-		.flow.split {
-			grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-			grid-template-rows: auto 1fr;
-			grid-template-areas: 'pick camera' 'actions camera';
-			column-gap: 32px;
-		}
-		.split .pick {
-			grid-area: pick;
-		}
-		.split .viewfinder {
-			grid-area: camera;
-		}
-		.split .actions {
-			grid-area: actions;
-		}
+	.step-head {
+		display: grid;
+		justify-items: start;
+		gap: 8px;
 	}
-	.using,
-	.small {
+	.step-head > :global(.bg-btn) {
+		margin-left: -12px;
+	}
+	h1,
+	p {
 		margin: 0;
 	}
-	.using {
-		font-weight: 600;
+	h1:focus {
+		outline: none;
 	}
-	.small {
+	.count,
+	.state,
+	.tip,
+	.front-only {
 		color: var(--bg-ink-2);
-		font-size: 0.875rem;
-		text-align: center;
+		font-size: 14px;
 	}
-	.sides {
+	.issuer {
 		display: grid;
 		gap: 8px;
+		font-size: 14px;
+	}
+	.notice,
+	.shot {
+		display: grid;
+		justify-items: center;
+		gap: 12px;
+		padding: 16px;
+		border-radius: var(--bg-radius-card);
+		background: var(--bg-card);
+		box-shadow: inset 0 0 0 1px var(--bg-hairline);
+		text-align: center;
+	}
+	.notice-art {
+		width: 120px;
+	}
+	.notice p,
+	.shot p {
+		color: var(--bg-ink-2);
+	}
+	.notice p.notice-title {
+		color: var(--bg-ink);
+		font-weight: 600;
+	}
+	.notice :global(.bg-btn) {
+		justify-self: stretch;
+	}
+	.shot-art {
+		width: min(240px, 100%);
+	}
+	.shot img {
+		max-width: 100%;
+		max-height: 280px;
+		border-radius: 16px;
+	}
+	.sides,
+	.leave {
+		display: grid;
+		gap: 8px;
+	}
+	.sides {
 		margin: 0;
 		padding: 0;
 		list-style: none;
-	}
-	.sides.wide {
-		grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
 	}
 	.sides li {
 		display: flex;
@@ -312,10 +465,8 @@
 		border-radius: 16px;
 		box-shadow: inset 0 0 0 1px var(--bg-hairline);
 	}
-	.sides li.added {
-		background: var(--bg-sunken);
-	}
-	.sides img {
+	.sides img,
+	.side-art {
 		width: 72px;
 		border-radius: 8px;
 	}
@@ -327,10 +478,9 @@
 	.name {
 		font-weight: 600;
 	}
-	.state,
-	.tip {
+	.small {
 		color: var(--bg-ink-2);
-		font-size: 0.875rem;
+		text-align: center;
 	}
 	.camera {
 		position: fixed;

@@ -1,6 +1,5 @@
 const SHARE_TITLE = 'Better Guests';
-export const SHARE_TEXT =
-	'Join me on Better Guests. Guest ID verification built in, and guests earn cash back. Get early access:';
+export const SHARE_TEXT = 'Join me on Better Guests. Get early access:';
 
 export function shareLink(origin: string): string {
 	return new URL('/', origin).href;

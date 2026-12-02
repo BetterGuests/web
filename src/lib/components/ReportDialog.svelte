@@ -97,14 +97,14 @@
 	{#if sent}
 		<div class="sheet" role="status">
 			<p class="lead">Report sent.</p>
-			<p>Our team will review it. We do not tell the person you reported.</p>
+			<p>The person you reported is not told.</p>
 			<Button fullWidth onclick={close}>Done</Button>
 		</div>
 	{:else}
 		<form class="sheet" onsubmit={submit}>
 			{#if !context && places.length > 1}
 				<label class="field">
-					<span>Which place is this about?</span>
+					<span>Place</span>
 					<select bind:value={placeId}>
 						{#each places as place, index (place.id)}
 							<option value={index === 0 ? '' : place.id}>{place.title}</option>
@@ -113,7 +113,7 @@
 				</label>
 			{/if}
 			<fieldset>
-				<legend>What is wrong?</legend>
+				<legend>Reason</legend>
 				{#each reasonsFor(target, stayStarted) as option (option.value)}
 					<label class="choice">
 						<input type="radio" name={group} value={option.value} bind:group={reason} required />

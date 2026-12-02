@@ -33,7 +33,11 @@ export interface BookingDetail {
 	readonly hostAvatarUrl?: string;
 	readonly guestId?: string;
 	readonly guestName: string;
+	readonly guestAvatarUrl?: string;
 	readonly guestVerified: boolean;
+	// Progressive verification: 'basic' = verified phone and guest agreement,
+	// 'id_check' = also an ID review; '' = made under the every-guest ID rule.
+	readonly verificationLevel: string;
 	readonly createdAt: string;
 	readonly declineReason?: string;
 }
@@ -83,7 +87,9 @@ export function parseBooking(raw: unknown): BookingDetail {
 		hostAvatarUrl: readOptionalString(raw, 'host_avatar_url'),
 		guestId: readOptionalString(raw, 'guest_id'),
 		guestName: readString(raw, 'guest_name', 'A guest'),
+		guestAvatarUrl: readOptionalString(raw, 'guest_avatar_url'),
 		guestVerified: readBoolean(raw, 'guest_verified'),
+		verificationLevel: readString(raw, 'verification_level'),
 		createdAt: readString(raw, 'created_at'),
 		declineReason: readOptionalString(raw, 'decline_reason')
 	};

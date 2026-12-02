@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import { useClerkContext } from 'svelte-clerk/client';
 	import { api } from '#lib/api/api.ts';
 	import { readArray } from '#lib/api/json.ts';
 	import { Button, TextField } from '#lib/brand/index.ts';
@@ -21,12 +23,15 @@
 		isInWishlist,
 		loadWishlists,
 		removeFromWishlist,
+		setWishlistAccount,
 		wishlists
 	} from '#lib/stays/wishlists.svelte.ts';
 	import type { Wishlist } from '#lib/stays/types.ts';
 
 	const WISHLIST_HREF = wishlistsHref();
 	const CREATE_FORM_ID = 'create-wishlist';
+
+	const ctx = useClerkContext();
 
 	let open = $state(false);
 	let creating = $state(false);
@@ -39,7 +44,7 @@
 	const error = $derived(attempted && !clean ? 'Give your wishlist a name' : undefined);
 
 	$effect(() => {
-		loadWishlists();
+		setWishlistAccount(ctx.auth.userId);
 	});
 
 	$effect(() => {
@@ -48,7 +53,7 @@
 		creating = false;
 		name = '';
 		attempted = false;
-		if (isOpen) void loadCovers();
+		if (isOpen) untrack(() => void loadCovers());
 	});
 
 	async function loadCovers() {
@@ -111,6 +116,8 @@
 		open = false;
 	}
 </script>
+
+<svelte:window onfocus={loadWishlists} ononline={loadWishlists} />
 
 {#snippet createButton()}
 	<div class="foot-action">

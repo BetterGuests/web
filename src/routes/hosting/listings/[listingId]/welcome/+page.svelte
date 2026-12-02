@@ -11,12 +11,13 @@
 	} from '#lib/api/autoMessages.ts';
 	import { fetchListingSetup, type ListingSetup } from '#lib/api/listingMedia.ts';
 	import { getArrivalGuide } from '#lib/api/stays.ts';
-	import { BrandLoader, Button } from '#lib/brand/index.ts';
+	import { Button } from '#lib/brand/index.ts';
 	import AutoMessageOverlay from '#lib/components/AutoMessageOverlay.svelte';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import ListingStepBar from '#lib/components/ListingStepBar.svelte';
 	import ListingTopBar from '#lib/components/ListingTopBar.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
+	import FormSkeleton from '#lib/components/FormSkeleton.svelte';
 	import SummaryCard from '#lib/components/SummaryCard.svelte';
 	import { overviewAfter, withSaved, withoutMessage } from '#lib/stays/autoMessageOverview.ts';
 	import { fillIn, triggerLabel, type AutoMessageDraft } from '#lib/stays/autoMessages.ts';
@@ -148,15 +149,11 @@
 	<ListingTopBar onexit={exit} />
 	<main class="content">
 		{#if phase === 'loading'}
-			<BrandLoader />
+			<FormSkeleton />
 		{:else if phase === 'error' || !overview || !guide}
 			<ProblemScreen error={failure} onretry={load} />
 		{:else}
 			<h1>Check-in and checkout messages</h1>
-			<p class="lede">
-				Optional. Each confirmed guest gets these from you automatically. Skip this and add them
-				later if you like.
-			</p>
 			{#each STAY_MOMENTS as moment (moment.key)}
 				{@const saved = savedFor(moment, overview.messages)}
 				{@const shown = saved ?? startingDraft(moment, overview.suggestions)}
@@ -173,14 +170,14 @@
 					<p class="message">{fillIn(shown.body, preview)}</p>
 				</SummaryCard>
 			{/each}
-			<p class="lede">
-				{guide.saved
-					? 'Entry codes, Wi-Fi and steps fill in from your'
-					: 'Messages that use entry codes or steps wait until you save your'}
-				<a href={resolve('/hosting/listings/[listingId]/arrival', { listingId })}
-					>check-in and checkout details</a
-				>.
-			</p>
+			{#if !guide.saved}
+				<p class="lede">
+					Messages with codes or entry steps wait until you save your
+					<a href={resolve('/hosting/listings/[listingId]/arrival', { listingId })}
+						>check-in details</a
+					>.
+				</p>
+			{/if}
 		{/if}
 	</main>
 

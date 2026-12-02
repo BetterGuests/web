@@ -66,7 +66,7 @@ void test('a held request waits on the host and can be withdrawn', () => {
 void test('a request whose hold has not landed never asks the guest to pay twice', () => {
 	const model = card(booking('requested', 'pending'));
 	assert.equal(model.action, 'none');
-	assert.match(model.note, /confirming the hold/);
+	assert.match(model.note, /Confirming card hold/);
 });
 
 void test('an approved booking being charged asks for nothing and cannot be withdrawn', () => {

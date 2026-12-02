@@ -9,20 +9,21 @@
 	import GhostCamera from '#lib/components/GhostCamera.svelte';
 	import ReviewSteps from '#lib/components/ReviewSteps.svelte';
 	import TaskGhost from '#lib/components/TaskGhost.svelte';
-	import { formatMoney } from '#lib/cashback/bundles.ts';
+	import { bundleStatus, formatMoney, formatWhen, photoWindow } from '#lib/cashback/bundles.ts';
 	import { canSendPhotos, photoAccess } from '#lib/cashback/photoAccess.ts';
 	import { cashbackDeliveryNote, cashbackUndelivered } from '#lib/cashback/refunds.ts';
 	import { describeError } from '#lib/cashback/cashbackErrors.ts';
-	import type { CashbackTrip } from '#lib/cashback/types.ts';
+	import type { CashbackBundle, CashbackTrip } from '#lib/cashback/types.ts';
 	import { dockBannersAtBottom } from '#lib/notifications/banners.svelte.ts';
 	import {
 		isBundleOnTrack,
 		isOnTrackApproved,
 		onTrackAmount,
 		photoQueue,
+		photosSent,
 		type QueuedPhoto
 	} from '#lib/checkout/photoQueue.ts';
-	import { openingStep } from '#lib/checkout/openingStep.ts';
+	import { openingStep, photosStep, type CheckoutEntry } from '#lib/checkout/openingStep.ts';
 	import { cashbackHeadline } from '#lib/trips/cashbackHeadline.ts';
 	import { checkoutWindow, timeUntil } from '#lib/trips/checkoutWindow.ts';
 	import { checkoutChecklist } from '#lib/trips/journey.ts';
@@ -39,9 +40,11 @@
 		actions: CheckoutActions;
 		tripHref: string;
 		verifyHref: string;
+		entry?: CheckoutEntry;
 	}
 
-	type Step = 'locked' | 'items' | 'offer' | 'coach' | 'photos' | 'leave' | 'review' | 'done';
+	type Step =
+		'locked' | 'items' | 'offer' | 'coach' | 'photos' | 'sent' | 'leave' | 'review' | 'done';
 
 	const CLOCK_TICK_MS = 30_000;
 	const BUNDLE_CHEER_MS = 2_400;
@@ -56,17 +59,9 @@
 		review: 3
 	};
 	const COACH_TIPS = [
-		{
-			key: 'run_dishwasher',
-			title: 'Match the outline',
-			body: 'Line the dashed shape up with the real thing.'
-		},
-		{ key: 'empty_fridge', title: 'Lights on', body: 'Open doors and turn on the room light.' },
-		{
-			key: 'lights_thermostat',
-			title: 'One photo each',
-			body: 'Fill the frame. No need to be fancy.'
-		}
+		{ key: 'run_dishwasher', title: 'Match the outline' },
+		{ key: 'empty_fridge', title: 'Turn the lights on' },
+		{ key: 'lights_thermostat', title: 'One photo each' }
 	];
 
 	let {
@@ -74,14 +69,15 @@
 		cashback: initialCashback,
 		actions,
 		tripHref,
-		verifyHref
+		verifyHref,
+		entry = 'checkout'
 	}: Props = $props();
 
 	let stay = $state(untrack(() => initialStay));
 	let cashback = $state(untrack(() => initialCashback));
 	let now = $state(new Date());
 	let ticked = $state<Record<number, boolean>>({});
-	let queue = $state<QueuedPhoto[]>([]);
+	let queue = $state<QueuedPhoto[]>(untrack(() => photoQueue(initialCashback?.bundles ?? [])));
 	let photoIndex = $state(0);
 	let sending = $state(false);
 	let sendError = $state('');
@@ -91,8 +87,6 @@
 	let reviews = $state<BookingReviews | null>(null);
 	let reviewsFailed = $state(false);
 	const reviewing = $derived(reviews ? reviewState(reviews) : null);
-	let reviewSent = $state(false);
-	const reviewed = $derived(reviewSent || !!reviews?.mine);
 
 	const windowState = $derived(checkoutWindow(stay, now));
 	const photosOnArrival = untrack(
@@ -101,7 +95,16 @@
 			(canSendPhotos(photoAccess(initialCashback, initialStay.phase)) ||
 				initialCashback?.verified === false)
 	);
-	const firstStep = $derived(openingStep(windowState, photosOnArrival));
+	const entryStep = untrack(() =>
+		entry === 'photos'
+			? photosStep({
+					toSend: queue.length,
+					canEarn: !!initialCashback?.canEarn,
+					verified: !!initialCashback?.verified
+				})
+			: undefined
+	);
+	const firstStep = $derived(entryStep ?? openingStep(windowState, photosOnArrival));
 	const step = $derived<Step>((page.state.checkoutStep as Step | undefined) ?? firstStep);
 	const stage = $derived(STAGE_OF_STEP[step]);
 	const checklist = $derived(checkoutChecklist(stay.arrival?.checkoutInstructions ?? ''));
@@ -133,8 +136,8 @@
 	const deliveryLine = $derived.by(() => {
 		const note = cashback ? cashbackDeliveryNote(cashback) : '';
 		if (note) return note;
-		if (paidOut) return 'It was sent to your card.';
-		return "It goes back to your card once your host's 72 hours to check the photos end.";
+		if (paidOut) return 'Sent to your card.';
+		return 'Back on your card after your host’s 72-hour photo review.';
 	});
 	const todo = $derived(photoQueue(bundles));
 	const photosOpen = $derived(canSendPhotos(photoAccess(cashback, stay.phase)));
@@ -155,6 +158,38 @@
 		});
 	}
 
+	const photosNote = $derived.by(() => {
+		if (!cashback) return '';
+		const timing = photoWindow(cashback, now);
+		if (timing === 'before') return `Photos open ${formatWhen(cashback.photosOpenAt)}.`;
+		if (timing === 'closed') return 'Photos are closed.';
+		if (todo.length) return `Send the rest by ${formatWhen(cashback.photosCloseAt)}.`;
+		return '';
+	});
+
+	function bundleLine(bundle: CashbackBundle) {
+		const status = bundleStatus(bundle);
+		if (status === 'approved') return 'Accepted by your host';
+		if (status === 'rejected') return 'Your host did not accept a photo';
+		const done = photosSent([bundle]);
+		return `${done.sent} of ${done.total} sent`;
+	}
+
+	// Photos come after check out (the server opens them only once the stay ends),
+	// so finishing or skipping them moves on to the review.
+	function afterPhotos() {
+		go(checkedOut || windowState === 'done' ? 'review' : 'sent');
+	}
+
+	function skipPhotos() {
+		if (entry === 'photos' && windowState !== 'done') {
+			// eslint-disable-next-line svelte/no-navigation-without-resolve
+			void goto(tripHref);
+			return;
+		}
+		go('review');
+	}
+
 	function afterChecklist() {
 		go('leave');
 	}
@@ -163,13 +198,14 @@
 		queue = todo;
 		photoIndex = 0;
 		sendError = '';
-		go(queue.length ? 'coach' : 'review');
+		if (queue.length) go('coach');
+		else afterPhotos();
 	}
 
 	function advancePhoto() {
 		sendError = '';
 		if (photoIndex + 1 < queue.length) photoIndex += 1;
-		else go('review');
+		else afterPhotos();
 	}
 
 	async function usePhoto(file: File) {
@@ -232,7 +268,6 @@
 
 	async function sendReview(input: ReviewInput) {
 		await actions.sendReview(input);
-		reviewSent = true;
 		go('done');
 	}
 
@@ -287,10 +322,7 @@
 				<h1 id="step-heading" tabindex="-1">
 					Opens in {timeUntil(stay.checkOutOpensAt, now)}
 				</h1>
-				<p class="lede">
-					Your checkout steps unlock {formatMoment(stay.checkOutOpensAt, stay.timeZone)}, three
-					hours before checkout. Enjoy the rest of your stay.
-				</p>
+				<p class="lede">Unlocks {formatMoment(stay.checkOutOpensAt, stay.timeZone)}.</p>
 			</div>
 			<div class="card rows">
 				<div class="row">
@@ -305,7 +337,6 @@
 			<div class="dock"><Button fullWidth href={tripHref}>Back to your trip</Button></div>
 		{:else if step === 'items'}
 			<h1 id="step-heading" tabindex="-1">Before you go.</h1>
-			<p class="lede">From your host. Tap each one as you do it.</p>
 			<ul class="card checklist">
 				{#each checklist as item, i (i)}
 					<li>
@@ -345,13 +376,10 @@
 			<p class="eyebrow">Optional</p>
 			<h1 id="step-heading" tabindex="-1">Get up to {formatMoney(maxBack)} back?</h1>
 			<p class="lede">
-				Snap {todo.length} quick photos of a few chores. About five minutes. Your host checks them, then
-				the money goes back to your card.
+				Send {todo.length} photos. Money goes back to your card after your host checks them.
 			</p>
 			{#if cleaningFee > 0}
-				<p class="lede">
-					This is your cleaning fee. Your host keeps the share for any chore without a photo.
-				</p>
+				<p class="lede">Your host keeps the cleaning fee share for any chore without a photo.</p>
 			{/if}
 			{#if limitNote}
 				<p class="lede">{limitNote}</p>
@@ -369,26 +397,19 @@
 				{#if !cashback.verified}
 					<Button fullWidth href={verifyHref}>Verify your ID to earn</Button>
 				{:else}
-					<Button fullWidth onclick={startPhotos}>Yes, let's do it</Button>
+					<Button fullWidth onclick={startPhotos}>Take photos</Button>
 				{/if}
-				<Button
-					variant="ghost"
-					size="sm"
-					onclick={() => {
-						go('review');
-					}}>No thanks</Button
-				>
+				<Button variant="ghost" size="sm" onclick={skipPhotos}>
+					{entry === 'photos' && windowState !== 'done' ? 'Not now' : 'Skip photos'}
+				</Button>
 			</div>
 		{:else if step === 'coach'}
-			<h1 id="step-heading" tabindex="-1">Three tips.</h1>
+			<h1 id="step-heading" tabindex="-1">Photo tips</h1>
 			<ol class="tips">
 				{#each COACH_TIPS as tip (tip.key)}
 					<li class="card tip">
 						<span class="mini"><TaskGhost taskKey={tip.key} tone="ink" /></span>
-						<span class="tip-words">
-							<strong>{tip.title}</strong>
-							<span>{tip.body}</span>
-						</span>
+						<strong>{tip.title}</strong>
 					</li>
 				{/each}
 			</ol>
@@ -418,9 +439,38 @@
 				onuse={usePhoto}
 				onskip={advancePhoto}
 			/>
+		{:else if step === 'sent' && cashback}
+			<h1 id="step-heading" tabindex="-1">
+				{finalAmount > 0
+					? cashbackHeadline(formatMoney(finalAmount), {
+							refund: cashback.cashbackRefund,
+							paidOut,
+							approved
+						})
+					: 'Cash back photos'}
+			</h1>
+			{#if finalAmount > 0}<p class="lede">{deliveryLine}</p>{/if}
+			{#if photosNote}<p class="lede">{photosNote}</p>{/if}
+			<ul class="card bundles">
+				{#each bundles as bundle (bundle.key)}
+					<li>
+						<span>{bundle.label}</span>
+						<strong>{formatMoney(bundle.amount)}</strong>
+						<span class="meta detail">{bundleLine(bundle)}</span>
+						{#each bundle.tasks as task (task.key)}
+							{#if task.status === 'rejected' && task.note}
+								<span class="meta detail">{task.label}: {task.note}</span>
+							{/if}
+						{/each}
+					</li>
+				{/each}
+			</ul>
+			<div class="dock">
+				<Button fullWidth href={tripHref}>Back to your trip</Button>
+			</div>
 		{:else if step === 'leave' || step === 'photos' || step === 'offer'}
 			<h1 id="step-heading" tabindex="-1">Ready to check out?</h1>
-			<p class="lede">Your host is told you have left.</p>
+			<p class="lede">Your host is told you left.</p>
 			<div class="card rows">
 				<div class="row">
 					<span>Checklist</span><strong>{tickedCount} of {checklist.length}</strong>
@@ -457,7 +507,7 @@
 				</div>
 			{:else if reviewsFailed}
 				<h1 id="step-heading" tabindex="-1">Your review didn’t load.</h1>
-				<p class="lede">Check your connection and try again.</p>
+				<p class="lede">Check your connection.</p>
 				<div class="dock">
 					<Button fullWidth onclick={retryReviews}>Try again</Button>
 					<Button
@@ -470,7 +520,7 @@
 				</div>
 			{:else if reviewing === 'closed'}
 				<h1 id="step-heading" tabindex="-1">Reviews are closed.</h1>
-				<p class="lede">The 14 days to review this stay have passed.</p>
+				<p class="lede">The 14-day review window has passed.</p>
 				<div class="dock">
 					<Button
 						fullWidth
@@ -481,9 +531,7 @@
 				</div>
 			{:else if reviews}
 				<h1 id="step-heading" tabindex="-1">Your review opens soon.</h1>
-				<p class="lede">
-					We are closing out your stay. You can leave a review from your trip for 14 days.
-				</p>
+				<p class="lede">Review from your trip within 14 days.</p>
 				<div class="dock">
 					<Button fullWidth onclick={retryReviews}>Try again</Button>
 					<Button
@@ -495,7 +543,7 @@
 					>
 				</div>
 			{:else}
-				<p class="lede" aria-busy="true">Getting your review ready…</p>
+				<p class="lede" aria-busy="true">Loading review…</p>
 			{/if}
 		{:else}
 			<div class="hero done">
@@ -525,11 +573,10 @@
 					<p class="lede">{deliveryLine}</p>
 				{:else}
 					<h1 id="step-heading" tabindex="-1">All checked out.</h1>
-					<p class="lede">Thanks for staying with Better Guests. Safe travels.</p>
 				{/if}
 			</div>
 			<div class="dock">
-				<Button fullWidth href={tripHref}>{reviewed ? 'Awesome' : 'Back to your trip'}</Button>
+				<Button fullWidth href={tripHref}>Back to your trip</Button>
 			</div>
 		{/if}
 	</main>
@@ -611,12 +658,12 @@
 	}
 	.card {
 		margin: 0;
-		border-radius: 22px;
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}
 	.rows {
-		padding: 4px 18px;
+		padding: 4px 16px;
 	}
 	.row {
 		display: flex;
@@ -706,12 +753,15 @@
 		display: grid;
 		grid-template-columns: 1fr auto auto;
 		align-items: baseline;
-		gap: 12px;
+		gap: 4px 12px;
 		padding: 14px 0;
 		font-size: 16px;
 	}
 	.bundles li + li {
 		border-top: 1px solid var(--bg-hairline);
+	}
+	.bundles .detail {
+		grid-column: 1 / -1;
 	}
 	.bundles strong {
 		color: var(--bg-verified-ink);
@@ -742,19 +792,9 @@
 		border-radius: 14px;
 		background: var(--bg-sand);
 	}
-	.tip-words {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		font-size: 15px;
-		line-height: 1.4;
-	}
-	.tip-words strong {
+	.tip strong {
 		font-size: 17px;
 		font-weight: 600;
-	}
-	.tip-words span {
-		color: var(--bg-ink-2);
 	}
 	.photo-head {
 		display: flex;

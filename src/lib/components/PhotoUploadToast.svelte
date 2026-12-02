@@ -66,7 +66,7 @@
 		gap: 12px;
 		width: min(300px, calc(100% - 32px));
 		padding: 8px 16px 8px 8px;
-		border-radius: 18px;
+		border-radius: var(--bg-radius-chip);
 		background: var(--bg-primary);
 		box-shadow: var(--bg-shadow-floating);
 		color: var(--bg-on-primary);

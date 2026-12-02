@@ -99,29 +99,29 @@
 	const trustCards = [
 		{
 			art: '/icons/verified-shield.png',
-			title: 'Verified once. Welcome everywhere.',
+			title: 'One ID check, good for a year',
 			guide: 'verification',
 			action: 'ID verification'
 		},
 		{
 			art: '/icons/cash-stack.webp',
-			title: 'Get paid back for being a better guest',
+			title: 'Cash back at checkout',
 			guide: 'cashback',
 			action: 'How cashback works'
 		},
 		{
 			art: '/icons/scales.webp',
-			title: 'Disagreements, settled fairly',
+			title: 'Photo review',
 			guide: 'disputes',
-			action: 'How disputes get resolved'
+			action: 'How photo review works'
 		}
 	] as const;
 </script>
 
 <svelte:head>
-	<title>Better Guests · Where guests and hosts trust each other</title>
+	<title>Better Guests</title>
 	<meta name="description" content={DESCRIPTION} />
-	<meta property="og:title" content="Where guests and hosts trust each other" />
+	<meta property="og:title" content="Better Guests" />
 	<meta property="og:description" content={DESCRIPTION} />
 	<meta property="og:type" content="website" />
 	<meta property="og:url" content="{page.url.origin}/" />
@@ -171,7 +171,6 @@
 		{:else if cityGroups.length === 0}
 			<StateScreen
 				title="No stays yet"
-				message="There are no listings to show right now. Check back soon, or list your own place."
 				actionLabel="Check again"
 				onaction={() => refreshAll()}
 				href={resolve('/hosting/new')}
@@ -446,7 +445,7 @@
 		gap: 16px;
 		box-sizing: border-box;
 		padding: 16px;
-		border-radius: var(--bg-radius-compact-card);
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-raised);
 		scroll-snap-align: start;
@@ -512,7 +511,7 @@
 	.trust-title {
 		margin: 0;
 		font-size: 17px;
-		font-weight: 400;
+		font-weight: 500;
 		line-height: 1.25;
 		text-wrap: balance;
 	}

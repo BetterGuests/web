@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { page } from '$app/state';
-	import { Skeleton } from '#lib/brand/index.ts';
 	import CalendarSync from '#lib/components/CalendarSync.svelte';
+	import FormSkeleton from '#lib/components/FormSkeleton.svelte';
 	import HostBlockDates from '#lib/components/HostBlockDates.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import type { BlockedDates } from '#lib/stays/calendarSync.ts';
@@ -89,9 +89,7 @@
 				/>
 			{:else if shown}
 				{#await EDITORS[shown.tool]()}
-					<div class="bg-state-fill" aria-busy="true">
-						<Skeleton height="220px" radius="22px" />
-					</div>
+					<FormSkeleton />
 				{:then editor}
 					<editor.default />
 				{:catch}

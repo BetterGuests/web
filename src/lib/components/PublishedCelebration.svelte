@@ -11,7 +11,6 @@
 		{/if}
 	</span>
 	<h1 id="published-title">{headline}</h1>
-	<p>Your listing is live. Guests can find it and book it now.</p>
 </section>
 
 <style>
@@ -66,12 +65,6 @@
 		letter-spacing: -0.05em;
 		line-height: 1.1;
 		text-wrap: balance;
-	}
-	p {
-		margin: 0;
-		color: var(--bg-ink-2);
-		font-size: 15px;
-		line-height: 1.45;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.frame {

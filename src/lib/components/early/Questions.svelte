@@ -55,7 +55,7 @@
 	}
 	.item {
 		border: 1px solid var(--bg-hairline);
-		border-radius: 20px;
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 	}
 	h3 {
@@ -68,9 +68,9 @@
 		gap: 16px;
 		width: 100%;
 		min-height: 56px;
-		padding: 0 20px;
+		padding: 0 16px;
 		border: 0;
-		border-radius: 20px;
+		border-radius: var(--bg-radius-card);
 		background: transparent;
 		color: var(--bg-ink);
 		font-family: inherit;

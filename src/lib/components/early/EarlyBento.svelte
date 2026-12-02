@@ -28,29 +28,22 @@
 
 <section id="features" class="features" aria-labelledby="features-title">
 	<header class="intro">
-		<p class="eyebrow">Features</p>
-		<h2 id="features-title">Good guests finally get something for it</h2>
-		<p>Trust goes both ways. Here is what you get from day one.</p>
+		<h2 id="features-title">Features</h2>
 	</header>
 
 	<div class="bento">
 		<article class="tile globe">
 			<div class="copy">
 				<h3>Starting in the United States</h3>
-				<p>
-					Places are already going up. <span class="with-mouse">Drag the globe to look around.</span
-					>
-					<span class="with-touch">Press and hold the globe to turn it.</span>
-				</p>
 			</div>
 			<div class="sphere"><ListingGlobe /></div>
 		</article>
 
 		<article class="tile cashback">
-			<h3>Cash back for checking out well</h3>
+			<h3>Cash back at checkout</h3>
 			<p>
-				Do a few small jobs, snap a photo, and earn up to ${MAX_BACK} per stay, never more than 25% of
-				what you pay. If a stay has a cleaning fee, the photos earn that fee back instead.
+				Earn up to ${MAX_BACK} per stay, never more than 25% of what you pay. With a cleaning fee, photos
+				earn that fee back instead.
 			</p>
 			<ul>
 				{#each bundles as bundle (bundle.name)}
@@ -81,7 +74,7 @@
 				height="96"
 				loading="lazy"
 			/>
-			<h3>Verified once. Welcome everywhere.</h3>
+			<h3>One ID check, good for a year</h3>
 			<ol>
 				{#each verificationSteps as step (step)}
 					<li><span class="tick"><CheckMark checked /></span>{step}</li>
@@ -100,10 +93,10 @@
 
 		<article class="tile fair">
 			<img class="art" src="/icons/scales.webp" alt="" width="96" height="96" loading="lazy" />
-			<h3>Clear rules on every photo</h3>
+			<h3>Photo review</h3>
 			<p>
-				A host who turns down a photo has to say why, within 72 hours of checkout. No answer means
-				it counts.
+				Hosts have 72 hours after checkout to reject a photo, with a reason. No answer means it
+				counts.
 			</p>
 			<Button
 				variant="secondary"
@@ -112,7 +105,7 @@
 					openHowItWorks('disputes');
 				}}
 			>
-				How photo decisions work
+				How photo review works
 			</Button>
 		</article>
 
@@ -120,10 +113,7 @@
 			<div class="copy">
 				<span class="soon">Coming soon</span>
 				<h3>Connect your property system</h3>
-				<p>
-					We are working toward bringing your listings across from Hospitable, Lodgify, Guesty,
-					OwnerRez and Hostaway, so you do not have to type them twice.
-				</p>
+
 				<Button
 					size="md"
 					class="apply"
@@ -136,9 +126,7 @@
 		<article class="tile host">
 			<img class="house" src="/icons/house.webp" alt="" width="220" height="220" loading="lazy" />
 			<div class="copy">
-				<h3>Got a place? Host better guests.</h3>
-				<p class="pledge">Only vetted guests. Make your own house rules.</p>
-				<p>Guest ID verification built in, and payment is confirmed before the booking is.</p>
+				<h3>List your place</h3>
 				{#if !signedIn}
 					<div class="join">
 						<Button variant="leather" size="md" onclick={onstart}>Create account</Button>
@@ -162,12 +150,6 @@
 		align-items: center;
 		gap: 12px;
 		text-align: center;
-	}
-	.eyebrow {
-		padding: 6px 14px;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-sunken);
-		font-size: 14px;
 	}
 	h2 {
 		max-width: 16ch;
@@ -200,7 +182,7 @@
 		padding: 22px;
 		overflow: hidden;
 		border: 1px solid var(--bg-hairline);
-		border-radius: var(--bg-radius-action-card);
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}
@@ -268,7 +250,7 @@
 		align-items: center;
 		gap: 12px;
 		padding: 10px 16px;
-		border-radius: 18px;
+		border-radius: var(--bg-radius-chip);
 		background: var(--bg-sunken);
 		font-weight: 500;
 	}
@@ -305,17 +287,7 @@
 		gap: 12px;
 		padding: 28px 28px 0;
 	}
-	.with-touch {
-		display: none;
-	}
-	@media (pointer: coarse) {
-		.with-mouse {
-			display: none;
-		}
-		.with-touch {
-			display: inline;
-		}
-	}
+
 	.sphere {
 		width: 100%;
 	}
@@ -339,12 +311,7 @@
 	.host h3 {
 		font-size: clamp(24px, 3vw, 32px);
 	}
-	.host .pledge {
-		font-size: 20px;
-		font-weight: 600;
-	}
-	.host,
-	.host p {
+	.host {
 		color: var(--bg-sand-ink);
 	}
 	.join {

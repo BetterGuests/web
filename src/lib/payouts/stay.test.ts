@@ -75,7 +75,7 @@ void test('each state says where the money is', () => {
 	assert.match(words('upcoming'), /after photo review closes on Tue, Dec 1/);
 	assert.match(words('in_review'), /Photo review closes Tue, Dec 1/);
 	assert.match(words('sending'), /Waiting to be sent/);
-	assert.match(words('awaiting_setup'), /Set up payouts/);
+	assert.match(words('awaiting_setup'), /Held until you set up payouts/);
 	assert.match(words('on_hold'), /On hold/);
 	assert.match(words('sent'), /Sent to your Stripe account/);
 	assert.match(words('sent', 0), /Nothing to send/);

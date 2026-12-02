@@ -22,57 +22,57 @@ export interface ResultCopy {
 export const RESULT_COPY: Readonly<Record<PaymentResult, ResultCopy>> = {
 	processing: {
 		title: 'Processing payment',
-		body: 'Hang tight. Do not close or refresh this page.'
+		body: 'Don’t close or refresh this page.'
 	},
 	success: {
 		title: 'Request sent',
-		body: 'Your payment is on hold. You are charged only if your host approves.',
+		body: 'Payment on hold. Charged only if your host approves.',
 		primary: 'See your request'
 	},
 	charged: {
 		title: 'Payment successful',
-		body: 'Your host approved and your card was charged. You are booked.',
+		body: 'Your card was charged. You are booked.',
 		primary: 'See your stay',
 		secondary: 'Close'
 	},
 	delayed: {
 		title: 'Still processing',
-		body: 'Your bank is taking longer than usual. We will update your request when it answers.',
+		body: 'Waiting for your bank.',
 		primary: 'See your request'
 	},
 	declined: {
 		title: 'Card declined',
-		body: 'Your bank said no to this card. Try a different card, or call your bank.',
+		body: 'Try another card, or call your bank.',
 		primary: 'Try another card',
 		secondary: 'Back to the stay'
 	},
 	insufficient: {
 		title: 'Not enough funds',
-		body: 'This card does not have enough money. Try a different card.',
+		body: 'Try a different card.',
 		primary: 'Try another card',
 		secondary: 'Back to the stay'
 	},
 	expired: {
 		title: 'Card expired',
-		body: 'This card has expired. Try a different card.',
+		body: 'Try a different card.',
 		primary: 'Try another card',
 		secondary: 'Back to the stay'
 	},
 	authentication: {
-		title: 'We could not confirm it is you',
-		body: 'Your bank needs to approve this payment. Try again and finish the check.',
+		title: 'Bank approval needed',
+		body: 'Try again and finish your bank’s check.',
 		primary: 'Try again',
 		secondary: 'Back to the stay'
 	},
 	offline: {
 		title: 'No connection',
-		body: 'We could not reach the payment service. Check your internet and try again.',
+		body: 'Check your connection and try again.',
 		primary: 'Try again',
 		secondary: 'Back to the stay'
 	},
 	failed: {
 		title: 'Payment did not go through',
-		body: 'Nothing was charged. Please try again.',
+		body: 'Nothing was charged.',
 		primary: 'Try again',
 		secondary: 'Back to the stay'
 	}

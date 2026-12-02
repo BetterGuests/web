@@ -12,8 +12,9 @@ export const AVATAR_TONES = [
 const HASH_STEP = 31;
 
 export function avatarTone(name: string): string {
+	const [firstName = ''] = name.trim().toLowerCase().split(/\s+/);
 	let hash = 0;
-	for (const character of name.trim().toLowerCase()) {
+	for (const character of firstName) {
 		hash = (hash * HASH_STEP + (character.codePointAt(0) ?? 0)) >>> 0;
 	}
 	return AVATAR_TONES[hash % AVATAR_TONES.length] ?? AVATAR_TONES[0];

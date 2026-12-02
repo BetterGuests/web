@@ -21,11 +21,11 @@ export function waitingForOtherReview(
 ): string {
 	if (!closesAt) return '';
 	if (reviewWindowClosed(closesAt, now)) {
-		return `The time to review this stay has passed. ${subjectName} did not write a review.`;
+		return `Reviews are closed. ${subjectName} did not write one.`;
 	}
 	const closesOn = new Date(closesAt).toLocaleDateString('en-US', {
 		month: 'long',
 		day: 'numeric'
 	});
-	return `If ${subjectName} writes a review, you will see it here. Yours shows to others then, or on ${closesOn}.`;
+	return `Yours shows to others when ${subjectName} reviews, or on ${closesOn}.`;
 }

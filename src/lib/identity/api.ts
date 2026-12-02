@@ -1,6 +1,7 @@
 import { api, apiAbsoluteUrl, ApiError, authToken } from '#lib/api/api.ts';
 import { isRecord, readArray, readBoolean, readNumber, readString } from '#lib/api/json.ts';
 import { DOCUMENT_ONLY, parseFaceMatch, requirementsFrom } from '#lib/identity/face.ts';
+import { submitPath } from '#lib/identity/issuers.ts';
 import type {
 	DocumentType,
 	IdSession,
@@ -56,11 +57,17 @@ export async function idRequirements(state = ''): Promise<Requirements> {
 export async function startSession(
 	consent: boolean,
 	policyVersion: string,
-	state = ''
+	state = '',
+	currentState = ''
 ): Promise<Started> {
 	const raw = await api(`${BASE}/sessions`, {
 		method: 'POST',
-		body: { consent, policy_version: policyVersion, ...(state ? { state } : {}) }
+		body: {
+			consent,
+			policy_version: policyVersion,
+			...(state ? { state } : {}),
+			...(currentState ? { current_state: currentState } : {})
+		}
 	});
 	const session = isRecord(raw) ? raw.session : undefined;
 	return {
@@ -82,10 +89,10 @@ export async function latestStatus(): Promise<IdSession> {
 	return parseSession(await api(`${BASE}/status`));
 }
 
-export async function submitSession(id: string): Promise<IdSession> {
-	return parseSession(
-		await api(`${BASE}/sessions/${encodeURIComponent(id)}/submit`, { method: 'POST' })
-	);
+// submitSession sends the check. issuer is the state that issued a license
+// or state ID (required for those; see issuers.ts).
+export async function submitSession(id: string, issuer = '', skip = false): Promise<IdSession> {
+	return parseSession(await api(submitPath(BASE, id, issuer, skip), { method: 'POST' }));
 }
 
 export async function cancelSession(id: string): Promise<IdSession> {
@@ -114,9 +121,13 @@ export async function uploadSide(
 	id: string,
 	documentType: DocumentType,
 	side: Side,
-	photo: Blob
+	photo: Blob,
+	issuer = '',
+	skip = false
 ): Promise<{ session: IdSession; quality: PhotoQuality }> {
 	const query = new URLSearchParams({ side, document_type: documentType });
+	if (issuer) query.set('issuing_region', issuer);
+	if (skip) query.set('barcode', 'skip');
 	const response = await authorizedFetch(
 		`${BASE}/sessions/${encodeURIComponent(id)}/upload?${query}`,
 		{ method: 'POST', body: photo, headers: { 'Content-Type': photo.type || 'image/jpeg' } }

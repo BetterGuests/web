@@ -4,6 +4,7 @@
 	import { describeError } from '#lib/cashback/cashbackErrors.ts';
 	import { startPayoutOnboarding, type PayoutStatus } from '#lib/cashback/payouts.ts';
 	import { Button, Skeleton } from '#lib/brand/index.ts';
+	import HubDetailSkeleton from '#lib/components/HubDetailSkeleton.svelte';
 	import HubPage from '#lib/components/HubPage.svelte';
 	import PayoutMoney from '#lib/components/PayoutMoney.svelte';
 	import PayoutSteps from '#lib/components/PayoutSteps.svelte';
@@ -12,7 +13,16 @@
 
 	let { data }: PageProps = $props();
 
-	const payouts = $derived(data.payouts);
+	let loaded = $state.raw<Awaited<PageProps['data']['status']> | null>(null);
+
+	$effect(() => {
+		const pending = data.status;
+		void pending.then((found) => {
+			if (pending === data.status) loaded = found;
+		});
+	});
+
+	const payouts = $derived(loaded?.payouts ?? null);
 	let opening = $state(false);
 	let error = $state('');
 
@@ -29,8 +39,12 @@
 </script>
 
 <HubPage title="Payouts">
-	{#if !payouts}
-		<ProblemScreen error={data.error} onretry={refreshAll} />
+	{#if !loaded}
+		<div role="status" aria-label="Loading payouts">
+			<HubDetailSkeleton view="payouts" heading={false} />
+		</div>
+	{:else if !payouts}
+		<ProblemScreen error={loaded.error} onretry={refreshAll} />
 	{:else}
 		<div class="layout">
 			{#if !payouts.ready}{@render account(payouts)}{/if}
@@ -38,9 +52,9 @@
 			{#await data.activity}
 				{#if payouts.hasAccount}
 					<div class="money" aria-busy="true">
-						<p class="hidden" role="status">Loading your money from Stripe</p>
-						<Skeleton height="248px" radius="var(--bg-radius-photo)" />
-						<Skeleton height="332px" radius="var(--bg-radius-photo)" />
+						<p class="hidden" role="status">Loading your Stripe balance</p>
+						<Skeleton height="248px" radius="var(--bg-radius-chip)" />
+						<Skeleton height="332px" radius="var(--bg-radius-chip)" />
 					</div>
 				{/if}
 				{#if payouts.ready}{@render account(payouts)}{/if}
@@ -52,7 +66,7 @@
 							<PayoutMoney {activity} ready={payouts.ready} />
 						{:else}
 							<section class="block" role="alert">
-								<p>We could not get your money from Stripe just now.</p>
+								<p>We could not load your Stripe payouts.</p>
 								<Button variant="secondary" size="md" onclick={() => refreshAll()}>Try again</Button
 								>
 							</section>
@@ -71,15 +85,9 @@
 		<h2 id="account-title">
 			{#if status.ready}Payouts are on{:else}Get paid{/if}
 		</h2>
-		<p>
-			{#if status.ready}
-				Stripe holds your bank details and sends your money.
-			{:else if status.hasAccount}
-				Stripe still needs some details before it can pay you. We hold your payouts until then.
-			{:else}
-				Set up your account with Stripe so we can send your money. We hold your payouts until then.
-			{/if}
-		</p>
+		{#if !status.ready}
+			<p>We hold your payouts until Stripe has your details.</p>
+		{/if}
 		<Button
 			variant={status.ready ? 'secondary' : 'primary'}
 			size="md"

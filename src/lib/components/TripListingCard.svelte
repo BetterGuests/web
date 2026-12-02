@@ -30,7 +30,7 @@
 			{#if href}
 				View listing<Icon name="chevron" size={14} />
 			{:else}
-				This listing is no longer shown
+				Listing unavailable
 			{/if}
 		</span>
 	</span>
@@ -45,7 +45,7 @@
 		width: 100%;
 		min-width: 0;
 		padding: 12px;
-		border-radius: var(--bg-radius-card);
+		border-radius: var(--bg-radius-chip);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-lift);
 		color: inherit;
@@ -64,7 +64,7 @@
 		width: 96px;
 		aspect-ratio: 1;
 		overflow: hidden;
-		border-radius: 14px;
+		border-radius: 8px;
 		background: var(--bg-sunken);
 	}
 	img {

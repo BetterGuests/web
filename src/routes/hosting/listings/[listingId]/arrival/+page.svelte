@@ -1,10 +1,10 @@
 <script lang="ts">
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
+	import FormSkeleton from '#lib/components/FormSkeleton.svelte';
 	import { onMount } from 'svelte';
-	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { getArrivalGuide, saveArrivalGuide } from '#lib/api/stays.ts';
-	import { Button, Skeleton, TextField } from '#lib/brand/index.ts';
+	import { Button, TextField } from '#lib/brand/index.ts';
 	import Dropdown from '#lib/components/Dropdown.svelte';
 	import PageShell from '#lib/components/PageShell.svelte';
 	import { CHECK_IN_WINDOW, CHECK_OUT_WINDOW, timesWithin } from '#lib/stays/houseRules.ts';
@@ -58,18 +58,12 @@
 	{#if failed}
 		<ProblemScreen error={failure} onretry={load} />
 	{:else if !guide}
-		<div class="bg-state-fill" aria-busy="true"><Skeleton height="240px" radius="22px" /></div>
+		<FormSkeleton />
 	{:else}
 		<p class="meta">
 			{guide.listingTitle}. Booked guests see the entry code and Wi-Fi from 48 hours before
 			check-in, once free cancellation has ended, until checkout. Check-in times cannot change while
 			a guest is staying.
-		</p>
-		<p class="meta">
-			Send these to guests in
-			<a href={resolve('/hosting/listings/[listingId]/messages', { listingId })}
-				>automatic messages</a
-			>.
 		</p>
 		<form onsubmit={save}>
 			<div class="pair">
@@ -123,10 +117,6 @@
 		color: var(--bg-ink-2);
 		font-size: 15px;
 		line-height: 1.45;
-	}
-	.meta a {
-		color: inherit;
-		font-weight: 600;
 	}
 	form {
 		display: flex;

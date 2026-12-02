@@ -13,33 +13,28 @@ export interface ReviewHighlight {
 	readonly key: CategoryKey;
 	readonly icon: string;
 	readonly title: string;
-	readonly detail: string;
 }
 
 const REVIEW_HIGHLIGHTS: readonly ReviewHighlight[] = [
 	{
 		key: 'communication',
 		icon: 'chat',
-		title: 'Warm, helpful hosting',
-		detail: 'Guests rate this host’s communication highly.'
+		title: 'Warm, helpful hosting'
 	},
 	{
 		key: 'cleanliness',
 		icon: 'sun',
-		title: 'Sparkling clean',
-		detail: 'Guests rate cleanliness highly.'
+		title: 'Sparkling clean'
 	},
 	{
 		key: 'check_in',
 		icon: 'key',
-		title: 'Smooth check-in',
-		detail: 'Guests rate arrival highly.'
+		title: 'Smooth check-in'
 	},
 	{
 		key: 'location',
 		icon: 'pin',
-		title: 'Great location',
-		detail: 'Guests rate the location highly.'
+		title: 'Great location'
 	}
 ];
 

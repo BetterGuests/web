@@ -76,7 +76,7 @@
 		retrying = bookingId;
 		try {
 			await retryBlockedPayout(bookingId);
-			showToast('Queued. The next payout run checks it again.', { tone: 'info' });
+			showToast('Queued for the next payout run.', { tone: 'info' });
 			payouts = await listBlockedPayouts();
 		} catch (error) {
 			showToast(toastMessage(error));
@@ -124,16 +124,11 @@
 		<ProfileEmpty
 			image="/icons/guests.png"
 			title="We could not load the payouts"
-			message="This page is only for the Better Guests team."
 			actionLabel="Try again"
 			onaction={load}
 		/>
 	{:else if payouts.length === 0 && disputes.length === 0 && refunds.length === 0}
-		<ProfileEmpty
-			image="/icons/oak-leaf.png"
-			title="No payouts need you"
-			message="Failed refunds, disputed payments and blocked payouts show up here."
-		/>
+		<ProfileEmpty image="/icons/oak-leaf.png" title="No payouts need you" />
 	{:else}
 		{#if refunds.length > 0}
 			<h2>Failed refunds</h2>
@@ -286,8 +281,8 @@
 		flex-direction: column;
 		gap: 12px;
 		min-width: 0;
-		padding: 20px;
-		border-radius: 22px;
+		padding: 16px;
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}

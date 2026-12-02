@@ -85,12 +85,11 @@
 				<AuthFlow bind:this={flow} bind:step active={authOverlay.isOpen} />
 			{/key}
 		{:else if phase === 'checking'}
-			<p class="status" role="status">Setting things up…</p>
+			<p class="status" role="status">Loading…</p>
 		{:else if phase === 'name'}
 			<NameStep user={ctx.user} onsaved={afterName} />
 		{:else}
 			<div class="verify">
-				<p class="status">Verify your ID before you book. A team member reviews it.</p>
 				<Button
 					fullWidth
 					href={resolve(idCheckPath(`${page.url.pathname}${page.url.search}`) as '/')}

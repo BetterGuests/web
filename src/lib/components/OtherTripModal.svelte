@@ -33,7 +33,7 @@
 <ConfirmDelete
 	bind:open
 	title="You already have a trip"
-	message={`${trip.listingTitle}, ${formatRange(trip.startsOn, trip.endsOn)}.\nYou can hold one trip at a time. Cancel this one to book the new dates?\n${choice.outcome}`}
+	message={`${trip.listingTitle}, ${formatRange(trip.startsOn, trip.endsOn)}.\nCancel it to book the new dates.\n${choice.outcome}`}
 	confirmLabel="Cancel that trip and continue"
 	cancelLabel="Keep that trip"
 	busyLabel="Cancelling…"

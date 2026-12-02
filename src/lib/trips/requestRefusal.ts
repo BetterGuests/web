@@ -4,8 +4,8 @@ import { asSentence } from '../stays/pmsImport.ts';
 const HTTP_SERVER_ERROR = 500;
 
 function reasonFor({ status, message }: ApiFailure): string {
-	if (status === 0) return 'You seem to be offline. Try again.';
-	if (status >= HTTP_SERVER_ERROR) return 'Something broke on our side. Try again.';
+	if (status === 0) return 'You are offline. Try again.';
+	if (status >= HTTP_SERVER_ERROR) return 'Something went wrong. Try again.';
 	return message ? asSentence(message) : 'That did not go through. Try again.';
 }
 

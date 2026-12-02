@@ -490,9 +490,9 @@
 							</li>
 						{/each}
 					{:else if status === 'error'}
-						<li class="note">Search is unavailable right now. Try again in a moment.</li>
+						<li class="note">Search unavailable. Try again.</li>
 					{:else if results.length === 0}
-						<li class="note">Nothing found near this home.</li>
+						<li class="note">No results</li>
 					{:else}
 						{#each results as place (place.id)}
 							<li>
@@ -891,8 +891,8 @@
 		gap: 12px;
 		box-sizing: border-box;
 		width: min(420px, calc(100% - 32px));
-		padding: 14px 16px;
-		border-radius: var(--bg-radius-card, 16px);
+		padding: 16px;
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-raised);
 		color: var(--bg-ink);

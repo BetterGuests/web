@@ -228,7 +228,7 @@
 		width: 100%;
 		min-width: 0;
 		padding: 16px;
-		border-radius: var(--bg-radius-action-card);
+		border-radius: var(--bg-radius-input);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
 		text-align: left;
@@ -277,8 +277,8 @@
 		display: flex;
 		flex-direction: column;
 		gap: 4px;
-		padding: 14px 16px;
-		border-radius: var(--bg-radius-input);
+		padding: 16px;
+		border-radius: var(--bg-radius-chip);
 		background: var(--bg-sunken);
 	}
 	.code span {
@@ -417,7 +417,7 @@
 		color: var(--bg-ink);
 	}
 	.actions {
-		gap: 10px;
+		gap: 12px;
 		align-items: stretch;
 	}
 	.sr-only {

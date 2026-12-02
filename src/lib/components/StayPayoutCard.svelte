@@ -1,7 +1,5 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import { formatDay, formatMoney } from '#lib/api/bookings.ts';
-	import { Button } from '#lib/brand/index.ts';
 	import { payoutLines, payoutTitle, payoutWords, type StayPayout } from '#lib/payouts/stay.ts';
 
 	interface Props {
@@ -28,7 +26,6 @@
 		</div>
 	</dl>
 	<p>{payoutWords(payout, formatDay(payout.reviewEndsOn))}</p>
-	<Button variant="secondary" size="md" href={resolve('/hosting/payouts')}>Payouts</Button>
 </section>
 
 <style>

@@ -1,10 +1,9 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { MediaQuery } from 'svelte/reactivity';
-	import GuestsToReview from '#lib/components/GuestsToReview.svelte';
-	import HostStayRow from '#lib/components/HostStayRow.svelte';
+	import HostNeeds from '#lib/components/HostNeeds.svelte';
 	import HostTimeline from '#lib/components/HostTimeline.svelte';
 	import HostWeek from '#lib/components/HostWeek.svelte';
-	import PhotosWaitingCard from '#lib/components/PhotosWaitingCard.svelte';
 	import PmsPrompt from '#lib/components/PmsPrompt.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import { localDay, todayBoard } from '#lib/stays/hostDashboard.ts';
@@ -24,21 +23,27 @@
 </svelte:head>
 
 <h1 class="bg-visually-hidden">Overview</h1>
-<PhotosWaitingCard />
-<GuestsToReview />
 <PmsPrompt showPrompt={hub.listings.length === 0} onimported={() => void hub.refresh()} />
-{#if requests.length > 0}
-	<HostStayRow title="Booking requests" stays={requests} />
-{/if}
+<HostNeeds {requests} />
 {#if timeline.rows.length > 0 && phone.current}
 	<HostWeek {timeline} blocks={hub.blocks} {today} />
 {:else if timeline.rows.length > 0}
 	<HostTimeline {timeline} blocks={hub.blocks} {today} />
+{:else if hub.listings.length === 0}
+	<ProfileEmpty
+		image="/icons/house.webp"
+		minHeight="360px"
+		title="No listings yet"
+		actionLabel="Create listing"
+		href={resolve('/hosting/new')}
+	/>
 {:else}
 	<ProfileEmpty
 		image="/icons/guests.png"
+		minHeight="360px"
 		title="Nothing booked yet"
-		message="Publish a listing and bookings will show up here."
+		actionLabel="Manage listings"
+		href={resolve('/hosting/listings')}
 	/>
 {/if}
 

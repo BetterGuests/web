@@ -29,6 +29,8 @@
 
 	let publicTab = $state('listings');
 	let copied = $state(false);
+	const ACCENT_STATUS_TINT = '#ea580c';
+
 	let cover = $state<HTMLElement>();
 	let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 	const filters = $state({ ...DEFAULT_FILTERS });
@@ -96,7 +98,7 @@
 
 <div class="page">
 	<span class="toolbar-ground" aria-hidden="true"></span>
-	<SiteBar back placement="fixed" overlay clearOver={cover} />
+	<SiteBar placement="fixed" overlay clearOver={cover} statusTint={ACCENT_STATUS_TINT} />
 
 	<main class="content">
 		<section class="hero" aria-label={profile.name}>
@@ -175,7 +177,6 @@
 					<ProfileEmpty
 						image="/icons/oak-leaf.png"
 						title="No listings match"
-						message="Try loosening your filters."
 						actionLabel="Clear filters"
 						onaction={clearFilters}
 					/>
@@ -216,11 +217,7 @@
 					count={filtered.length}
 				/>
 			{:else if reviews.length === 0 && guestReviews.count === 0}
-				<ProfileEmpty
-					image="/icons/guests.png"
-					title="No reviews yet"
-					message="Every review here comes from a verified stay."
-				/>
+				<ProfileEmpty image="/icons/guests.png" title="No reviews yet" />
 			{:else}
 				<div class="reviews">
 					{#if reviews.length > 0}
@@ -290,10 +287,6 @@
 		pointer-events: none;
 	}
 	@media (max-width: 720px) {
-		:global(html:has(.site-bar.over-photo):has(.cover)),
-		:global(html:has(.site-bar.over-photo):has(.cover) body) {
-			background-color: var(--bg-accent);
-		}
 		.cover::before {
 			background: linear-gradient(180deg, var(--bg-accent), transparent);
 		}

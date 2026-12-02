@@ -5,6 +5,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { safeNextPath } from '#lib/auth/paths.ts';
+	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import { BrandLoader, Button, Checkbox, TopBar } from '#lib/brand/index.ts';
 	import ChoiceTiles from '#lib/components/ChoiceTiles.svelte';
 	import Dropdown from '#lib/components/Dropdown.svelte';
@@ -29,6 +30,7 @@
 		{ value: 'selfie', label: 'ID and selfie' }
 	];
 	const RESIDENCE_OPTIONS = [...US_STATES, { value: OUTSIDE_US, label: 'I live outside the US' }];
+	const HERE_OPTIONS = [...US_STATES, { value: OUTSIDE_US, label: 'I’m outside the US' }];
 
 	type View = 'loading' | 'disclosure' | 'handoff' | 'capture' | 'result';
 
@@ -40,6 +42,11 @@
 	let checkChoice = $state<string>('document');
 	let askState = $state(false);
 	let residence = $state('');
+	// Where the person is right now. The selfie needs both this and where
+	// they live to be listed states: Illinois's BIPA and Washington's law
+	// cover a face captured in the state, whatever the home state. Checked by
+	// the server, never stored.
+	let here = $state('');
 	let starting = $state(false);
 	let message = $state('');
 	let session = $state<IdSession | null>(null);
@@ -61,6 +68,7 @@
 	const disclosure = $derived(disclosureFor(policyVersion));
 	const declared = $derived(askState && residence !== OUTSIDE_US ? residence : '');
 	const awaitingResidence = $derived(askState && !residence);
+	const awaitingHere = $derived(checkChoice === 'selfie' && !here);
 	const roomy = $derived(
 		view === 'disclosure' || view === 'handoff' || (view === 'capture' && device !== 'phone')
 	);
@@ -116,6 +124,21 @@
 	function chooseCheck(choice: string) {
 		checkChoice = choice;
 		consented = false;
+		here = '';
+	}
+
+	// The selfie isn't offered where the person is now: fall back to ID only.
+	async function chooseHere() {
+		message = '';
+		consented = false;
+		const offered =
+			here !== OUTSIDE_US &&
+			((await idRequirements(here).catch(() => null))?.selfiePolicyVersion ?? '') !== '';
+		if (!offered) {
+			checkChoice = 'document';
+			here = '';
+			message = 'No selfie check where you are. We’ll check your ID only.';
+		}
 	}
 
 	async function termsChanged(): Promise<boolean> {
@@ -154,11 +177,16 @@
 	}
 
 	async function start(target: 'handoff' | 'capture') {
-		if (!consented || starting || awaitingResidence) return;
+		if (!consented || starting || awaitingResidence || awaitingHere) return;
 		starting = true;
 		message = '';
 		try {
-			const started = await startSession(true, policyVersion, declared);
+			const started = await startSession(
+				true,
+				policyVersion,
+				declared,
+				checkChoice === 'selfie' ? here : ''
+			);
 			session = started.session;
 			linkExpiresAt = Date.parse(started.handoffExpiresAt);
 			linkExpired = false;
@@ -166,6 +194,11 @@
 			view = target;
 			if (target === 'handoff') poll();
 		} catch (error) {
+			const confirmAge = ageConfirmationPath(error, `${page.url.pathname}${page.url.search}`);
+			if (confirmAge) {
+				await leave(confirmAge);
+				return;
+			}
 			if (await termsChanged()) return;
 			message = failureOf(error).message || 'We couldn’t start the check. Try again.';
 		} finally {
@@ -214,7 +247,7 @@
 	{:else if view === 'disclosure' && disclosure}
 		<h1>Before you start</h1>
 		{#if replacing}
-			<p>Your current ID stays verified until we’ve reviewed the new one.</p>
+			<p>Your current ID stays verified during review.</p>
 		{/if}
 		{#if askState}
 			<div class="residence">
@@ -236,6 +269,18 @@
 					options={CHECK_OPTIONS}
 					bind:value={() => checkChoice, chooseCheck}
 				/>
+				{#if checkChoice === 'selfie'}
+					<div class="residence">
+						<span aria-hidden="true">State you’re in right now</span>
+						<Dropdown
+							label="State you’re in right now"
+							placeholder="Choose where you are"
+							options={HERE_OPTIONS}
+							bind:value={here}
+							onchange={chooseHere}
+						/>
+					</div>
+				{/if}
 			{/if}
 			<dl class="disclosure">
 				{#each disclosure.items as item (item.heading)}
@@ -253,7 +298,7 @@
 				<Button
 					variant="accent"
 					fullWidth
-					disabled={!consented}
+					disabled={!consented || awaitingHere}
 					loading={starting}
 					onclick={() => start(device === 'desktop' ? 'handoff' : 'capture')}
 				>
@@ -279,7 +324,6 @@
 			onhere={useThisDevice}
 		/>
 	{:else if view === 'capture' && session}
-		<h1>{replacing ? 'Add your new ID' : 'Add your ID'}</h1>
 		<ErrorToast {message} />
 		<IdCapture {session} {device} onsession={updated} onswitch={() => start('handoff')} />
 	{:else if view === 'result' && session}

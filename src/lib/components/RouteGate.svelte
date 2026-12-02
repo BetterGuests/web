@@ -11,9 +11,12 @@
 	import { signInStartup } from '#lib/auth/signInStartup.ts';
 	import { suspension } from '#lib/auth/suspension.svelte.ts';
 	import { CONTACT_SUPPORT } from '#lib/content/contacts.ts';
-	import { BrandLoader, Skeleton } from '#lib/brand/index.ts';
+	import { BrandLoader } from '#lib/brand/index.ts';
+	import FormSkeleton from '#lib/components/FormSkeleton.svelte';
+	import HubSkeleton from '#lib/components/HubSkeleton.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
+	import { hubSkeletonView } from '#lib/stays/hubSkeleton.ts';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -21,6 +24,9 @@
 	const prompt = $derived(signInPromptFor(page.url.pathname));
 	const membersOnly = $derived(isMembersOnly(page.url.pathname));
 	const adminArea = $derived(page.url.pathname.startsWith(resolve('/admin/property-proofs')));
+	const hostingArea = $derived(
+		page.route.id === '/hosting' || page.route.id?.startsWith('/hosting/')
+	);
 	const userId = $derived(ctx.auth.userId);
 	let loadedSignedOut = $state(
 		signInStartup.takeAskedTooEarly() && signInPromptFor(page.url.pathname) !== null
@@ -76,7 +82,7 @@
 			minHeight="70vh"
 			image="/icons/guests.png"
 			title="Your account is suspended"
-			message="You cannot use Better Guests with this account. If you think this is a mistake, email {CONTACT_SUPPORT}."
+			message="If this is a mistake, email {CONTACT_SUPPORT}."
 			actionLabel="Sign out"
 			onaction={() => void browserClerk()?.signOut()}
 		/>
@@ -99,10 +105,10 @@
 			/>
 		{:else if adminArea}
 			<BrandLoader />
+		{:else if hostingArea}
+			<HubSkeleton view={hubSkeletonView(page.route.id, page.params)} />
 		{:else}
-			<div role="status" aria-label="Checking your sign in">
-				<Skeleton height="240px" radius="18px" />
-			</div>
+			<FormSkeleton />
 		{/if}
 	</main>
 {/if}

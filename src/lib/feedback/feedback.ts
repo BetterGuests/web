@@ -24,20 +24,16 @@ export const MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024;
 const MAX_PAGE_LENGTH = 300;
 
 const STEP_PATHS: readonly (readonly [RegExp, FeedbackStep])[] = [
-	[/^\/trips\/[^/]+\/(?:checkout|tasks)(?:\/|$)/, 'checkout'],
+	[/^\/trips\/[^/]+\/checkout(?:\/|$)/, 'checkout'],
 	[/^\/trips\/[^/]+/, 'arrival'],
 	[/^\/(?:stays|book|search)(?:\/|$)/, 'booking'],
 	[/^\/hosting\/requests(?:\/|$)/, 'host_approval'],
-	[/^\/hosting\/reviews-waiting(?:\/|$)/, 'reviews'],
+	[/^\/hosting\/reviews(?:-waiting)?(?:\/|$)/, 'reviews'],
 	[/^\/hosting\/payouts(?:\/|$)/, 'payout']
 ];
 
 export function stepForPath(pathname: string): FeedbackStep {
 	return STEP_PATHS.find(([pattern]) => pattern.test(pathname))?.[1] ?? 'general';
-}
-
-export function stepLabel(step: string): string {
-	return FEEDBACK_STEPS.find((option) => option.value === step)?.label ?? 'General';
 }
 
 export function parseStep(value: string): FeedbackStep {

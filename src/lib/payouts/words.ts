@@ -48,10 +48,6 @@ function ordinal(day: number): string {
 	return `${day}${suffix}`;
 }
 
-export function sendsAutomatically(schedule: PayoutSchedule): boolean {
-	return ['daily', 'weekly', 'monthly'].includes(schedule.interval);
-}
-
 export function scheduleWords(schedule: PayoutSchedule): string {
 	if (schedule.interval === 'daily') {
 		return 'Stripe sends cleared money to your bank every business day.';

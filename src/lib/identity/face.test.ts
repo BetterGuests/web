@@ -16,6 +16,15 @@ void test('only the face version asks for a selfie and a biometric release', () 
 	assert.match(words(DOCUMENT_ONLY_VERSION), /we don’t ask for a selfie/);
 });
 
+void test('the selfie release promises erasure at the decision, adults only, and never the six states', () => {
+	const words = JSON.stringify(disclosureFor(FACE_VERSION));
+	assert.doesNotMatch(words, /3 years/);
+	assert.match(words, /until a team member decides your check; then we erase them/);
+	assert.match(words, /only to adults who live in, and are now in/);
+	assert.match(words, /Colorado, Illinois, Maryland, Oregon, Texas or Washington/);
+	assert.match(words, /signed electronically/);
+});
+
 void test('a missing or unknown comparison shows nothing', () => {
 	assert.equal(parseFaceMatch(undefined), null);
 	assert.equal(parseFaceMatch({ status: 'passed', score: 1 }), null);

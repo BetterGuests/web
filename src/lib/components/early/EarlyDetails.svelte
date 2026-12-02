@@ -4,18 +4,15 @@
 	const steps = [
 		{
 			art: '/icons/leather-suitcase.png',
-			title: 'Join the list.',
-			detail: 'Create your account. It saves your spot.'
+			title: 'Create your account'
 		},
 		{
 			art: '/icons/chat-bubble.webp',
-			title: 'Bring a friend.',
-			detail: 'Send them the link. Trips are better with people you know.'
+			title: 'Share the link'
 		},
 		{
 			art: '/icons/key-tag.png',
-			title: 'Get your invite.',
-			detail: 'We email you when Better Guests launches.'
+			title: 'Get your invite by email'
 		}
 	];
 
@@ -27,7 +24,7 @@
 		},
 		{
 			question: 'When can I book?',
-			answer: 'We are almost ready. Create your account and we will email you when we launch.'
+			answer: 'We will email you at launch.'
 		},
 		{
 			question: 'Do I have to do the checkout jobs?',
@@ -50,13 +47,13 @@
 </script>
 
 <section id="how" class="block" aria-labelledby="how-title">
-	<h2 id="how-title">Get in early</h2>
+	<h2 id="how-title">How to get in</h2>
 	<ol class="steps">
 		{#each steps as step, index (step.title)}
 			<li>
 				<span class="number">0{index + 1}</span>
 				<img src={step.art} alt="" width="104" height="104" loading="lazy" />
-				<p><strong>{step.title}</strong> {step.detail}</p>
+				<p><strong>{step.title}</strong></p>
 			</li>
 		{/each}
 	</ol>

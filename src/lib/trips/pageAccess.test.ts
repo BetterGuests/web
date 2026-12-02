@@ -41,8 +41,8 @@ void test('only cancelled and declined bookings are called off', () => {
 
 void test('a verified person goes on to where they were headed', () => {
 	assert.equal(
-		verifiedReturnPath({ verified: true, status: 'completed' }, '/trips/b1/tasks'),
-		'/trips/b1/tasks'
+		verifiedReturnPath({ verified: true, status: 'completed' }, '/trips/b1/checkout'),
+		'/trips/b1/checkout'
 	);
 });
 

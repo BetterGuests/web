@@ -105,7 +105,7 @@
 		</div>
 	{:else if !activity && !activityFailed}
 		<div aria-busy="true">
-			<Skeleton height="284px" radius="var(--bg-radius-photo)" />
+			<Skeleton height="284px" radius="var(--bg-radius-card)" />
 		</div>
 	{:else if activityFailed}
 		<p class="label" role="status">We could not load your revenue chart.</p>
@@ -119,7 +119,7 @@
 		flex-direction: column;
 		gap: 16px;
 		padding: 16px;
-		border-radius: var(--bg-radius-action-card);
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}
@@ -134,7 +134,7 @@
 	.metrics {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 10px;
+		gap: 8px;
 		margin: 0;
 	}
 	.metric {
@@ -143,8 +143,8 @@
 		justify-content: space-between;
 		gap: 4px;
 		min-width: 0;
-		padding: 14px 16px;
-		border-radius: var(--bg-radius-photo);
+		padding: 16px;
+		border-radius: var(--bg-radius-chip);
 		background: var(--bg-sunken);
 	}
 	.revenue {

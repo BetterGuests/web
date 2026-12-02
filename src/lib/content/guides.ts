@@ -27,42 +27,42 @@ export const GUIDES: Readonly<Record<GuideId, Guide>> = {
 				key: 'scan',
 				art: 'scan',
 				title: 'Photograph your ID.',
-				body: 'A license, state ID or passport. Good light and no glare works best.'
+				body: 'License, state ID or passport. New Hampshire and Rhode Island residents use a passport.'
 			},
 			{
 				key: 'review',
 				art: 'id',
 				title: 'Our team reviews it.',
-				body: 'A person looks at your photos, usually within a day. Then we delete them.'
+				body: 'Photos are deleted after the decision.'
 			},
 			{
 				key: 'confirm',
 				art: 'confirm',
-				title: 'Hosts see a confirmation, nothing more.',
-				body: 'They see that your ID was reviewed. Never your ID or your address.'
+				title: 'Hosts never see your ID.',
+				body: 'Hosts see only that it was reviewed. We ask again after a year.'
 			}
 		]
 	},
 	disputes: {
-		title: 'How photo decisions work',
+		title: 'How photo review works',
 		steps: [
 			{
 				key: 'flag',
 				art: 'flag',
 				title: 'Your host decides on chore photos.',
-				body: 'A host can reject a photo, with a reason, up to 72 hours after checkout. That call is final.'
+				body: 'Hosts can reject a photo, with a reason, up to 72 hours after checkout.'
 			},
 			{
 				key: 'evidence',
 				art: 'evidence',
-				title: 'You both see the same record.',
-				body: 'The photo and the reason stay with the trip.'
+				title: 'A rejection comes with a reason.',
+				body: 'Your trip shows it. There is no appeal.'
 			},
 			{
 				key: 'decision',
 				art: 'decision',
-				title: 'Money moves after review.',
-				body: 'Cash back goes to the card you paid with. Damage and theft are handled separately.'
+				title: 'No answer means it counts.',
+				body: 'Cash back goes to the card you paid with after review closes. Damage is not part of photo review.'
 			}
 		]
 	}

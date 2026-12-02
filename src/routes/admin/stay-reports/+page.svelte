@@ -119,7 +119,6 @@
 		<ProfileEmpty
 			image="/icons/guests.png"
 			title="We could not load the disputes"
-			message="This page is only for the Better Guests team."
 			actionLabel="Try again"
 			onaction={load}
 		/>
@@ -127,10 +126,9 @@
 		<ProfileEmpty
 			image="/icons/guests.png"
 			title={view === 'resolved' ? 'No resolved disputes' : 'No open disputes'}
-			message="Problems guests report during check-in show up here."
 		/>
 	{:else}
-		{#if demo}<p class="notice" role="status">Demo data. Nothing you save here is real.</p>{/if}
+		{#if demo}<p class="notice" role="status">Demo data. Nothing is saved.</p>{/if}
 		<div class="frame">
 			<table>
 				<thead>
@@ -190,15 +188,13 @@
 				</p>
 				{#if selected.note}<p class="words">{selected.note}</p>{/if}
 			{:else if !selected.canDecide}
-				<p class="outcome" role="status">
-					You are the guest or host on this stay, so another admin has to decide it.
-				</p>
+				<p class="outcome" role="status">This is your stay. Another admin must decide it.</p>
 			{:else}
 				{#if selected.cleaningFeeCents > 0}
 					<p class="meta">
-						This includes a {formatMoney(selected.cleaningFeeCents, 'usd')} cleaning fee. If the stay
-						did not happen, refund the full amount. A smaller refund comes off the nights first, and the
-						guest can still earn the rest of the fee back with chore photos.
+						Includes a {formatMoney(selected.cleaningFeeCents, 'usd')} cleaning fee. Refund in full if
+						the stay did not happen. A smaller refund comes off the nights first, and the guest can still
+						earn back the rest of the fee with chore photos.
 					</p>
 				{/if}
 				<TextField label="Refund in dollars" inputmode="decimal" bind:value={refund} required />

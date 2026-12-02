@@ -58,7 +58,7 @@
 		max-width: 100%;
 		padding: 8px 16px;
 		border: 1px solid var(--bg-hairline);
-		border-radius: 22px;
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
 		color: var(--bg-error);

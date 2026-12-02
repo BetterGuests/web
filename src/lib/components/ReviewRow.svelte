@@ -58,7 +58,7 @@
 	}
 	.row > li {
 		min-width: 0;
-		padding: 20px;
+		padding: 16px;
 		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);

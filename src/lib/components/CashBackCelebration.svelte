@@ -86,7 +86,6 @@
 			<span class="badge" aria-hidden="true">
 				<img src="/icons/cash-stack.webp" alt="" width="80" height="80" />
 			</span>
-			<p class="eyebrow">Congratulations</p>
 			<h2
 				id="cash-back-heading"
 				class="bg-popup-headline heading"
@@ -95,9 +94,9 @@
 			>
 				{#if current.amount}<span class="money">+{current.amount}</span>{:else}Cash{/if} back.
 			</h2>
-			<p id="cash-back-body" class="lede">It can take 5-10 days to show up.</p>
+			<p id="cash-back-body" class="lede">Arrives in 5–10 days.</p>
 			<div class="actions">
-				<Button fullWidth onclick={close}>Woohoo!</Button>
+				<Button fullWidth onclick={close}>Done</Button>
 				{#if current.hostReviewed && current.bookingId !== PREVIEW.bookingId}
 					<Button
 						variant="ghost"
@@ -152,14 +151,6 @@
 		border-radius: 50%;
 		background: var(--bg-sunken);
 		animation: pop 600ms 180ms cubic-bezier(0.2, 0.9, 0.25, 1.4) both;
-	}
-	.eyebrow {
-		margin: 4px 0 0;
-		color: var(--bg-accent);
-		font-size: 13px;
-		font-weight: 600;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
 	}
 	.heading {
 		outline: none;

@@ -21,7 +21,7 @@
 		event.preventDefault();
 		if (saving) return;
 		if (!firstName.trim() || !lastName.trim()) {
-			problem = 'Add your first and last name so hosts know who is coming.';
+			problem = 'Add your first and last name.';
 			return;
 		}
 		saving = true;
@@ -31,7 +31,7 @@
 			onsaved();
 		} catch (error) {
 			const [first] = readArray(error, 'errors');
-			problem = readString(first, 'longMessage') || 'We could not save your name. Try again.';
+			problem = readString(first, 'longMessage') || 'Name not saved. Try again.';
 		} finally {
 			saving = false;
 		}
@@ -39,7 +39,6 @@
 </script>
 
 <form class="form" onsubmit={save} novalidate>
-	<p class="lead">Your name shows on your booking request.</p>
 	{#if problem}<Banner tone="error">{problem}</Banner>{/if}
 	<TextField label="First name" autocomplete="given-name" required bind:value={firstName} />
 	<TextField label="Last name" autocomplete="family-name" required bind:value={lastName} />
@@ -51,11 +50,5 @@
 		display: flex;
 		flex-direction: column;
 		gap: 14px;
-	}
-	.lead {
-		margin: 0;
-		color: var(--bg-ink-2);
-		font-size: 15px;
-		line-height: 1.45;
 	}
 </style>

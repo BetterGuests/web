@@ -102,16 +102,11 @@
 		<ProfileEmpty
 			image="/icons/guests.png"
 			title="We could not load the listings"
-			message="This page is only for the Better Guests team."
 			actionLabel="Try again"
 			onaction={load}
 		/>
 	{:else if listings.length === 0}
-		<ProfileEmpty
-			image="/icons/oak-leaf.png"
-			title="No listings yet"
-			message="Published listings show up here."
-		/>
+		<ProfileEmpty image="/icons/oak-leaf.png" title="No listings yet" />
 	{:else}
 		<div class="frame">
 			<table>

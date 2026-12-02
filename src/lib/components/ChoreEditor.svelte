@@ -260,7 +260,7 @@
 		align-self: stretch;
 		gap: 8px;
 		padding: 12px;
-		border-radius: 30px;
+		border-radius: var(--bg-radius-chip);
 		background: var(--bg-sunken);
 	}
 	input[type='text'],
@@ -269,7 +269,7 @@
 		min-width: 0;
 		padding: 12px 14px;
 		border: 1px solid var(--bg-secondary-border);
-		border-radius: 14px;
+		border-radius: var(--bg-radius-chip);
 		background: var(--bg-ground);
 		color: var(--bg-ink);
 		font: inherit;

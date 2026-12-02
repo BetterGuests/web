@@ -10,8 +10,8 @@ export type ReviewQueue =
 	| { readonly state: 'reviewed'; readonly title: 'Chore photos' };
 
 const OUTCOMES: Readonly<Record<ReviewDecision, string>> = {
-	approve: 'accepted. Your guest earns cash back for it.',
-	reject: 'rejected. Your guest will see your note.'
+	approve: 'accepted',
+	reject: 'rejected'
 };
 
 export function reviewQueue(
@@ -25,7 +25,7 @@ export function reviewQueue(
 		state: 'waiting',
 		title: 'Chore photos',
 		items,
-		summary: `${count} waiting. Accept the ones that look done so your guest gets their cash back.`
+		summary: `${count} waiting`
 	};
 }
 

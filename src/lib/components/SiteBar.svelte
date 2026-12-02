@@ -133,7 +133,6 @@
 	let narrow = $state<boolean | null>(null);
 	const mobile = $derived(narrow === true);
 	let startButton = $state<HTMLButtonElement>();
-	let miniSearch = $state<HTMLDivElement>();
 	let flowing = $state(false);
 	let scrolled = $state(false);
 	let bar = $state<HTMLElement>();
@@ -162,6 +161,7 @@
 	const hasSearch = $derived(
 		Boolean(search && (search.state.where || search.whenText || search.whoText))
 	);
+	const summarized = $derived(detailed || Boolean(onfilters));
 	const typedWhere = $derived(search?.state.where ?? '');
 	const startLabel = $derived(typedWhere === '' ? 'Start your search' : typedWhere);
 
@@ -329,16 +329,22 @@
 			>
 		</a>
 		{#if search}
-			{#if narrow !== false}
+			<div
+				class="search-slot"
+				class:away={searchHidden && !mobile}
+				data-search-host={mobile ? undefined : true}
+			>
 				<button
 					type="button"
 					class="start-search"
+					data-theme="light"
 					class:returning
 					bind:this={startButton}
 					onclick={startSearch}
 					onanimationend={() => (returning = false)}
+					inert={!mobile && (searchHidden || expanded)}
 				>
-					{#if detailed}
+					{#if summarized}
 						<span class="summary">
 							<span class="summary-where">{typedWhere || 'Homes nearby'}</span>
 							<span class="summary-rest"
@@ -350,83 +356,42 @@
 						<span>{startLabel}</span>
 					{/if}
 				</button>
-			{/if}
-			{#if narrow !== true}
-				<div
-					class="mini-search"
-					bind:this={miniSearch}
-					class:away={searchHidden}
-					role="group"
-					aria-label="Edit search"
-					data-search-host
-					inert={searchHidden || expanded}
-				>
-					{#if onfilters}
-						{@render filterButton()}
-						<span class="rule"></span>
-					{/if}
-					<button
-						type="button"
-						class="mini-seg strong"
-						onclick={() => {
-							search.openPanel('where');
-						}}
-					>
-						{search.state.where || 'Anywhere'}
-					</button>
-					<span class="rule"></span>
-					<button
-						type="button"
-						class="mini-seg strong"
-						onclick={() => {
-							search.openPanel('when');
-						}}
-					>
-						{search.whenText || 'Anytime'}
-					</button>
-					<span class="rule"></span>
-					<button
-						type="button"
-						class="mini-seg muted"
-						onclick={() => {
-							search.openPanel('who');
-						}}
-					>
-						{search.whoText || 'Add guests'}
-					</button>
-					{#if onclear && hasSearch}
-						<button
-							type="button"
-							class="mini-clear"
-							onclick={onclear}
-							transition:fly={{ x: -8, duration: motionMs(220), easing: cubicOut }}>Clear</button
-						>
-					{/if}
-					<Button href="/map" size="md" class="dot">
-						{#snippet leading()}<Icon name="search" size="lh" />{/snippet}
-						Search
-					</Button>
-				</div>
-				{#if expanded}
-					<div
-						class="search-drop morph"
-						role="presentation"
-						data-search-host
-						onsubmit={submitSearch}
-						transition:morph={{
-							from: () => miniSearch,
-							radius: DROP_RADIUS_PX
-						}}
-						onintrostart={() => (flowing = true)}
-						onintroend={() => (flowing = false)}
-						onoutrostart={() => (flowing = true)}
-					>
-						<SearchGoo {flowing} />
-						<div class="morph-body">
-							<SearchBar {search} />
-						</div>
+				{#if (onfilters !== undefined || (onclear && hasSearch)) && !expanded}
+					<div class="search-extras">
+						{#if onfilters}
+							{@render filterButton()}
+						{/if}
+						{#if onclear && hasSearch}
+							<button
+								type="button"
+								class="search-clear"
+								onclick={onclear}
+								transition:fly={{ x: -8, duration: motionMs(220), easing: cubicOut }}>Clear</button
+							>
+						{/if}
 					</div>
 				{/if}
+			</div>
+			{#if expanded}
+				<div
+					class="search-drop morph"
+					data-theme="light"
+					role="presentation"
+					data-search-host
+					onsubmit={submitSearch}
+					transition:morph={{
+						from: () => startButton,
+						radius: DROP_RADIUS_PX
+					}}
+					onintrostart={() => (flowing = true)}
+					onintroend={() => (flowing = false)}
+					onoutrostart={() => (flowing = true)}
+				>
+					<SearchGoo {flowing} />
+					<div class="morph-body">
+						<SearchBar {search} />
+					</div>
+				</div>
 			{/if}
 		{/if}
 		{#if center}
@@ -849,45 +814,30 @@
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 3px;
 	}
-	.mini-search {
+	.search-slot {
+		position: relative;
+		display: flex;
+		grid-column: 2;
+		min-width: 0;
 		transition:
 			opacity 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
-			translate 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
-			scale 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+			translate 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
 	}
-	.site-bar:not(.flat) .mini-search,
 	.site-bar:not(.flat) .start-search {
 		scale: 0.9;
 	}
-	.mini-search.away {
+	.search-slot.away {
 		opacity: 0;
 		pointer-events: none;
 		translate: 0 -12px;
 	}
-	.mini-search {
-		position: relative;
-		display: flex;
-		grid-column: 2;
-		align-items: center;
-		gap: 4px;
-		box-sizing: border-box;
-		height: 56px;
-		padding: 0 5.5px;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-raised);
-		color: var(--bg-ink);
-		font-size: 14px;
-		white-space: nowrap;
-	}
 	.start-search {
 		display: flex;
-		grid-column: 2;
 		align-items: center;
 		justify-content: center;
 		gap: 10px;
 		box-sizing: border-box;
-		width: 100%;
+		width: min(360px, 44vw);
 		min-width: 0;
 		height: 56px;
 		padding: 0 20px;
@@ -929,34 +879,9 @@
 				opacity 220ms var(--bg-card-ease);
 		}
 	}
-	.start-search:focus-visible,
-	.mini-seg:focus-visible {
-		outline: 2px solid var(--bg-focus);
+	.start-search:focus-visible {
+		outline: 2px solid var(--bg-accent);
 		outline-offset: 2px;
-	}
-	.mini-seg {
-		max-width: 200px;
-		height: 44px;
-		padding: 0 16px;
-		overflow: hidden;
-		border: 0;
-		border-radius: var(--bg-radius-pill);
-		background: transparent;
-		color: inherit;
-		font: inherit;
-		text-overflow: ellipsis;
-		cursor: pointer;
-		transition:
-			background-color 220ms var(--ease-out),
-			border-color 220ms var(--ease-out),
-			color 220ms var(--ease-out),
-			box-shadow 220ms var(--ease-out);
-	}
-	.strong {
-		font-weight: 500;
-	}
-	.muted {
-		color: var(--bg-ink-3);
 	}
 	.filter-btn {
 		position: relative;
@@ -997,19 +922,24 @@
 		line-height: 18px;
 		text-align: center;
 	}
-	.mini-search > .rule {
-		margin-inline: 4px;
-	}
-	.rule {
-		flex: 0 0 auto;
-		width: 1px;
-		height: 22px;
-		background: var(--bg-hairline);
-	}
-	.mini-clear {
+	.search-extras {
 		position: absolute;
 		top: 50%;
-		left: calc(100% + 12px);
+		left: calc(100% + 8px);
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		translate: 0 -50%;
+	}
+	.search-extras .filter-btn {
+		border: 1px solid var(--bg-hairline);
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-raised);
+	}
+	.search-extras .filter-btn:hover {
+		background: var(--bg-sunken);
+	}
+	.search-clear {
 		height: 36px;
 		padding: 0 14px;
 		border: 0;
@@ -1020,28 +950,22 @@
 		font-size: 14px;
 		font-weight: 500;
 		cursor: pointer;
-		translate: 0 -50%;
 		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
 	}
-	.mini-clear:focus-visible {
+	.search-clear:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}
-	.over-photo .mini-clear {
+	.over-photo .search-clear {
 		color: #ffffff;
 	}
 	@media (hover: hover) {
-		.mini-clear:hover {
+		.search-clear:hover {
 			background: var(--bg-sunken);
 		}
-		.over-photo .mini-clear:hover {
+		.over-photo .search-clear:hover {
 			background: rgba(255, 255, 255, 0.16);
 		}
-	}
-	.mini-search :global(.bg-button.dot) {
-		height: 44px;
-		padding: 0 18px;
-		font-size: 14px;
 	}
 	.search-drop {
 		--search-gap: 12px;
@@ -1054,9 +978,6 @@
 	}
 
 	@media (hover: hover) {
-		.mini-seg:hover {
-			background: color-mix(in srgb, var(--bg-ink) 7%, transparent);
-		}
 		.sign-in:hover {
 			background: var(--bg-sunken);
 			border-color: var(--bg-ink-3);
@@ -1086,40 +1007,17 @@
 		color: #ffffff;
 	}
 	@media (max-width: 720px) {
-		.site-bar:not(.wide-search) .mini-search {
-			display: none;
-		}
-	}
-	@media (min-width: 721px) {
-		.site-bar:not(.wide-search) .start-search {
+		.site-bar:not(.wide-search) .search-extras {
 			display: none;
 		}
 	}
 	@media (max-width: 899px) {
-		.site-bar.wide-search .mini-search {
+		.site-bar.wide-search .search-extras {
 			display: none;
 		}
-	}
-	@media (min-width: 900px) {
 		.site-bar.wide-search .start-search {
-			display: none;
+			width: 100%;
 		}
-	}
-	.over-photo .mini-search {
-		padding-inline: 4.5px;
-		border: 1px solid rgba(255, 255, 255, 0.22);
-		background: rgba(255, 255, 255, 0.14);
-		box-shadow:
-			inset 0 1px 0 rgba(255, 255, 255, 0.25),
-			0 8px 24px -8px rgba(0, 0, 0, 0.35);
-		color: #ffffff;
-		backdrop-filter: blur(18px) saturate(1.4);
-	}
-	.over-photo .mini-search .muted {
-		color: rgba(255, 255, 255, 0.78);
-	}
-	.over-photo .mini-search .rule {
-		background: rgba(255, 255, 255, 0.25);
 	}
 	@media (min-width: 721px) {
 		.site-bar.over-photo {
@@ -1128,8 +1026,6 @@
 	}
 	.over-photo .start-search {
 		border-color: transparent;
-		background: #ffffff;
-		color: #1f1b16;
 	}
 	.brand,
 	.menu-btn,
@@ -1204,28 +1100,38 @@
 		}
 		.no-search .site-row {
 			display: grid;
-			grid-template-columns: 1fr auto 1fr;
+			grid-template-columns: 1fr auto;
 			align-items: center;
 		}
 		.no-search .brand {
+			grid-column: 1;
+			justify-self: start;
+			width: auto;
+		}
+		.no-search .menu-btn {
+			grid-column: 2;
+			justify-self: end;
+			margin-left: 0;
+		}
+		.no-search .site-row.has-back {
+			grid-template-columns: 1fr auto 1fr;
+		}
+		.no-search .has-back .brand {
 			grid-column: 2;
 			justify-self: center;
-			width: auto;
 		}
 		.no-search .back {
 			grid-column: 1;
 			justify-self: start;
 		}
-		.no-search .menu-btn {
+		.no-search .has-back .menu-btn {
 			grid-column: 3;
-			justify-self: end;
-			margin-left: 0;
 		}
 		.menu-btn {
 			display: flex;
 			margin-left: auto;
 		}
-		.start-search + .row-actions + .menu-btn {
+		.search-slot + .row-actions + .menu-btn {
 			margin-left: 0;
 		}
 		.brand {
@@ -1238,8 +1144,11 @@
 			display: flex;
 			flex: 0 0 auto;
 		}
-		.start-search {
+		.search-slot {
 			flex: 1 1 auto;
+		}
+		.start-search {
+			width: 100%;
 		}
 		.center {
 			grid-column: 1 / -1;

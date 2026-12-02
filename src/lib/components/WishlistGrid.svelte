@@ -5,6 +5,7 @@
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import CardMenu from '#lib/components/CardMenu.svelte';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
+	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import CreateCard from '#lib/components/CreateCard.svelte';
 	import SelectionControls from '#lib/components/SelectionControls.svelte';
 	import SelectMark from '#lib/components/SelectMark.svelte';
@@ -15,6 +16,7 @@
 		cleanWishlistName,
 		createWishlist,
 		deleteWishlist,
+		refreshWishlists,
 		renameWishlist,
 		wishlists
 	} from '#lib/stays/wishlists.svelte.ts';
@@ -117,7 +119,9 @@
 </script>
 
 <section id="wishlists-list" class="wishlists" aria-label="Wishlists">
-	{#if busy}
+	{#if wishlists.failure && !wishlists.loaded}
+		<ProblemScreen error={wishlists.failure} onretry={refreshWishlists} />
+	{:else if busy}
 		<div class="grid" aria-busy="true">
 			{#each Array.from({ length: PLACEHOLDER_COUNT }, (_, index) => index) as placeholder (placeholder)}
 				<div class="skeleton" aria-hidden="true"></div>
@@ -126,9 +130,8 @@
 	{:else if wishlists.items.length === 0}
 		<ProfileEmpty
 			image="/icons/oak-leaf.png"
-			title="Save your favorites in one place"
-			message="Tap the bookmark as you browse to save stays to a wishlist."
-			actionLabel="Start exploring"
+			title="No wishlists yet"
+			actionLabel="Find a stay"
 			href="/"
 		/>
 	{:else}
@@ -191,7 +194,7 @@
 <ConfirmDelete
 	bind:open={confirming}
 	title={doomedTitle}
-	message="This cannot be undone. The stays themselves are not affected."
+	message="This cannot be undone. Saved stays are not deleted."
 	onconfirm={destroy}
 />
 

@@ -1,42 +1,86 @@
 <script lang="ts">
 	import type { COETMap } from '@coet/map';
+	import type { LngLatLike } from 'maplibre-gl';
+	import { untrack } from 'svelte';
 	import { Skeleton } from '#lib/brand/index.ts';
 	import BaseMap from '#lib/components/BaseMap.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import { zoomForVisibleGlobeRadius } from '#lib/stays/globeGlow.ts';
+	import { SPIN_MAX_ZOOM, spinGlobe, type GlobeSpin } from '#lib/stays/globeSpin.ts';
+	import { MAP_MIN_ZOOM } from '#lib/stays/mapZoom.ts';
 	import { routeBounds } from '#lib/stays/route.ts';
 	import type { TripSpot } from '#lib/trips/tripPlaces.svelte.ts';
 
-	let { spots, focused = null }: { spots: readonly TripSpot[]; focused?: string | null } = $props();
+	interface Props {
+		spots: readonly TripSpot[];
+		focused?: string | null;
+		insetTop?: number;
+		insetBottom?: number;
+		bleed?: boolean;
+	}
 
-	const OVERVIEW = { lat: 30, lon: -95, zoom: 2.6 };
+	let { spots, focused = null, insetTop = 0, insetBottom = 0, bleed = false }: Props = $props();
+
+	const GLOBE = { lat: 20, lon: -95 };
+	const GLOBE_FILL = 0.78;
+	const GLOBE_START_ZOOM = MAP_MIN_ZOOM + 0.15;
 	const SINGLE_SPOT_ZOOM = 9;
 	const FIT_MAX_ZOOM = 11;
 	const FIT_PADDING = 72;
-	const FLY_MS = 900;
+	const FLY_SECONDS = 2.2;
+	const INSET_EASE_MS = 320;
 
 	let map = $state.raw<COETMap>();
 	let failed = $state(false);
 	let drawn = $state(false);
 	let pins: Record<string, HTMLElement> = {};
 	let framedTrips = '';
+	let spin: GlobeSpin | undefined;
+
+	const camera = { ...GLOBE, zoom: GLOBE_START_ZOOM, bearing: 0, pitch: 0 };
 
 	function reducedMotion(): boolean {
 		return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 	}
 
+	function padding() {
+		return { top: insetTop, bottom: insetBottom, left: 0, right: 0 };
+	}
+
+	function globeFitZoom(shown: COETMap): number {
+		const canvas = shown.map.getContainer();
+		const height = Math.max(1, canvas.clientHeight - insetTop - insetBottom);
+		const width = Math.max(1, canvas.clientWidth);
+		return zoomForVisibleGlobeRadius(
+			(Math.min(width, height) * GLOBE_FILL) / 2,
+			GLOBE.lat,
+			canvas.clientHeight
+		);
+	}
+
+	function frame(shown: COETMap, target: { lat: number; lon: number; zoom: number }) {
+		const position = { ...target, bearing: 0, pitch: 0 };
+		if (reducedMotion()) shown.jump(position);
+		else shown.fly(position, { duration: FLY_SECONDS, altitudeStyle: 'overviewFirst' });
+	}
+
+	function centerPoint(center: LngLatLike): [number, number] {
+		if (Array.isArray(center)) return [center[0], center[1]];
+		return 'lng' in center ? [center.lng, center.lat] : [center.lon, center.lat];
+	}
+
 	function showAll() {
 		if (!map || spots.length === 0) return;
-		const duration = reducedMotion() ? 0 : FLY_MS;
+		spin?.stop();
 		const [only] = spots;
 		if (spots.length === 1 && only) {
-			map.map.easeTo({ center: [only.lon, only.lat], zoom: SINGLE_SPOT_ZOOM, duration });
+			frame(map, { lat: only.lat, lon: only.lon, zoom: SINGLE_SPOT_ZOOM });
 			return;
 		}
-		map.map.fitBounds(routeBounds(spots), {
-			padding: FIT_PADDING,
-			maxZoom: FIT_MAX_ZOOM,
-			duration
-		});
+		const fitted = map.map.cameraForBounds(routeBounds(spots), { padding: FIT_PADDING });
+		if (!fitted?.center || fitted.zoom === undefined) return;
+		const [lon, lat] = centerPoint(fitted.center);
+		frame(map, { lat, lon, zoom: Math.min(fitted.zoom, FIT_MAX_ZOOM) });
 	}
 
 	function tiltFor(index: number): string {
@@ -67,6 +111,41 @@
 	$effect(() => {
 		const shown = map;
 		if (!shown) return;
+		untrack(() => {
+			shown.map.setPadding(padding());
+			const fit = globeFitZoom(shown);
+			shown.map.setMinZoom(Math.min(MAP_MIN_ZOOM, fit));
+			shown.map.jumpTo({ zoom: fit });
+		});
+		const spinning = spinGlobe(shown.map);
+		spin = spinning;
+		return () => {
+			spinning.stop();
+			spin = undefined;
+			framedTrips = '';
+		};
+	});
+
+	$effect(() => {
+		const shown = map;
+		const next = { top: insetTop, bottom: insetBottom };
+		if (!shown) return;
+		const current = shown.map.getPadding();
+		const fit = globeFitZoom(shown);
+		const atGlobe = framedTrips === '' && shown.map.getZoom() <= SPIN_MAX_ZOOM;
+		const zoomed = atGlobe && Math.abs(shown.map.getZoom() - fit) > 0.01;
+		if (current.top === next.top && current.bottom === next.bottom && !zoomed) return;
+		shown.map.setMinZoom(Math.min(MAP_MIN_ZOOM, fit));
+		shown.map.easeTo({
+			padding: padding(),
+			...(zoomed ? { zoom: fit } : {}),
+			duration: reducedMotion() ? 0 : INSET_EASE_MS
+		});
+	});
+
+	$effect(() => {
+		const shown = map;
+		if (!shown) return;
 		const markers = spots.map((spot, index) => {
 			const element = pinElement(spot, index);
 			pins[spot.id] = element;
@@ -93,19 +172,11 @@
 	}
 </script>
 
-<div class="map">
-	<BaseMap
-		camera={OVERVIEW}
-		label="Map of your trips"
-		globe={false}
-		buildings
-		bind:map
-		bind:failed
-		bind:drawn
-	/>
+<div class="map" class:bleed>
+	<BaseMap {camera} label="Map of your trips" buildings bind:map bind:failed bind:drawn />
 	{#if !failed}
 		<div class="loading" class:gone={drawn} aria-hidden="true">
-			<Skeleton height="100%" radius="var(--bg-radius-card, 24px)" />
+			<Skeleton height="100%" radius="var(--bg-radius-card)" />
 		</div>
 	{/if}
 	{#if failed}
@@ -150,9 +221,12 @@
 		position: relative;
 		height: 100%;
 		overflow: hidden;
-		border-radius: var(--bg-radius-card, 24px);
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-sunken);
 		isolation: isolate;
+	}
+	.map.bleed {
+		border-radius: 0;
 	}
 	.loading {
 		position: absolute;

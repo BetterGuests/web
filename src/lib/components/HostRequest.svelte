@@ -57,7 +57,7 @@
 
 <article class="request" aria-label="Request from {booking.guestName}">
 	<header class="guest">
-		<Avatar name={booking.guestName} size="lg" />
+		<Avatar name={booking.guestName} src={booking.guestAvatarUrl} size="lg" />
 		<div class="who">
 			<h2>{booking.guestName}</h2>
 			{#if booking.guestVerified}
@@ -188,7 +188,7 @@
 	}
 	.panel {
 		box-sizing: border-box;
-		padding: 20px;
+		padding: 16px;
 		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-raised);

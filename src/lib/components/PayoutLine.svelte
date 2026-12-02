@@ -14,14 +14,19 @@
 		months: readonly MonthValue[];
 		currency: string;
 		label: string;
+		compact?: boolean;
 	}
 
-	let { months, currency, label }: Props = $props();
+	let { months, currency, label, compact = false }: Props = $props();
 
 	const gradient = $props.id();
 
-	const HEIGHT = 220;
-	const MARGIN = { left: 48, right: 14, top: 16, bottom: 28 };
+	const HEIGHT = $derived(compact ? 120 : 220);
+	const MARGIN = $derived(
+		compact
+			? { left: 0, right: 0, top: 12, bottom: 28 }
+			: { left: 48, right: 14, top: 16, bottom: 28 }
+	);
 	const LABEL_OFFSET = 8;
 
 	let width = $state(0);
@@ -54,7 +59,7 @@
 	}
 </script>
 
-<div class="chart" bind:clientWidth={width}>
+<div class="chart" bind:clientWidth={width} style:height="{HEIGHT}px">
 	{#if width}
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<svg
@@ -83,7 +88,7 @@
 					<stop class="fade-to" offset="1" />
 				</linearGradient>
 			</defs>
-			{#each chart.ticks as tick (tick.cents)}
+			{#each compact ? [] : chart.ticks as tick (tick.cents)}
 				<line class="grid" x1={MARGIN.left} x2={width - MARGIN.right} y1={tick.y} y2={tick.y} />
 				<text class="axis" x={MARGIN.left - LABEL_OFFSET} y={tick.y + 4} text-anchor="end"
 					>{axisMoney(tick.cents, currency)}</text
@@ -91,8 +96,15 @@
 			{/each}
 			{#each chart.points as item, index (item.month)}
 				{#if showsMonthLabel(index, chart.points.length, width - MARGIN.left - MARGIN.right)}
-					<text class="axis" x={item.x} y={HEIGHT - LABEL_OFFSET} text-anchor="middle"
-						>{shortMonth(item.month)}</text
+					<text
+						class="axis"
+						x={item.x}
+						y={HEIGHT - LABEL_OFFSET}
+						text-anchor={compact && index === 0
+							? 'start'
+							: compact && index === chart.points.length - 1
+								? 'end'
+								: 'middle'}>{shortMonth(item.month)}</text
 					>
 				{/if}
 			{/each}
@@ -125,7 +137,6 @@
 		position: relative;
 		width: 100%;
 		min-width: 0;
-		height: 220px;
 	}
 	svg {
 		display: block;
@@ -142,21 +153,21 @@
 		stroke-width: 1;
 	}
 	.axis {
-		fill: var(--bg-ink-3);
+		fill: var(--chart-axis, var(--bg-ink-3));
 		font-size: 12px;
 		font-variant-numeric: tabular-nums;
 	}
 	.fade-from {
-		stop-color: var(--bg-accent);
+		stop-color: var(--chart-line, var(--bg-accent));
 		stop-opacity: 0.35;
 	}
 	.fade-to {
-		stop-color: var(--bg-accent);
+		stop-color: var(--chart-line, var(--bg-accent));
 		stop-opacity: 0;
 	}
 	.line {
 		fill: none;
-		stroke: var(--bg-accent);
+		stroke: var(--chart-line, var(--bg-accent));
 		stroke-width: 2.5;
 		stroke-linecap: round;
 		stroke-linejoin: round;
@@ -166,8 +177,8 @@
 		stroke-width: 1;
 	}
 	.dot {
-		fill: var(--bg-accent);
-		stroke: var(--bg-ground);
+		fill: var(--chart-line, var(--bg-accent));
+		stroke: var(--chart-ring, var(--bg-ground));
 		stroke-width: 2;
 	}
 	.tooltip {

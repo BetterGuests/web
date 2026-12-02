@@ -10,7 +10,10 @@ void test('a refusal names the guest and shows the server reason', () => {
 });
 
 void test('a server crash or lost connection never shows raw error text', () => {
-	assert.match(requestRefusal('Sam', { status: 500, message: 'pq: deadlock' }), /on our side/);
+	assert.match(
+		requestRefusal('Sam', { status: 500, message: 'pq: deadlock' }),
+		/Something went wrong/
+	);
 	assert.match(requestRefusal('Sam', { status: 0, message: 'fetch failed' }), /offline/);
 });
 

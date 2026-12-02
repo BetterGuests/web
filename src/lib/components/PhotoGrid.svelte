@@ -434,7 +434,7 @@
 		min-height: 120px;
 		padding: 16px;
 		border: 1.5px dashed var(--bg-ink-3);
-		border-radius: 18px;
+		border-radius: var(--bg-radius-card);
 		color: var(--bg-ink-2);
 		font-size: 14px;
 		text-align: center;

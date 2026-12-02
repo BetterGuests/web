@@ -98,14 +98,13 @@
 	{#if cleaningFee > 0}
 		<h2>Get your <span class="total">{formatMoney(total)}</span> cleaning fee back</h2>
 		<p class="copy">
-			It is part of your price. Take a photo of each chore, and its share goes back to your card.
-			Your host keeps the share for a chore with no photo or a photo they reject.
+			Included in your price. Each chore photo refunds its share. Your host keeps the share for
+			missing or rejected photos.
 		</p>
 	{:else}
 		<h2>Earn up to <span class="total">{formatMoney(total)}</span> back</h2>
 		<p class="copy">
-			Optional tasks at checkout. After you check out, take a photo of each task, and money goes
-			back to your card for every finished bundle. Never more than 25% of what you pay.
+			Optional, after you check out. Each finished bundle goes back to your card, up to 25% of what you pay.
 		</p>
 	{/if}
 	{#if note}
@@ -172,11 +171,11 @@
 	<div class="explainer">
 		<p class="copy">
 			{#if cleaningFee > 0}
-				Snap a photo of each chore, and its share of your cleaning fee goes back to your card. Your
-				host has 72 hours after checkout to reject a photo.
+				Each chore photo refunds its share of your cleaning fee. Your host has 72 hours after
+				checkout to reject a photo.
 			{:else}
-				Do a bundle, snap a photo of each task, and its amount goes back to your card. Every task is
-				optional. Your host has 72 hours after checkout to reject a photo.
+				Optional. Photograph every task in a bundle to get its amount back. Your host has 72 hours
+				after checkout to reject a photo.
 			{/if}
 		</p>
 		{#each rooms as room (room.name)}

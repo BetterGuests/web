@@ -1,6 +1,6 @@
 export interface SignInPrompt {
 	title: string;
-	message: string;
+	message?: string;
 	image: string;
 }
 
@@ -8,43 +8,36 @@ const PROTECTED_ROUTES: (SignInPrompt & { prefix: string })[] = [
 	{
 		prefix: '/trips',
 		title: 'Sign in to view your trips',
-		message: 'Your dates, door codes and hosts live here.',
 		image: '/icons/leather-suitcase.png'
 	},
 	{
 		prefix: '/book',
 		title: 'Sign in to see your booking',
-		message: 'Your booking and payment details are private to you.',
 		image: '/icons/leather-suitcase.png'
 	},
 	{
 		prefix: '/reviews',
 		title: 'Sign in to see your reviews',
-		message: 'Reviews are written by people who stayed or hosted.',
 		image: '/icons/guests.png'
 	},
 	{
 		prefix: '/notifications',
 		title: 'Sign in to see your updates',
-		message: 'Booking, check-in and review news lives here.',
 		image: '/icons/guests.png'
 	},
 	{
 		prefix: '/hosting',
 		title: 'Sign in to manage your hosting',
-		message: 'Requests, reservations and listings live here.',
 		image: '/icons/guests.png'
 	},
 	{
 		prefix: '/verify',
 		title: 'Sign in to verify your ID',
-		message: 'Your ID check is saved to your account.',
 		image: '/icons/guests.png'
 	},
 	{
 		prefix: '/confirm-age',
 		title: 'Sign in to confirm your age',
-		message: 'We save your age check to your account.',
 		image: '/icons/guests.png'
 	},
 	{

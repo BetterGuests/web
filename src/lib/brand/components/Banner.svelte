@@ -41,8 +41,8 @@
 		gap: 12px;
 		box-sizing: border-box;
 		width: 100%;
-		padding: 14px 16px;
-		border-radius: var(--bg-radius-input);
+		padding: 16px;
+		border-radius: var(--bg-radius-card);
 		font-family: var(--bg-sans);
 		font-size: 14px;
 		line-height: 1.4;

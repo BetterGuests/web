@@ -39,7 +39,6 @@
 {:else if guests.length}
 	<section class="guests" aria-labelledby="guests-to-review">
 		<h2 id="guests-to-review">Review your guests</h2>
-		<p class="sub">Your ratings are shown to other hosts.</p>
 		<ul>
 			{#each guests as guest (guest.bookingId)}
 				<li>
@@ -78,11 +77,6 @@
 		margin: 0;
 		font-size: 19px;
 		font-weight: 600;
-	}
-	.sub {
-		margin: 0 0 6px;
-		color: var(--bg-ink-2);
-		font-size: 14px;
 	}
 	ul {
 		margin: 0;

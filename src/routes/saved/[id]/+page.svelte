@@ -18,6 +18,7 @@
 		cleanWishlistName,
 		deleteWishlist,
 		loadWishlists,
+		refreshWishlists,
 		removeFromWishlist,
 		renameWishlist,
 		wishlists
@@ -39,7 +40,7 @@
 	);
 	const view = $derived(
 		wishlistView({
-			known: signedIn && wishlists.loaded,
+			known: signedIn && (wishlists.synced || list !== undefined),
 			savedCount: list?.stayIds.length,
 			phase,
 			shownCount: stays.length
@@ -150,7 +151,9 @@
 	<SiteBar hideOnMobile />
 
 	<main class="main">
-		{#if !signedIn || !wishlists.loaded || !list}
+		{#if signedIn && !list && wishlists.failure}
+			<ProblemScreen error={wishlists.failure} onretry={refreshWishlists} />
+		{:else if !signedIn || !wishlists.loaded || !list}
 			<div class="grid bg-state-fill" aria-busy="true">
 				{#each [0, 1] as placeholder (placeholder)}
 					<ListingCardSkeleton />
@@ -191,8 +194,7 @@
 			{:else if view === 'empty'}
 				<section class="missing bg-state-fill">
 					<h2>Nothing saved here yet</h2>
-					<p>Tap the bookmark on any stay to add it to this wishlist.</p>
-					<Button href="/">Start exploring</Button>
+					<Button href="/">Find a stay</Button>
 				</section>
 			{:else}
 				<ul class="grid">
@@ -263,7 +265,7 @@
 <ConfirmDelete
 	bind:open={deleteOpen}
 	title="Delete wishlist?"
-	message="Stays you saved here stay on Better Guests, but this wishlist will be gone."
+	message="The wishlist is deleted. Saved stays are not."
 	onconfirm={remove}
 />
 
@@ -351,7 +353,7 @@
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
-		gap: 12px;
+		gap: 24px;
 		max-width: 520px;
 		padding-top: 24px;
 	}
@@ -360,12 +362,6 @@
 		font-size: 24px;
 		font-weight: 600;
 		letter-spacing: -0.02em;
-	}
-	.missing p {
-		margin: 0 0 12px;
-		color: var(--bg-ink-2);
-		font-size: 17px;
-		line-height: 1.4;
 	}
 	.actions {
 		display: flex;

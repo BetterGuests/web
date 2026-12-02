@@ -66,12 +66,12 @@
 		/>
 		{#if remaining <= SHOW_REMAINING_FROM}
 			<p class="remaining" role="status">
-				{remaining > 0 ? `Room for ${remaining} more characters.` : 'This message is full.'}
+				{remaining > 0 ? `${remaining} characters left` : 'No characters left'}
 			</p>
 		{/if}
 	</div>
 	<div class="field" role="group" aria-labelledby={detailsLabel}>
-		<span id={detailsLabel}>Add a detail that fills itself in</span>
+		<span id={detailsLabel}>Add a detail</span>
 		<div class="fills">
 			{#each FILL_INS as detail (detail.token)}
 				<button
@@ -99,7 +99,7 @@
 				label="Private check-in details"
 				sub={draft.private
 					? 'Guests can read it from 48 hours before check-in, once free cancellation has ended, until checkout.'
-					: 'Turn on if you type where keys are or any code.'}
+					: 'Turn on for key locations or codes.'}
 				checked={draft.private}
 				onchange={markPrivate}
 			/>

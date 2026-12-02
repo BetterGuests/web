@@ -32,15 +32,13 @@
 
 <div class="reviews">
 	{#if phase === 'loading'}
-		<div class="bg-state-fill" aria-busy="true"><Skeleton height="120px" radius="22px" /></div>
+		<div class="bg-state-fill" aria-busy="true">
+			<Skeleton height="120px" radius="var(--bg-radius-card)" />
+		</div>
 	{:else if phase === 'error'}
 		<ProblemScreen error={failure} onretry={load} />
 	{:else if pending.length === 0 && about.count === 0}
-		<ProfileEmpty
-			image="/icons/guests.png"
-			title="No reviews yet"
-			message="Every review here comes from a verified stay."
-		/>
+		<ProfileEmpty image="/icons/guests.png" title="No reviews yet" />
 	{:else}
 		{#if pending.length}
 			<section>
@@ -106,8 +104,8 @@
 		gap: 4px;
 		box-sizing: border-box;
 		height: 100%;
-		padding: 18px;
-		border-radius: 22px;
+		padding: 16px;
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 		color: inherit;

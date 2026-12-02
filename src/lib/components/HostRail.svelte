@@ -11,11 +11,12 @@
 	interface Props {
 		listings: readonly HostListing[];
 		conversations: readonly Conversation[];
+		stayListingId?: string;
 	}
 
-	let { listings, conversations }: Props = $props();
+	let { listings, conversations, stayListingId }: Props = $props();
 
-	const activeId = $derived(page.params.listingId);
+	const activeId = $derived(page.params.listingId ?? stayListingId);
 	const onOverview = $derived(page.url.pathname === resolve('/hosting'));
 	const managing = $derived(page.url.pathname === resolve('/hosting/listings'));
 
@@ -89,17 +90,23 @@
 	}
 	ul {
 		display: flex;
-		flex-direction: column;
+		align-items: flex-start;
 		gap: 12px;
 		margin: 0;
 		padding: 4px;
+		overflow-x: auto;
 		list-style: none;
+		scrollbar-width: none;
+	}
+	li {
+		flex: 0 0 80px;
+		min-width: 0;
 	}
 	.tile {
 		display: flex;
 		flex-direction: column;
 		gap: 6px;
-		border-radius: 18px;
+		border-radius: var(--bg-radius-card);
 		color: var(--bg-ink-2);
 		text-decoration: none;
 	}
@@ -111,9 +118,9 @@
 		position: relative;
 		display: grid;
 		place-items: center;
-		aspect-ratio: 3 / 2;
+		aspect-ratio: 1;
 		border: 2px solid transparent;
-		border-radius: 18px;
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 	}
 	.photo {
@@ -121,43 +128,28 @@
 		inset: 0;
 		width: 100%;
 		height: 100%;
-		border-radius: 16px;
+		border-radius: 14px;
 		object-fit: cover;
 	}
 	.house {
-		width: 48%;
+		width: 56%;
 		height: auto;
 	}
-	.action {
-		flex-direction: row;
-		align-items: center;
-		justify-content: center;
-		gap: 8px;
-		min-height: 52px;
-		background: var(--bg-card);
-		color: var(--bg-ink);
-	}
 	.action .face {
-		aspect-ratio: auto;
-		border: 0;
-		background: transparent;
+		background: var(--bg-sunken);
 	}
-	.action .name {
-		padding: 0;
-		font-size: 14px;
-	}
-	.action.active {
+	.action.active .face {
 		box-shadow: inset 0 0 0 2px var(--bg-ink);
 	}
 	.corner {
 		position: absolute;
-		top: 6px;
-		right: 6px;
+		top: 2px;
+		right: 2px;
 	}
 	.name {
 		overflow: hidden;
-		padding-inline: 4px;
-		font-size: 13px;
+		font-size: 12px;
+		text-align: center;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
@@ -168,56 +160,15 @@
 	.active .face {
 		border-color: var(--bg-ink);
 	}
-	@media (max-width: 900px) {
+	.rest {
+		display: none;
+	}
+	@media (min-width: 900px) {
 		ul {
-			flex-direction: row;
-			align-items: flex-start;
-			overflow-x: auto;
-			scrollbar-width: none;
+			gap: 14px;
 		}
 		li {
-			flex: 0 0 80px;
-			min-width: 0;
-		}
-		.face,
-		.action .face {
-			aspect-ratio: 1;
-			border-radius: 22px;
-		}
-		.photo {
-			border-radius: 20px;
-		}
-		.house {
-			width: 56%;
-		}
-		.corner {
-			top: 2px;
-			right: 2px;
-		}
-		.name,
-		.action .name {
-			padding: 0;
-			font-size: 12px;
-			text-align: center;
-		}
-		.action {
-			flex-direction: column;
-			align-items: stretch;
-			gap: 6px;
-			min-height: 0;
-			background: transparent;
-		}
-		.action .face {
-			background: var(--bg-sunken);
-		}
-		.action.active {
-			box-shadow: none;
-		}
-		.action.active .face {
-			box-shadow: inset 0 0 0 2px var(--bg-ink);
-		}
-		.rest {
-			display: none;
+			flex-basis: 92px;
 		}
 	}
 </style>

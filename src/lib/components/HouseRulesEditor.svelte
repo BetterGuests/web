@@ -74,7 +74,6 @@
 <Modal bind:open title="House rules">
 	<form onsubmit={save}>
 		<p class="note">
-			Pick the rules for your place.
 			<a href={resolve('/hosting/listings/[listingId]/arrival', { listingId })}
 				>Change check-in and checkout times</a
 			>.

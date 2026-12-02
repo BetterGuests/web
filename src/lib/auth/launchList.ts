@@ -8,7 +8,5 @@ export function launchEmailOf(user: EmailOwner): string | null {
 }
 
 export function launchMessage(email: string | null): string {
-	return email
-		? `Your account is ready. We’ll email ${email} when Better Guests launches.`
-		: 'Your account is ready. We’ll let you know when Better Guests launches.';
+	return email ? `We’ll email ${email} at launch.` : 'We’ll email you at launch.';
 }

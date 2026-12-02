@@ -140,9 +140,9 @@
 		box-sizing: border-box;
 		width: min(420px, 100%);
 		max-height: 100%;
-		padding: 36px 16px 16px;
+		padding: 16px;
 		overflow-y: auto;
-		border-radius: var(--bg-radius-action-card);
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		color: var(--bg-ink);
 		box-shadow: var(--bg-shadow-floating);

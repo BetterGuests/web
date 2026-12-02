@@ -1,5 +1,5 @@
 import type { BookingDetail } from '#lib/api/bookings.ts';
-import type { CategoryKey, StayPhase, TripNotification, TripRole } from '#lib/trips/types.ts';
+import type { CategoryKey, TripNotification } from '#lib/trips/types.ts';
 
 export const REVIEW_CATEGORIES: readonly { key: CategoryKey; label: string }[] = [
 	{ key: 'value', label: 'Value' },
@@ -74,34 +74,13 @@ export function notificationPath(
 			: '/hosting/requests';
 	}
 	if (notification.kind.startsWith('payout_')) return '/hosting/payouts';
-	if (notification.kind === 'photo_retake') return `/trips/${notification.bookingId}/tasks`;
+	if (notification.kind === 'photo_retake')
+		return `/trips/${notification.bookingId}/checkout?from=photos`;
 	if (notification.kind === 'photos_waiting') return '/hosting/reviews-waiting';
 	if (notification.kind === 'review_invite' || notification.kind === 'review_published') {
 		return `/reviews/${notification.bookingId}`;
 	}
 	return `/trips/${notification.bookingId}`;
-}
-
-export function phaseHeadline(phase: StayPhase, role: TripRole): string {
-	const guest = role === 'guest';
-	switch (phase) {
-		case 'awaiting_confirmation':
-			return 'Not confirmed yet';
-		case 'upcoming':
-			return 'Coming up';
-		case 'arrival_ready':
-			return guest ? 'Almost time' : 'Your guest arrives soon';
-		case 'check_in_open':
-			return guest ? 'Check-in is open' : 'Waiting for check-in';
-		case 'checked_in':
-			return guest ? 'You are checked in' : 'Your guest is staying';
-		case 'checked_out':
-			return guest ? 'You are checked out' : 'Your guest has left';
-		case 'completed':
-			return 'Stay finished';
-		case 'cancelled':
-			return 'This booking is off';
-	}
 }
 
 export function formatMoment(iso: string, timeZone: string): string {

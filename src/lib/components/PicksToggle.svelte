@@ -36,7 +36,7 @@
 
 <Toggle
 	label="Stays picked for you"
-	sub="A weekly email based on places you search for and look at. Off removes that history."
+	sub="Weekly email based on your searches and views. Turning it off deletes that history."
 	bind:checked={picks}
 	disabled={!loaded}
 	onchange={save}

@@ -109,7 +109,7 @@
 <ConfirmDelete
 	bind:open={asking}
 	title="Discard your changes?"
-	message="What you changed in this message will be lost."
+	message="Your edits will be lost."
 	confirmLabel="Discard"
 	cancelLabel="Keep editing"
 	onconfirm={() => {

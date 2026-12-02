@@ -123,7 +123,6 @@
 		<ProfileEmpty
 			image="/icons/guests.png"
 			title="We could not load the reports"
-			message="This page is only for the Better Guests team."
 			actionLabel="Try again"
 			onaction={load}
 		/>
@@ -131,13 +130,9 @@
 		<ProfileEmpty
 			image="/icons/guests.png"
 			title={view === 'closed' ? 'No closed reports' : 'No open reports'}
-			message="Reports about listings, hosts and guests show up here."
 		/>
 	{:else}
-		{#if demo}<p class="notice" role="status">Demo data. Nothing you save here is real.</p>{/if}
-		<p class="lede" role="status">
-			{`${reports.length} ${reports.length === 1 ? 'report is' : 'reports are'} ${view}.`}
-		</p>
+		{#if demo}<p class="notice" role="status">Demo data. Nothing is saved.</p>{/if}
 		<ul class="row">
 			{#each reports as report (report.id)}
 				<li class="card">
@@ -162,7 +157,7 @@
 						</p>
 						{#if report.subjectReports > 1}
 							<p class="repeat">
-								{report.subjectReports} reports about {report.subjectName} in total.
+								{report.subjectReports} reports about {report.subjectName}
 							</p>
 						{/if}
 						{#if report.status === 'open'}
@@ -227,13 +222,8 @@
 	.views {
 		width: fit-content;
 	}
-	.lede,
 	.notice {
 		margin: 0;
-		font-size: 15px;
-		color: var(--bg-ink-2);
-	}
-	.notice {
 		color: var(--bg-accent);
 		font-size: 14px;
 	}
@@ -262,8 +252,8 @@
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
-		padding: 20px;
-		border-radius: 22px;
+		padding: 16px;
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}

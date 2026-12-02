@@ -63,9 +63,7 @@
 		<h2 class="bg-popup-headline" role="status">
 			{stampReady ? 'ID verified' : 'Confirming your ID'}
 		</h2>
-		<p class="sub">
-			{stampReady ? 'Your badge now shows on your profile.' : 'One moment while we finish up.'}
-		</p>
+
 		<div class="action" bind:this={action}>
 			<Button size="md" disabled={!stampReady} onclick={closeVerifiedBadge}>Continue</Button>
 		</div>
@@ -110,8 +108,8 @@
 		gap: 12px;
 		box-sizing: border-box;
 		width: min(88vw, 360px);
-		padding: 36px 16px 16px;
-		border-radius: var(--bg-radius-action-card);
+		padding: 16px;
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
 		text-align: center;
@@ -130,12 +128,6 @@
 		border: 3px solid var(--bg-hairline);
 		border-top-color: var(--bg-bubble-sent);
 		border-radius: var(--bg-radius-pill);
-	}
-	.sub {
-		margin: 0;
-		color: var(--bg-ink-2);
-		font-size: 15px;
-		line-height: 1.45;
 	}
 	.action {
 		width: 100%;

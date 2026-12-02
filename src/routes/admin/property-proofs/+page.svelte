@@ -167,11 +167,7 @@
 	}
 
 	function approve(item: ReviewItem) {
-		void settle(
-			item,
-			() => decideProof(item.id, 'approve'),
-			`Approved ${item.listingTitle}. The host can publish now.`
-		);
+		void settle(item, () => decideProof(item.id, 'approve'), `Approved ${item.listingTitle}.`);
 	}
 
 	function reject(item: ReviewItem) {
@@ -189,7 +185,7 @@
 					: decideProof(item.id, 'reject', written),
 			view === 'approved'
 				? `Withdrawn. ${item.listingTitle} stops taking bookings until new proof is approved.`
-				: `Rejected ${item.listingTitle}. The host can send a new document.`
+				: `Rejected ${item.listingTitle}.`
 		);
 	}
 
@@ -200,11 +196,7 @@
 			error = 'Write why.';
 			return;
 		}
-		void settle(
-			item,
-			() => overturnProof(item.id, written),
-			`Approved ${item.listingTitle}. The host can publish now.`
-		);
+		void settle(item, () => overturnProof(item.id, written), `Approved ${item.listingTitle}.`);
 	}
 
 	function erase(item: ReviewItem) {
@@ -328,11 +320,7 @@
 						: view === 'rejected'
 							? 'Nothing rejected'
 							: 'No documents waiting'}
-					message={view === 'approved'
-						? 'Documents you approve show up here so you can withdraw them later.'
-						: view === 'rejected'
-							? 'Rejected documents stay here for 30 days.'
-							: 'Ownership and permission documents hosts send show up here.'}
+					message={view === 'rejected' ? 'Rejected documents stay here for 30 days.' : undefined}
 				/>
 			{:else}
 				<div class="workspace">
@@ -407,7 +395,7 @@
 										<iframe class="preview" src={selected.documentUrl} title="The host's document"
 										></iframe>
 									{:else if selected.documentUrl}
-										<p class="preview empty">This file type has no preview. Open it full size.</p>
+										<p class="preview empty">No preview. Open it full size.</p>
 									{:else if view === 'rejected'}
 										<p class="preview empty">Document deleted</p>
 									{:else}
@@ -416,7 +404,7 @@
 										</p>
 									{/if}
 								{/key}
-								<p class="hint">Links work for 5 minutes. Refresh the page for new ones.</p>
+								<p class="hint">Links expire after 5 minutes. Refresh for new ones.</p>
 								{#each selected.attachments as attachment (attachment.label)}
 									{#if attachment.url}
 										<!-- eslint-disable svelte/no-navigation-without-resolve -->
@@ -526,8 +514,8 @@
 
 								{#if view === 'approved' && selected.autoApproved}
 									<p class="note" role="note">
-										Approved automatically. The name, address and date on the bill matched. Check
-										the document and withdraw the approval if it is wrong.
+										Approved automatically. Check the document and withdraw the approval if it is
+										wrong.
 									</p>
 								{/if}
 								{#if selected.ownListing}
@@ -714,8 +702,8 @@
 		margin: 0;
 	}
 	.stat {
-		padding: 14px 16px;
-		border-radius: var(--bg-radius-card, 18px);
+		padding: 16px;
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}
@@ -762,7 +750,7 @@
 		width: 100%;
 		padding: 8px;
 		border: 1px solid transparent;
-		border-radius: 18px;
+		border-radius: var(--bg-radius-chip);
 		background: var(--bg-card);
 		color: var(--bg-ink);
 		font: inherit;
@@ -833,7 +821,7 @@
 		min-width: 0;
 		min-height: 0;
 		overflow: hidden;
-		border-radius: 22px;
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}

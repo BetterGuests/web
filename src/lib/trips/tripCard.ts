@@ -67,8 +67,8 @@ function reviewNext({ booking, reviews }: Moments): Next {
 	const guest = booking.role === 'guest';
 	if (reviews?.canReview) {
 		return guest
-			? say('How was your stay?', `${booking.hostName} reviews you too.`, 'review')
-			: say(`How was ${booking.guestName}?`, 'Your rating is shown to other hosts.', 'review');
+			? say('How was your stay?', '', 'review')
+			: say(`How was ${booking.guestName}?`, 'Other hosts see your rating.', 'review');
 	}
 	if (reviews?.mine ?? reviews?.theirs) return say('Stay finished', '', 'see_reviews');
 	return say('Stay finished', '', guest ? 'rebook' : 'none');
@@ -78,11 +78,7 @@ function guestStayNext(moments: Moments, stay: TripStay): Next {
 	const window = checkoutWindow(stay, moments.now);
 	if (stay.phase === 'completed') return reviewNext(moments);
 	if (stay.canCheckIn) {
-		return say(
-			'Check-in is open',
-			`Tell ${moments.booking.hostName} once you are inside.`,
-			'check_in'
-		);
+		return say('Check-in is open', '', 'check_in');
 	}
 	if (window === 'open') {
 		return say(
@@ -93,15 +89,15 @@ function guestStayNext(moments: Moments, stay: TripStay): Next {
 	}
 	switch (stay.phase) {
 		case 'checked_out':
-			return say('You are checked out', 'Finish the last steps and leave a review.', 'checkout');
+			return say('You are checked out', '', 'checkout');
 		case 'checked_in':
 			return say(
-				'Enjoy your stay',
+				'Checked in',
 				`Checkout steps open ${formatMoment(stay.checkOutOpensAt, stay.timeZone)}.`
 			);
 		case 'arrival_ready':
 		case 'check_in_open':
-			return say('Almost time', `Check-in is ${formatMoment(stay.checkInAt, stay.timeZone)}.`);
+			return say('Check-in soon', `Check-in is ${formatMoment(stay.checkInAt, stay.timeZone)}.`);
 		default:
 			return say(
 				'You are booked',
@@ -118,7 +114,7 @@ function hostStayNext(moments: Moments, stay: TripStay): Next {
 		case 'completed':
 			return reviewNext(moments);
 		case 'checked_out':
-			return say(`${guest} has left`, 'Check the chore photos before review closes.');
+			return say(`${guest} has left`, 'Review chore photos before review closes.');
 		case 'checked_in':
 			return say(
 				`${guest} is staying`,
@@ -137,7 +133,7 @@ function hostStayNext(moments: Moments, stay: TripStay): Next {
 }
 
 function declinedNote({ hostName, declineReason }: TripCardBooking): string {
-	const released = 'Any hold on your card is released. Try other dates.';
+	const released = 'Any card hold is released.';
 	return declineReason ? `${hostName} said: “${declineReason}”\n\n${released}` : released;
 }
 
@@ -149,12 +145,12 @@ function guestNext(moments: Moments): Next {
 			return say(
 				`Waiting for ${host}`,
 				booking.paymentStatus === 'authorized'
-					? 'They have 12 hours to answer, or until check-in if that is sooner. Your card is on hold and is charged only if they approve.'
-					: 'We are confirming the hold on your card. You are charged only if they approve.'
+					? 'Answer due in 12 hours, or by check-in if sooner. Card on hold, charged only if approved.'
+					: 'Confirming card hold. Charged only if approved.'
 			);
 		case 'pending':
 			return isConfirmingPayment(booking)
-				? say(`${host} said yes`, 'We are taking your payment. You do not need to pay again.')
+				? say(`${host} said yes`, 'Taking payment. Don’t pay again.')
 				: say('Pay to confirm', `${host} approved these dates.`, 'pay');
 		case 'declined':
 			return say(`${host} can not host these dates`, declinedNote(booking), 'rebook');
@@ -175,16 +171,16 @@ function hostNext(moments: Moments): Next {
 			return booking.paymentStatus === 'authorized'
 				? say(
 						`${guest} wants to stay`,
-						'Answer within 12 hours, or by check-in if that is sooner. They are charged only if you approve.',
+						'Answer within 12 hours, or by check-in if sooner. Charged only if you approve.',
 						'approve'
 					)
-				: say(`${guest} wants to stay`, 'We are still confirming the hold on their card.');
+				: say(`${guest} wants to stay`, 'Confirming card hold.');
 		case 'pending':
 			return isConfirmingPayment(booking)
-				? say('Request approved', 'We are taking the payment.')
-				: say('Waiting for payment', `${guest} has not paid yet.`);
+				? say('Request approved', 'Taking payment.')
+				: say('Waiting for payment');
 		case 'declined':
-			return say('Request denied', 'Your dates are free again.');
+			return say('Request denied', 'Dates are open again.');
 		case 'cancelled':
 			return say('Booking cancelled');
 		case 'completed':
@@ -220,12 +216,7 @@ function stepsFor(moments: Moments): TripStep[] {
 		{
 			key: 'approval',
 			label: approvalLabel(booking.role, booking.status !== 'requested', booking.hostName),
-			detail:
-				booking.status === 'requested'
-					? guest
-						? 'Your card is charged then.'
-						: 'The card is charged then.'
-					: ''
+			detail: booking.status === 'requested' ? 'Card charged then.' : ''
 		},
 		{ key: 'check_in', label: 'Check-in', detail: moment(stay?.checkInAt, booking.startsOn) },
 		{ key: 'check_out', label: 'Checkout', detail: moment(stay?.checkOutAt, booking.endsOn) },

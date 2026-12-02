@@ -81,7 +81,6 @@
 	<div
 		class="deck"
 		class:listed={hasList}
-		class:medium={howItWorks.guide === 'cashback'}
 		role="presentation"
 		onpointerdown={startSwipe}
 		onpointerup={endSwipe}
@@ -107,7 +106,6 @@
 					aria-label="{index + 1} of {steps.length}"
 				>
 					<div class="copy">
-						<p class="kicker">Step {index + 1} of {steps.length}</p>
 						<h2 class="bg-popup-headline">{step.title}</h2>
 						<p class="text">{step.body}</p>
 					</div>
@@ -225,14 +223,6 @@
 		grid-column: 2;
 		padding: 72px 48px;
 	}
-	.kicker {
-		margin: 0;
-		color: var(--bg-ink-3);
-		font-size: 13px;
-		font-weight: 500;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
-	}
 	.text {
 		margin: 0;
 		color: var(--bg-ink-2);
@@ -241,7 +231,7 @@
 		text-wrap: pretty;
 	}
 
-	.medium .copy > * {
+	.copy h2 {
 		font-weight: 500;
 	}
 

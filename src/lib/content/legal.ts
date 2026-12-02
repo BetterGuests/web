@@ -9,11 +9,13 @@ import { BUNDLE_AMOUNT, MAX_BACK } from '#lib/cashback/constants.ts';
 import type { FooterLink, LegalPage } from '#lib/content/types.ts';
 
 export const UPDATED = 'November 22, 2026';
-const TASK_POLICY_UPDATED = 'November 29, 2026';
+const TASK_POLICY_UPDATED = 'December 1, 2026';
 const DOCUMENT_POLICY_UPDATED = 'November 29, 2026';
 const ANALYTICS_UPDATED = 'November 27, 2026';
 const PICKS_UPDATED = 'November 29, 2026';
 const CLEANING_FEE_UPDATED = 'November 29, 2026';
+const HEALTH_DATA_UPDATED = 'November 30, 2026';
+const BIOMETRIC_POLICY_UPDATED = 'November 30, 2026';
 
 export const pages: Readonly<Record<string, LegalPage>> = {
 	privacy: {
@@ -215,7 +217,9 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 			},
 			{
 				heading: 'The tasks',
-				body: ['This is the full list. Hosts cannot add tasks or change what a bundle earns.'],
+				body: [
+					'Your host picks the tasks for each of the three bundles, can add their own, up to 10 in a bundle, and sets what each bundle earns. Your listing shows them before you book. Every task must follow the rules below. The standard tasks are:'
+				],
 				list: [
 					'Kitchen: run the dishwasher, empty the fridge and wipe the counters.',
 					'Beds & towels: strip the beds and put the used towels in the hamper.',
@@ -238,7 +242,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				heading: 'Photos',
 				list: [
 					'Send one photo for each task, taken during this stay.',
-					'Photos open on checkout day and close 24 hours after checkout. Your trip shows the exact times.',
+					'Photos open once you check out (or at the listing’s checkout time) and close 24 hours after checkout. Your trip shows the exact times.',
 					'Use a JPEG, PNG, WebP or HEIC image up to 10 MB.',
 					'Check the photo before you send it. You cannot replace it after it is sent.',
 					'Your host can see your photos.'
@@ -401,7 +405,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 			{
 				heading: 'How it is checked',
 				body: [
-					'Our own server reads the barcode or the passport’s machine-readable lines, then a member of our team looks at the photos. We do not scan or measure your face, we do not ask for a selfie, and we do not send your ID to another verification company or to AI services.'
+					'Our own server reads the barcode or the passport’s machine-readable lines, then a member of our team looks at the photos. We don’t read the barcode if you ask us not to, or for a license from a state that limits barcode reading (Texas, Virginia, Oregon and Nebraska); New Hampshire and Rhode Island licenses can’t be used, so we ask for a passport instead. We do not ask for a selfie and we do not scan or measure your face: the optional selfie check is not offered in any state right now. We do not send your ID or selfie to another verification company or to AI services. The optional selfie is covered by our biometric data policy at better-guests.com/biometric-policy.'
 				]
 			},
 			{
@@ -437,6 +441,115 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 			{ heading: 'Contact', body: [`Questions or deletion requests: ${CONTACT_PRIVACY}`] }
 		]
 	},
+	'biometric-policy': {
+		title: 'Biometric data policy',
+		lead: 'How we handle face data from the optional selfie check, how long we keep it, and when we destroy it.',
+		legal: true,
+		updated: BIOMETRIC_POLICY_UPDATED,
+		sections: [
+			{
+				heading: 'When this applies',
+				body: [
+					'Right now we don’t offer the selfie check in any state, so we collect no face data from anyone. This policy says how we would handle it if we offer the selfie in future; the ID check screen would show it and ask for your consent first.',
+					'It would apply only if you choose the optional selfie when you verify your ID. Verifying with your ID alone never involves face data, and choosing not to add a selfie never stops you from booking or hosting.'
+				]
+			},
+			{
+				heading: 'Who can choose it',
+				list: [
+					'Adults who have confirmed their age.',
+					'People who live in, and are right now in, a US state where we offer it. Today that is no state. The ID check screen shows whether it is offered for you.',
+					'We never offer it to anyone who lives in or is in Colorado, Illinois, Maryland, Oregon, Texas or Washington, or who is outside the United States.',
+					'If your license or state ID is from a state where we don’t offer it, or its barcode can’t be read, we don’t compare faces and we delete your selfie right away.'
+				]
+			},
+			{
+				heading: 'What we collect and why',
+				body: [
+					'A selfie. Our own server measures the face in your selfie and the face on your ID photo and scores how alike they are. The only purpose is to help a member of our team decide whether the ID is yours. A person always makes the decision; the score never passes or fails you by itself.'
+				]
+			},
+			{
+				heading: 'Retention and destruction schedule',
+				list: [
+					'Face measurements: never saved. They exist only in memory for the comparison and are discarded within seconds.',
+					'The similarity score, whether a comparison ran, and whether more than one face was in the selfie: destroyed as soon as your check is decided.',
+					'Your selfie photo: deleted with your ID photos within minutes of the decision, or after 7 days if no one has reviewed it, or when you cancel.',
+					'In every case we destroy biometric data once the purpose of collecting it has been satisfied, and never later than 3 years after your last interaction with us, whichever comes first. A court order or legal hold can require us to keep it longer, and copies in encrypted backups remain until those backups expire.'
+				]
+			},
+			{
+				heading: 'No sale, no sharing',
+				body: [
+					'We never sell, lease, trade or otherwise profit from biometric data. We don’t disclose it to anyone outside BetterGuests unless you agree, it is needed to finish a transaction you asked for, or the law, a valid warrant or a subpoena requires it. The comparison runs on our own servers; no outside company or AI service receives your selfie.'
+				]
+			},
+			{
+				heading: 'How we protect it',
+				body: [
+					'We store and protect biometric data with at least the same care we use for other confidential and sensitive information: a private storage area, access limited to the team members who review ID checks, a record of every view, and encryption in transit and at rest.'
+				]
+			},
+			{
+				heading: 'Your consent and your choices',
+				list: [
+					'We ask for your written consent, signed electronically on screen, before we collect any selfie. It is separate from our terms.',
+					'Before you send your check, you can switch to ID only and your selfie is deleted.',
+					`You can ask what we hold about you, or ask us to delete it, at ${CONTACT_PRIVACY}.`
+				]
+			},
+			{ heading: 'Contact', body: [`Questions: ${CONTACT_PRIVACY}`] }
+		]
+	},
+	'consumer-health-data': {
+		title: 'Consumer health data privacy policy',
+		lead: 'For Washington and Nevada residents: how we handle data their laws treat as consumer health data.',
+		legal: true,
+		updated: HEALTH_DATA_UPDATED,
+		sections: [
+			{
+				heading: 'What this covers',
+				body: [
+					'Washington’s My Health My Data Act and Nevada’s consumer health data law can treat images of a face, such as the photo on a driver’s license or passport, as biometric data. We collect such images only for the ID check. We never collect health information, and we never measure faces for anyone in Washington.'
+				]
+			},
+			{
+				heading: 'What we collect and why',
+				list: [
+					'Photos of your ID, only when a booking needs an ID check, so a member of our team can confirm a real government ID was shown for your account.',
+					'The optional selfie isn’t offered in any state right now, and never in Washington. If we offer it in future and you choose it, our server also measures the face in your selfie and on your ID photo to compare them. Nevada’s law treats that as biometric data; we ask for your separate written consent first, and our biometric data policy at better-guests.com/biometric-policy explains how long we keep it.',
+					'We do not collect any other consumer health data.'
+				]
+			},
+			{
+				heading: 'Your consent',
+				body: [
+					'We ask for your separate consent on screen before you add any ID photo. You can withdraw it before you send your check, and your photos are deleted.'
+				]
+			},
+			{
+				heading: 'Sharing',
+				body: [
+					'We do not sell this data and do not share it with anyone outside BetterGuests, except when the law, a valid warrant or a subpoena requires it. Hosts see only a confirmation that an ID was reviewed.'
+				]
+			},
+			{
+				heading: 'How long we keep it',
+				body: [
+					'ID photos are deleted within minutes of a decision, after 7 days if no one has reviewed them, or when you cancel.'
+				]
+			},
+			{
+				heading: 'Your rights',
+				list: [
+					`Ask whether we hold consumer health data about you, get a copy, or have it deleted, at ${CONTACT_PRIVACY}.`,
+					'Withdraw your consent at any time; we will not refuse to serve you for doing so beyond what the ID check itself needs.',
+					`If we decline your request, you can appeal by replying to our answer or writing to ${CONTACT_PRIVACY}; a different person reviews it. You can also contact your state attorney general.`
+				]
+			},
+			{ heading: 'Contact', body: [`Questions: ${CONTACT_PRIVACY}`] }
+		]
+	},
 	'email-preferences': {
 		title: 'Email preferences and unsubscribe',
 		lead: 'You decide which emails you get.',
@@ -469,9 +582,9 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 		lead: 'How we keep guests and hosts safe.',
 		sections: [
 			{
-				heading: 'Verified guests and hosts',
+				heading: 'How we check guests and hosts',
 				body: [
-					'Every guest verifies their identity once. Every host is vetted before their first listing goes live. Hosts see a confirmation, not your documents.'
+					'Every guest verifies a mobile number and accepts our guest agreement before booking. Our team also reviews a government ID when a booking needs it, for example a long or high-value stay, or when the host asks. Every host passes an ID review before their first listing goes live. Hosts see a confirmation, not your documents. An ID review shows a real document was shown; it isn’t a background check.'
 				]
 			},
 			{
@@ -504,5 +617,7 @@ export const legalFooterLinks: readonly FooterLink[] = [
 	{ href: '/dmca', label: 'Copyright' },
 	{ href: '/accessibility', label: 'Accessibility' },
 	{ href: '/identity-verification', label: 'Identity verification' },
+	{ href: '/biometric-policy', label: 'Biometric data policy' },
+	{ href: '/consumer-health-data', label: 'Consumer health data' },
 	{ href: '/email-preferences', label: 'Email preferences' }
 ];

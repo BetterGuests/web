@@ -60,8 +60,10 @@ export const DOCUMENT_LABELS: Record<DocumentType, string> = {
 	passport: 'Passport'
 };
 
-export function sidesFor(kind: DocumentType, selfieRequired = false): Side[] {
-	const document: Side[] = kind === 'passport' ? ['passport'] : ['front', 'back'];
+// frontOnly: the barcode won't be read (issuers.ts), so the back isn't needed.
+export function sidesFor(kind: DocumentType, selfieRequired = false, frontOnly = false): Side[] {
+	const document: Side[] =
+		kind === 'passport' ? ['passport'] : frontOnly ? ['front'] : ['front', 'back'];
 	return selfieRequired ? [...document, 'selfie'] : document;
 }
 
@@ -102,9 +104,9 @@ export function photoTips(problems: readonly string[], side?: Side): string[] {
 	return problems.map((problem) => tips[problem]).filter((tip): tip is string => !!tip);
 }
 
-export function readyToSend(session: IdSession): boolean {
+export function readyToSend(session: IdSession, frontOnly = false): boolean {
 	if (!session.documentType) return false;
-	return sidesFor(session.documentType, session.selfieRequired).every((side) =>
+	return sidesFor(session.documentType, session.selfieRequired, frontOnly).every((side) =>
 		session.sidesUploaded.includes(side)
 	);
 }

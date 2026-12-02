@@ -47,8 +47,8 @@
 		flex-direction: column;
 		gap: 12px;
 		min-width: 0;
-		padding: 14px;
-		border-radius: 18px;
+		padding: 16px;
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: inset 0 0 0 1px var(--bg-hairline);
 	}

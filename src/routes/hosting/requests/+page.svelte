@@ -10,8 +10,9 @@
 	import { actOnBooking, listHostRequests, type BookingDetail } from '#lib/api/bookings.ts';
 	import { openConversation } from '#lib/api/messages.ts';
 	import { subscribeRealtime } from '#lib/api/realtime.svelte.ts';
-	import { BrandLoader, Button } from '#lib/brand/index.ts';
+	import { Button, Skeleton } from '#lib/brand/index.ts';
 	import HubPage from '#lib/components/HubPage.svelte';
+	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import SwipeRequest from '#lib/components/SwipeRequest.svelte';
 	import { requestDecidedNotice } from '#lib/trips/notices.ts';
 	import { requestRefusal } from '#lib/trips/requestRefusal.ts';
@@ -99,15 +100,23 @@
 
 <HubPage title="Booking requests">
 	{#if phase === 'loading'}
-		<BrandLoader />
+		<div class="deck" role="status" aria-label="Loading booking requests">
+			<Skeleton height="330px" radius="var(--bg-radius-card)" />
+		</div>
 	{:else if phase === 'error'}
 		<ProblemScreen error={failure} onretry={load} />
 	{:else}
-		<p class="lede" role="status">
-			{requests.length
-				? `${requests.length} ${requests.length === 1 ? 'request' : 'requests'} waiting. Guests are not charged until you approve.`
-				: 'No requests waiting.'}
-		</p>
+		{#if requests.length > 0}
+			<p class="lede" role="status">Guests aren’t charged until you approve.</p>
+		{:else}
+			<ProfileEmpty
+				image="/icons/desk-bell.webp"
+				minHeight="360px"
+				title="No requests waiting"
+				actionLabel="Go to overview"
+				href={resolve('/hosting')}
+			/>
+		{/if}
 
 		<ErrorToast message={refusal} />
 		{#if idLapsed}

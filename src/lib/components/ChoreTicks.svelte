@@ -62,7 +62,7 @@
 		align-items: center;
 		gap: 12px;
 		padding: 2px 14px;
-		border-radius: 18px;
+		border-radius: var(--bg-radius-chip);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-raised);
 		color: var(--bg-ink);

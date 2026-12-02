@@ -25,10 +25,7 @@
 			{/each}
 		</span>
 		{#if headed}
-			<span class="copy">
-				<strong>Have a property system?</strong>
-				<span>Bring your places across instead of typing them.</span>
-			</span>
+			<strong class="copy">Have a property system?</strong>
 		{/if}
 		<Button
 			variant={headed ? 'secondary' : 'primary'}
@@ -59,7 +56,7 @@
 		justify-content: space-between;
 		max-width: none;
 		padding: 16px;
-		border-radius: var(--bg-radius-action-card);
+		border-radius: var(--bg-radius-card);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}
@@ -88,17 +85,10 @@
 		border-radius: 14px;
 	}
 	.copy {
-		display: flex;
 		flex: 1 1 200px;
-		flex-direction: column;
-		gap: 2px;
-		color: var(--bg-ink-2);
-		font-size: 14px;
-		line-height: 1.4;
-	}
-	.copy strong {
 		color: var(--bg-ink);
 		font-size: 16px;
 		font-weight: 600;
+		line-height: 1.4;
 	}
 </style>

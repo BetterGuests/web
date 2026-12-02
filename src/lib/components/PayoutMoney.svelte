@@ -35,7 +35,6 @@
 <section class="block" aria-labelledby="pending-title">
 	<h2 id="pending-title">Pending</h2>
 	<p class="total">{money(pendingCents(activity))}</p>
-	<p class="note">Money that has not reached your bank yet.</p>
 	<dl>
 		{#each waiting as part (part.label)}
 			<div class="part">
@@ -60,7 +59,7 @@
 				</li>
 			{/each}
 		</ul>
-		<p class="note">Stay amounts are estimates. They can change while photos are reviewed.</p>
+		<p class="note">Estimates until photo review ends.</p>
 	{/if}
 </section>
 
@@ -78,7 +77,7 @@
 		{#if anythingSent}
 			<PayoutSent months={activity.months} currency={activity.currency} />
 		{:else}
-			<p class="note">Your line starts with the first payout that reaches your bank.</p>
+			<p class="note">No bank payouts yet.</p>
 		{/if}
 	</section>
 {/if}

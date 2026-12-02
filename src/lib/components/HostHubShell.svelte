@@ -6,14 +6,17 @@
 	import { listHostBookings, listHostListings } from '#lib/api/hosting.ts';
 	import { listConversations, type Conversation } from '#lib/api/messages.ts';
 	import { subscribeRealtime } from '#lib/api/realtime.svelte.ts';
-	import { Skeleton } from '#lib/brand/index.ts';
 	import DashboardTabs from '#lib/components/DashboardTabs.svelte';
+	import HostHero from '#lib/components/HostHero.svelte';
 	import HostRail from '#lib/components/HostRail.svelte';
+	import HubSkeleton from '#lib/components/HubSkeleton.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
 	import { HOST_TABS } from '#lib/content/dashboardTabs.ts';
 	import type { BlockedDates } from '#lib/stays/calendarSync.ts';
+	import { HOST_RUST } from '#lib/stays/hostTint.ts';
 	import { setHostHub } from '#lib/stays/hostHub.ts';
+	import { hubSkeletonIsWide, hubSkeletonView } from '#lib/stays/hubSkeleton.ts';
 	import type { HostListing } from '#lib/stays/hostListings.ts';
 	import { pmsImports } from '#lib/stays/pmsImports.svelte.ts';
 
@@ -30,8 +33,18 @@
 	let conversations = $state<Conversation[]>([]);
 	let blocks = $state<Record<string, BlockedDates[]>>({});
 	let failure = $state<unknown>(null);
+	let heroEl = $state<HTMLElement>();
 
-	const railed = $derived(page.route.id !== '/hosting/payouts');
+	const skeletonView = $derived(hubSkeletonView(page.route.id, page.params));
+	const railed = $derived(!hubSkeletonIsWide(skeletonView));
+	const tabbed = $derived(
+		['/hosting', '/hosting/reviews', '/hosting/payouts'].includes(page.route.id ?? '')
+	);
+	const overview = $derived(page.route.id === '/hosting');
+	const tinted = $derived(overview && phase === 'ready');
+	const stayListingId = $derived(
+		bookings.find((booking) => booking.id === page.params.bookingId)?.listingId
+	);
 
 	async function loadBlocks(places: readonly HostListing[]) {
 		await Promise.all(
@@ -130,19 +143,35 @@
 	{#snippet hostTabs()}
 		<DashboardTabs tabs={HOST_TABS} label="Hosting" fallback={HOST_TABS[0]?.href} />
 	{/snippet}
-	<SiteBar back condense center={hostTabs} />
+	{#if tabbed}
+		<SiteBar
+			placement={tinted ? 'fixed' : 'sticky'}
+			overlay={tinted}
+			statusTint={tinted ? HOST_RUST : null}
+			clearOver={tinted ? heroEl : undefined}
+		/>
+	{:else}
+		<SiteBar condense center={hostTabs} />
+	{/if}
 	{#if phase === 'loading'}
-		<div class="waiting bg-state-fill" aria-busy="true">
-			<Skeleton height="320px" radius="22px" />
-		</div>
+		<HubSkeleton view={skeletonView} />
 	{:else if phase === 'error'}
 		<div class="waiting"><ProblemScreen error={failure} onretry={load} /></div>
 	{:else}
-		<div class="hub" class:railed>
+		{#if overview}
+			<HostHero {bookings} bind:el={heroEl} />
+		{/if}
+		<div class="hub">
 			{#if railed}
-				<div class="side">
-					<HostRail {listings} {conversations} />
-				</div>
+				<HostRail {listings} {conversations} {stayListingId} />
+			{/if}
+			{#if tabbed}
+				<DashboardTabs
+					tabs={HOST_TABS}
+					label="Hosting"
+					fallback={HOST_TABS[0]?.href}
+					variant="underline"
+				/>
 			{/if}
 			<main class="detail">
 				{@render children()}
@@ -173,23 +202,15 @@
 		padding: 24px var(--bg-page-x) 64px;
 	}
 	.hub {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		align-content: start;
+		display: flex;
 		flex: 1;
-		align-items: start;
-		gap: 28px;
-		padding: 20px var(--bg-page-x) 64px;
-	}
-	.hub.railed {
-		grid-template-columns: 184px minmax(0, 1fr);
-	}
-	.side {
-		position: sticky;
-		top: 88px;
-		max-height: calc(100dvh - 104px);
-		overflow-y: auto;
-		scrollbar-width: none;
+		flex-direction: column;
+		gap: 20px;
+		box-sizing: border-box;
+		width: 100%;
+		max-width: 1104px;
+		margin-inline: auto;
+		padding: 12px var(--bg-page-x) 64px;
 	}
 	.detail {
 		display: flex;
@@ -198,16 +219,8 @@
 		min-width: 0;
 	}
 	@media (max-width: 900px) {
-		.hub,
-		.hub.railed {
-			grid-template-columns: minmax(0, 1fr);
-			gap: 20px;
-			padding-top: 12px;
+		.hub {
 			padding-bottom: calc(92px + env(safe-area-inset-bottom));
-		}
-		.side {
-			position: static;
-			max-height: none;
 		}
 	}
 </style>

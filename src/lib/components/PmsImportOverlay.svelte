@@ -290,7 +290,6 @@
 	{#if unfinished.length > 0}
 		<section class="group" aria-label="Places that need details">
 			<h3>Finish these by hand</h3>
-			<p class="hint">We fill in what {provider?.name} had. Add the rest.</p>
 			<ul class="rows">
 				{#each unfinished as candidate (candidate.id)}
 					<li class="row">
@@ -331,15 +330,11 @@
 				<div class="loading"><BrandLoader /></div>
 			{/if}
 		{:else if idGate === 'needed'}
-			<p class="lede">
-				We check who is listing every home, so a current ID check comes first. It takes a few
-				minutes and lasts a year.
-			</p>
+			<p class="lede">Importing needs an ID check. It lasts a year.</p>
 			<Button fullWidth href={resolve(idCheckPath(page.url.pathname))} onclick={close}>
 				Verify my ID
 			</Button>
 		{:else if step === 'pick'}
-			<p class="lede">Pick your property system and bring your places across as private drafts.</p>
 			<ul class="systems">
 				{#each PMS_PROVIDERS as choice (choice.id)}
 					<li>
@@ -360,8 +355,7 @@
 				{/each}
 			</ul>
 			<p class="hint">
-				Use something else?
-				<a href="mailto:{CONTACT_SUPPORT}?subject=My%20property%20system">Tell us yours</a>
+				<a href="mailto:{CONTACT_SUPPORT}?subject=My%20property%20system">Request another system</a>
 			</p>
 		{:else if step === 'connect' && provider?.connection}
 			<ol class="how">
@@ -395,8 +389,7 @@
 			</form>
 		{:else if step === 'connect' && provider && canConnect(provider, pmsSignIns.ready)}
 			<p class="lede">
-				You sign in on {provider.name} and allow Better Guests to read your places. Then you choose which
-				ones to bring across.
+				Sign in on {provider.name} to let Better Guests read your places.
 			</p>
 			{#if busy}<p class="hint" role="status">Working…</p>{/if}
 			<ErrorToast {message} />
@@ -405,8 +398,7 @@
 			</Button>
 		{:else if step === 'connect' && provider}
 			<p class="lede">
-				{provider.name} only lets approved apps connect, and we are not approved yet. Tell us you use
-				it so we know to set it up.
+				{provider.name} has not approved Better Guests yet.
 			</p>
 			<Button
 				variant="dark"
@@ -509,8 +501,8 @@
 		{:else if step === 'done'}
 			<p class="lede" role="status">
 				{#if imported.length > 0}
-					{imported.length === 1 ? 'One draft is' : `${imported.length} drafts are`} saved. Photos keep
-					arriving for a few minutes. Check each one before you publish.
+					{imported.length === 1 ? '1 draft' : `${imported.length} drafts`} saved. Photos can take a few
+					minutes.
 				{:else}
 					Nothing new was imported.
 				{/if}
