@@ -227,7 +227,6 @@
 				peekHeight={PEEK_HEIGHT}
 			>
 				{@render list(true)}
-				<Footer />
 			</BottomSheet>
 			{#if sheetStage === 'full' && phase === 'ready'}
 				<div class="map-pill" style:--dock-clearance="{dockClearance}px">
