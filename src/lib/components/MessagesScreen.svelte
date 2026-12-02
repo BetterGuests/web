@@ -187,14 +187,18 @@
 	@media (max-width: 720px) {
 		.screen {
 			height: auto;
-			min-height: 100dvh;
+			min-height: 0;
 			overflow: visible;
 		}
 		.panes,
 		.chat {
+			align-items: flex-start;
 			min-height: auto;
 		}
 		.inbox {
+			flex: 1;
+			align-items: stretch;
+			justify-content: flex-start;
 			overflow-y: visible;
 			padding-bottom: calc(92px + env(safe-area-inset-bottom));
 		}
