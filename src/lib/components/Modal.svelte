@@ -402,7 +402,7 @@
 		max-height: calc(100dvh - var(--keyboard-inset, 0px) - 8px);
 	}
 	@media (prefers-reduced-motion: no-preference) {
-		.modal.tall {
+		.modal.tall.compact {
 			transition-property: opacity, transform, overlay, display, height;
 		}
 	}
@@ -462,6 +462,9 @@
 		}
 		.foot {
 			padding-inline: 16px;
+		}
+		.modal:not(.narrow, .even, .bare) .sheet:not(:has(> .foot)) .body {
+			padding-bottom: calc(32px + env(safe-area-inset-bottom));
 		}
 		.modal:not(.narrow) {
 			box-shadow:
