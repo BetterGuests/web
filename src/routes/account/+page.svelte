@@ -2,7 +2,6 @@
 	import { tick, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import type { PageProps } from './$types';
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { readProfileDetails } from '#lib/auth/profileDetails.ts';
 	import { loadVerificationFor, verification } from '#lib/auth/verificationState.svelte.ts';
@@ -19,38 +18,28 @@
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import ProfileReviews from '#lib/components/ProfileReviews.svelte';
-	import ProfileStaysRow from '#lib/components/ProfileStaysRow.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
-	import WishlistGrid from '#lib/components/WishlistGrid.svelte';
 	import Stamp from '#lib/components/Stamp.svelte';
 	import type { HostListing } from '#lib/stays/hostListings.ts';
 	import { notePmsImport, pmsImports } from '#lib/stays/pmsImports.svelte.ts';
-	import type { Stay } from '#lib/stays/types.ts';
-	import { loadViewedStays, viewedStays } from '#lib/stays/viewedStays.svelte.ts';
-	import { tripsHref } from '#lib/stays/wishlistRoutes.ts';
-	import { loadWishlists } from '#lib/stays/wishlists.svelte.ts';
+	import { tripsHref, wishlistsHref } from '#lib/stays/wishlistRoutes.ts';
 	import { banner, clearBanner, loadBanner, saveBanner } from '#lib/ui/banner.svelte.ts';
 	import { dependOn } from '#lib/ui/dependOn.ts';
 	import { profileAnchor } from '#lib/ui/profileAnchor.ts';
 	import { openSettings } from '#lib/ui/settingsOverlay.svelte.ts';
 
 	const PUBLIC_TABS = [
-		{ value: 'wishlists', label: 'Wishlists' },
 		{ value: 'listings', label: 'Listings' },
 		{ value: 'reviews', label: 'Reviews' }
 	];
 	const COPIED_NOTICE_MS = 2000;
 	const HINT_KEY = 'bg.hint.profile-details';
 
-	let { data }: PageProps = $props();
-
 	const ctx = useClerkContext();
 	const user = $derived(ctx.user);
 	const ready = $derived(ctx.auth.userId !== undefined && ctx.auth.userId !== null && !!user);
 
-	let stays = $state<Stay[]>([]);
-	let staysLoaded = $state(false);
-	let publicTab = $state('wishlists');
+	let publicTab = $state('listings');
 	let copied = $state(false);
 	const ACCENT_STATUS_TINT = '#ea580c';
 	const PHOTO_STATUS_TINT = '#1f1b16';
@@ -79,22 +68,8 @@
 	let hostListings = $state.raw<HostListing[] | null>(null);
 	let listingsFailure = $state.raw<unknown>(null);
 	let listingsAttempt = $state(0);
-	const staysById = $derived(new Map(stays.map((stay) => [stay.id, stay])));
-	const viewedList = $derived(viewedStays.ids.flatMap((id) => staysById.get(id) ?? []));
 	const hasAbout = $derived(details.bio !== '' || details.work !== '' || details.lives !== '');
 	const showHint = $derived(!hasAbout && !hintDismissed);
-
-	$effect(() => {
-		let current = true;
-		void data.stays.then((loaded) => {
-			if (!current) return;
-			stays = loaded;
-			staysLoaded = true;
-		});
-		return () => {
-			current = false;
-		};
-	});
 
 	$effect(() => {
 		try {
@@ -102,11 +77,6 @@
 		} catch {
 			hintDismissed = true;
 		}
-	});
-
-	$effect(() => {
-		loadWishlists();
-		loadViewedStays();
 	});
 
 	$effect(() => {
@@ -155,8 +125,9 @@
 	$effect(() => {
 		const hash = page.url.hash;
 		const anchor = profileAnchor(hash);
-		if (anchor?.go === 'trips') {
-			untrack(() => void goto(tripsHref(), { replace: true }));
+		if (anchor?.go === 'trips' || anchor?.go === 'wishlists') {
+			const destination = anchor.go === 'trips' ? tripsHref() : wishlistsHref();
+			untrack(() => void goto(destination, { replace: true }));
 			return;
 		}
 		if (anchor) publicTab = anchor.tab;
@@ -329,13 +300,6 @@
 						/>
 					</div>
 					<div class="bar-right">
-						{#if publicHref}
-							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-							<a class="round share" href={publicHref} aria-label="View public profile">
-								<Icon name="eye" size={20} />
-								<span class="share-label">View public profile</span>
-							</a>
-						{/if}
 						<button
 							type="button"
 							class="round share"
@@ -405,13 +369,6 @@
 					</div>
 				{:else if publicTab === 'reviews'}
 					<ProfileReviews />
-				{:else if publicTab === 'wishlists'}
-					<div class="private">
-						<WishlistGrid {stays} loading={!staysLoaded} />
-						{#if viewedList.length > 0}
-							<ProfileStaysRow id="viewed" title="Recently viewed" stays={viewedList} />
-						{/if}
-					</div>
 				{/if}
 			</div>
 		{/if}
@@ -987,11 +944,6 @@
 		}
 	}
 
-	.private {
-		display: flex;
-		flex-direction: column;
-		gap: 40px;
-	}
 	.public {
 		scroll-margin-top: 96px;
 	}

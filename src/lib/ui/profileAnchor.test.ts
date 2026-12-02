@@ -6,9 +6,9 @@ void test('the trips anchor leaves the profile', () => {
 	assert.deepEqual(profileAnchor('#trips'), { go: 'trips' });
 });
 
-void test('old wishlist anchors open the wishlists tab', () => {
+void test('old wishlist anchors leave for the wishlists page', () => {
 	for (const hash of ['#saved', '#viewed', '#wishlists']) {
-		assert.deepEqual(profileAnchor(hash), { go: 'tab', tab: 'wishlists' }, hash);
+		assert.deepEqual(profileAnchor(hash), { go: 'wishlists' }, hash);
 	}
 });
 
