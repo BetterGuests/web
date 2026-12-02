@@ -211,11 +211,39 @@ export interface Wishlist {
 	id: string;
 	name: string;
 	stayIds: string[];
+	createdAt?: string;
+	savedAt?: Record<string, string>;
 }
 
 export interface WishlistStore {
 	items: Wishlist[];
 	loaded: boolean;
+	synced: boolean;
+	failure: unknown;
+}
+
+export type WishlistChange =
+	| { kind: 'create'; list: Wishlist }
+	| { kind: 'rename'; listId: string; name: string }
+	| { kind: 'delete'; listId: string }
+	| { kind: 'restoreList'; list: Wishlist; index: number }
+	| { kind: 'add'; listId: string; stayId: string }
+	| { kind: 'remove'; listId: string; stayId: string }
+	| { kind: 'restoreStay'; listId: string; stayId: string; index: number; savedAt?: string }
+	| { kind: 'removeEverywhere'; stayId: string };
+
+export interface WishlistRequest {
+	method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+	body?: unknown;
+}
+
+export interface WishlistSyncDeps {
+	send: (path: string, request?: WishlistRequest) => Promise<unknown>;
+	readCopy: () => string | null;
+	writeCopy: (value: string | null) => void;
+	publish: (state: WishlistStore) => void;
+	report: (failure: unknown) => void;
+	now: () => number;
 }
 
 export interface SaveOptions {

@@ -1,36 +1,69 @@
 import { untrack } from 'svelte';
+import { api } from '#lib/api/api.ts';
+import { readString } from '#lib/api/json.ts';
+import { cleanWishlistName } from '#lib/stays/wishlistLists.ts';
+import { WishlistSync } from '#lib/stays/wishlistSync.ts';
 import type { Wishlist, WishlistStore } from '#lib/stays/types.ts';
+import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
+
+export { WISHLIST_NAME_MAX, cleanWishlistName } from '#lib/stays/wishlistLists.ts';
 
 const STORAGE_KEY = 'bg.wishlists.v1';
-export const WISHLIST_NAME_MAX = 50;
 
-function readStored(): Wishlist[] {
-	try {
-		return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]') as Wishlist[];
-	} catch {
-		return [];
-	}
-}
+const REFUSALS: Readonly<Record<string, string>> = {
+	wishlist_limit: 'You can keep up to 100 wishlists.',
+	wishlist_full: 'A wishlist can hold up to 500 stays.',
+	wishlist_not_found: 'That wishlist was deleted.',
+	listing_not_found: 'That stay can no longer be saved.'
+};
 
 export const wishlists: WishlistStore = $state({
 	items: [],
-	loaded: false
+	loaded: false,
+	synced: false,
+	failure: null
 });
 
-function persist(): void {
-	try {
-		localStorage.setItem(STORAGE_KEY, JSON.stringify(wishlists.items));
-	} catch {
-		return;
-	}
+function reportFailure(failure: unknown): void {
+	const refusal = REFUSALS[readString(failure, 'code')];
+	showToast(refusal ?? toastMessage(failure));
+}
+
+const sync = new WishlistSync({
+	send: (path, request) => api(path, request),
+	readCopy: () => localStorage.getItem(STORAGE_KEY),
+	writeCopy: (value) => {
+		if (value === null) localStorage.removeItem(STORAGE_KEY);
+		else localStorage.setItem(STORAGE_KEY, value);
+	},
+	publish: (state) => {
+		Object.assign(wishlists, state);
+	},
+	report: reportFailure,
+	now: () => Date.now()
+});
+
+export function setWishlistAccount(account: string | null | undefined): void {
+	untrack(() => {
+		sync.setAccount(account);
+	});
 }
 
 export function loadWishlists(): void {
 	untrack(() => {
-		if (wishlists.loaded || typeof localStorage === 'undefined') return;
-		wishlists.items = readStored();
-		wishlists.loaded = true;
+		sync.load();
 	});
+}
+
+export function refreshWishlists(): Promise<void> {
+	return untrack(() => sync.refresh());
+}
+
+export async function wishlistsReady(account: string | null | undefined): Promise<boolean> {
+	setWishlistAccount(account);
+	const ready = await sync.ready();
+	if (!ready && sync.failure()) reportFailure(sync.failure());
+	return ready;
 }
 
 export function isSaved(stayId: string): boolean {
@@ -41,87 +74,60 @@ export function isInWishlist(listId: string, stayId: string): boolean {
 	return !!wishlists.items.find((list) => list.id === listId)?.stayIds.includes(stayId);
 }
 
-export function cleanWishlistName(name: string): string {
-	return name.trim().replace(/\s+/g, ' ').slice(0, WISHLIST_NAME_MAX);
-}
-
 export function createWishlist(name: string): Wishlist | null {
 	const clean = cleanWishlistName(name);
 	if (!clean) return null;
 	const list: Wishlist = { id: crypto.randomUUID(), name: clean, stayIds: [] };
-	wishlists.items = [list, ...wishlists.items];
-	persist();
-	return wishlists.items[0] ?? null;
+	sync.change({ kind: 'create', list });
+	return list;
 }
 
 export function addToWishlist(listId: string, stayId: string): void {
-	wishlists.items = wishlists.items.map((list) =>
-		list.id === listId && !list.stayIds.includes(stayId)
-			? { ...list, stayIds: [...list.stayIds, stayId] }
-			: list
-	);
-	persist();
+	sync.change({ kind: 'add', listId, stayId });
 }
 
-export function removeFromWishlist(listId: string, stayId: string): () => void {
-	const index = wishlists.items.find((list) => list.id === listId)?.stayIds.indexOf(stayId) ?? -1;
-	wishlists.items = wishlists.items.map((list) =>
-		list.id === listId ? { ...list, stayIds: list.stayIds.filter((id) => id !== stayId) } : list
-	);
-	persist();
+function stayRestorer(list: Wishlist, stayId: string): () => void {
+	const index = list.stayIds.indexOf(stayId);
+	const savedAt = list.savedAt?.[stayId];
+	const listId = list.id;
 	return () => {
-		if (index >= 0) restoreStay(listId, stayId, index);
+		sync.change({ kind: 'restoreStay', listId, stayId, index, savedAt });
 	};
 }
 
+export function removeFromWishlist(listId: string, stayId: string): () => void {
+	const list = wishlists.items.find((entry) => entry.id === listId);
+	const restore = list?.stayIds.includes(stayId)
+		? stayRestorer($state.snapshot(list), stayId)
+		: undefined;
+	sync.change({ kind: 'remove', listId, stayId });
+	return () => restore?.();
+}
+
 export function removeFromAllWishlists(stayId: string): () => void {
-	const spots = wishlists.items
-		.map((list) => ({ listId: list.id, index: list.stayIds.indexOf(stayId) }))
-		.filter((spot) => spot.index >= 0);
-	wishlists.items = wishlists.items.map((list) => ({
-		...list,
-		stayIds: list.stayIds.filter((id) => id !== stayId)
-	}));
-	persist();
+	const restorers = wishlists.items
+		.filter((list) => list.stayIds.includes(stayId))
+		.map((list) => stayRestorer($state.snapshot(list), stayId));
+	sync.change({ kind: 'removeEverywhere', stayId });
 	return () => {
-		for (const spot of spots) restoreStay(spot.listId, stayId, spot.index);
+		for (const restore of restorers) restore();
 	};
 }
 
 export function renameWishlist(listId: string, name: string): boolean {
 	const clean = cleanWishlistName(name);
 	if (!clean) return false;
-	wishlists.items = wishlists.items.map((list) =>
-		list.id === listId ? { ...list, name: clean } : list
-	);
-	persist();
+	sync.change({ kind: 'rename', listId, name: clean });
 	return true;
 }
 
 export function deleteWishlist(listId: string): () => void {
 	const index = wishlists.items.findIndex((list) => list.id === listId);
-	const list = wishlists.items[index];
-	wishlists.items = wishlists.items.filter((entry) => entry.id !== listId);
-	persist();
+	const found = wishlists.items[index];
+	if (!found) return () => undefined;
+	const list = $state.snapshot(found);
+	sync.change({ kind: 'delete', listId });
 	return () => {
-		if (list) restoreWishlist(list, index);
+		sync.change({ kind: 'restoreList', list, index });
 	};
-}
-
-export function restoreWishlist(list: Wishlist, index: number): void {
-	if (wishlists.items.some((entry) => entry.id === list.id)) return;
-	const items = [...wishlists.items];
-	items.splice(Math.min(index, items.length), 0, list);
-	wishlists.items = items;
-	persist();
-}
-
-export function restoreStay(listId: string, stayId: string, index: number): void {
-	wishlists.items = wishlists.items.map((list) => {
-		if (list.id !== listId || list.stayIds.includes(stayId)) return list;
-		const stayIds = [...list.stayIds];
-		stayIds.splice(Math.min(index, stayIds.length), 0, stayId);
-		return { ...list, stayIds };
-	});
-	persist();
 }
