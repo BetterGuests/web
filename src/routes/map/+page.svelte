@@ -154,7 +154,10 @@
 	const trayOpen = $derived(trayStage !== 'closed');
 	const peeking = $derived(narrow && !trayOpen);
 	const staysLabel = $derived(`${listed.length} ${listed.length === 1 ? 'stay' : 'stays'}`);
-	let viewportHeight = $state(800);
+	let liveHeight = $state(800);
+	let frozenHeight = $state<number | null>(null);
+	// The mobile URL bar resizes innerHeight mid-gesture; hold it steady while the tray is pressed.
+	const viewportHeight = $derived(frozenHeight ?? liveHeight);
 	let viewportWidth = $state(1280);
 	let dragTop = $state<number | null>(null);
 	let dragStartY = 0;
@@ -213,6 +216,7 @@
 	function onTrayPointerDown(event: PointerEvent) {
 		if (!narrow || !event.isPrimary || event.button !== 0) return;
 		pressed = true;
+		frozenHeight = liveHeight;
 		dragStartY = event.clientY;
 		dragStartTop = trayTop;
 	}
@@ -236,12 +240,15 @@
 		if (next) setStage(next);
 	}
 	function onTrayPointerUp(event: PointerEvent) {
+		if (!pressed) return;
 		pressed = false;
-		if (dragTop === null) return;
-		const delta = event.clientY - dragStartY;
-		if (delta > SWIPE_THRESHOLD) shiftStage(-1);
-		else if (delta < -SWIPE_THRESHOLD) shiftStage(1);
-		dragTop = null;
+		if (dragTop !== null) {
+			const delta = event.clientY - dragStartY;
+			if (delta > SWIPE_THRESHOLD) shiftStage(-1);
+			else if (delta < -SWIPE_THRESHOLD) shiftStage(1);
+			dragTop = null;
+		}
+		frozenHeight = null;
 	}
 	function setStage(stage: TrayStage) {
 		if (phone.current && stage !== 'full') resultsEl?.scrollTo({ top: 0 });
@@ -764,7 +771,7 @@
 </svelte:head>
 
 <svelte:window
-	bind:innerHeight={viewportHeight}
+	bind:innerHeight={liveHeight}
 	bind:innerWidth={viewportWidth}
 	onpointermove={onTrayPointerMove}
 	onpointerup={onTrayPointerUp}

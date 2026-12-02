@@ -7,6 +7,7 @@
 		type SheetStage
 	} from '#lib/ui/bottomSheet.ts';
 	import { pullsSheetDown } from '#lib/ui/pullSheet.ts';
+	import { dependOn } from '#lib/ui/dependOn.ts';
 
 	interface Props {
 		stage?: SheetStage;
@@ -32,7 +33,9 @@
 		children
 	}: Props = $props();
 
-	let viewportHeight = $state(800);
+	let liveHeight = $state(800);
+	let frozenHeight = $state<number | null>(null);
+	let snapping = $state(false);
 	let dragTop = $state<number | null>(null);
 	let sheetEl = $state<HTMLElement>();
 	let bodyEl = $state<HTMLElement>();
@@ -40,12 +43,29 @@
 	let dragStartY = 0;
 	let dragStartTop = 0;
 
+	// The mobile URL bar resizes innerHeight mid-gesture; hold the height steady while pressed.
+	const viewportHeight = $derived(frozenHeight ?? liveHeight);
 	const stageTops = $derived(sheetTops({ viewportHeight, fullTop, bottomInset, peekHeight }));
 	const top = $derived(dragTop ?? stageTops[stage]);
+	const offset = $derived(Math.max(0, top - fullTop));
 	const peeking = $derived(stage === 'peek');
 
 	$effect(() => {
 		tops = stageTops;
+	});
+
+	// A resize repositions the sheet; it should jump, not glide.
+	$effect(() => {
+		dependOn(liveHeight, fullTop, bottomInset);
+		snapping = true;
+		const frame = requestAnimationFrame(() => {
+			requestAnimationFrame(() => {
+				snapping = false;
+			});
+		});
+		return () => {
+			cancelAnimationFrame(frame);
+		};
 	});
 
 	function holdBodyForPull(body: HTMLElement) {
@@ -80,6 +100,7 @@
 	function onPointerDown(event: PointerEvent) {
 		if (!event.isPrimary || event.button !== 0) return;
 		pressed = true;
+		frozenHeight = liveHeight;
 		dragStartY = event.clientY;
 		dragStartTop = top;
 	}
@@ -99,10 +120,13 @@
 	}
 
 	function onPointerUp(event: PointerEvent) {
+		if (!pressed) return;
 		pressed = false;
-		if (dragTop === null) return;
-		setStage(stageAfterSwipe(stage, event.clientY - dragStartY));
-		dragTop = null;
+		if (dragTop !== null) {
+			setStage(stageAfterSwipe(stage, event.clientY - dragStartY));
+			dragTop = null;
+		}
+		frozenHeight = null;
 	}
 
 	function onKeydown(event: KeyboardEvent) {
@@ -115,7 +139,7 @@
 </script>
 
 <svelte:window
-	bind:innerHeight={viewportHeight}
+	bind:innerHeight={liveHeight}
 	onpointermove={onPointerMove}
 	onpointerup={onPointerUp}
 	onpointercancel={onPointerUp}
@@ -126,13 +150,15 @@
 	class="sheet"
 	class:dragging={dragTop !== null}
 	class:full={stage === 'full'}
+	class:snapping
 	aria-label={label}
 	bind:this={sheetEl}
 	onpointerdown={onPointerDown}
 	ondragstart={(event) => {
 		event.preventDefault();
 	}}
-	style:--sheet-top="{top}px"
+	style:--sheet-full="{fullTop}px"
+	style:--sheet-offset="{offset}px"
 	style:--sheet-inset="{bottomInset}px"
 >
 	<div class="head">
@@ -153,7 +179,7 @@
 <style>
 	.sheet {
 		position: fixed;
-		top: var(--sheet-top);
+		top: var(--sheet-full);
 		right: 0;
 		bottom: 0;
 		left: 0;
@@ -163,9 +189,12 @@
 		border-radius: 28px 28px 0 0;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
-		transition: top 320ms var(--bg-card-ease);
+		transform: translate3d(0, var(--sheet-offset), 0);
+		transition: transform 320ms var(--bg-card-ease);
+		will-change: transform;
 	}
-	.sheet.dragging {
+	.sheet.dragging,
+	.sheet.snapping {
 		transition: none;
 	}
 	.sheet:not(.full) {
@@ -221,6 +250,7 @@
 		padding: 0 var(--bg-page-x) calc(var(--sheet-inset) + 16px + env(safe-area-inset-bottom));
 		overflow-y: hidden;
 		overscroll-behavior: contain;
+		-webkit-overflow-scrolling: touch;
 	}
 	.sheet.full .body {
 		overflow-y: auto;
