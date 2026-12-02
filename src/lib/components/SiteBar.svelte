@@ -6,7 +6,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { mainNav, NAV, navAlerts, type NavKey } from '#lib/content/navigation.ts';
+	import { NAV, navAlerts, type NavKey } from '#lib/content/navigation.ts';
 	import { openSettings } from '#lib/ui/settingsOverlay.svelte.ts';
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { openAuth, openAuthFromLink } from '#lib/auth/authOverlay.svelte.ts';
@@ -148,10 +148,12 @@
 	const alerts = $derived(
 		navAlerts(notificationState.items, notificationState.messages, notificationState.unread)
 	);
-	const signedInSections = $derived([
-		{ title: 'Main', links: mainNav(hostState.hosting) },
-		{ title: 'Account', links: [NAV.notifications, NAV.help] }
-	]);
+	const signedInSections = $derived(
+		[
+			{ title: 'Main', links: hostState.hosting ? [NAV.hosting] : [] },
+			{ title: 'Account', links: [NAV.notifications, NAV.help] }
+		].filter((section) => section.links.length > 0)
+	);
 	const menuSections = $derived<{ title: string; links: MenuLink[] }[]>(
 		!gate && signedIn ? signedInSections : [{ title: '', links: gate ? gate.links : MENU_LINKS }]
 	);
@@ -513,14 +515,14 @@
 	.scrim {
 		position: fixed;
 		inset: 0;
-		z-index: 19;
+		z-index: 49;
 		-webkit-backdrop-filter: blur(10px);
 		backdrop-filter: blur(10px);
 	}
 	.site-bar {
 		position: sticky;
 		top: 0;
-		z-index: 20;
+		z-index: 50;
 		box-sizing: border-box;
 		align-self: stretch;
 		width: 100%;
@@ -675,7 +677,7 @@
 	.mobile-menu {
 		position: fixed;
 		inset: 0;
-		z-index: 19;
+		z-index: 49;
 		display: flex;
 		flex-direction: column;
 		justify-content: space-between;

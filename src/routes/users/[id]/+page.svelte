@@ -613,16 +613,14 @@
 		height: 1px;
 	}
 	.listings {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: flex-start;
-		gap: var(--stay-column-gap);
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(var(--stay-column), 1fr));
+		gap: 20px var(--stay-column-gap);
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 	.listing {
-		flex: 0 0 var(--stay-column);
 		min-width: 0;
 	}
 	.reviews,
