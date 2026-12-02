@@ -1100,22 +1100,32 @@
 		}
 		.no-search .site-row {
 			display: grid;
-			grid-template-columns: 1fr auto 1fr;
+			grid-template-columns: 1fr auto;
 			align-items: center;
 		}
 		.no-search .brand {
+			grid-column: 1;
+			justify-self: start;
+			width: auto;
+		}
+		.no-search .menu-btn {
+			grid-column: 2;
+			justify-self: end;
+			margin-left: 0;
+		}
+		.no-search .site-row.has-back {
+			grid-template-columns: 1fr auto 1fr;
+		}
+		.no-search .has-back .brand {
 			grid-column: 2;
 			justify-self: center;
-			width: auto;
 		}
 		.no-search .back {
 			grid-column: 1;
 			justify-self: start;
 		}
-		.no-search .menu-btn {
+		.no-search .has-back .menu-btn {
 			grid-column: 3;
-			justify-self: end;
-			margin-left: 0;
 		}
 		.menu-btn {
 			display: flex;

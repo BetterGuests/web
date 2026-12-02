@@ -1,6 +1,8 @@
 <script lang="ts">
+	import Button from '#lib/brand/components/Button.svelte';
+	import Modal from '#lib/components/Modal.svelte';
 	import StayFiltersPanel from '#lib/components/StayFiltersPanel.svelte';
-	import { showDialog } from '#lib/ui/showDialog.ts';
+	import { DEFAULT_FILTERS } from '#lib/stays/stayFilters.ts';
 	import type { Stay, StayFilters } from '#lib/stays/types.ts';
 
 	interface Props {
@@ -12,106 +14,53 @@
 
 	let { open = $bindable(), filters, stays, count }: Props = $props();
 
-	let dialog = $state<HTMLDialogElement>();
-
-	$effect(() => {
-		if (!dialog) return;
-		if (open && !dialog.open) {
-			showDialog(dialog);
-			dialog.querySelector('.dialog-body')?.scrollTo({ top: 0 });
-		}
-		if (!open && dialog.open) dialog.close();
-	});
-
-	function close() {
-		open = false;
-	}
-
-	function closeFromBackdrop(event: MouseEvent) {
-		if (event.target === dialog) close();
+	function clearFilters() {
+		Object.assign(filters, DEFAULT_FILTERS, { amenities: [] });
 	}
 </script>
 
-<dialog
-	bind:this={dialog}
-	class="filters-overlay"
-	aria-label="Filters"
-	onclose={close}
-	onclick={closeFromBackdrop}
->
-	<StayFiltersPanel {filters} {stays} {count} onclose={close} />
-</dialog>
+<Modal bind:open title="Filters" sheet>
+	<StayFiltersPanel {filters} {stays} />
+	{#snippet footer()}
+		<div class="actions">
+			<button type="button" class="clear-all" onclick={clearFilters}>Clear all</button>
+			<Button
+				onclick={() => {
+					open = false;
+				}}
+			>
+				Show {count}
+				{count === 1 ? 'stay' : 'stays'}
+			</Button>
+		</div>
+	{/snippet}
+</Modal>
 
 <style>
-	:global(body:has(dialog.filters-overlay[open])) {
-		overflow: hidden;
+	.actions {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
 	}
-	.filters-overlay {
-		position: fixed;
-		inset: 0;
-		box-sizing: border-box;
-		width: min(780px, calc(100% - 32px));
-		max-width: none;
-		height: min(780px, calc(100% - 64px));
-		max-height: none;
-		margin: auto;
-		padding: 0;
-		overflow: hidden;
+	.clear-all {
+		height: 48px;
+		padding: 0 16px;
+		margin-left: -16px;
 		border: 0;
-		border-radius: var(--bg-radius-card);
-		background: var(--bg-card);
+		border-radius: var(--bg-radius-pill);
+		background: transparent;
 		color: var(--bg-ink);
-		box-shadow: var(--bg-shadow-floating);
+		font: inherit;
+		font-size: 16px;
+		font-weight: 500;
+		cursor: pointer;
+		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
 	}
-	.filters-overlay::backdrop {
-		background: rgba(21, 18, 15, 0.55);
+	.clear-all:hover {
+		background: var(--bg-sunken);
 	}
-	@media (max-width: 720px) {
-		.filters-overlay {
-			width: 100%;
-			height: calc(100% - max(12px, env(safe-area-inset-top)));
-			margin: auto 0 0;
-			border-radius: var(--bg-radius-sheet) var(--bg-radius-sheet) 0 0;
-		}
-	}
-	:global(:root[data-keyboard-open]) .filters-overlay {
-		top: var(--viewport-top);
-		bottom: calc(100% - var(--viewport-top) - var(--viewport-height));
-		height: var(--viewport-height);
-	}
-	@media (prefers-reduced-motion: no-preference) {
-		.filters-overlay {
-			opacity: 0;
-			transform: translateY(24px);
-			transition:
-				opacity var(--motion-base) var(--ease-out),
-				transform var(--motion-base) var(--ease-out),
-				overlay var(--motion-base) allow-discrete,
-				display var(--motion-base) allow-discrete;
-		}
-		.filters-overlay[open] {
-			opacity: 1;
-			transform: none;
-			transition-duration: var(--spring-sheet-time);
-			transition-timing-function: var(--spring-sheet), var(--spring-sheet), ease, ease;
-		}
-		@starting-style {
-			.filters-overlay[open] {
-				opacity: 0;
-				transform: translateY(24px);
-			}
-		}
-	}
-	@media (prefers-reduced-motion: no-preference) and (max-width: 720px) {
-		.filters-overlay {
-			opacity: 1;
-			transform: translateY(100%);
-		}
-		@starting-style {
-			.filters-overlay[open] {
-				opacity: 1;
-				transform: translateY(100%);
-			}
-		}
+	.clear-all:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
 	}
 </style>

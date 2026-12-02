@@ -1,11 +1,9 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { MediaQuery } from 'svelte/reactivity';
-	import GuestsToReview from '#lib/components/GuestsToReview.svelte';
-	import HostStayRow from '#lib/components/HostStayRow.svelte';
+	import HostNeeds from '#lib/components/HostNeeds.svelte';
 	import HostTimeline from '#lib/components/HostTimeline.svelte';
 	import HostWeek from '#lib/components/HostWeek.svelte';
-	import PhotosWaitingCard from '#lib/components/PhotosWaitingCard.svelte';
 	import PmsPrompt from '#lib/components/PmsPrompt.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import { localDay, todayBoard } from '#lib/stays/hostDashboard.ts';
@@ -26,13 +24,7 @@
 
 <h1 class="bg-visually-hidden">Overview</h1>
 <PmsPrompt showPrompt={hub.listings.length === 0} onimported={() => void hub.refresh()} />
-{#if requests.length > 0}
-	<HostStayRow title="Booking requests" stays={requests} />
-{/if}
-<div class="todo">
-	<PhotosWaitingCard />
-	<GuestsToReview />
-</div>
+<HostNeeds {requests} />
 {#if timeline.rows.length > 0 && phone.current}
 	<HostWeek {timeline} blocks={hub.blocks} {today} />
 {:else if timeline.rows.length > 0}
@@ -56,15 +48,6 @@
 {/if}
 
 <style>
-	.todo {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
-		align-items: start;
-		gap: 24px 48px;
-	}
-	.todo:not(:has(*)) {
-		display: none;
-	}
 	.bg-visually-hidden {
 		position: absolute;
 		width: 1px;

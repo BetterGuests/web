@@ -1394,7 +1394,7 @@
 		height: 30px;
 		padding: 0 12px 0 9px;
 		border-radius: var(--bg-radius-pill);
-		background: color-mix(in srgb, var(--bg-bubble-sent) 12%, transparent);
+		background: color-mix(in srgb, var(--bg-bubble-sent) 14%, transparent);
 		color: var(--bg-bubble-sent);
 		font-size: 13px;
 		font-weight: 500;

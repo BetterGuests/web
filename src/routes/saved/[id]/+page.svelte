@@ -18,6 +18,7 @@
 		cleanWishlistName,
 		deleteWishlist,
 		loadWishlists,
+		refreshWishlists,
 		removeFromWishlist,
 		renameWishlist,
 		wishlists
@@ -39,7 +40,7 @@
 	);
 	const view = $derived(
 		wishlistView({
-			known: signedIn && wishlists.loaded,
+			known: signedIn && (wishlists.synced || list !== undefined),
 			savedCount: list?.stayIds.length,
 			phase,
 			shownCount: stays.length
@@ -150,7 +151,9 @@
 	<SiteBar hideOnMobile />
 
 	<main class="main">
-		{#if !signedIn || !wishlists.loaded || !list}
+		{#if signedIn && !list && wishlists.failure}
+			<ProblemScreen error={wishlists.failure} onretry={refreshWishlists} />
+		{:else if !signedIn || !wishlists.loaded || !list}
 			<div class="grid bg-state-fill" aria-busy="true">
 				{#each [0, 1] as placeholder (placeholder)}
 					<ListingCardSkeleton />

@@ -48,9 +48,9 @@ export function removalTitle(count: number): string {
 
 export function removalWarning(count: number): string {
 	if (count === 1) {
-		return 'This cannot be undone. Photos and ownership documents are deleted too. A listing that is paused or has bookings or guest messages cannot be deleted.';
+		return 'This cannot be undone. A listing with bookings or guest messages is removed from your listings and its records are kept. Otherwise its photos and ownership documents are deleted too. A listing that is paused or has upcoming stays cannot be deleted.';
 	}
-	return `This cannot be undone. Photos and ownership documents for these ${count} listings are deleted too. Listings that are paused or have bookings or guest messages cannot be deleted.`;
+	return `This cannot be undone. Listings with bookings or guest messages are removed from your listings and their records are kept. Otherwise photos and ownership documents for these ${count} listings are deleted too. Listings that are paused or have upcoming stays cannot be deleted.`;
 }
 
 export function deletedNotice(count: number): string {

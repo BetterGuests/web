@@ -49,7 +49,6 @@
 
 <section class="timeline" aria-label="Arrivals by listing">
 	<div class="controls">
-		<h2 class="heading">Schedule</h2>
 		<button
 			type="button"
 			class="control"
@@ -152,11 +151,6 @@
 		align-items: center;
 		justify-content: flex-end;
 		gap: 6px;
-	}
-	.heading {
-		margin: 0 auto 0 0;
-		font-size: 19px;
-		font-weight: 500;
 	}
 	.control {
 		display: grid;

@@ -157,14 +157,28 @@
 			: (conversation?.counterpartyName ?? '');
 	}
 
+	// On phones the page itself scrolls, like every other page; the inner pane only
+	// scrolls while the on-screen keyboard has pinned the screen to the visual viewport.
+	function pane(): HTMLElement | undefined {
+		if (!scroller) return undefined;
+		if (getComputedStyle(scroller).overflowY !== 'visible') return scroller;
+		return document.scrollingElement instanceof HTMLElement ? document.scrollingElement : scroller;
+	}
+
 	function nearBottom(): boolean {
-		if (!scroller) return true;
-		return scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < NEAR_BOTTOM_PX;
+		const node = pane();
+		if (!node) return true;
+		return node.scrollHeight - node.scrollTop - node.clientHeight < NEAR_BOTTOM_PX;
+	}
+
+	function jumpToBottom() {
+		const node = pane();
+		if (node) node.scrollTop = node.scrollHeight;
 	}
 
 	async function scrollToBottom() {
 		await tick();
-		scroller?.scrollTo({ top: scroller.scrollHeight });
+		jumpToBottom();
 	}
 
 	function keepEndInView(node: HTMLElement) {
@@ -173,13 +187,15 @@
 			atEnd = nearBottom();
 		};
 		const observer = new ResizeObserver(() => {
-			if (atEnd) node.scrollTop = node.scrollHeight;
+			if (atEnd) jumpToBottom();
 		});
 		node.addEventListener('scroll', track, { passive: true });
+		window.addEventListener('scroll', track, { passive: true });
 		observer.observe(node);
 		return () => {
 			observer.disconnect();
 			node.removeEventListener('scroll', track);
+			window.removeEventListener('scroll', track);
 		};
 	}
 
@@ -198,8 +214,8 @@
 		const anchorTop = lastRowTop();
 		messages = mergeMessages(messages, lines);
 		await tick();
-		if (!stick || !scroller) return;
-		scroller.scrollTop = scroller.scrollHeight;
+		if (!stick) return;
+		jumpToBottom();
 		const glide =
 			anchor instanceof HTMLElement && anchor.isConnected && anchorTop !== undefined
 				? anchorTop - anchor.getBoundingClientRect().top
@@ -270,13 +286,14 @@
 		const oldest = messages.find((message) => !message.status);
 		if (!oldest || loadingEarlier) return;
 		loadingEarlier = true;
-		const previousHeight = scroller?.scrollHeight ?? 0;
+		const previousHeight = pane()?.scrollHeight ?? 0;
 		try {
 			const earlier = await listMessages(conversationId, oldest.createdAt);
 			messages = mergeMessages(messages, earlier.messages);
 			hasMore = earlier.hasMore;
 			await tick();
-			if (scroller) scroller.scrollTop += scroller.scrollHeight - previousHeight;
+			const node = pane();
+			if (node) node.scrollTop += node.scrollHeight - previousHeight;
 		} catch {
 			showToast('Earlier messages did not load. Try again.');
 		} finally {
@@ -1289,6 +1306,33 @@
 		-webkit-user-select: none;
 		user-select: none;
 		-webkit-touch-callout: none;
+	}
+	@media (max-width: 720px) {
+		.screen {
+			flex: 1;
+			min-height: 100dvh;
+		}
+		.head,
+		.composer {
+			position: sticky;
+			z-index: 5;
+			background: var(--bg-ground);
+		}
+		.head {
+			top: 0;
+		}
+		.composer {
+			bottom: 0;
+		}
+		.scroll {
+			overflow: visible;
+			overflow-anchor: none;
+			overscroll-behavior: auto;
+		}
+	}
+	:global(:root[data-keyboard-open]) .scroll {
+		overflow-y: auto;
+		overscroll-behavior: contain;
 	}
 	:global(:root[data-keyboard-open]) .head {
 		touch-action: none;

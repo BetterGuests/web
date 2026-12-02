@@ -19,7 +19,7 @@
 	{#if current.data.visitor?.waitlisted}
 		<Logo />
 	{:else}
-		<SiteBar back />
+		<SiteBar />
 	{/if}
 	<main class="doc">
 		<header class="head">

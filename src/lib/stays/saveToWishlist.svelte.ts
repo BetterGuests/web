@@ -1,7 +1,8 @@
 import { signedInNow } from '#lib/api/api.ts';
 import { requestSignIn } from '#lib/auth/authOverlay.svelte.ts';
+import { browserClerk } from '#lib/auth/clerk.ts';
 import type { SaveDialogState, SaveOptions } from '#lib/stays/types.ts';
-import { isSaved, removeFromAllWishlists } from '#lib/stays/wishlists.svelte.ts';
+import { isSaved, removeFromAllWishlists, wishlistsReady } from '#lib/stays/wishlists.svelte.ts';
 import { showToast } from '#lib/ui/toast.svelte.ts';
 
 export const saveDialog: SaveDialogState = $state({
@@ -32,8 +33,11 @@ export function notifySaved(): void {
 }
 
 export async function toggleSavedStay(stayId: string, options?: SaveOptions): Promise<boolean> {
-	if (!signedInNow() && !(await requestSignIn())) return false;
-	if (isSaved(stayId)) {
+	const signedIn = signedInNow();
+	const shownSaved = isSaved(stayId);
+	if (!signedIn && !(await requestSignIn())) return false;
+	if (!(await wishlistsReady(browserClerk()?.user?.id))) return false;
+	if (isSaved(stayId) && (signedIn || shownSaved)) {
 		const undo = removeFromAllWishlists(stayId);
 		showToast('Removed from your wishlists', { tone: 'info', image: options?.image, undo });
 		return false;

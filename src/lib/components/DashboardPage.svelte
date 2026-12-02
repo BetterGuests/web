@@ -28,7 +28,7 @@
 	{#snippet areaTabs()}
 		<DashboardTabs {tabs} label={area} />
 	{/snippet}
-	<SiteBar back center={tabs.length > 0 ? areaTabs : undefined} />
+	<SiteBar center={tabs.length > 0 ? areaTabs : undefined} />
 	<main class="body">
 		<h1 class="heading">{title}</h1>
 		{#if sections}

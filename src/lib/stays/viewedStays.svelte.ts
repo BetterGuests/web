@@ -47,8 +47,3 @@ export function recordViewedStay(stayId: string): void {
 		persist();
 	});
 }
-
-export function clearViewedStays(): void {
-	viewedStays.ids = [];
-	persist();
-}

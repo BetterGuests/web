@@ -11,6 +11,7 @@
 		value: string;
 		label: string;
 		mode?: 'tabs' | 'radio';
+		variant?: 'pill' | 'underline';
 		id?: string;
 		fullWidth?: boolean;
 		controlsPanels?: boolean;
@@ -22,6 +23,7 @@
 		value = $bindable(),
 		label,
 		mode = 'tabs',
+		variant = 'pill',
 		id: idProp,
 		fullWidth = true,
 		controlsPanels = false,
@@ -98,6 +100,7 @@
 	bind:this={root}
 	class="bg-segmented"
 	class:full={fullWidth}
+	class:underline={variant === 'underline'}
 	class:has-thumb={thumb.ready}
 	role={isTabs ? 'tablist' : 'radiogroup'}
 	aria-label={label}
@@ -221,6 +224,36 @@
 		font-weight: 600;
 		font-variant-numeric: tabular-nums;
 		vertical-align: 1px;
+	}
+	.underline {
+		gap: 0;
+		padding: 0;
+		border-radius: 0;
+		box-shadow: inset 0 -1px 0 var(--bg-hairline);
+	}
+	.underline .thumb {
+		top: auto;
+		bottom: 0;
+		height: 2px;
+		border-radius: 0;
+		background: var(--bg-ink);
+	}
+	.underline button {
+		border-radius: 0;
+		color: var(--bg-ink-2);
+	}
+	.underline button.selected,
+	.underline:not(.has-thumb) button.selected {
+		background: transparent;
+		color: var(--bg-ink);
+		font-weight: 600;
+	}
+	.underline:not(.has-thumb) button.selected {
+		box-shadow: inset 0 -2px 0 var(--bg-ink);
+	}
+	.underline button:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: -4px;
 	}
 	button:disabled {
 		opacity: 0.35;
