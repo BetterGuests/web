@@ -1,6 +1,6 @@
 import type { SuspendedBooking } from '#lib/admin/bans.ts';
 import { api } from '#lib/api/api.ts';
-import { readArray, readBoolean, readNumber, readString } from '#lib/api/json.ts';
+import { readArray, readBoolean, readString } from '#lib/api/json.ts';
 
 export interface AccountBan {
 	readonly id: string;
@@ -18,8 +18,7 @@ function parseBooking(raw: unknown): SuspendedBooking {
 		bannedIsHost: readBoolean(raw, 'banned_is_host'),
 		startsOn: readString(raw, 'starts_on'),
 		endsOn: readString(raw, 'ends_on'),
-		status: readString(raw, 'status'),
-		paidCents: readNumber(raw, 'paid_cents')
+		status: readString(raw, 'status')
 	};
 }
 

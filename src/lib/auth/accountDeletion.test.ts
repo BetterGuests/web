@@ -5,24 +5,24 @@ import { deletionMessage, parseDeletionPreview } from '#lib/auth/accountDeletion
 void test('a blocked account is told what to finish', () => {
 	const preview = parseDeletionPreview({
 		allowed: false,
-		blockers: [{ reason: 'payout_owed', listing_title: 'Desert House' }]
+		blockers: [{ listing_title: 'Desert House' }]
 	});
 	assert.equal(preview.allowed, false);
-	assert.match(deletionMessage(preview), /Desert House: You are owed a payout/);
+	assert.match(deletionMessage(preview), /Desert House: This booking is still open/);
 });
 
-void test('a host is warned that upcoming bookings are refunded', () => {
+void test('a host is warned that upcoming bookings are cancelled', () => {
 	const message = deletionMessage(
 		parseDeletionPreview({ allowed: true, blockers: [], hosted_stays_to_cancel: 2 })
 	);
 	assert.match(message, /2 upcoming bookings at your places will be cancelled/);
 });
 
-void test('a guest is warned that trips are not refunded by deleting', () => {
+void test('a guest is warned that trips are not cancelled by deleting', () => {
 	const message = deletionMessage(
 		parseDeletionPreview({ allowed: true, blockers: [], trips_ahead: 1 })
 	);
-	assert.match(message, /Deleting does not cancel or refund it/);
+	assert.match(message, /Deleting does not cancel it/);
 });
 
 void test('an unreadable answer never counts as allowed', () => {

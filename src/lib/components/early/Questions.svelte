@@ -50,8 +50,6 @@
 		flex-direction: column;
 		gap: 8px;
 		width: 100%;
-		max-width: 720px;
-		margin-inline: auto;
 	}
 	.item {
 		border: 1px solid var(--bg-hairline);

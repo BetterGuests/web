@@ -11,11 +11,6 @@ const PROTECTED_ROUTES: (SignInPrompt & { prefix: string })[] = [
 		image: '/icons/leather-suitcase.png'
 	},
 	{
-		prefix: '/book',
-		title: 'Sign in to see your booking',
-		image: '/icons/leather-suitcase.png'
-	},
-	{
 		prefix: '/reviews',
 		title: 'Sign in to see your reviews',
 		image: '/icons/guests.png'

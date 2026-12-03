@@ -46,7 +46,6 @@ export interface ListingSetup {
 	readonly ruleOptions: readonly RuleOption[];
 	readonly status: string;
 	readonly nightlyCents: number;
-	readonly cleaningFeeCents: number;
 	readonly minimumNights: number;
 	readonly photos: readonly SetupPhoto[];
 }
@@ -88,7 +87,6 @@ function parseSetup(raw: unknown): ListingSetup {
 		ruleOptions: readArray(raw, 'rule_options').map(parseRuleOption),
 		status: readString(raw, 'status'),
 		nightlyCents: readNumber(raw, 'nightly_price_cents'),
-		cleaningFeeCents: readNumber(raw, 'cleaning_fee_cents'),
 		minimumNights: readNumber(raw, 'minimum_nights', 1),
 		photos: readArray(raw, 'photos').map((photo) => ({
 			id: readString(photo, 'id'),
@@ -116,15 +114,6 @@ export async function setHouseRules(id: string, rules: readonly string[]): Promi
 export async function setNightlyPrice(id: string, cents: number): Promise<ListingSetup> {
 	return parseSetup(
 		await api(`${listingPath(id)}/price`, { method: 'PUT', body: { nightly_cents: cents } })
-	);
-}
-
-export async function setCleaningFee(id: string, cents: number): Promise<ListingSetup> {
-	return parseSetup(
-		await api(`${listingPath(id)}/cleaning-fee`, {
-			method: 'PUT',
-			body: { cleaning_fee_cents: cents }
-		})
 	);
 }
 
@@ -192,7 +181,7 @@ async function withoutHiddenData(file: File): Promise<Blob> {
 	return blob;
 }
 
-export async function sendPhoto(ticketPath: string, file: File): Promise<string> {
+async function sendPhoto(ticketPath: string, file: File): Promise<string> {
 	const photo = await withoutHiddenData(file);
 	const ticket = await api(ticketPath, {
 		method: 'POST',
@@ -210,10 +199,6 @@ export async function sendPhoto(ticketPath: string, file: File): Promise<string>
 	}
 	if (!response.ok) throw new ApiError(response.status, 'The upload was refused.');
 	return readString(ticket, 'photo_key');
-}
-
-export function uploadChoreExample(id: string, file: File): Promise<string> {
-	return sendPhoto(`${listingPath(id)}/chores/photo-upload`, file);
 }
 
 export async function uploadListingPhoto(id: string, file: File): Promise<ListingSetup> {

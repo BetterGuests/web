@@ -20,10 +20,10 @@ void test('sorts paid stays into arriving, staying and leaving', () => {
 	assert.deepEqual(board.upcoming, []);
 });
 
-void test('never shows an unpaid or cancelled stay as arriving', () => {
+void test('never shows a requested or cancelled stay as arriving', () => {
 	const board = todayBoard(
 		[
-			stay('pending', '2026-11-25', '2026-11-28'),
+			stay('requested', '2026-11-25', '2026-11-28'),
 			stay('cancelled', '2026-11-25', '2026-11-28'),
 			stay('declined', '2026-12-01', '2026-12-03')
 		],

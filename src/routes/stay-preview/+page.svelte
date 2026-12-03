@@ -1,7 +1,5 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import type { CashbackBundle, CashbackTrip, TaskStatus } from '#lib/cashback/types.ts';
-	import type { CheckoutActions } from '#lib/checkout/types.ts';
 	import CheckoutJourney from '#lib/components/CheckoutJourney.svelte';
 	import HostRequest from '#lib/components/HostRequest.svelte';
 	import PageShell from '#lib/components/PageShell.svelte';
@@ -9,11 +7,10 @@
 	import TripCard from '#lib/components/TripCard.svelte';
 	import type { BookingDetail, BookingStatus } from '#lib/api/bookings.ts';
 	import { tripCard } from '#lib/trips/tripCard.ts';
-	import type { BookingReviews, StayPhase, TripStay } from '#lib/trips/types.ts';
+	import type { BookingReviews, CheckoutActions, StayPhase, TripStay } from '#lib/trips/types.ts';
 
 	interface PreviewTrip {
 		readonly status: BookingStatus;
-		readonly payment: string;
 		readonly role: 'guest' | 'host';
 		readonly phase?: StayPhase;
 		readonly opensInHours?: number;
@@ -22,44 +19,38 @@
 	const HOUR_MS = 60 * 60 * 1000;
 	const FAKE_UPLOAD_MS = 700;
 	const TRIPS = {
-		requested: { status: 'requested', payment: 'authorized', role: 'guest' },
-		'approved-unpaid': { status: 'pending', payment: 'pending', role: 'guest' },
-		declined: { status: 'declined', payment: 'canceled', role: 'guest' },
-		booked: { status: 'confirmed', payment: 'succeeded', role: 'guest', phase: 'upcoming' },
+		requested: { status: 'requested', role: 'guest' },
+		declined: { status: 'declined', role: 'guest' },
+		booked: { status: 'confirmed', role: 'guest', phase: 'upcoming' },
 		'check-in': {
 			status: 'confirmed',
-			payment: 'succeeded',
 			role: 'guest',
 			phase: 'check_in_open'
 		},
 		'trip-locked': {
 			status: 'confirmed',
-			payment: 'succeeded',
 			role: 'guest',
 			phase: 'checked_in',
 			opensInHours: 2.25
 		},
 		'trip-open': {
 			status: 'confirmed',
-			payment: 'succeeded',
 			role: 'guest',
 			phase: 'checked_in',
 			opensInHours: -1
 		},
 		'trip-review': {
 			status: 'completed',
-			payment: 'succeeded',
 			role: 'guest',
 			phase: 'completed'
 		},
-		'host-request': { status: 'requested', payment: 'authorized', role: 'host' },
+		'host-request': { status: 'requested', role: 'host' },
 		'host-staying': {
 			status: 'confirmed',
-			payment: 'succeeded',
 			role: 'host',
 			phase: 'checked_in'
 		},
-		'host-trip': { status: 'completed', payment: 'succeeded', role: 'host', phase: 'completed' }
+		'host-trip': { status: 'completed', role: 'host', phase: 'completed' }
 	} as const satisfies Record<string, PreviewTrip>;
 
 	const SCENES = [...Object.keys(TRIPS), 'journey', 'journey-locked', 'host-review'];
@@ -100,53 +91,17 @@
 		};
 	}
 
-	const CATALOG: { key: string; label: string; tasks: [string, string, string][] }[] = [
-		{
-			key: 'kitchen',
-			label: 'Kitchen',
-			tasks: [
-				['run_dishwasher', 'Run the dishwasher', 'Show the loaded racks or the running display.'],
-				[
-					'empty_fridge',
-					'Empty the fridge',
-					'Open the fridge door, turn on the kitchen light, and show every shelf.'
-				],
-				['wipe_counters', 'Wipe the counters', 'Show the kitchen counters, clear and wiped.']
-			]
-		},
-		{
-			key: 'beds_towels',
-			label: 'Beds & towels',
-			tasks: [
-				['strip_beds', 'Strip the beds', 'Show a bare mattress and the linens in the hamper.'],
-				['towels_in_hamper', 'Towels in the hamper', 'Show the used towels in the hamper.']
-			]
-		},
-		{
-			key: 'lock_up',
-			label: 'Lock-up',
-			tasks: [
-				['take_out_trash', 'Take out the trash', 'Show the bag inside the outdoor bin, lid open.'],
-				['lights_thermostat', 'Lights off, thermostat 72°', 'Show the thermostat set to 72°.']
-			]
-		}
-	];
-
-	const statuses: Record<string, TaskStatus> = {};
-
 	function fakeBooking(trip: PreviewTrip): BookingDetail {
 		return {
 			id: 'preview',
 			listingId: 'preview-listing',
 			status: trip.status,
-			paymentStatus: trip.payment,
 			role: trip.role,
 			startsOn: '2026-11-23',
 			endsOn: '2026-11-26',
 			nights: 3,
 			nightlyPriceCents: 21_400,
 			stayCents: 64_200,
-			cleaningFeeCents: 0,
 			totalCents: 64_200,
 			currency: 'USD',
 			listingTitle: 'Juniper Cabin',
@@ -184,33 +139,6 @@
 		return { booking, stay, model: tripCard({ booking, stay, reviews, now }) };
 	}
 
-	function fakeCashback(): CashbackTrip {
-		const bundles: CashbackBundle[] = CATALOG.map((bundle) => ({
-			key: bundle.key,
-			label: bundle.label,
-			amount: 20,
-			status: 'todo',
-			tasks: bundle.tasks.map(([key, label, hint]) => ({
-				key,
-				label,
-				hint,
-				status: statuses[key] ?? 'todo'
-			}))
-		}));
-		return {
-			id: 'preview',
-			verified: true,
-			canEarn: true,
-			bundles,
-			earned: 0,
-			expected: 0,
-			cap: 60,
-			photosOpenAt: now.toISOString(),
-			photosCloseAt: new Date(now.getTime() + 24 * HOUR_MS).toISOString(),
-			settlesAt: new Date(now.getTime() + 72 * HOUR_MS).toISOString()
-		};
-	}
-
 	const guestReviews: BookingReviews = {
 		listingTitle: 'Juniper Cabin',
 		role: 'guest',
@@ -222,11 +150,6 @@
 	const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
 	const actions: CheckoutActions = {
-		sendPhoto: async (taskKey) => {
-			await wait(FAKE_UPLOAD_MS);
-			statuses[taskKey] = 'checking';
-		},
-		reloadCashback: () => Promise.resolve(fakeCashback()),
 		checkOut: async () => {
 			await wait(FAKE_UPLOAD_MS);
 			return { ...fakeStay('checked_out', 0), checkedOutAt: new Date().toISOString() };
@@ -246,10 +169,8 @@
 {#if scene === 'journey' || scene === 'journey-locked'}
 	<CheckoutJourney
 		stay={fakeStay('checked_in', scene === 'journey' ? -1 : 2.25)}
-		cashback={fakeCashback()}
 		{actions}
 		tripHref="/stay-preview?scene=trip-open"
-		verifyHref="/verify"
 	/>
 {:else if scene === 'host-review'}
 	<PageShell title="Your review" narrow>
@@ -279,11 +200,7 @@
 				stay={card.stay}
 				onmessage={() => undefined}
 				onwithdraw={() => undefined}
-			>
-				{#snippet pay()}
-					<p>The card form appears here.</p>
-				{/snippet}
-			</TripCard>
+			/>
 		{/if}
 	</PageShell>
 {/if}

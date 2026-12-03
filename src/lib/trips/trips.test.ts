@@ -72,23 +72,9 @@ void test('team and pause notices open the right screen', () => {
 		notificationPath({ kind: 'user_report_filed', bookingId: '' }),
 		'/admin/user-reports'
 	);
-	for (const kind of ['payment_disputed', 'refund_failed', 'refund_outside_app']) {
-		assert.equal(notificationPath({ kind, bookingId: 'b1' }), '/admin/payouts');
-	}
 	const paused = { kind: 'listing_paused', bookingId: '' };
 	assert.equal(notificationPath({ ...paused, role: 'team' }), '/admin/listings');
 	assert.equal(notificationPath({ ...paused, role: 'host' }), '/hosting');
-});
-
-void test('payout news leads hosts to payouts and a photo retake to the checkout photos', () => {
-	const at = (kind: string) => notificationPath({ kind, bookingId: 'b1' });
-	assert.equal(at('payout_sent'), '/hosting/payouts');
-	assert.equal(at('payout_setup_needed'), '/hosting/payouts');
-	assert.equal(at('payout_on_hold'), '/hosting/payouts');
-	assert.equal(at('photo_retake'), '/trips/b1/checkout?from=photos');
-	assert.equal(at('photos_waiting'), '/hosting/reviews-waiting');
-	assert.equal(at('cashback_paid'), '/trips/b1');
-	assert.equal(at('cashback_earned'), '/trips/b1');
 });
 
 void test('ID notices lead to the ID check and the team to its queue', () => {

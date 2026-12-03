@@ -11,7 +11,6 @@ export interface GlobeEffect {
 export const TONE_COLORS: Record<FeedTone, string> = {
 	member: '#23a55a',
 	booking: '#5aa9e6',
-	money: '#e8b04a',
 	listing: '#f97316',
 	alert: '#e5484d'
 };

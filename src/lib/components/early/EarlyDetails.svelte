@@ -19,17 +19,11 @@
 	const questions = [
 		{
 			question: 'What is Better Guests?',
-			answer:
-				'A place to book stays with guest ID verification built in, where leaving a home in good shape earns you cash back.'
+			answer: 'A place to book stays with guest ID verification built in.'
 		},
 		{
 			question: 'When can I book?',
 			answer: 'We will email you at launch.'
-		},
-		{
-			question: 'Do I have to do the checkout jobs?',
-			answer:
-				'No. They are optional. You pay the normal price, and skipping them costs you nothing.'
 		},
 		{
 			question: 'When can I read my review?',

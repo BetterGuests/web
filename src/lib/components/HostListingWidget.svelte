@@ -20,7 +20,6 @@
 	);
 	const rows = $derived([
 		{ label: 'Revenue', value: money(stats.revenueCents) },
-		{ label: 'Pending payout', value: money(stats.pendingCents) },
 		{ label: 'Nights booked ahead', value: String(stats.nightsAhead) },
 		{ label: 'Upcoming stays', value: String(stats.upcoming) },
 		{ label: 'Requests', value: String(stats.requests) },

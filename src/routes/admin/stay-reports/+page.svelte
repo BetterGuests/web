@@ -3,13 +3,11 @@
 	import { page } from '$app/state';
 	import { DEMO_STAY_REPORTS, isDemo } from '#lib/admin/demo.ts';
 	import { decideReport, listStayReports } from '#lib/api/cancellations.ts';
-	import { formatMoney } from '#lib/api/bookings.ts';
 	import { Button, Skeleton, TextField, Toggle } from '#lib/brand/index.ts';
 	import DashboardPage from '#lib/components/DashboardPage.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import { ADMIN_TABS } from '#lib/content/dashboardTabs.ts';
-	import { refundCentsFrom } from '#lib/trips/cancellation.ts';
 	import type { TeamStayReport } from '#lib/trips/types.ts';
 	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
 
@@ -21,7 +19,6 @@
 	let reports = $state<TeamStayReport[]>([]);
 	let selected = $state<TeamStayReport | null>(null);
 	let detailOpen = $state(false);
-	let refund = $state('');
 	let note = $state('');
 	let busy = $state(false);
 	let latestLoad = 0;
@@ -47,7 +44,6 @@
 
 	function show(report: TeamStayReport) {
 		selected = report;
-		refund = '';
 		note = '';
 		detailOpen = true;
 	}
@@ -61,19 +57,14 @@
 		event.preventDefault();
 		const report = selected;
 		if (!report || busy) return;
-		const cents = refundCentsFrom(refund, report.amountCents);
-		if (cents === null) {
-			showToast(`Enter a refund from 0 to ${formatMoney(report.amountCents, 'usd')}.`);
-			return;
-		}
 		if (demo) {
 			finish(report.bookingId);
-			showToast(`Demo: ${formatMoney(cents, 'usd')} refund not saved.`, { tone: 'info' });
+			showToast('Demo: decision not saved.', { tone: 'info' });
 			return;
 		}
 		busy = true;
 		try {
-			await decideReport(report.bookingId, cents, note);
+			await decideReport(report.bookingId, note);
 			finish(report.bookingId);
 			showToast('Decision saved.', { tone: 'info' });
 		} catch (error) {
@@ -136,9 +127,7 @@
 						<th scope="col">Stay</th>
 						<th scope="col">Guest</th>
 						<th scope="col">Host</th>
-						<th scope="col" class="number">Paid</th>
 						<th scope="col">{view === 'resolved' ? 'Resolved' : 'Reported'}</th>
-						{#if view === 'resolved'}<th scope="col" class="number">Refund</th>{/if}
 						<th scope="col"><span class="visually-hidden">Action</span></th>
 					</tr>
 				</thead>
@@ -148,13 +137,9 @@
 							<td class="stay">{report.listingTitle}</td>
 							<td>{report.guestName}</td>
 							<td>{report.hostName}</td>
-							<td class="number">{formatMoney(report.amountCents, 'usd')}</td>
 							<td class="meta">
 								{formatDate(view === 'resolved' ? report.resolvedAt : report.createdAt)}
 							</td>
-							{#if view === 'resolved'}
-								<td class="number">{formatMoney(report.refundCents, 'usd')}</td>
-							{/if}
 							<td class="action">
 								<Button
 									size="sm"
@@ -178,26 +163,17 @@
 	{#if selected}
 		<form class="detail" onsubmit={decide}>
 			<p class="meta">
-				{selected.guestName} paid {formatMoney(selected.amountCents, 'usd')} to stay with {selected.hostName}
-				· Reported {formatDate(selected.createdAt)}
+				{selected.guestName} stayed with {selected.hostName} · Reported {formatDate(
+					selected.createdAt
+				)}
 			</p>
 			<p class="words">{selected.details}</p>
 			{#if selected.resolved}
-				<p class="outcome">
-					Refunded {formatMoney(selected.refundCents, 'usd')} · {formatDate(selected.resolvedAt)}
-				</p>
+				<p class="outcome">Resolved · {formatDate(selected.resolvedAt)}</p>
 				{#if selected.note}<p class="words">{selected.note}</p>{/if}
 			{:else if !selected.canDecide}
 				<p class="outcome" role="status">This is your stay. Another admin must decide it.</p>
 			{:else}
-				{#if selected.cleaningFeeCents > 0}
-					<p class="meta">
-						Includes a {formatMoney(selected.cleaningFeeCents, 'usd')} cleaning fee. Refund in full if
-						the stay did not happen. A smaller refund comes off the nights first, and the guest can still
-						earn back the rest of the fee with chore photos.
-					</p>
-				{/if}
-				<TextField label="Refund in dollars" inputmode="decimal" bind:value={refund} required />
 				<TextField label="Note to guest and host (optional)" bind:value={note} maxlength={1000} />
 				<Button type="submit" fullWidth loading={busy}>Save decision</Button>
 			{/if}
@@ -253,10 +229,6 @@
 	.stay {
 		font-weight: 600;
 		text-wrap: pretty;
-	}
-	.number {
-		text-align: right;
-		font-variant-numeric: tabular-nums;
 	}
 	.action {
 		text-align: right;

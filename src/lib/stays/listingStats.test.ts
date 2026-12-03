@@ -13,9 +13,8 @@ const stay = (
 ) => ({ id, listingId, status, startsOn, endsOn, totalCents, currency: 'USD' });
 
 void test('is all zeroes with no bookings', () => {
-	assert.deepEqual(listingStats([], [], '2026-12-02'), {
+	assert.deepEqual(listingStats([], '2026-12-02'), {
 		revenueCents: 0,
-		pendingCents: 0,
 		nightsAhead: 0,
 		upcoming: 0,
 		requests: 0,
@@ -31,7 +30,6 @@ void test('adds revenue for paid stays only', () => {
 			stay('3', 'cancelled', '2026-12-20', '2026-12-22', 50000),
 			stay('4', 'requested', '2026-12-25', '2026-12-27', 70000)
 		],
-		[],
 		'2026-12-02'
 	);
 	assert.equal(stats.revenueCents, 50000);
@@ -46,22 +44,9 @@ void test('counts only the nights still to come', () => {
 			stay('2', 'confirmed', '2026-11-30', '2026-12-05'),
 			stay('3', 'confirmed', '2026-12-10', '2026-12-12')
 		],
-		[],
 		'2026-12-02'
 	);
 	assert.equal(stats.nightsAhead, 3 + 2);
-});
-
-void test('sums pending payouts for this listing’s bookings only', () => {
-	const stats = listingStats(
-		[stay('1', 'completed', '2026-11-20', '2026-11-25')],
-		[
-			{ bookingId: '1', payoutCents: 9000 },
-			{ bookingId: 'other', payoutCents: 4000 }
-		],
-		'2026-12-02'
-	);
-	assert.equal(stats.pendingCents, 9000);
 });
 
 void test('filters bookings by listing', () => {

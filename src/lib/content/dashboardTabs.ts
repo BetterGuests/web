@@ -12,6 +12,5 @@ const ADMIN_SECTIONS: readonly DashboardTab[] = [
 
 export const ADMIN_TABS: readonly DashboardTab[] = [
 	{ label: 'Overview', href: resolve('/admin') },
-	{ label: 'Manage', href: resolve('/admin/user-reports'), sections: ADMIN_SECTIONS },
-	{ label: 'Payouts', href: resolve('/admin/payouts') }
+	{ label: 'Manage', href: resolve('/admin/user-reports'), sections: ADMIN_SECTIONS }
 ];

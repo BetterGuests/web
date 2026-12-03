@@ -115,14 +115,8 @@
 				<dd>{discount.amount}</dd>
 			</div>
 		{/if}
-		{#if booking.cleaningFeeCents > 0}
-			<div>
-				<dt>Cleaning fee, refunded for chore photos you do not reject</dt>
-				<dd>{money(booking.cleaningFeeCents)}</dd>
-			</div>
-		{/if}
 		<div class="total">
-			<dt>{model.totalLabel}</dt>
+			<dt>Total</dt>
 			<dd>{money(booking.totalCents)}</dd>
 		</div>
 	</dl>
@@ -140,7 +134,7 @@
 						maxlength={MAX_DECLINE_REASON}
 						required></textarea>
 				</label>
-				<p class="note">{booking.guestName} will see this. Their card hold is released.</p>
+				<p class="note">{booking.guestName} will see this. Those dates open again.</p>
 				<div class="pair">
 					<Button variant="ghost" fullWidth disabled={!!busy} onclick={() => (denying = false)}>
 						Back

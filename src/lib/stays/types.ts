@@ -18,13 +18,6 @@ export interface StayHost {
 	replies: string;
 }
 
-export interface CashBackGroup {
-	readonly key: string;
-	readonly label: string;
-	readonly amount: number;
-	readonly chores: readonly string[];
-}
-
 export interface Stay {
 	id: string;
 	title: string;
@@ -33,8 +26,6 @@ export interface Stay {
 	coords: LatLon;
 	type: StayType;
 	category: StayCategory;
-	earnsMoneyBack: boolean;
-	cashBack?: readonly CashBackGroup[];
 	rules: readonly string[];
 	rulesSet: boolean;
 	openToUnverified: boolean;
@@ -45,7 +36,6 @@ export interface Stay {
 	publishedAt: string;
 	total: number | null;
 	totalWas: number | null;
-	cleaningFee: number;
 	lat: number;
 	lon: number;
 	badge?: string;

@@ -107,7 +107,7 @@
 		<ProblemScreen error={failure} onretry={load} />
 	{:else}
 		{#if requests.length > 0}
-			<p class="lede" role="status">Guests aren’t charged until you approve.</p>
+			<p class="lede" role="status">Guests wait for your answer.</p>
 		{:else}
 			<ProfileEmpty
 				image="/icons/desk-bell.webp"

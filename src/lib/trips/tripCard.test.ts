@@ -7,11 +7,9 @@ const NOW = new Date('2026-12-03T18:00:00Z');
 
 const booking = (
 	status: TripCardBooking['status'],
-	paymentStatus: string,
 	role: TripCardBooking['role'] = 'guest'
 ): TripCardBooking => ({
 	status,
-	paymentStatus,
 	role,
 	startsOn: '2026-12-10',
 	endsOn: '2026-12-13',
@@ -54,66 +52,40 @@ const card = (
 const current = (model: ReturnType<typeof card>) =>
 	model.steps.find((step) => step.state === 'now')?.key;
 
-void test('a held request waits on the host and can be withdrawn', () => {
-	const model = card(booking('requested', 'authorized'));
-	assert.equal(model.headline, 'Waiting for Dana');
+void test('a request says Requested and can be withdrawn', () => {
+	const model = card(booking('requested'));
+	assert.equal(model.headline, 'Requested');
 	assert.equal(model.action, 'none');
-	assert.equal(model.totalLabel, 'Total on hold');
 	assert.equal(model.canWithdraw, true);
 	assert.equal(current(model), 'approval');
 });
 
-void test('a request whose hold has not landed never asks the guest to pay twice', () => {
-	const model = card(booking('requested', 'pending'));
-	assert.equal(model.action, 'none');
-	assert.match(model.note, /Confirming card hold/);
-});
-
-void test('an approved booking being charged asks for nothing and cannot be withdrawn', () => {
-	const model = card(booking('pending', 'authorized'));
-	assert.equal(model.action, 'none');
-	assert.equal(model.canWithdraw, false);
-});
-
-void test('an approved unpaid booking asks the guest to pay', () => {
-	assert.equal(card(booking('pending', 'pending')).action, 'pay');
-});
-
 void test('declined and cancelled trips offer other dates and show no progress', () => {
 	for (const status of ['declined', 'cancelled'] as const) {
-		const model = card(booking(status, 'canceled'));
+		const model = card(booking(status));
 		assert.equal(model.action, 'rebook');
 		assert.deepEqual(model.steps, []);
-		assert.equal(model.totalLabel, 'Total');
 	}
 });
 
 void test('an upcoming trip says when entry details open', () => {
-	const model = card(booking('confirmed', 'succeeded'), stay());
+	const model = card(booking('confirmed'), stay());
 	assert.equal(model.headline, 'You are booked');
 	assert.match(model.note, /Entry details open .*Dec 8/);
-	assert.equal(model.totalLabel, 'Total paid');
 	assert.equal(current(model), 'check_in');
 });
 
-void test('a confirmed booking without a captured payment does not claim paid', () => {
-	assert.equal(card(booking('confirmed', '')).totalLabel, 'Total');
-});
-
 void test('check-in is the one action once it opens', () => {
-	const model = card(
-		booking('confirmed', 'succeeded'),
-		stay({ phase: 'check_in_open', canCheckIn: true })
-	);
+	const model = card(booking('confirmed'), stay({ phase: 'check_in_open', canCheckIn: true }));
 	assert.equal(model.action, 'check_in');
 });
 
 void test('checkout appears only after its window opens', () => {
-	const early = card(booking('confirmed', 'succeeded'), stay({ phase: 'checked_in' }));
+	const early = card(booking('confirmed'), stay({ phase: 'checked_in' }));
 	assert.equal(early.action, 'none');
 	assert.equal(current(early), 'check_out');
 	const open = card(
-		booking('confirmed', 'succeeded'),
+		booking('confirmed'),
 		stay({ phase: 'checked_in', checkOutOpensAt: '2026-12-03T17:00:00Z', canCheckOut: true })
 	);
 	assert.equal(open.action, 'checkout');
@@ -121,11 +93,11 @@ void test('checkout appears only after its window opens', () => {
 
 void test('a finished stay asks for a review until one is written', () => {
 	const done = stay({ phase: 'completed' });
-	const waiting = card(booking('completed', 'succeeded'), done, reviews({ canReview: true }));
+	const waiting = card(booking('completed'), done, reviews({ canReview: true }));
 	assert.equal(waiting.action, 'review');
 	assert.equal(current(waiting), 'review');
 	const written = card(
-		booking('completed', 'succeeded'),
+		booking('completed'),
 		done,
 		reviews({
 			mine: {
@@ -143,14 +115,13 @@ void test('a finished stay asks for a review until one is written', () => {
 	assert.ok(written.steps.every((step) => step.state === 'done'));
 });
 
-void test('a host approves only a request whose card is held', () => {
-	assert.equal(card(booking('requested', 'authorized', 'host')).action, 'approve');
-	assert.equal(card(booking('requested', 'pending', 'host')).action, 'none');
+void test('a host can approve a request', () => {
+	assert.equal(card(booking('requested', 'host')).action, 'approve');
 });
 
 void test('a host is never offered the guest steps', () => {
 	const model = card(
-		booking('confirmed', 'succeeded', 'host'),
+		booking('confirmed', 'host'),
 		stay({ role: 'host', phase: 'checked_in', canCheckOut: true })
 	);
 	assert.equal(model.action, 'none');
@@ -159,6 +130,6 @@ void test('a host is never offered the guest steps', () => {
 });
 
 void test('a guest reads why the host rejected them', () => {
-	const model = card({ ...booking('declined', 'canceled'), declineReason: 'Away that week.' });
+	const model = card({ ...booking('declined'), declineReason: 'Away that week.' });
 	assert.match(model.note, /^Dana said: “Away that week\.”/);
 });

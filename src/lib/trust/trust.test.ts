@@ -39,8 +39,8 @@ void test('the trust status is read defensively', () => {
 
 void test('the basics page keeps where the guest was going', () => {
 	assert.equal(
-		basicsPath('/checkout?listing=a&start=b'),
-		'/verify/basics?next=%2Fcheckout%3Flisting%3Da%26start%3Db'
+		basicsPath('/request?listing=a&start=b'),
+		'/verify/basics?next=%2Frequest%3Flisting%3Da%26start%3Db'
 	);
 });
 

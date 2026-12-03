@@ -9,7 +9,7 @@ const CACHED_ROOTS = [
 ];
 
 // ID check reads are never kept in browser storage (privacy: no ID data on the device).
-const NEVER_CACHED = ['/api/v1/hosting/payouts', '/api/v1/identity', '/api/v1/admin/identity'];
+const NEVER_CACHED = ['/api/v1/identity', '/api/v1/admin/identity'];
 
 const REQUEST_TIMEOUT = 408;
 const TOO_MANY_REQUESTS = 429;

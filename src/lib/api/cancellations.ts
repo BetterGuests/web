@@ -23,10 +23,7 @@ function parseReport(raw: unknown): StayReport {
 		bookingId: readString(raw, 'booking_id'),
 		listingTitle: readString(raw, 'listing_title'),
 		details: readString(raw, 'details'),
-		amountCents: readNumber(raw, 'amount_cents'),
 		resolved: readString(raw, 'status') === 'resolved',
-		refundFailed: readString(raw, 'refund_status') === 'failed',
-		refundCents: readNumber(raw, 'refund_cents'),
 		note: readString(raw, 'note'),
 		createdAt: readString(raw, 'created_at')
 	};
@@ -37,7 +34,6 @@ function parseTeamReport(raw: unknown): TeamStayReport {
 		...parseReport(raw),
 		guestName: readString(raw, 'guest_name', 'Guest'),
 		hostName: readString(raw, 'host_name', 'Host'),
-		cleaningFeeCents: readNumber(raw, 'cleaning_fee_cents'),
 		canDecide: readBoolean(raw, 'can_decide'),
 		resolvedAt: readOptionalString(raw, 'resolved_at')
 	};
@@ -50,20 +46,11 @@ function parseOptions(raw: unknown): CancellationOptions {
 	return {
 		role: readString(raw, 'role') === 'host' ? 'host' : 'guest',
 		canCancel: readBoolean(raw, 'can_cancel'),
-		amountCents: readNumber(raw, 'amount_cents'),
-		cleaningFeeCents: readNumber(raw, 'cleaning_fee_cents'),
-		refundCents: readNumber(raw, 'refund_cents'),
-		currency: readString(raw, 'currency', 'usd'),
-		freeUntil: readOptionalString(raw, 'free_until'),
 		canReport: readBoolean(raw, 'can_report'),
 		reportClosesAt: readOptionalString(raw, 'report_closes_at'),
 		cancellation: isRecord(cancellation)
 			? {
-					cancelledBy: parseCancelledBy(cancelledBy),
-					refundCents: readNumber(cancellation, 'refund_cents'),
-					refunded: ['succeeded', 'returned'].includes(readString(cancellation, 'refund_status')),
-					refundReturned: readString(cancellation, 'refund_status') === 'returned',
-					refundFailed: readString(cancellation, 'refund_status') === 'failed'
+					cancelledBy: parseCancelledBy(cancelledBy)
 				}
 			: undefined,
 		report: isRecord(report) ? parseReport(report) : undefined
@@ -76,14 +63,8 @@ export async function getCancellationOptions(bookingId: string): Promise<Cancell
 	return parseOptions(await api(`${bookingPath(bookingId)}/cancellation`));
 }
 
-export async function cancelStay(
-	bookingId: string,
-	refundCents: number
-): Promise<CancellationOptions> {
-	const raw = await api(`${bookingPath(bookingId)}/cancellation`, {
-		method: 'POST',
-		body: { refund_cents: refundCents }
-	});
+export async function cancelStay(bookingId: string): Promise<CancellationOptions> {
+	const raw = await api(`${bookingPath(bookingId)}/cancellation`, { method: 'POST' });
 	return parseOptions(raw);
 }
 
@@ -100,14 +81,10 @@ export async function listStayReports(status: 'open' | 'resolved'): Promise<Team
 	return readArray(json, 'reports').map(parseTeamReport);
 }
 
-export async function decideReport(
-	bookingId: string,
-	refundCents: number,
-	note: string
-): Promise<void> {
+export async function decideReport(bookingId: string, note: string): Promise<void> {
 	await api(`/api/v1/admin/stay-reports/${encodeURIComponent(bookingId)}/decision`, {
 		method: 'POST',
-		body: { refund_cents: refundCents, note }
+		body: { note }
 	});
 }
 

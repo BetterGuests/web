@@ -28,13 +28,6 @@ const LOOKS: Readonly<Record<string, BannerLook>> = {
 	id_expiring: { icon: '/icons/id-card.webp', action: 'Update' },
 	listing_paused: { icon: '/icons/house.webp', action: 'View' },
 	listing_unpaused: { icon: '/icons/house.webp', action: 'View' },
-	payout_sent: { icon: '/icons/money-bag.webp', action: 'View' },
-	payout_setup_needed: { icon: '/icons/money-bag.webp', action: 'Set up' },
-	payout_on_hold: { icon: '/icons/scales.webp', action: 'View' },
-	cashback_earned: { icon: '/icons/cash-stack.webp', action: 'View' },
-	cashback_paid: { icon: '/icons/cash-stack.webp', action: 'View' },
-	photo_retake: { icon: '/icons/task-wipe-counters.webp', action: 'Retake' },
-	photos_waiting: { icon: '/icons/task-strip-bed.webp', action: 'Review' },
 	message: { icon: '/icons/chat-bubble.webp', action: 'Reply' }
 };
 

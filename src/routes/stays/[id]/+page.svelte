@@ -23,19 +23,17 @@
 	import RareGem from '#lib/components/RareGem.svelte';
 	import { amenityHighlights } from '#lib/stays/stayHighlights.ts';
 	import { isRareFind, reviewHighlights } from '#lib/stays/badges.ts';
-	import { freeCancellationNote } from '#lib/stays/freeCancellation.ts';
 	import { safetyFacts } from '#lib/stays/safety.ts';
 	import ReviewCard from '#lib/components/ReviewCard.svelte';
 	import ReviewGrid from '#lib/components/ReviewGrid.svelte';
 	import ReviewSummary from '#lib/components/ReviewSummary.svelte';
 	import { formatClock } from '#lib/trips/trips.ts';
-	import { formatMoney } from '#lib/cashback/bundles.ts';
 	import { PETS_ALLOWED_RULE, hostRules } from '#lib/stays/houseRules.ts';
 	import PhotoTour from '#lib/components/PhotoTour.svelte';
 	import BookingFields from '#lib/components/BookingFields.svelte';
 	import DatesSheet from '#lib/components/DatesSheet.svelte';
-	import { checkoutQuery, isoDay } from '#lib/checkout/tripChange.ts';
-	import { keepTrip, keptTrip, releaseSettled } from '#lib/checkout/tripMemory.ts';
+	import { requestQuery, isoDay } from '#lib/requests/tripChange.ts';
+	import { keepTrip, keptTrip } from '#lib/requests/tripMemory.ts';
 	import { loadBooked } from '#lib/api/availability.ts';
 	import { defaultSelection, type BookedRange } from '#lib/stays/availability.ts';
 	import SiteBar from '#lib/components/SiteBar.svelte';
@@ -58,6 +56,7 @@
 	import { useListingTrip } from '#lib/trips/listingTrip.svelte.ts';
 	import {
 		exactNightly,
+		formatDollars,
 		formatUsd,
 		nightlyPrice,
 		nightlyWas,
@@ -207,7 +206,6 @@
 	let booked = $state<BookedRange[]>([]);
 	let datesOpen = $state(false);
 	const rareFind = $derived(isRareFind(booked, new Date()));
-	const cancellation = $derived(start ? freeCancellationNote(start, new Date()) : undefined);
 
 	function blockDates() {
 		showListingTool({ listingId: stay.id, tool: 'block' });
@@ -233,8 +231,7 @@
 		untrack(() => {
 			restoreTrip(listingId);
 		});
-		releaseSettled()
-			.then(() => loadBooked(listingId))
+		loadBooked(listingId)
 			.then((ranges) => {
 				if (!stale) showBooked(ranges);
 			})
@@ -307,13 +304,14 @@
 
 	const subtotal = $derived(quote ? quote.stayCents / 100 : exactNightly(stay) * nights);
 	const shownNights = $derived(quote ? quote.stayBeforeDiscountCents / 100 : subtotal);
-	const discount = $derived(quote ? discountRow(quote, (cents) => formatMoney(cents / 100)) : null);
+	const discount = $derived(
+		quote ? discountRow(quote, (cents) => formatDollars(cents / 100)) : null
+	);
 	const charge = $derived(quote ? quote.totalCents / 100 : stayCharge(stay, nights));
-	const cleaningFee = $derived(quote ? quote.cleaningFeeCents / 100 : stay.cleaningFee);
 	const nightsLine = $derived(
 		quote
-			? quotedLine(quote, (cents) => formatMoney(cents / 100))
-			: `${formatMoney(exactNightly(stay))} × ${nightsCount(nights)}`
+			? quotedLine(quote, (cents) => formatDollars(cents / 100))
+			: `${formatDollars(exactNightly(stay))} × ${nightsCount(nights)}`
 	);
 	const tooShort = $derived(tooShortFor(quote, nights));
 	const memberSavings = $derived(was > 0 ? (was - nightly) * nights : 0);
@@ -367,9 +365,9 @@
 			guests: guests.adults + guests.children
 		};
 		keepTrip(trip, guests);
-		const query = checkoutQuery(trip);
+		const query = requestQuery(trip);
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		await goto(`${resolve('/checkout')}?${query}`);
+		await goto(`${resolve('/request')}?${query}`);
 	}
 	const shortDay = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
 	const dateSummary = $derived(start && end ? shortDay.formatRange(start, end) : 'Add dates');
@@ -872,8 +870,7 @@
 							<span class="serif price">{formatUsd(nightly)}</span>
 							<span class="muted-line">
 								night{#if was > 0}
-									· <s>{formatUsd(was)}</s>{/if}{#if stay.cleaningFee > 0}
-									+ {formatMoney(stay.cleaningFee)} cleaning fee{/if}
+									· <s>{formatUsd(was)}</s>{/if}
 							</span>
 						</div>
 						{#if savingLabel(stay)}
@@ -899,7 +896,6 @@
 								{petsAllowed}
 								{booked}
 							/>
-							{@render cancellationNote()}
 							<Button
 								size="md"
 								type={interactive ? 'submit' : 'button'}
@@ -914,18 +910,12 @@
 							<dl class="breakdown">
 								<div>
 									<dt>{nightsLine}</dt>
-									<dd>{formatMoney(shownNights)}</dd>
+									<dd>{formatDollars(shownNights)}</dd>
 								</div>
 								{#if discount}
 									<div>
 										<dt>{discount.label}</dt>
 										<dd>{discount.amount}</dd>
-									</div>
-								{/if}
-								{#if cleaningFee > 0}
-									<div>
-										<dt>Cleaning fee</dt>
-										<dd>{formatMoney(cleaningFee)}</dd>
 									</div>
 								{/if}
 								{#if memberSavings > 0}
@@ -936,7 +926,7 @@
 								{/if}
 								<div class="total">
 									<dt>Total</dt>
-									<dd>{formatMoney(charge)}</dd>
+									<dd>{formatDollars(charge)}</dd>
 								</div>
 							</dl>
 						{/if}
@@ -954,7 +944,7 @@
 						<hr />
 						<div class="assurance">
 							<Stamp size={22} color="var(--bg-bubble-sent)" />
-							<span>Charged only if your host approves.</span>
+							<span>You pay the host after they confirm.</span>
 						</div>
 					{/if}
 				</aside>
@@ -978,22 +968,18 @@
 				{#if nights}
 					<span>
 						{#if was > 0}
-							<s class="was-total">{formatMoney(was * nights + stay.cleaningFee)}</s>
+							<s class="was-total">{formatDollars(was * nights)}</s>
 						{/if}
-						<strong class="bar-total">{formatMoney(charge)}</strong>
+						<strong class="bar-total">{formatDollars(charge)}</strong>
 					</span>
 					<span class="muted-line">
 						for {nights} night{nights === 1 ? '' : 's'} · {dateSummary}
 					</span>
 				{:else}
 					<span>
-						From <strong>{formatUsd(nightly)}</strong> night{#if stay.cleaningFee > 0}
-							+ {formatMoney(stay.cleaningFee)} cleaning{/if}
+						From <strong>{formatUsd(nightly)}</strong> night
 					</span>
 					<span class="muted-line">{dateSummary}</span>
-				{/if}
-				{#if cancellation}
-					<span class="bar-cancel"><Icon name="check" size={14} />Free cancellation</span>
 				{/if}
 			</button>
 			<Button onclick={reserve} variant="accent" size="md">Request to book</Button>
@@ -1012,14 +998,6 @@
 			<span>
 				<strong>Rare find!</strong> Most nights in the next two months are booked
 			</span>
-		</p>
-	{/if}
-{/snippet}
-
-{#snippet cancellationNote()}
-	{#if cancellation}
-		<p class="free-cancel">
-			{cancellation.lead} <strong>{cancellation.strong}</strong>
 		</p>
 	{/if}
 {/snippet}
@@ -1791,34 +1769,9 @@
 		font-size: 13px;
 		font-weight: 500;
 	}
-	.free-cancel {
-		margin: 0;
-		padding: 16px;
-		border-radius: var(--bg-radius-card);
-		background: var(--bg-sunken);
-		font-size: 14px;
-		line-height: 1.4;
-		text-align: center;
-		text-wrap: balance;
-	}
-	.bar-cancel {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		margin: 4px 0 0 -8px;
-		padding: 4px 12px 4px 10px;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-sunken);
-		font-size: 13px;
-		line-height: 1.4;
-	}
 	.bar-total {
 		text-decoration: underline;
 		text-underline-offset: 3px;
-	}
-	.free-cancel strong {
-		font-weight: 600;
-		white-space: nowrap;
 	}
 	.my-trip,
 	.reserve-trip {

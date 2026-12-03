@@ -14,14 +14,7 @@ import { guestFavoriteBadge } from '#lib/stays/badges.ts';
 import { readListingPhotos } from '#lib/stays/listingPhotos.ts';
 import { findMockListing, isMockListingId, mockListings } from '#lib/stays/mockListings.ts'; // MOCK-LISTINGS
 import { SAMPLE_NIGHTS } from '#lib/stays/stayPricing.ts';
-import type {
-	CashBackGroup,
-	HostProfile,
-	LoadContext,
-	Stay,
-	StayCategory,
-	StayType
-} from '#lib/stays/types.ts';
+import type { HostProfile, LoadContext, Stay, StayCategory, StayType } from '#lib/stays/types.ts';
 import { amenityLabel } from '#lib/stays/stayFilters.ts';
 
 const CENTS_PER_DOLLAR = 100;
@@ -54,24 +47,12 @@ export function hostId(name: string): string {
 		.replace(/^-|-$/g, '');
 }
 
-function readCashBack(listing: unknown): CashBackGroup[] | undefined {
-	if (!Array.isArray(readField(listing, 'cash_back'))) return undefined;
-	return readArray(listing, 'cash_back').map((group) => ({
-		key: readString(group, 'key'),
-		label: readString(group, 'label'),
-		amount: readNumber(group, 'amount_cents') / 100,
-		chores: readArray(group, 'chores').filter((chore) => typeof chore === 'string')
-	}));
-}
-
 export function toStay(listing: unknown): Stay {
 	const place = readField(listing, 'location');
 	const city = readString(place, 'city');
 	const location = [city, readString(place, 'region')].filter(Boolean).join(', ');
 	const price = readField(listing, 'price');
 	const nightly = isRecord(price) ? readNumber(price, 'nightly_cents') / CENTS_PER_DOLLAR : null;
-	const cashBack = readCashBack(listing);
-	const cleaningFee = readNumber(price, 'cleaning_fee_cents') / CENTS_PER_DOLLAR;
 	const hostName = readString(listing, 'host_name') || 'Host';
 	const beds = readNumber(listing, 'beds');
 	const bedsLabel = `${beds} ${beds === 1 ? 'bed' : 'beds'}`;
@@ -94,8 +75,6 @@ export function toStay(listing: unknown): Stay {
 		coords: { lat: latitude, lon: longitude },
 		type: TYPE_LABELS[readString(listing, 'property_type')] ?? 'House',
 		category: stayCategory(listing),
-		earnsMoneyBack: cashBack === undefined || cashBack.length > 0,
-		cashBack,
 		rules: readArray(listing, 'rules').map((rule) => readString(rule, 'title')),
 		rulesSet: readBoolean(listing, 'rules_set'),
 		openToUnverified: true,
@@ -108,7 +87,6 @@ export function toStay(listing: unknown): Stay {
 		publishedAt: readOptionalString(listing, 'published_at') ?? '',
 		total: nightly === null ? null : nightly * SAMPLE_NIGHTS,
 		totalWas: null,
-		cleaningFee,
 		lat: latitude,
 		lon: longitude,
 		host: {

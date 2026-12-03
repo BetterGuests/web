@@ -37,7 +37,7 @@ export interface TimelineDay {
 	readonly today: boolean;
 }
 
-const SHOWN: readonly BookingStatus[] = ['requested', 'pending', 'confirmed', 'completed'];
+const SHOWN: readonly BookingStatus[] = ['requested', 'confirmed', 'completed'];
 const DAY_MS = 86_400_000;
 const MIN_PAST_DAYS = 28;
 const MAX_PAST_DAYS = 366;
@@ -166,7 +166,6 @@ export function arrivalNote(
 	today: string
 ): string {
 	if (status === 'requested') return 'Waiting for your answer';
-	if (status === 'pending') return 'Waiting for payment';
 	if (startsOn === today) return 'Arrives today';
 	if (startsOn === addDays(today, 1)) return 'Arrives tomorrow';
 	if (startsOn > today) return `Arrives ${shortDay(startsOn)}`;

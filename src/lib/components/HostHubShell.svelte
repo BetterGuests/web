@@ -12,7 +12,7 @@
 	import SiteBar from '#lib/components/SiteBar.svelte';
 	import type { BlockedDates } from '#lib/stays/calendarSync.ts';
 	import { setHostHub } from '#lib/stays/hostHub.ts';
-	import { hubSkeletonIsWide, hubSkeletonView } from '#lib/stays/hubSkeleton.ts';
+	import { hubSkeletonView } from '#lib/stays/hubSkeleton.ts';
 	import type { HostListing } from '#lib/stays/hostListings.ts';
 	import { pmsImports } from '#lib/stays/pmsImports.svelte.ts';
 
@@ -31,7 +31,7 @@
 	let failure = $state<unknown>(null);
 
 	const skeletonView = $derived(hubSkeletonView(page.route.id, page.params));
-	const railed = $derived(!hubSkeletonIsWide(skeletonView) && page.route.id !== '/hosting');
+	const railed = $derived(page.route.id !== '/hosting');
 	const stayListingId = $derived(
 		bookings.find((booking) => booking.id === page.params.bookingId)?.listingId
 	);

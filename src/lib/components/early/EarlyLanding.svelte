@@ -2,19 +2,12 @@
 	import { resolve } from '$app/paths';
 	import { Button, TextField } from '#lib/brand/index.ts';
 	import EarlyBento from '#lib/components/early/EarlyBento.svelte';
-	import EarlyDetails from '#lib/components/early/EarlyDetails.svelte';
-	import EarlyReviews from '#lib/components/early/EarlyReviews.svelte';
 	import FloatingHouse from '#lib/components/early/FloatingHouse.svelte';
-	import HeroReel from '#lib/components/early/HeroReel.svelte';
+	import Questions from '#lib/components/early/Questions.svelte';
 	import ShareActions from '#lib/components/early/ShareActions.svelte';
-	import ShineWord from '#lib/components/early/ShineWord.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
-	import {
-		EXAMPLE_BACK_DOLLARS,
-		EXAMPLE_PERCENT,
-		EXAMPLE_STAY_DOLLARS
-	} from '#lib/gate/savingExample.ts';
+	import { FAQ, IMPORT_PROVIDERS, PILLARS, STEPS } from '#lib/content/hostLanding.ts';
 
 	interface Props {
 		signedIn: boolean;
@@ -30,31 +23,27 @@
 	let unlocking = $state(wrongPassword);
 	let password = $state('');
 	let unlockForm = $state<HTMLFormElement>();
+	let heroVideo = $state<HTMLVideoElement>();
+
+	const HERO_PLAYBACK_RATE = 0.8;
+	const HERO_LOOP_SECONDS = 30;
+
+	const loopHeroVideo = () => {
+		if (heroVideo && heroVideo.currentTime >= HERO_LOOP_SECONDS) heroVideo.currentTime = 0;
+	};
+
+	$effect(() => {
+		if (heroVideo) heroVideo.playbackRate = HERO_PLAYBACK_RATE;
+	});
 
 	$effect(() => {
 		if (wrongPassword) unlockForm?.scrollIntoView({ block: 'center' });
 	});
 
 	const sectionLinks = [
-		{ label: 'Features', href: '#features' },
-		{ label: 'Reviews', href: '#reviews' },
-		{ label: 'How to get in', href: '#how' },
+		{ label: 'Why Better Guests', href: '#why' },
+		{ label: 'How it works', href: '#how' },
 		{ label: 'Questions', href: '#faq' }
-	];
-
-	const promises = [
-		{
-			art: '/icons/verified-shield.png',
-			title: 'Guest ID verification'
-		},
-		{
-			art: '/icons/cash-stack.webp',
-			title: 'Cash back at checkout'
-		},
-		{
-			art: '/icons/house.webp',
-			title: 'Your house rules'
-		}
 	];
 </script>
 
@@ -63,45 +52,125 @@
 <div class="landing">
 	<main>
 		<header class="hero">
-			<FloatingHouse />
-			{#if signedIn}
-				<h1>You’re on the <ShineWord word="list" /></h1>
-				<div role="status">
-					<p class="lead">{listMessage}</p>
-				</div>
-				<ShareActions />
-			{:else}
-				<p class="badge"><span>New</span>Early access is open</p>
-				<h1>Better guests get <ShineWord word="rewarded" /></h1>
-				<div class="pledge">
-					<p><strong>{EXAMPLE_PERCENT}% off when you stay.*</strong></p>
-					<p><strong>Chore photos earn back your cleaning fee.</strong></p>
-					<small>
-						*Example: ${EXAMPLE_BACK_DOLLARS} cash back on a ${EXAMPLE_STAY_DOLLARS} stay for one accepted
-						checkout bundle.
-					</small>
-				</div>
-				<div class="actions">
-					<Button variant="leather" size="lg" onclick={onstart}>Create your account</Button>
-				</div>
-				<ShareActions />
-			{/if}
+			<div class="hero-media" aria-hidden="true">
+				<video
+					bind:this={heroVideo}
+					class="hero-video"
+					src="/videos/hero.mp4"
+					poster="/photos/hero.jpg"
+					autoplay
+					muted
+					loop
+					ontimeupdate={loopHeroVideo}
+					playsinline
+					preload="metadata"
+				></video>
+			</div>
+			<div class="hero-copy">
+				{#if signedIn}
+					<h1>You’re on the list</h1>
+					<div role="status">
+						<p class="hero-lead">{listMessage}</p>
+					</div>
+					<ShareActions />
+				{:else}
+					<p class="badge"><span>New</span>Early access is open</p>
+					<h1>For good hosts, and better guests</h1>
+					<p class="hero-lead">Guests earn a score. Hosts give better guests better prices.</p>
+					<div class="actions">
+						<Button variant="leather" size="lg" onclick={onstart}>Create your account</Button>
+					</div>
+				{/if}
+			</div>
 		</header>
 
-		<HeroReel />
+		<section class="intro" aria-labelledby="intro-title">
+			<h2 id="intro-title">
+				Know who is booking before you say yes. Reward the guests who treat your place well.
+			</h2>
+		</section>
 
-		<ul class="promises">
-			{#each promises as promise (promise.title)}
-				<li>
-					<img src={promise.art} alt="" width="64" height="64" loading="lazy" />
-					<p><strong>{promise.title}</strong></p>
-				</li>
-			{/each}
-		</ul>
+		<section id="why" class="pillars" aria-label="What you control">
+			<ul class="pillar-row">
+				{#each PILLARS as pillar (pillar.title)}
+					<li class="pillar">
+						<img src={pillar.art} alt="" width="72" height="72" loading="lazy" />
+						<h3>{pillar.title}</h3>
+						<p>{pillar.text}</p>
+					</li>
+				{/each}
+			</ul>
+		</section>
 
-		<EarlyBento {signedIn} {onstart} />
-		<EarlyReviews />
-		<EarlyDetails />
+		<EarlyBento />
+
+		<section class="block pms" aria-labelledby="pms-title">
+			<div class="block-head">
+				<h2 id="pms-title">Import your listings</h2>
+				<p>Connect your PMS. No retyping.</p>
+			</div>
+			<ul class="providers">
+				{#each IMPORT_PROVIDERS as provider (provider.id)}
+					<li class="provider">
+						<span class="provider-art" style:background={provider.fill}>
+							<img src={provider.art} alt="" width="48" height="48" loading="lazy" />
+						</span>
+						<span class="provider-name">{provider.name}</span>
+					</li>
+				{/each}
+			</ul>
+		</section>
+
+		<section id="how" class="block how" aria-labelledby="how-title">
+			<h2 id="how-title">How it works</h2>
+			<div class="lane">
+				<svg
+					class="path path-wide"
+					viewBox="0 0 1000 200"
+					preserveAspectRatio="none"
+					aria-hidden="true"
+				>
+					<path
+						d="M0 100 C 90 10, 160 10, 250 100 S 410 190, 500 100 S 660 10, 750 100 S 910 190, 1000 100"
+					/>
+				</svg>
+				<svg
+					class="path path-tall"
+					viewBox="0 0 200 1000"
+					preserveAspectRatio="none"
+					aria-hidden="true"
+				>
+					<path
+						d="M100 0 C 10 90, 10 160, 100 250 S 190 410, 100 500 S 10 660, 100 750 S 190 910, 100 1000"
+					/>
+				</svg>
+				<ol class="step-list">
+					{#each STEPS as step (step.title)}
+						<li class="step">
+							<img src={step.art} alt="" width="72" height="72" loading="lazy" />
+							<h3>{step.title}</h3>
+							<p>{step.text}</p>
+						</li>
+					{/each}
+				</ol>
+			</div>
+		</section>
+
+		<section class="stand" aria-labelledby="stand-title">
+			<h2 id="stand-title">Keep your guests.</h2>
+			<p>
+				Booking sites take a cut from you and your guests and own the conversation. Here you set the
+				terms and message guests yourself.
+			</p>
+			{#if !signedIn}
+				<Button variant="leather" size="lg" onclick={onstart}>Create your account</Button>
+			{/if}
+		</section>
+
+		<section id="faq" class="block narrow" aria-labelledby="faq-title">
+			<h2 id="faq-title">Questions</h2>
+			<Questions questions={FAQ} />
+		</section>
 
 		<section class="invite" aria-labelledby="invite-title">
 			<FloatingHouse size={180} lazy />
@@ -150,12 +219,12 @@
 		--footer-bleed-bottom: -16px;
 		display: flex;
 		flex-direction: column;
-		gap: 160px;
+		gap: 96px;
 		box-sizing: border-box;
 		width: 100%;
 		padding: 16px var(--bg-page-x);
 	}
-	.landing :global(:is(h1, h2, h3, img, svg, summary, strong, a, .badge, .eyebrow, .soon)) {
+	.landing :global(:is(h1, h2, h3, img, svg, summary, strong, a, .badge)) {
 		-webkit-user-select: none;
 		user-select: none;
 	}
@@ -165,32 +234,109 @@
 	main {
 		display: flex;
 		flex-direction: column;
-		gap: 160px;
+		gap: 96px;
 		box-sizing: border-box;
 		width: 100%;
 		max-width: 1120px;
 		margin-inline: auto;
 	}
-	.hero,
-	.invite {
+	h1,
+	h2,
+	h3,
+	p {
+		margin: 0;
+	}
+	h2 {
+		font-size: clamp(32px, 5vw, 56px);
+		font-weight: 500;
+		letter-spacing: -0.055em;
+		line-height: 1.05;
+		text-wrap: balance;
+	}
+	h3 {
+		font-size: 19px;
+		font-weight: 600;
+		line-height: 1.25;
+	}
+	p {
+		color: var(--bg-ink-2);
+		font-size: 17px;
+		line-height: 1.55;
+	}
+	ul,
+	ol {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.hero {
+		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		box-sizing: border-box;
+		min-height: min(70svh, 640px);
+		padding: 40px 24px;
+		border-radius: 24px;
+		background:
+			linear-gradient(180deg, rgba(31, 27, 22, 0.35), rgba(31, 27, 22, 0.55)),
+			url('/photos/hero.jpg') center / cover;
+		overflow: hidden;
+	}
+	.hero-media {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+	}
+	.hero-video {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.hero-media::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(180deg, rgba(31, 27, 22, 0.35), rgba(31, 27, 22, 0.65));
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.hero-video {
+			display: none;
+		}
+	}
+	.hero-copy {
+		position: relative;
+		z-index: 1;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 16px;
+		gap: 20px;
+		max-width: 760px;
+		color: #ffffff;
 		text-align: center;
 	}
-	.hero {
-		padding-top: 24px;
-		margin-bottom: -88px;
+	.hero-copy h1 {
+		font-size: clamp(44px, 7vw, 88px);
+		font-weight: 500;
+		letter-spacing: -0.065em;
+		line-height: 0.98;
+		text-wrap: balance;
+	}
+	.hero-lead {
+		color: #ffffff;
+		font-size: clamp(17px, 2vw, 22px);
+		line-height: 1.4;
+		overflow-wrap: anywhere;
 	}
 	.badge {
 		display: inline-flex;
 		align-items: center;
 		gap: 8px;
-		margin: 0;
 		padding: 4px 14px 4px 4px;
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-sunken);
+		color: var(--bg-ink);
 		font-size: 14px;
 		font-weight: 500;
 	}
@@ -202,94 +348,214 @@
 		font-size: 12px;
 		font-weight: 600;
 	}
-	h1 {
-		max-width: 12ch;
-		margin: 0;
-		font-size: clamp(44px, 8vw, 80px);
-		font-weight: 500;
-		letter-spacing: -0.065em;
-		line-height: 1;
-		text-wrap: balance;
-	}
-	.lead {
-		max-width: 46ch;
-		margin: 0;
-		color: var(--bg-ink-2);
-		font-size: 18px;
-		line-height: 1.5;
-		overflow-wrap: anywhere;
-		text-wrap: pretty;
-	}
-	.pledge {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		max-width: 52ch;
-	}
-	.pledge p {
-		margin: 0;
-		font-size: 18px;
-		font-weight: 500;
-		line-height: 1.45;
-		text-wrap: balance;
-	}
-	.pledge strong {
-		color: var(--bg-accent);
-		font-weight: 600;
-	}
-	.pledge small {
-		color: var(--bg-ink-3);
-		font-size: 13px;
-		line-height: 1.4;
-		text-wrap: balance;
-	}
 	.actions {
 		margin-top: 8px;
 	}
-	.promises {
-		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: 32px;
-		margin: 0;
-		padding: 0;
-		list-style: none;
+	@media (min-width: 721px) {
+		.hero {
+			padding: 72px 56px;
+		}
 	}
-	.promises li {
+
+	.intro {
+		max-width: 760px;
+		margin-inline: auto;
+		text-align: center;
+	}
+
+	.pillar-row {
+		display: flex;
+		gap: 16px;
+		margin-inline: calc(-1 * var(--bg-page-x));
+		padding: 8px var(--bg-page-x) 24px;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scroll-snap-type: x proximity;
+		scroll-padding-inline: var(--bg-page-x);
+		scrollbar-width: none;
+	}
+	.pillar-row::-webkit-scrollbar {
+		display: none;
+	}
+	.pillar {
+		display: flex;
+		flex: 0 0 min(280px, 78%);
+		flex-direction: column;
+		gap: 12px;
+		box-sizing: border-box;
+		padding: 24px;
+		border-radius: var(--bg-radius-card);
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-raised);
+		scroll-snap-align: start;
+	}
+	.pillar img {
+		width: 72px;
+		height: 72px;
+		object-fit: contain;
+	}
+	@media (min-width: 900px) {
+		.pillar-row {
+			margin-inline: 0;
+			padding-inline: 0;
+			overflow: visible;
+		}
+		.pillar {
+			flex: 1 1 0;
+		}
+	}
+
+	.block {
+		display: flex;
+		flex-direction: column;
+		gap: 32px;
+	}
+	.block.pms {
+		margin-top: -16px;
+	}
+	.block.narrow {
+		width: 100%;
+		max-width: 800px;
+		margin-inline: auto;
+	}
+	.block-head {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		gap: 12px;
 		text-align: center;
 	}
-	.promises img {
-		width: 64px;
-		height: 64px;
+	.providers {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 24px 32px;
+	}
+	.provider {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+	}
+	.provider-art {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 56px;
+		height: 56px;
+		border-radius: var(--bg-radius-chip);
+		box-shadow: inset 0 0 0 1px var(--bg-hairline);
+		overflow: hidden;
+	}
+	.provider-art img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.provider-name {
+		font-size: 17px;
+		font-weight: 500;
+	}
+	.how h2 {
+		text-align: center;
+	}
+	.lane {
+		position: relative;
+	}
+	.path {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		fill: none;
+		stroke: var(--bg-accent);
+		stroke-opacity: 0.7;
+		stroke-width: 5;
+		stroke-dasharray: 1 14;
+		stroke-linecap: round;
+		pointer-events: none;
+	}
+	.path path {
+		vector-effect: non-scaling-stroke;
+	}
+	.path-wide {
+		display: none;
+	}
+	.step-list {
+		position: relative;
+		display: grid;
+		grid-template-columns: minmax(0, 360px);
+		justify-content: center;
+		gap: 56px;
+	}
+	.step {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 8px;
+		box-sizing: border-box;
+		padding: 28px 24px;
+		border: 1px solid var(--bg-hairline);
+		border-radius: var(--bg-radius-card);
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-rest);
+		text-align: center;
+	}
+	.step img {
+		width: 72px;
+		height: 72px;
+		margin-bottom: 8px;
 		object-fit: contain;
 	}
-	.promises p {
-		max-width: 30ch;
-		margin: 0;
-		color: var(--bg-ink-2);
-		font-size: 18px;
-		line-height: 1.45;
-		text-wrap: balance;
+	@media (min-width: 900px) {
+		.path-tall {
+			display: none;
+		}
+		.path-wide {
+			display: block;
+		}
+		.step-list {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			gap: 64px;
+		}
 	}
-	.promises strong {
-		color: var(--bg-ink);
-		font-weight: 600;
+
+	.stand {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 20px;
+		box-sizing: border-box;
+		padding: 40px 24px;
+		border-radius: var(--bg-radius-photo);
 	}
-	h2 {
-		margin: 0;
-		font-size: clamp(32px, 5vw, 56px);
-		font-weight: 500;
-		letter-spacing: -0.055em;
-		line-height: 1.05;
-		text-wrap: balance;
+	.stand {
+		background: var(--bg-ink);
+	}
+	.stand h2 {
+		color: var(--bg-on-primary);
+	}
+	.stand p {
+		max-width: 640px;
+		color: var(--bg-on-primary);
+		opacity: 0.8;
+	}
+	@media (min-width: 721px) {
+		.stand {
+			padding: 56px;
+		}
+	}
+
+	.invite {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 16px;
+		text-align: center;
 	}
 	.password {
 		display: flex;
 		justify-content: center;
-		margin-top: -112px;
+		margin-top: -48px;
 	}
 	.unlock {
 		display: flex;
@@ -298,61 +564,21 @@
 		width: 100%;
 		max-width: 420px;
 	}
-	@media (prefers-reduced-motion: no-preference) {
-		.hero > :global(*) {
-			animation: hero-in 800ms cubic-bezier(0.16, 1, 0.3, 1) both;
-		}
-		.hero > :global(:nth-child(1)) {
-			animation-name: house-in;
-			animation-duration: 1100ms;
-		}
-		.hero > :global(:nth-child(2)) {
-			animation-delay: 120ms;
-		}
-		.hero > :global(:nth-child(3)) {
-			animation-delay: 200ms;
-		}
-		.hero > :global(:nth-child(4)) {
-			animation-delay: 290ms;
-		}
-		.hero > :global(:nth-child(5)) {
-			animation-delay: 380ms;
-		}
-		.hero > :global(:nth-child(n + 6)) {
-			animation-delay: 470ms;
-		}
-	}
-	@keyframes -global-hero-in {
-		from {
-			opacity: 0;
-			transform: translateY(28px) scale(0.96);
-			filter: blur(8px);
-		}
-	}
-	@keyframes -global-house-in {
-		from {
-			opacity: 0;
-			transform: translateY(-40px) scale(0.55) rotate(-10deg);
-		}
-		60% {
-			transform: translateY(4px) scale(1.05) rotate(2deg);
-		}
-	}
 
+	.landing :global(.footer-top) {
+		padding-bottom: 64px;
+	}
 	@media (max-width: 720px) {
-		.password {
-			margin-top: -72px;
-		}
 		.landing,
 		main {
-			gap: 112px;
+			gap: 64px;
 		}
-		.hero {
-			margin-bottom: -56px;
-			padding-top: 0;
+		.landing :global(.footer) {
+			--stitch-bottom: 12px;
+			padding-bottom: 0;
 		}
-		.promises {
-			grid-template-columns: minmax(0, 1fr);
+		.landing :global(.footer-top) {
+			padding-bottom: 40px;
 		}
 	}
 </style>

@@ -1,39 +1,19 @@
 <script lang="ts">
-	import { Button, moneyRainInside, prefersReducedMotion } from '#lib/brand/index.ts';
-	import ChoreTicks from '#lib/components/ChoreTicks.svelte';
+	import { Button } from '#lib/brand/index.ts';
 	import GuideArt from '#lib/components/GuideArt.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import { GUIDES } from '#lib/content/guides.ts';
 	import { closeHowItWorks, howItWorks } from '#lib/content/howItWorks.svelte.ts';
-	import { playCashSound, readyCashSound } from '#lib/ui/cashSound.ts';
 
 	const SWIPE_PX = 40;
-	const RAIN_DELAY_MS = 250;
 
 	const guide = $derived(GUIDES[howItWorks.guide]);
 	const steps = $derived(guide.steps);
 	const last = $derived(steps.length - 1);
-	const hasList = $derived(steps.some((step) => step.art === 'tasks'));
 
 	let current = $state(0);
 	let swipeStart: number | null = null;
-	let artFrame = $state<HTMLDivElement>();
-	const paying = $derived(howItWorks.isOpen && steps[current]?.art === 'refund');
-
-	$effect(() => {
-		const host = artFrame;
-		if (!paying || !host || prefersReducedMotion()) return;
-		let stopRain: (() => void) | undefined;
-		const timer = setTimeout(() => {
-			void playCashSound();
-			stopRain = moneyRainInside(host, () => undefined);
-		}, RAIN_DELAY_MS);
-		return () => {
-			clearTimeout(timer);
-			stopRain?.();
-		};
-	});
 
 	$effect(() => {
 		if (howItWorks.isOpen) current = 0;
@@ -63,7 +43,6 @@
 	}
 
 	function advance() {
-		if (howItWorks.guide === 'cashback') readyCashSound();
 		if (current === last) closeHowItWorks();
 		else goTo(current + 1);
 	}
@@ -78,21 +57,11 @@
 <svelte:window onkeydown={handleKey} />
 
 <Modal bare title={guide.title} bind:open={howItWorks.isOpen} onclose={closeHowItWorks}>
-	<div
-		class="deck"
-		class:listed={hasList}
-		role="presentation"
-		onpointerdown={startSwipe}
-		onpointerup={endSwipe}
-	>
-		<div class="art-frame" aria-hidden="true" bind:this={artFrame}>
+	<div class="deck" role="presentation" onpointerdown={startSwipe} onpointerup={endSwipe}>
+		<div class="art-frame" aria-hidden="true">
 			{#each steps as step, index (step.key)}
-				<div class="art" class:list={step.art === 'tasks'} data-state={stateOf(index)}>
-					{#if step.art === 'tasks'}
-						<ChoreTicks active={howItWorks.isOpen && index === current} />
-					{:else}
-						<GuideArt name={step.art} />
-					{/if}
+				<div class="art" data-state={stateOf(index)}>
+					<GuideArt name={step.art} />
 				</div>
 			{/each}
 		</div>
@@ -182,9 +151,6 @@
 		box-sizing: border-box;
 		padding: 72px 32px;
 		opacity: 0;
-	}
-	.art.list {
-		padding-block: 16px;
 	}
 	.art[data-state='current'] {
 		opacity: 1;
@@ -305,15 +271,6 @@
 		}
 		.art :global(.art) {
 			max-height: 100%;
-		}
-		.art.list {
-			padding: 72px 16px 16px;
-		}
-		.listed .art-frame {
-			height: min(420px, 56%);
-		}
-		.listed .slide {
-			grid-template-rows: min(420px, 56%) 1fr;
 		}
 		.stage {
 			min-height: 0;

@@ -20,7 +20,6 @@
 					<span class="name">{stay.guestName}</span>
 					<span>{formatRange(stay.startsOn, stay.endsOn)}</span>
 					{#if showListing}<span class="meta">{stay.listingTitle}</span>{/if}
-					{#if stay.status === 'pending'}<span class="meta">Waiting for payment</span>{/if}
 				</a>
 			</li>
 		{/each}

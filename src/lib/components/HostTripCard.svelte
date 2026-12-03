@@ -43,7 +43,7 @@
 	const model = $derived(
 		tripCard({ booking, stay: details.stay, reviews: details.reviews, now: details.now })
 	);
-	const open = $derived(booking.status === 'requested' || booking.status === 'pending');
+	const open = $derived(booking.status === 'requested');
 	const upcoming = $derived(booking.status === 'confirmed');
 
 	async function decide(action: Exclude<BookingAction, 'cancel'>, reason?: string) {

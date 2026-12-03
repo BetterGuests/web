@@ -8,7 +8,6 @@ void test('private pages and their children ask for sign in', () => {
 		'/trips/abc/checkout',
 		'/reviews/abc',
 		'/notifications',
-		'/book/abc/pay',
 		'/hosting/requests',
 		'/admin/property-proofs',
 		'/verify',
@@ -19,7 +18,7 @@ void test('private pages and their children ask for sign in', () => {
 });
 
 void test('public pages stay open', () => {
-	for (const path of ['/', '/stays/abc', '/map', '/users/abc', '/checkout', '/sign-in']) {
+	for (const path of ['/', '/stays/abc', '/map', '/users/abc', '/request', '/sign-in']) {
 		assert.equal(signInPromptFor(path), null, path);
 	}
 });

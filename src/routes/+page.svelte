@@ -104,18 +104,6 @@
 			title: 'One ID check, good for a year',
 			guide: 'verification',
 			action: 'ID verification'
-		},
-		{
-			art: '/icons/cash-stack.webp',
-			title: 'Cash back at checkout',
-			guide: 'cashback',
-			action: 'How cashback works'
-		},
-		{
-			art: '/icons/scales.webp',
-			title: 'Photo review',
-			guide: 'disputes',
-			action: 'How photo review works'
 		}
 	] as const;
 </script>

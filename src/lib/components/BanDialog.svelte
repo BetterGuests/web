@@ -49,7 +49,7 @@
 		}
 	}
 	title="Ban {person?.name ?? 'this account'}?"
-	message="They are locked out of Better Guests and their listings stop taking bookings. Payouts to them wait. No booking is cancelled until you do it under Bans."
+	message="They are locked out of Better Guests and their listings stop taking bookings. No booking is cancelled until you do it under Bans."
 	confirmLabel="Ban account"
 	busyLabel="Banning…"
 	{busy}

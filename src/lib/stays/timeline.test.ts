@@ -178,7 +178,6 @@ void test('says when the guest arrives or leaves', () => {
 	assert.equal(note('2026-11-25', TODAY), 'Leaves today');
 	assert.equal(note('2026-11-25', '2026-11-30'), 'Leaves Mon, Nov 30');
 	assert.equal(note('2026-11-29', '2026-12-01', 'requested'), 'Waiting for your answer');
-	assert.equal(note('2026-11-29', '2026-12-01', 'pending'), 'Waiting for payment');
 });
 
 void test('names the month on yesterday, where the dashboard opens', () => {

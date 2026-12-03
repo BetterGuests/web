@@ -7,7 +7,6 @@ export interface Quote {
 	readonly guestTier?: string;
 	readonly discountPercent: number;
 	readonly discountCents: number;
-	readonly cleaningFeeCents: number;
 	readonly totalCents: number;
 	readonly minimumNights: number;
 	readonly currency: string;
@@ -25,7 +24,6 @@ export function parseQuote(raw: unknown): Quote {
 		guestTier: readOptionalString(raw, 'guest_tier'),
 		discountPercent: readNumber(raw, 'discount_percent'),
 		discountCents: readNumber(raw, 'discount_cents'),
-		cleaningFeeCents: readNumber(raw, 'cleaning_fee_cents'),
 		totalCents: readNumber(raw, 'total_cents'),
 		minimumNights: readNumber(raw, 'minimum_nights', 1),
 		currency: readString(raw, 'currency', 'USD')

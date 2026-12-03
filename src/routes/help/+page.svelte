@@ -18,7 +18,6 @@
 	const TOPIC_ART: Readonly<Record<string, string>> = {
 		booking: '/icons/leather-suitcase.png',
 		cancellations: '/icons/desk-bell.webp',
-		cashback: '/icons/money-bag.webp',
 		verification: '/icons/id-card.webp',
 		hosting: '/icons/house.webp',
 		safety: '/icons/verified-shield.png'

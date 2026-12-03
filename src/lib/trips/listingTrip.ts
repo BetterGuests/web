@@ -1,10 +1,9 @@
 import type { BookingDetail } from '#lib/api/bookings.ts';
-import { isConfirmingPayment } from '#lib/checkout/bookingStep.ts';
 import { isOpenTrip } from '#lib/trips/trips.ts';
 
 export type ListingTrip = Pick<
 	BookingDetail,
-	'id' | 'listingId' | 'role' | 'status' | 'paymentStatus' | 'startsOn' | 'endsOn'
+	'id' | 'listingId' | 'role' | 'status' | 'startsOn' | 'endsOn'
 >;
 
 export interface ListingTripStatus {
@@ -29,10 +28,5 @@ export function listingTripStatus(trip: ListingTrip): ListingTripStatus {
 	if (trip.status === 'confirmed') {
 		return { headline: 'You’re booked', action: 'View check-in details' };
 	}
-	if (trip.status === 'pending') {
-		return isConfirmingPayment(trip)
-			? { headline: 'Confirming payment', action: 'View request' }
-			: { headline: 'Request approved', action: 'Pay to confirm' };
-	}
-	return { headline: 'Awaiting request', action: 'View request' };
+	return { headline: 'Requested', action: 'View request' };
 }

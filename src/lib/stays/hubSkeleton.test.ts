@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { hubSkeletonIsWide, hubSkeletonView } from './hubSkeleton.ts';
+import { hubSkeletonView } from './hubSkeleton.ts';
 
-void test('wide pages get their own skeleton', () => {
-	assert.equal(hubSkeletonView('/hosting/payouts', {}), 'payouts');
+void test('the requests page gets its own skeleton', () => {
 	assert.equal(hubSkeletonView('/hosting/requests', {}), 'requests');
 });
 
@@ -18,10 +17,4 @@ void test('params pick reservation and listing skeletons', () => {
 void test('everything else falls back to the overview', () => {
 	assert.equal(hubSkeletonView('/hosting', {}), 'overview');
 	assert.equal(hubSkeletonView(null, {}), 'overview');
-});
-
-void test('only payouts drops the rail', () => {
-	assert.equal(hubSkeletonIsWide('payouts'), true);
-	assert.equal(hubSkeletonIsWide('requests'), false);
-	assert.equal(hubSkeletonIsWide('overview'), false);
 });

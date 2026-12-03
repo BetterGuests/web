@@ -7,7 +7,7 @@
 	import { Button } from '#lib/brand/index.ts';
 	import RangeCalendar from '#lib/components/RangeCalendar.svelte';
 	import type { BookedRange } from '#lib/stays/availability.ts';
-	import { isoDay } from '#lib/checkout/tripChange.ts';
+	import { isoDay } from '#lib/requests/tripChange.ts';
 	import {
 		dateSpan,
 		ownBlocks,

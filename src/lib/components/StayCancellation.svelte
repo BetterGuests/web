@@ -1,11 +1,10 @@
 <script lang="ts">
 	import { cancelStay, getCancellationOptions, reportProblem } from '#lib/api/cancellations.ts';
-	import { formatMoney } from '#lib/api/bookings.ts';
 	import { Button } from '#lib/brand/index.ts';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import { cancelledHeadline } from '#lib/trips/cancellation.ts';
-	import { bookingCancelledNotice, REPORT_SENT } from '#lib/trips/notices.ts';
+	import { BOOKING_CANCELLED, REPORT_SENT } from '#lib/trips/notices.ts';
 	import { formatMoment } from '#lib/trips/trips.ts';
 	import type { CancellationOptions, StayPhase } from '#lib/trips/types.ts';
 	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
@@ -26,9 +25,6 @@
 	let busy = $state(false);
 	let failed = $state(false);
 
-	const money = (cents: number) => formatMoney(cents, options?.currency ?? 'usd');
-	const isGuest = $derived(options?.role === 'guest');
-
 	async function load(id: string, _seenPhase: StayPhase) {
 		try {
 			options = await getCancellationOptions(id);
@@ -43,24 +39,11 @@
 		void load(bookingId, phase);
 	});
 
-	function cancelledNotice(updated: CancellationOptions): string {
-		const refundCents = updated.cancellation?.refundCents ?? 0;
-		const refund = refundCents > 0 ? formatMoney(refundCents, updated.currency) : undefined;
-		return bookingCancelledNotice(updated.role, refund);
-	}
-
 	function cancellationWarning(terms: CancellationOptions): string {
 		if (terms.role !== 'guest') {
-			return `Your guest gets back all ${money(terms.refundCents)}. These dates stay blocked.\nThree cancellations in 12 months pause the listing.`;
+			return 'These dates stay blocked.\nThree cancellations in 12 months pause the listing.';
 		}
-		const lines = [`You get back ${money(terms.refundCents)} of ${money(terms.amountCents)}.`];
-		if (terms.cleaningFeeCents) {
-			lines.push(`That includes your whole ${money(terms.cleaningFeeCents)} cleaning fee.`);
-		}
-		if (terms.freeUntil) {
-			lines.push(`Full refund until ${formatMoment(terms.freeUntil, timeZone)}.`);
-		}
-		return lines.join('\n');
+		return 'The host is told right away.';
 	}
 
 	async function run(
@@ -87,7 +70,7 @@
 
 {#if failed}
 	<section class="card">
-		<p role="alert">Refund details didn’t load.</p>
+		<p role="alert">Booking details didn’t load.</p>
 		<Button size="md" variant="secondary" fullWidth onclick={() => load(bookingId, phase)}
 			>Try again</Button
 		>
@@ -97,24 +80,6 @@
 {#if options?.cancellation}
 	<section class="card">
 		<h2>{cancelledHeadline(options.cancellation.cancelledBy)}</h2>
-		<p>
-			{#if options.cancellation.refundFailed}
-				The {money(options.cancellation.refundCents)} refund to {isGuest
-					? 'your card'
-					: 'the guest'} failed. Our team will send it another way.
-			{:else if options.cancellation.refundReturned}
-				{money(options.cancellation.refundCents)} was returned to {isGuest ? 'you' : 'the guest'} another
-				way.
-			{:else if options.cancellation.refundCents > 0}
-				{money(options.cancellation.refundCents)}
-				{options.cancellation.refunded ? 'was refunded to' : 'is on its way back to'}
-				{isGuest ? 'your card' : 'the guest'}.
-			{:else if options.cancellation.cancelledBy === 'expired' || options.cancellation.cancelledBy === 'team'}
-				No charge was made.
-			{:else}
-				No refund was due.
-			{/if}
-		</p>
 	</section>
 {/if}
 
@@ -122,14 +87,7 @@
 	<section class="card">
 		<h2>{options.report.resolved ? 'Report reviewed' : 'Problem reported'}</h2>
 		<p class="words">{options.report.details}</p>
-		<p>
-			{options.report.resolved
-				? `Refund: ${money(options.report.refundCents)}. ${options.report.note}`
-				: 'In review. The host payout is on hold.'}
-			{#if options.report.refundFailed}
-				The refund failed. Our team will send it another way.
-			{/if}
-		</p>
+		<p>{options.report.resolved ? options.report.note : 'In review.'}</p>
 	</section>
 {/if}
 
@@ -156,7 +114,11 @@
 		cancelLabel="Keep booking"
 		busyLabel="Cancelling…"
 		{busy}
-		onconfirm={() => run(() => cancelStay(bookingId, options?.refundCents ?? 0), cancelledNotice)}
+		onconfirm={() =>
+			run(
+				() => cancelStay(bookingId),
+				() => BOOKING_CANCELLED
+			)}
 	/>
 {/if}
 

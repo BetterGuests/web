@@ -8,8 +8,7 @@ const booking: SuspendedBooking = {
 	bannedIsHost: true,
 	startsOn: '2026-12-10',
 	endsOn: '2026-12-12',
-	status: 'confirmed',
-	paidCents: 40000
+	status: 'confirmed'
 };
 
 void test('a confirmed stay cannot be cancelled from check-in day on', () => {
@@ -18,7 +17,6 @@ void test('a confirmed stay cannot be cancelled from check-in day on', () => {
 	assert.equal(hasStarted({ ...booking, status: 'requested' }, '2026-12-11'), false);
 });
 
-void test('the confirmation says what happens to the money', () => {
-	assert.match(cancelWarning(booking, '$400'), /refunded \$400 now/);
-	assert.match(cancelWarning({ ...booking, paidCents: 0 }, '$0'), /has not been charged/);
+void test('the confirmation names the booking and warns it cannot be undone', () => {
+	assert.equal(cancelWarning(booking), 'Loft will be cancelled. This cannot be undone.');
 });

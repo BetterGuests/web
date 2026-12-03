@@ -1,29 +1,28 @@
-import { BUNDLE_AMOUNT, MAX_BACK } from '#lib/cashback/constants.ts';
 import { CONTACT_SUPPORT } from '#lib/content/contacts.ts';
 import type { FaqTopic } from '#lib/support/types.ts';
 
 export const FAQ_TOPICS: readonly FaqTopic[] = [
 	{
 		id: 'booking',
-		title: 'Booking and payment',
+		title: 'Booking',
 		questions: [
 			{
 				question: 'How do I book a stay?',
 				answer:
-					'Pick your dates on a stay and send a request. Your host has 12 hours to answer, never past check-in.'
+					'Pick your dates on a stay and send a request. Your host has 12 hours to answer, never past check-in. Once they confirm, you pay the host directly.'
 			},
 			{
 				question: 'What if my host declines or does not answer?',
-				answer: 'The request ends and you are not charged.'
+				answer: 'The request ends and your dates are free again.'
 			},
 			{
 				question: 'Do guests pay a service fee?',
 				answer: 'No. Guests pay no platform fee.'
 			},
 			{
-				question: 'Is there a cleaning fee?',
+				question: 'How do I pay?',
 				answer:
-					'Some hosts charge one. You see it in your price before you book, and you get it back by sending a photo of each chore. Your host keeps the share for a chore with no photo or a photo they reject.'
+					'Better Guests does not take payment. After your host confirms, you pay the host directly.'
 			},
 			{
 				question: 'Where do I find my booking?',
@@ -37,47 +36,16 @@ export const FAQ_TOPICS: readonly FaqTopic[] = [
 		questions: [
 			{
 				question: 'How do I cancel a booking?',
-				answer:
-					'Open the booking under Trips and choose Cancel booking. You see your refund before you confirm.'
-			},
-			{
-				question: 'How much do I get back if I cancel?',
-				answer:
-					'You get a full refund within 4 hours of approval, or 5 or more days before check-in. After that you get half back. A cleaning fee is always refunded in full when you cancel. There is no automatic refund after check-in. Entry details show from 48 hours before check-in, so after a last-minute booking you get them once free cancellation has ended.'
+				answer: 'Open the booking under Trips and choose Cancel booking.'
 			},
 			{
 				question: 'What if my host cancels?',
-				answer: 'You get back everything you paid.'
+				answer: 'Your booking is cancelled. Pick other dates or another stay.'
 			},
 			{
 				question: 'I cannot get in, or the place is not as described. What do I do?',
 				answer:
-					'Open the booking under Trips and choose Report a problem. You can do this from check-in until 24 hours after. Our team reviews it, and the host payout waits until then.'
-			}
-		]
-	},
-	{
-		id: 'cashback',
-		title: 'Money back',
-		questions: [
-			{
-				question: 'How do I earn money back?',
-				answer: `Verified guests can do optional checkout tasks and send a photo of each one. Hosts set the chores and amounts, and each listing shows them. The standard is $${BUNDLE_AMOUNT} for each finished bundle, up to $${MAX_BACK} per stay. It is never more than 25% of what you paid. If you paid a cleaning fee, the chores earn back that fee instead, split evenly between them, with no 25% limit.`
-			},
-			{
-				question: 'When are task photos due?',
-				answer:
-					'Photos open on checkout day and close 24 hours after checkout. Your trip shows the exact times.'
-			},
-			{
-				question: 'When do I get the money?',
-				answer:
-					'Your host has 72 hours after checkout to reject a photo, with a reason. After review closes, cash back is refunded to the card you paid with.'
-			},
-			{
-				question: 'Do I have to do the tasks?',
-				answer:
-					'No. Without a cleaning fee, skipping them costs you nothing. With a cleaning fee, your host keeps the share for each chore you skip.'
+					'Open the booking under Trips and choose Report a problem. You can do this from check-in until 24 hours after. Our team reviews it.'
 			}
 		]
 	},
@@ -101,7 +69,7 @@ export const FAQ_TOPICS: readonly FaqTopic[] = [
 			{
 				question: 'How do I delete my account?',
 				answer:
-					'Open Settings from your profile menu and choose Delete account. You can delete once your payments are finished. This cannot be undone. If the option is turned off, contact support.'
+					'Open Settings from your profile menu and choose Delete account. This cannot be undone. If the option is turned off, contact support.'
 			}
 		]
 	},
@@ -111,18 +79,12 @@ export const FAQ_TOPICS: readonly FaqTopic[] = [
 		questions: [
 			{
 				question: 'What does hosting cost?',
-				answer:
-					'We take 8% plus 30¢ from the host payout. On a stay with a cleaning fee, it applies to what you keep after the fee share goes back to your guest.'
-			},
-			{
-				question: 'When am I paid?',
-				answer:
-					'You are paid after review closes, 72 hours after checkout. Your payout is what the guest paid, minus our fee and any cash back or returned cleaning fee. Set up payouts from your hosting dashboard.'
+				answer: 'Listing is free. You pay 5% of each confirmed booking, billed to you.'
 			},
 			{
 				question: 'What happens if I cancel a booking?',
 				answer:
-					'Your guest gets a full refund and the dates stay blocked. Three cancellations in 12 months pause the listing.'
+					'Your guest is told right away and the dates stay blocked. Three cancellations in 12 months pause the listing.'
 			}
 		]
 	},

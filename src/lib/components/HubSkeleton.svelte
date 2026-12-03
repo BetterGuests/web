@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { Skeleton } from '#lib/brand/index.ts';
 	import HubDetailSkeleton from '#lib/components/HubDetailSkeleton.svelte';
-	import { hubSkeletonIsWide, type HubSkeletonView } from '#lib/stays/hubSkeleton.ts';
+	import type { HubSkeletonView } from '#lib/stays/hubSkeleton.ts';
 
 	let { view }: { view: HubSkeletonView } = $props();
 
 	const RAIL_TILES = [1, 2, 3, 4];
-	const railed = $derived(!hubSkeletonIsWide(view) && view !== 'overview');
+	const railed = $derived(view !== 'overview');
 </script>
 
 <div class="hub" role="status" aria-label="Loading hosting">

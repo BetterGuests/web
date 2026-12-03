@@ -18,7 +18,6 @@
 
 	const STATUS_LABELS: Record<BookingDetail['status'], string> = {
 		requested: 'Waiting for the host',
-		pending: 'Ready to pay',
 		confirmed: 'Confirmed',
 		completed: 'Finished',
 		declined: 'Declined',

@@ -1,18 +1,12 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { formatMoney } from '#lib/api/bookings.ts';
 	import { getListingReviews } from '#lib/api/reviews.ts';
-	import { getPayoutActivity } from '#lib/cashback/payouts.ts';
 	import GuestsToReview from '#lib/components/GuestsToReview.svelte';
 	import HostListingWidget from '#lib/components/HostListingWidget.svelte';
 	import HostNeeds from '#lib/components/HostNeeds.svelte';
 	import HostStats from '#lib/components/HostStats.svelte';
-	import PhotosWaitingCard from '#lib/components/PhotosWaitingCard.svelte';
 	import PmsPrompt from '#lib/components/PmsPrompt.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
-	import type { PayoutActivity } from '#lib/payouts/activity.ts';
-	import { pendingCents } from '#lib/payouts/activity.ts';
 	import { localDay, todayBoard } from '#lib/stays/hostDashboard.ts';
 	import { getHostHub } from '#lib/stays/hostHub.ts';
 	import { forListing, listingStats, overallRating } from '#lib/stays/listingStats.ts';
@@ -22,23 +16,13 @@
 	const today = localDay(new Date());
 	const UNKNOWN = '–';
 
-	let activity = $state.raw<PayoutActivity | null>(null);
 	let reviews = $state.raw<Record<string, ListingReviews>>({});
 
 	const requests = $derived(todayBoard(hub.bookings, today).requests);
-	const pending = $derived(activity?.stays ?? []);
-	const total = $derived(listingStats(hub.bookings, pending, today));
+	const total = $derived(listingStats(hub.bookings, today));
 	const rating = $derived(overallRating(Object.values(reviews)));
-	const currency = $derived(activity?.currency ?? total.currency);
+	const currency = $derived(total.currency);
 	const stats = $derived([
-		{
-			label: 'Total payouts',
-			value: activity ? formatMoney(activity.sentCents, currency) : UNKNOWN
-		},
-		{
-			label: 'Pending payouts',
-			value: activity ? formatMoney(pendingCents(activity), currency) : UNKNOWN
-		},
 		{ label: 'Nights booked ahead', value: String(total.nightsAhead) },
 		{ label: 'Upcoming stays', value: String(total.upcoming) },
 		{ label: 'Requests waiting', value: String(total.requests) },
@@ -47,17 +31,6 @@
 			value: rating.count ? `${rating.average.toFixed(1)} (${rating.count})` : UNKNOWN
 		}
 	]);
-
-	onMount(() => {
-		getPayoutActivity().then(
-			(found) => {
-				activity = found;
-			},
-			() => {
-				activity = null;
-			}
-		);
-	});
 
 	$effect(() => {
 		const ids = hub.listings.map((listing) => listing.id);
@@ -87,7 +60,6 @@
 {/if}
 <HostNeeds {requests} />
 <div class="todo">
-	<PhotosWaitingCard />
 	<GuestsToReview />
 </div>
 {#if hub.listings.length > 0}
@@ -96,14 +68,13 @@
 			<li>
 				<HostListingWidget
 					{listing}
-					stats={listingStats(forListing(hub.bookings, listing.id), pending, today)}
+					stats={listingStats(forListing(hub.bookings, listing.id), today)}
 					reviews={reviews[listing.id] ?? null}
 				/>
 			</li>
 		{/each}
 	</ul>
 	<p class="links">
-		<a href={resolve('/hosting/payouts')}>Payout settings</a>
 		<a href={resolve('/hosting/new')}>Create listing</a>
 	</p>
 {:else}

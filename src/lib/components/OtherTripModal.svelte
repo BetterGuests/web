@@ -1,14 +1,11 @@
 <script lang="ts">
 	import { formatRange, type BookingDetail } from '#lib/api/bookings.ts';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
-	import { formatCents } from '#lib/checkout/errors.ts';
-	import { cancelChoice } from '#lib/checkout/otherTrip.ts';
-	import type { CancellationOptions } from '#lib/trips/types.ts';
 
 	interface Props {
 		open: boolean;
 		trip: BookingDetail;
-		paid: CancellationOptions | null;
+		canCancel: boolean;
 		busy?: boolean;
 		error?: string;
 		oncancel: () => void;
@@ -18,26 +15,28 @@
 	let {
 		open = $bindable(false),
 		trip,
-		paid,
+		canCancel,
 		busy = false,
 		error = '',
 		oncancel,
 		onkeep
 	}: Props = $props();
 
-	const choice = $derived(
-		cancelChoice(paid, (cents) => formatCents(cents, paid?.currency ?? trip.currency))
+	const outcome = $derived(
+		canCancel
+			? 'Cancel it to request the new dates.'
+			: 'It can no longer be cancelled, so pick other dates.'
 	);
 </script>
 
 <ConfirmDelete
 	bind:open
 	title="You already have a trip"
-	message={`${trip.listingTitle}, ${formatRange(trip.startsOn, trip.endsOn)}.\nCancel it to book the new dates.\n${choice.outcome}`}
+	message={`${trip.listingTitle}, ${formatRange(trip.startsOn, trip.endsOn)}.\n${outcome}`}
 	confirmLabel="Cancel that trip and continue"
 	cancelLabel="Keep that trip"
 	busyLabel="Cancelling…"
-	hideConfirm={!choice.canCancel}
+	hideConfirm={!canCancel}
 	{busy}
 	{error}
 	onconfirm={oncancel}

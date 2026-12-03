@@ -15,7 +15,6 @@
 	const SMALLEST_RADIUS_PX = 230;
 	const LARGEST_RADIUS_PX = 540;
 	const PRELOAD_MARGIN = '240px';
-	const WATCHED_SHARE = 0.6;
 	const HOLD_BUZZ_MS = 12;
 	const SPIN_RESUME_MS = 1200;
 
@@ -23,7 +22,6 @@
 	let size = $state<{ width: number; radius: number }>();
 	let globe = $state<COETMap>();
 	let pills = $state<GlobePill[]>([]);
-	let watching = $state(false);
 	let holding = $state(false);
 	let spin: GlobeSpin | undefined;
 
@@ -59,21 +57,7 @@
 	});
 
 	$effect(() => {
-		if (!frame) return;
-		const watcher = new IntersectionObserver(
-			(entries) => {
-				watching = entries.some((entry) => entry.isIntersecting);
-			},
-			{ threshold: WATCHED_SHARE }
-		);
-		watcher.observe(frame);
-		return () => {
-			watcher.disconnect();
-		};
-	});
-
-	$effect(() => {
-		if (!globe || !watching || prefersReducedMotion()) return;
+		if (!globe || prefersReducedMotion()) return;
 		return loopExampleJoins(globe);
 	});
 

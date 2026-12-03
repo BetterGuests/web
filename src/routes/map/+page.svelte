@@ -35,8 +35,13 @@
 	import { MapTilt } from '#lib/stays/mapTilt.svelte.ts';
 	import { DEFAULT_FILTERS, countActiveFilters, matchesFilters } from '#lib/stays/stayFilters.ts';
 	import { filterKey, filtersFromParams } from '#lib/stays/smartSearch.ts';
-	import { formatMoney } from '#lib/cashback/bundles.ts';
-	import { formatUsd, nightlyPrice, nightlyWas, savingLabel } from '#lib/stays/stayPricing.ts';
+	import {
+		formatDollars,
+		formatUsd,
+		nightlyPrice,
+		nightlyWas,
+		savingLabel
+	} from '#lib/stays/stayPricing.ts';
 
 	interface Props {
 		data: PageData;
@@ -754,9 +759,7 @@
 		isNew={isNewListing(stay)}
 		price={stay.total === null ? undefined : formatUsd(nightlyPrice(stay))}
 		was={stay.totalWas === null ? undefined : formatUsd(nightlyWas(stay))}
-		priceUnit={stay.cleaningFee > 0
-			? `night + ${formatMoney(stay.cleaningFee)} cleaning fee`
-			: 'night'}
+		priceUnit="night"
 		saving={savingLabel(stay) || undefined}
 		badge={stay.badge}
 		favorite={isSaved(stay.id)}

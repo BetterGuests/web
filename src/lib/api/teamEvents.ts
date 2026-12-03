@@ -1,12 +1,9 @@
 import { api } from '#lib/api/api.ts';
-import { isRecord, readArray, readNumber, readString } from '#lib/api/json.ts';
+import { isRecord, readArray, readString } from '#lib/api/json.ts';
 import type { TeamEvent, TeamEventKind } from '#lib/admin/feed.ts';
 
 const KINDS: readonly TeamEventKind[] = [
 	'booking_requested',
-	'payment_held',
-	'payment_succeeded',
-	'payment_failed',
 	'booking_cancelled',
 	'stay_reported',
 	'review_posted',
@@ -33,8 +30,6 @@ function parseEvent(raw: unknown): TeamEvent | null {
 		listingTitle: readString(raw, 'listing_title'),
 		city: readString(raw, 'city'),
 		spot: lat !== null && lon !== null ? { lat, lon } : null,
-		amountCents: readNumber(raw, 'amount_cents'),
-		currency: readString(raw, 'currency'),
 		guestAccountId: readString(raw, 'guest_account_id'),
 		detail: readString(raw, 'detail')
 	};

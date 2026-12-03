@@ -39,13 +39,12 @@ void test('counts requests and the stays still to come', () => {
 		[
 			stay('requested', '2026-12-05', '2026-12-06'),
 			stay('confirmed', '2026-12-01', '2026-12-03'),
-			stay('pending', '2026-12-08', '2026-12-09'),
 			stay('confirmed', '2026-11-01', '2026-11-03')
 		],
 		'2026-11-27'
 	);
 	assert.equal(summary.requests, 1);
-	assert.equal(summary.upcoming, 2);
+	assert.equal(summary.upcoming, 1);
 });
 
 void test('past month adds paid stays that started in the last 30 days, across months', () => {

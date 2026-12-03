@@ -1,4 +1,3 @@
-import { formatMoney } from '#lib/cashback/bundles.ts';
 import { isNewListing } from '#lib/stays/newListing.ts';
 import type { PhotoTourSection, Stay, StayTileFields } from '#lib/stays/types.ts';
 
@@ -7,6 +6,16 @@ export const SAMPLE_NIGHTS = 3;
 const MEMBER_SAVING_SENTENCE = 'as a member';
 const MAX_TILE_PHOTOS = 8;
 const CENTS_PER_DOLLAR = 100;
+
+export function formatDollars(amount: number): string {
+	const whole = Number.isInteger(Math.round(amount * CENTS_PER_DOLLAR) / CENTS_PER_DOLLAR);
+	return amount.toLocaleString('en-US', {
+		style: 'currency',
+		currency: 'USD',
+		minimumFractionDigits: whole ? 0 : 2,
+		maximumFractionDigits: 2
+	});
+}
 
 export function formatUsd(amount: number): string {
 	return `$${Math.round(amount).toLocaleString('en-US')}`;
@@ -27,8 +36,7 @@ export function exactNightly(stay: Stay): number {
 
 export function stayCharge(stay: Stay, nights: number): number {
 	if (nights < 1) return 0;
-	const nightsCents = Math.round(exactNightly(stay) * CENTS_PER_DOLLAR) * nights;
-	return (nightsCents + Math.round(stay.cleaningFee * CENTS_PER_DOLLAR)) / CENTS_PER_DOLLAR;
+	return (Math.round(exactNightly(stay) * CENTS_PER_DOLLAR) * nights) / CENTS_PER_DOLLAR;
 }
 
 export function savingPercent(stay: Stay): number {
@@ -48,7 +56,6 @@ export function photoTour(stay: Stay): PhotoTourSection[] {
 export function tileFields(stay: Stay): StayTileFields {
 	const percent = savingPercent(stay);
 	const discounted = stay.total !== null && stay.totalWas !== null && stay.totalWas > stay.total;
-	const feeNote = stay.cleaningFee > 0 ? ' with cleaning fee' : '';
 	return {
 		imageUrl: stay.cardPhotos[0],
 		images: stay.cardPhotos.slice(0, MAX_TILE_PHOTOS),
@@ -56,11 +63,8 @@ export function tileFields(stay: Stay): StayTileFields {
 		price:
 			stay.total === null
 				? undefined
-				: `${formatMoney(stayCharge(stay, SAMPLE_NIGHTS))} for ${SAMPLE_NIGHTS} nights${feeNote}`,
-		was:
-			discounted && stay.totalWas !== null
-				? formatMoney(stay.totalWas + stay.cleaningFee)
-				: undefined,
+				: `${formatDollars(stayCharge(stay, SAMPLE_NIGHTS))} for ${SAMPLE_NIGHTS} nights`,
+		was: discounted && stay.totalWas !== null ? formatDollars(stay.totalWas) : undefined,
 		saving: percent > 0 ? `Get up to ${percent}% off` : undefined,
 		rating: stay.rating,
 		reviewCount: stay.reviewCount,

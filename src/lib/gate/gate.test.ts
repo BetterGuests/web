@@ -45,7 +45,7 @@ void test('a gated site offers only links that lead somewhere past no gate', () 
 void test('a locked site answers a shared listing link without opening the listing page', () => {
 	assert.equal(isShareableWhileLocked('/stays/abc'), true);
 	assert.equal(isOpenWhileLocked('/stays/abc'), false);
-	for (const path of ['/stays', '/stays/', '/stays/abc/edit', '/map', '/checkout']) {
+	for (const path of ['/stays', '/stays/', '/stays/abc/edit', '/map', '/request']) {
 		assert.equal(isShareableWhileLocked(path), false, path);
 	}
 });

@@ -18,14 +18,13 @@ Named rule sets are used because `--config auto` requires sending usage data.
 
 Known false positives (reviewed November 2026):
 
-| Rule                             | Where                                         | Why it's fine                              |
-| -------------------------------- | --------------------------------------------- | ------------------------------------------ |
-| `express_open_redirect`          | `hooks.server.ts`                             | Redirects to fixed same-site paths         |
-| `node_password`                  | `lib/server/pass.ts`, `lib/ui/sandSound.ts`   | HMAC of the gate password; a variable name |
-| `node_secret`                    | `checkout/paymentReturn.test.ts`              | Fake value in a test                       |
-| `node_insecure_random_generator` | realtime reconnect, animations, QR art        | `Math.random()` not used for security      |
-| `regex_dos`                      | `cashbackCelebration.ts`, `liveChatConfig.ts` | Simple anchored patterns                   |
-| `node_timing_attack`             | `stays/messageChips.ts`                       | Compares on-screen labels, not secrets     |
+| Rule                             | Where                                       | Why it's fine                              |
+| -------------------------------- | ------------------------------------------- | ------------------------------------------ |
+| `express_open_redirect`          | `hooks.server.ts`                           | Redirects to fixed same-site paths         |
+| `node_password`                  | `lib/server/pass.ts`, `lib/ui/sandSound.ts` | HMAC of the gate password; a variable name |
+| `node_insecure_random_generator` | realtime reconnect, animations, QR art      | `Math.random()` not used for security      |
+| `regex_dos`                      | `liveChatConfig.ts`                         | Simple anchored pattern                    |
+| `node_timing_attack`             | `stays/messageChips.ts`                     | Compares on-screen labels, not secrets     |
 
 Also search for unsafe HTML whenever components change:
 
@@ -76,6 +75,6 @@ All member data comes from the API, so cross-account protection is tested there
 
 ## 5. Staging-only checks
 
-With the owner's OK: real Clerk sign-in and sign-out, Stripe test-card checkout,
+With the owner's OK: real Clerk sign-in and sign-out, host billing card setup,
 the ID check on `/verify/id`, headers added by Railway or
 Cloudflare, and a report-only Content Security Policy before enforcing one.

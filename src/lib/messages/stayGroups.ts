@@ -9,7 +9,6 @@ export interface ListingGroup {
 
 const STATUS_LABELS: Record<ConversationStay['status'], string> = {
 	requested: 'Requested',
-	pending: 'Awaiting payment',
 	confirmed: 'Confirmed',
 	completed: 'Completed',
 	cancelled: 'Canceled',

@@ -15,8 +15,6 @@
 	import { ClerkProvider } from 'svelte-clerk';
 	import { setApiBaseUrl } from '#lib/api/api.ts';
 	import AuthCelebration from '#lib/components/AuthCelebration.svelte';
-	import CashBackCelebration from '#lib/components/CashBackCelebration.svelte';
-	import ChargedNotice from '#lib/components/ChargedNotice.svelte';
 	import AuthOverlay from '#lib/components/AuthOverlay.svelte';
 	import BottomBar from '#lib/components/BottomBar.svelte';
 	import CookieNotice from '#lib/components/CookieNotice.svelte';
@@ -101,8 +99,6 @@
 		<CookieNotice />
 		<AuthOverlay />
 		<AuthCelebration />
-		<CashBackCelebration />
-		<ChargedNotice />
 		<SaveToWishlist />
 		<GuideOverlay />
 		<VerifiedBadgeOverlay />

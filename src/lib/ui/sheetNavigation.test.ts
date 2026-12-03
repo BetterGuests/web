@@ -17,10 +17,10 @@ void test('moving between listings and reloading in place is not a sheet', () =>
 	assert.equal(sheetKind({ from: '/stays/1', to: '/stays/2', type: 'link', ...phone }), undefined);
 });
 
-void test('going back from a listing drops it, but moving forward to checkout does not', () => {
+void test('going back from a listing drops it, but moving forward to the request page does not', () => {
 	assert.equal(sheetKind({ from: '/stays/1', to: '/', type: 'popstate', ...desktop }), 'drop');
 	assert.equal(
-		sheetKind({ from: '/stays/1', to: '/checkout', type: 'goto', ...desktop }),
+		sheetKind({ from: '/stays/1', to: '/request', type: 'goto', ...desktop }),
 		undefined
 	);
 });

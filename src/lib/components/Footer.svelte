@@ -48,8 +48,7 @@
 					label: 'List your place'
 				},
 				{ path: '/hosting', href: resolve('/hosting'), label: 'Hosting' },
-				{ path: '/hosting/listings', href: resolve('/hosting/listings'), label: 'Listings' },
-				{ path: '/hosting/payouts', href: resolve('/hosting/payouts'), label: 'Payouts' }
+				{ path: '/hosting/listings', href: resolve('/hosting/listings'), label: 'Listings' }
 			]
 		},
 		{

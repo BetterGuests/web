@@ -9,29 +9,29 @@ export interface DayAgenda<T> {
 	readonly staying: T[];
 }
 
-const SHOWN: readonly BookingStatus[] = ['requested', 'pending', 'confirmed', 'completed'];
+const SHOWN: readonly BookingStatus[] = ['requested', 'confirmed', 'completed'];
 
 export const DAYS_PER_WEEK = 7;
 
 const shown = <T extends Stay>(bookings: readonly T[]) =>
 	bookings.filter((stay) => SHOWN.includes(stay.status));
 
-const isPaid = (stay: Stay) => stay.status === 'confirmed' || stay.status === 'completed';
+const isBooked = (stay: Stay) => stay.status === 'confirmed' || stay.status === 'completed';
 
 export function dayAgenda<T extends Stay>(bookings: readonly T[], date: string): DayAgenda<T> {
 	const stays = shown(bookings);
-	const paid = stays.filter(isPaid);
+	const booked = stays.filter(isBooked);
 	return {
 		arriving: stays.filter((stay) => stay.startsOn === date),
-		leaving: paid.filter((stay) => stay.endsOn === date),
-		staying: paid.filter((stay) => stay.startsOn < date && stay.endsOn > date)
+		leaving: booked.filter((stay) => stay.endsOn === date),
+		staying: booked.filter((stay) => stay.startsOn < date && stay.endsOn > date)
 	};
 }
 
 export function busyDays(bookings: readonly Stay[]): Set<string> {
 	return new Set(
 		shown(bookings).flatMap((stay) =>
-			isPaid(stay) ? [stay.startsOn, stay.endsOn] : [stay.startsOn]
+			isBooked(stay) ? [stay.startsOn, stay.endsOn] : [stay.startsOn]
 		)
 	);
 }

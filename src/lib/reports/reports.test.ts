@@ -82,7 +82,6 @@ void test('a stay starts at check-in and only for a confirmed or completed booki
 	assert.equal(stayHasStarted('confirmed', checkInAt, after), true);
 	assert.equal(stayHasStarted('completed', checkInAt, after), true);
 	assert.equal(stayHasStarted('requested', checkInAt, after), false);
-	assert.equal(stayHasStarted('pending', checkInAt, after), false);
 	assert.equal(stayHasStarted('cancelled', checkInAt, after), false);
 	assert.equal(stayHasStarted('confirmed', undefined, after), false);
 });

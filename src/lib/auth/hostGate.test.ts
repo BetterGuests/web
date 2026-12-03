@@ -59,8 +59,8 @@ void test('profile and trip return links are unchanged', () => {
 		href: '/account',
 		label: 'Back to my profile'
 	});
-	assert.deepEqual(verifyBackLink('/book/42', true), {
-		href: '/book/42',
+	assert.deepEqual(verifyBackLink('/trips/42', true), {
+		href: '/trips/42',
 		label: 'Back to my trip'
 	});
 });

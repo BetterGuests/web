@@ -15,13 +15,7 @@
 </script>
 
 <div class="detail">
-	{#if view === 'payouts'}
-		{#if heading}<Skeleton height="36px" width="180px" radius="12px" />{/if}
-		<div class="split">
-			<Skeleton height="332px" radius="var(--bg-radius-chip)" />
-			<Skeleton height="220px" radius="var(--bg-radius-chip)" />
-		</div>
-	{:else if view === 'requests'}
+	{#if view === 'requests'}
 		{#if heading}<Skeleton height="36px" width="220px" radius="12px" />{/if}
 		<Skeleton height="330px" radius="var(--bg-radius-card)" />
 	{:else if view === 'reservation'}

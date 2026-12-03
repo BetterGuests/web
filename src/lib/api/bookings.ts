@@ -9,8 +9,7 @@ import {
 } from '#lib/api/json.ts';
 import type { FetchOptions } from '#lib/api/types.ts';
 
-export type BookingStatus =
-	'requested' | 'declined' | 'pending' | 'confirmed' | 'cancelled' | 'completed';
+export type BookingStatus = 'requested' | 'declined' | 'confirmed' | 'cancelled' | 'completed';
 
 export type BookingRole = 'guest' | 'host';
 
@@ -18,7 +17,6 @@ export interface BookingDetail {
 	readonly id: string;
 	readonly listingId: string;
 	readonly status: BookingStatus;
-	readonly paymentStatus: string;
 	readonly role: BookingRole;
 	readonly startsOn: string;
 	readonly endsOn: string;
@@ -29,7 +27,6 @@ export interface BookingDetail {
 	readonly discountPercent?: number;
 	readonly discountCents?: number;
 	readonly guestTier?: string;
-	readonly cleaningFeeCents: number;
 	readonly totalCents: number;
 	readonly currency: string;
 	readonly listingTitle: string;
@@ -50,7 +47,6 @@ export interface BookingDetail {
 const STATUSES: readonly BookingStatus[] = [
 	'requested',
 	'declined',
-	'pending',
 	'confirmed',
 	'cancelled',
 	'completed'
@@ -72,7 +68,6 @@ export function parseBooking(raw: unknown): BookingDetail {
 		id: readString(raw, 'id'),
 		listingId: readString(raw, 'listing_id'),
 		status: parseStatus(readString(raw, 'status')),
-		paymentStatus: readString(raw, 'payment_status'),
 		role: readString(raw, 'role') === 'host' ? 'host' : 'guest',
 		startsOn: dateOnly(readString(raw, 'starts_on')),
 		endsOn: dateOnly(readString(raw, 'ends_on')),
@@ -87,7 +82,6 @@ export function parseBooking(raw: unknown): BookingDetail {
 		discountPercent: readOptionalNumber(raw, 'discount_percent'),
 		discountCents: readOptionalNumber(raw, 'discount_cents'),
 		guestTier: readOptionalString(raw, 'guest_tier'),
-		cleaningFeeCents: readNumber(raw, 'cleaning_fee_cents'),
 		totalCents: readNumber(raw, 'total_cents'),
 		currency: readString(raw, 'currency', 'USD'),
 		listingTitle: readString(raw, 'listing_title'),

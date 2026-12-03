@@ -131,10 +131,7 @@ export interface StayReport {
 	readonly bookingId: string;
 	readonly listingTitle: string;
 	readonly details: string;
-	readonly amountCents: number;
 	readonly resolved: boolean;
-	readonly refundFailed: boolean;
-	readonly refundCents: number;
 	readonly note: string;
 	readonly createdAt: string;
 }
@@ -142,7 +139,6 @@ export interface StayReport {
 export interface TeamStayReport extends StayReport {
 	readonly guestName: string;
 	readonly hostName: string;
-	readonly cleaningFeeCents: number;
 	readonly canDecide: boolean;
 	readonly resolvedAt?: string;
 }
@@ -152,19 +148,10 @@ export type CancelledBy = 'guest' | 'host' | 'expired' | 'team';
 export interface CancellationOptions {
 	readonly role: TripRole;
 	readonly canCancel: boolean;
-	readonly amountCents: number;
-	readonly cleaningFeeCents?: number;
-	readonly refundCents: number;
-	readonly currency: string;
-	readonly freeUntil?: string;
 	readonly canReport: boolean;
 	readonly reportClosesAt?: string;
 	readonly cancellation?: {
 		readonly cancelledBy: CancelledBy;
-		readonly refundCents: number;
-		readonly refunded: boolean;
-		readonly refundFailed: boolean;
-		readonly refundReturned: boolean;
 	};
 	readonly report?: StayReport;
 }
@@ -191,4 +178,10 @@ export interface AdminListing {
 	readonly reason: string;
 	readonly hostCancellations: number;
 	readonly coverPhotoUrl: string;
+}
+
+export interface CheckoutActions {
+	readonly checkOut: () => Promise<TripStay>;
+	readonly loadReviews: () => Promise<BookingReviews>;
+	readonly sendReview: (input: ReviewInput) => Promise<void>;
 }

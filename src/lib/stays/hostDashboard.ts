@@ -25,8 +25,8 @@ export interface Month {
 	readonly index: number;
 }
 
-const PAID: readonly BookingStatus[] = ['confirmed', 'completed'];
-const HOLDING: readonly BookingStatus[] = ['requested', 'pending'];
+const BOOKED: readonly BookingStatus[] = ['confirmed', 'completed'];
+const HOLDING: readonly BookingStatus[] = ['requested'];
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
@@ -35,15 +35,14 @@ export function localDay(now: Date): string {
 }
 
 export function todayBoard<T extends Stay>(bookings: readonly T[], today: string): TodayBoard<T> {
-	const paid = bookings.filter((booking) => PAID.includes(booking.status));
+	const booked = bookings.filter((booking) => BOOKED.includes(booking.status));
 	return {
 		requests: bookings.filter((booking) => booking.status === 'requested'),
-		arriving: paid.filter((booking) => booking.startsOn === today),
-		staying: paid.filter((booking) => booking.startsOn < today && booking.endsOn > today),
-		leaving: paid.filter((booking) => booking.endsOn === today),
+		arriving: booked.filter((booking) => booking.startsOn === today),
+		staying: booked.filter((booking) => booking.startsOn < today && booking.endsOn > today),
+		leaving: booked.filter((booking) => booking.endsOn === today),
 		upcoming: bookings.filter(
-			(booking) =>
-				(PAID.includes(booking.status) || booking.status === 'pending') && booking.startsOn > today
+			(booking) => BOOKED.includes(booking.status) && booking.startsOn > today
 		)
 	};
 }
@@ -52,7 +51,7 @@ const covers = (range: Blocked, date: string) => range.startsOn <= date && date 
 
 function dayState(bookings: readonly Stay[], blocks: readonly Blocked[], date: string): DayState {
 	const covering = bookings.filter((booking) => covers(booking, date));
-	if (covering.some((booking) => PAID.includes(booking.status))) return 'booked';
+	if (covering.some((booking) => BOOKED.includes(booking.status))) return 'booked';
 	if (covering.some((booking) => HOLDING.includes(booking.status))) return 'held';
 	return blocks.some((block) => covers(block, date)) ? 'blocked' : 'free';
 }

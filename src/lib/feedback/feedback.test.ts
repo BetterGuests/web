@@ -35,11 +35,10 @@ void test('screenshot keys are noticed and ordinary shortcuts are not', () => {
 
 void test('the step starts on the part of the stay the page belongs to', () => {
 	assert.equal(stepForPath('/stays/abc'), 'booking');
-	assert.equal(stepForPath('/book/abc/pay'), 'booking');
+	assert.equal(stepForPath('/request'), 'booking');
 	assert.equal(stepForPath('/hosting/requests'), 'host_approval');
 	assert.equal(stepForPath('/trips/abc'), 'arrival');
 	assert.equal(stepForPath('/trips/abc/checkout'), 'checkout');
-	assert.equal(stepForPath('/hosting/payouts'), 'payout');
 	assert.equal(stepForPath('/trips'), 'general');
 	assert.equal(stepForPath('/'), 'general');
 });
@@ -57,12 +56,12 @@ void test('blank feedback cannot be sent and sent feedback is trimmed', () => {
 });
 
 void test('team feedback is grouped in the order of a stay and empty steps are left out', () => {
-	const groups = groupByStep([{ step: 'payout' }, { step: 'booking' }, { step: 'payout' }]);
+	const groups = groupByStep([{ step: 'reviews' }, { step: 'booking' }, { step: 'reviews' }]);
 	assert.deepEqual(
 		groups.map((group) => [group.value, group.items.length]),
 		[
 			['booking', 1],
-			['payout', 2]
+			['reviews', 2]
 		]
 	);
 });

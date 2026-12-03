@@ -1,20 +1,12 @@
-import type { BookingRole } from '../api/bookings.ts';
-
 export const REQUEST_CANCELLED = 'Request cancelled';
 export const REPORT_SENT = 'Report sent';
 export const CHECKED_IN = 'You are checked in.';
 export const CHECKED_OUT = 'You are checked out.';
-export const PAYMENT_FAILED = 'Payment failed. Nothing was charged.';
-
-export function bookingCancelledNotice(viewer: BookingRole, refund?: string): string {
-	if (!refund) return 'Booking cancelled.';
-	return viewer === 'host'
-		? `Booking cancelled. Your guest gets ${refund} back.`
-		: `Booking cancelled. ${refund} is on its way back to your card.`;
-}
+export const BOOKING_CANCELLED = 'Booking cancelled.';
+export const REQUEST_SENT = 'Requested';
 
 export function requestDecidedNotice(action: 'approve' | 'decline', guestName: string): string {
 	return action === 'approve'
-		? `Approved. ${guestName} can pay now.`
+		? `Approved. ${guestName} is confirmed.`
 		: `Request from ${guestName} denied.`;
 }

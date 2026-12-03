@@ -9,12 +9,10 @@
 	import { failureOf } from '#lib/api/api.ts';
 	import {
 		fetchListingSetup,
-		setCleaningFee,
 		setMinimumNights,
 		setNightlyPrice,
 		type ListingSetup
 	} from '#lib/api/listingMedia.ts';
-	import { CLEANING_FEE_PROBLEM, cleaningFeeCents } from '#lib/stays/cleaningFee.ts';
 	import { MINIMUM_NIGHTS_PROBLEM, minimumNights } from '#lib/stays/minimumStay.ts';
 	import { Button } from '#lib/brand/index.ts';
 	import ListingStepBar from '#lib/components/ListingStepBar.svelte';
@@ -34,8 +32,6 @@
 	let setup = $state<ListingSetup | null>(null);
 	let price = $state('');
 	let priceMessage = $state('');
-	let fee = $state('');
-	let feeMessage = $state('');
 	let nights = $state('');
 	let nightsMessage = $state('');
 	let saving = $state(false);
@@ -45,7 +41,6 @@
 		try {
 			setup = await fetchListingSetup(listingId);
 			price = priceInput(setup.nightlyCents);
-			fee = priceInput(setup.cleaningFeeCents);
 			nights = String(setup.minimumNights);
 			phase = 'ready';
 		} catch (error) {
@@ -66,7 +61,6 @@
 	async function storePrice(): Promise<boolean> {
 		if (saving || !setup) return false;
 		priceMessage = '';
-		feeMessage = '';
 		nightsMessage = '';
 		const cents = nightlyCents(price);
 		if (cents === null) {
@@ -74,12 +68,6 @@
 			return false;
 		}
 		priceMessage = '';
-		const feeCents = cleaningFeeCents(fee);
-		if (feeCents === null) {
-			feeMessage = CLEANING_FEE_PROBLEM;
-			return false;
-		}
-		feeMessage = '';
 		const stay = minimumNights(nights);
 		if (stay === null) {
 			nightsMessage = MINIMUM_NIGHTS_PROBLEM;
@@ -96,18 +84,9 @@
 		}
 		try {
 			if (stay !== setup.minimumNights) setup = await setMinimumNights(listingId, stay);
-		} catch (error) {
-			nightsMessage = await explain(error);
-			saving = false;
-			return false;
-		}
-		try {
-			if (feeCents !== setup.cleaningFeeCents) {
-				setup = await setCleaningFee(listingId, feeCents);
-			}
 			return true;
 		} catch (error) {
-			feeMessage = await explain(error);
+			nightsMessage = await explain(error);
 			return false;
 		} finally {
 			saving = false;
@@ -180,24 +159,6 @@
 					/>
 				</label>
 				<ErrorToast message={nightsMessage} />
-				<label class="field">
-					<span>Cleaning fee in US dollars (optional)</span>
-					<input
-						type="text"
-						inputmode="decimal"
-						autocomplete="off"
-						aria-invalid={feeMessage ? 'true' : undefined}
-						aria-describedby="fee-terms"
-						placeholder="0"
-						bind:value={fee}
-						oninput={() => (feeMessage = '')}
-					/>
-				</label>
-				<p class="lede" id="fee-terms">
-					Replaces cash back. Guests earn it back with chore photos, and you keep the share for any
-					missing or rejected within 72 hours, minus our fee. Refunded if cancelled.
-				</p>
-				<ErrorToast message={feeMessage} />
 				{#if sheet}
 					<Button variant="secondary" size="md" href={resolve('/hosting/discounts')}>
 						Guest discounts

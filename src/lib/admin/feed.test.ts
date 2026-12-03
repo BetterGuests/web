@@ -15,16 +15,14 @@ const guest: MapMember = {
 	signIns30d: 0
 };
 
-const payment: TeamEvent = {
-	kind: 'payment_succeeded',
+const request: TeamEvent = {
+	kind: 'booking_requested',
 	at: '2026-11-25T10:00:00Z',
-	refId: 'pay-1',
+	refId: 'req-1',
 	listingId: 'listing-1',
 	listingTitle: 'Beach Breeze Inn',
 	city: 'Pompano Beach',
 	spot: { lat: 26.2, lon: -80.1 },
-	amountCents: 40000,
-	currency: 'usd',
 	guestAccountId: 'acct-ava',
 	detail: ''
 };
@@ -37,7 +35,7 @@ const places = {
 
 void test('merges team and Clerk events newest first', () => {
 	const feed = mergeFeed(
-		[payment],
+		[request],
 		[
 			{
 				kind: 'joined',
@@ -55,30 +53,30 @@ void test('merges team and Clerk events newest first', () => {
 	);
 	assert.deepEqual(
 		feed.map((event) => event.kind),
-		['joined', 'payment_succeeded']
+		['joined', 'booking_requested']
 	);
 });
 
-void test('draws a payment from the guest city to the home', () => {
-	const [event] = mergeFeed([payment], [], [guest], places);
+void test('draws a request from the guest city to the home', () => {
+	const [event] = mergeFeed([request], [], [guest], places);
 	assert.ok(event);
 	assert.deepEqual(event.from, { lat: 30.3, lon: -97.7 });
 	assert.deepEqual(event.spot, { lat: 26.2, lon: -80.1 });
-	assert.equal(event.detail, '$400.00');
+	assert.equal(event.detail, '');
 });
 
 void test('filters by category', () => {
-	const [event] = mergeFeed([payment], [], [guest], places);
+	const [event] = mergeFeed([request], [], [guest], places);
 	assert.ok(event);
-	assert.equal(inCategory(event, 'payments'), true);
+	assert.equal(inCategory(event, 'bookings'), true);
 	assert.equal(inCategory(event, 'members'), false);
 	assert.equal(inCategory(event, 'all'), true);
 });
 
 void test('only treats unseen events as new', () => {
-	const later = { ...payment, refId: 'pay-2' };
+	const later = { ...request, refId: 'req-2' };
 	assert.deepEqual(
-		freshEvents([payment], [payment, later]).map((event) => event.refId),
-		['pay-2']
+		freshEvents([request], [request, later]).map((event) => event.refId),
+		['req-2']
 	);
 });

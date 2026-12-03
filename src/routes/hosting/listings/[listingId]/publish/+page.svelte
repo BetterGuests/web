@@ -14,7 +14,6 @@
 		type ListingSetup
 	} from '#lib/api/listingMedia.ts';
 	import { listHostListings } from '#lib/api/hosting.ts';
-	import { fetchChorePlan } from '#lib/api/chores.ts';
 	import { publishListing } from '#lib/api/listings.ts';
 	import { trackConversion } from '#lib/analytics/conversions.ts';
 	import { idCheckPath, needsIdCheck } from '#lib/auth/hostGate.ts';
@@ -22,13 +21,11 @@
 	import { Button } from '#lib/brand/index.ts';
 	import { fireworks } from '#lib/brand/components/celebrate.ts';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
-	import ChoreEditor from '#lib/components/ChoreEditor.svelte';
 	import HouseRulesEditor from '#lib/components/HouseRulesEditor.svelte';
 	import ListingPreview from '#lib/components/ListingPreview.svelte';
 	import ListingStepBar from '#lib/components/ListingStepBar.svelte';
 	import ListingTopBar from '#lib/components/ListingTopBar.svelte';
 	import PublishedCelebration from '#lib/components/PublishedCelebration.svelte';
-	import type { ChoreGroup } from '#lib/stays/chorePlan.ts';
 	import { publishFills } from '#lib/stays/listingBar.ts';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import { markHostListingPublished } from '#lib/stays/hostListings.ts';
@@ -47,7 +44,6 @@
 	let published = $state(false);
 	let publishing = $state(false);
 	let setup = $state<ListingSetup | null>(null);
-	let chorePlan = $state<ChoreGroup[] | null>(null);
 	let headline = $state(LIVE_HEADLINE);
 
 	const blocker = $derived(setup ? publishBlocker(setup) : '');
@@ -64,10 +60,6 @@
 		setup = saved;
 	}
 
-	function keepChores(saved: ChoreGroup[]) {
-		chorePlan = saved;
-	}
-
 	async function load() {
 		try {
 			if (needsIdCheck(await getVerificationStatus())) {
@@ -80,7 +72,6 @@
 				if (!left) await goto(resolve('/stays/[id]', { id: listingId }), { replace: true });
 				return;
 			}
-			chorePlan = await fetchChorePlan(listingId).catch(() => null);
 			phase = 'ready';
 		} catch (error) {
 			failure = error;
@@ -222,14 +213,6 @@
 			{#if setup}
 				{#if setup.photos.length}<ListingPreview {setup} />{/if}
 				<HouseRulesEditor {listingId} {setup} onsaved={keepSetup} />
-				{#if chorePlan}
-					<ChoreEditor
-						{listingId}
-						plan={chorePlan}
-						cleaningFeeCents={setup.cleaningFeeCents}
-						onsaved={keepChores}
-					/>
-				{/if}
 			{/if}
 		{/if}
 	</main>

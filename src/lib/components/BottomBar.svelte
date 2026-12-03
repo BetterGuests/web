@@ -11,7 +11,6 @@
 	const PHOTO_SIZE = 26;
 	const HIDDEN_PREFIXES = [
 		'/stays/',
-		'/book',
 		'/sign-in',
 		'/sign-up',
 		'/verify',

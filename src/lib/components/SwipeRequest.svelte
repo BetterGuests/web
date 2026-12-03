@@ -121,12 +121,6 @@
 		)}
 	</p>
 	{#if given}<p class="meta">{given}</p>{/if}
-	{#if request.cleaningFeeCents > 0}
-		<p class="meta">
-			Includes a {formatMoney(request.cleaningFeeCents, request.currency)} cleaning fee, refunded for
-			chore photos you do not reject.
-		</p>
-	{/if}
 	<ErrorToast message={error} />
 
 	{#if rejecting}
@@ -140,7 +134,7 @@
 					maxlength={MAX_DECLINE_REASON}
 					required></textarea>
 			</label>
-			<p class="meta">{request.guestName} will see this. Their card hold is released.</p>
+			<p class="meta">{request.guestName} will see this. Those dates open again.</p>
 			<div class="actions">
 				<Button
 					type="submit"

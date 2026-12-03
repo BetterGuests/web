@@ -14,7 +14,6 @@
 
 	const highlights = [
 		{ art: '/icons/id-card.webp', title: 'Guest ID verification' },
-		{ art: '/icons/money-bag.webp', title: 'Up to $150 back', detail: 'For checkout jobs' },
 		{ art: '/icons/key-tag.png', title: 'Hosts approve each request' }
 	];
 </script>
@@ -39,7 +38,6 @@
 				<img src={item.art} alt="" width="48" height="48" />
 				<span>
 					<strong>{item.title}</strong>
-					{#if item.detail}<small>{item.detail}</small>{/if}
 				</span>
 			</li>
 		{/each}
@@ -108,11 +106,6 @@
 		font-size: 15px;
 		font-weight: 500;
 	}
-	small {
-		color: var(--bg-ink-2);
-		font-size: 13px;
-		font-weight: 500;
-	}
 	@media (prefers-reduced-motion: no-preference) {
 		.stage {
 			animation: reel-in 1100ms cubic-bezier(0.16, 1, 0.3, 1) 420ms both;
@@ -125,9 +118,6 @@
 		}
 		li:nth-child(2) {
 			animation-delay: 1020ms;
-		}
-		li:nth-child(3) {
-			animation-delay: 1140ms;
 		}
 	}
 	@keyframes reel-in {

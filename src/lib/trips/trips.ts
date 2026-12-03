@@ -22,7 +22,7 @@ export const US_TIME_ZONES: readonly { value: string; label: string }[] = [
 
 type Trip = Pick<BookingDetail, 'status' | 'startsOn' | 'endsOn' | 'role'>;
 
-const OPEN_STATUSES: readonly BookingDetail['status'][] = ['requested', 'pending', 'confirmed'];
+const OPEN_STATUSES: readonly BookingDetail['status'][] = ['requested', 'confirmed'];
 
 export function isOpenTrip(trip: Pick<BookingDetail, 'status' | 'endsOn'>, today: string): boolean {
 	return OPEN_STATUSES.includes(trip.status) && trip.endsOn >= today;
@@ -58,9 +58,6 @@ export function notificationPath(
 ): string {
 	if (notification.kind === 'report_filed') return '/admin/stay-reports';
 	if (notification.kind === 'user_report_filed') return '/admin/user-reports';
-	if (['payment_disputed', 'refund_failed', 'refund_outside_app'].includes(notification.kind)) {
-		return '/admin/payouts';
-	}
 	if (notification.kind === 'identity_review') return '/admin/identity';
 	if (notification.kind === 'id_expiring' || notification.kind === 'identity_in_review') {
 		return '/verify';
@@ -73,10 +70,6 @@ export function notificationPath(
 			? `/hosting/reservations/${notification.bookingId}`
 			: '/hosting/requests';
 	}
-	if (notification.kind.startsWith('payout_')) return '/hosting/payouts';
-	if (notification.kind === 'photo_retake')
-		return `/trips/${notification.bookingId}/checkout?from=photos`;
-	if (notification.kind === 'photos_waiting') return '/hosting/reviews-waiting';
 	if (notification.kind === 'review_invite' || notification.kind === 'review_published') {
 		return `/reviews/${notification.bookingId}`;
 	}

@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { cancelWarning, hasStarted, type SuspendedBooking } from '#lib/admin/bans.ts';
 	import { cancelSuspendedBooking, liftBan, listBans, type AccountBan } from '#lib/api/bans.ts';
-	import { formatMoney, formatRange } from '#lib/api/bookings.ts';
+	import { formatRange } from '#lib/api/bookings.ts';
 	import { Button, Skeleton } from '#lib/brand/index.ts';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import DashboardPage from '#lib/components/DashboardPage.svelte';
@@ -46,7 +46,7 @@
 		ask({
 			title: `Lift the ban on ${ban.name}?`,
 			message:
-				'They can sign in again, listings paused by the ban reopen and held payouts resume. Cancelled bookings stay cancelled.',
+				'They can sign in again, listings paused by the ban reopen. Cancelled bookings stay cancelled.',
 			label: 'Lift ban',
 			done: 'Ban lifted.',
 			run: () => liftBan(ban.id)
@@ -56,7 +56,7 @@
 	function askToCancel(booking: SuspendedBooking) {
 		ask({
 			title: 'Cancel this booking?',
-			message: cancelWarning(booking, formatMoney(booking.paidCents, 'usd')),
+			message: cancelWarning(booking),
 			label: 'Cancel booking',
 			done: 'Booking cancelled.',
 			run: () => cancelSuspendedBooking(booking.id)
@@ -127,9 +127,7 @@
 										<span class="meta">
 											{formatRange(booking.startsOn, booking.endsOn)} · as {booking.bannedIsHost
 												? 'host'
-												: 'guest'} · {booking.paidCents > 0
-												? `paid ${formatMoney(booking.paidCents, 'usd')}`
-												: 'not charged'}
+												: 'guest'}
 										</span>
 									</span>
 									{#if hasStarted(booking, today)}

@@ -45,7 +45,7 @@ void test('stay dates are read as calendar days, whatever the time zone', () => 
 		bookingId: 'b',
 		startsOn: '2026-11-28',
 		endsOn: '2026-12-02',
-		status: 'pending'
+		status: 'requested'
 	});
-	assert.equal(plain(line), 'Nov 28 – Dec 2 · Awaiting payment');
+	assert.equal(plain(line), 'Nov 28 – Dec 2 · Requested');
 });

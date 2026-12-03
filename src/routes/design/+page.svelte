@@ -22,7 +22,6 @@
 		Banner,
 		confetti,
 		fireworks,
-		moneyRain,
 		prefersReducedMotion
 	} from '#lib/brand/index.ts';
 
@@ -229,29 +228,12 @@
 	];
 
 	let confirmEl = $state<HTMLElement>();
-	let tasks = $state([
-		{ id: 'strip_beds', label: 'Strip the beds', amount: 69.75, done: false },
-		{ id: 'take_out_trash', label: 'Take out the trash', amount: 69.75, done: false },
-		{ id: 'run_dishwasher', label: 'Run the dishwasher', amount: 34.88, done: false }
-	]);
-	const fmt = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-	const earned = $derived(tasks.filter((t) => t.done).reduce((sum, t) => sum + t.amount, 0));
-	const total = $derived(tasks.reduce((sum, t) => sum + t.amount, 0));
-	const allDone = $derived(tasks.every((t) => t.done));
 	const demoSteps = ['welcome', 'choose', 'code'];
 	let demoStep = $state('choose');
 	let demoModal = $state(false);
 	let demoInvalid = $state(false);
 	let demoCode = $state('');
 	const demoIndex = $derived(demoSteps.indexOf(demoStep));
-
-	function toggleTask(index: number) {
-		const task = tasks[index];
-		if (!task) return;
-		const wasAllDone = allDone;
-		task.done = !task.done;
-		if (!wasAllDone && tasks.every((t) => t.done)) void moneyRain();
-	}
 </script>
 
 <svelte:head>
@@ -603,35 +585,6 @@
 						>Pay $1,480</Button
 					>
 				</div>
-			</div>
-
-			<div class="card demo">
-				<h3 class="serif">Clean-up cash back</h3>
-				<p class="meta">Money floats down once every task is approved.</p>
-				<ul class="tasks">
-					{#each tasks as task, i (task.id)}
-						<li>
-							<label class:done={task.done}>
-								<input
-									type="checkbox"
-									checked={task.done}
-									onchange={() => {
-										toggleTask(i);
-									}}
-								/>
-								<span class="task-label">{task.label}</span>
-								<span class="task-amount">{fmt(task.amount)}</span>
-							</label>
-						</li>
-					{/each}
-				</ul>
-				<p class="earned" aria-live="polite">
-					{#if allDone}
-						<span class="serif earned-figure">{fmt(earned)} back.</span>
-					{:else}
-						<span class="meta">{fmt(earned)} of {fmt(total)} approved</span>
-					{/if}
-				</p>
 			</div>
 
 			<div class="card demo">
@@ -1000,47 +953,5 @@
 	.fit {
 		display: inline-flex;
 		margin-top: 8px;
-	}
-	.tasks {
-		align-self: stretch;
-	}
-	.tasks label {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-		min-height: 56px;
-		box-shadow: 0 -1px 0 var(--bg-hairline);
-		cursor: pointer;
-	}
-	.tasks input {
-		width: 20px;
-		height: 20px;
-		margin: 0;
-		accent-color: var(--bg-primary);
-	}
-	.task-label {
-		flex: 1;
-		font-size: 15px;
-		font-weight: 500;
-	}
-	.done .task-label {
-		color: var(--bg-ink-3);
-	}
-	.task-amount {
-		color: var(--bg-ink-3);
-		font-size: 15px;
-		font-weight: 500;
-		font-variant-numeric: tabular-nums;
-	}
-	.done .task-amount {
-		color: var(--bg-verified-ink);
-	}
-	.earned {
-		margin: 4px 0 0;
-	}
-	.earned-figure {
-		font-size: 40px;
-		line-height: 1;
-		font-variant-numeric: tabular-nums;
 	}
 </style>

@@ -3,9 +3,6 @@ import type { MapMember, MemberEvent } from '#lib/admin/userMap.ts';
 
 export type TeamEventKind =
 	| 'booking_requested'
-	| 'payment_held'
-	| 'payment_succeeded'
-	| 'payment_failed'
 	| 'booking_cancelled'
 	| 'stay_reported'
 	| 'review_posted'
@@ -21,15 +18,13 @@ export interface TeamEvent {
 	readonly listingTitle: string;
 	readonly city: string;
 	readonly spot: Coordinates | null;
-	readonly amountCents: number;
-	readonly currency: string;
 	readonly guestAccountId: string;
 	readonly detail: string;
 }
 
 export type FeedKind = TeamEventKind | 'joined' | 'signed_in';
-export type FeedCategory = 'members' | 'bookings' | 'payments' | 'reviews' | 'listings' | 'reports';
-export type FeedTone = 'member' | 'booking' | 'money' | 'alert' | 'listing';
+export type FeedCategory = 'members' | 'bookings' | 'reviews' | 'listings' | 'reports';
+export type FeedTone = 'member' | 'booking' | 'alert' | 'listing';
 
 export interface FeedEvent {
 	readonly id: string;
@@ -61,9 +56,6 @@ export const KIND_INFO: Record<FeedKind, KindInfo> = {
 		firework: false
 	},
 	booking_cancelled: { label: 'Cancelled', category: 'bookings', tone: 'alert', firework: false },
-	payment_held: { label: 'Card held', category: 'payments', tone: 'money', firework: false },
-	payment_succeeded: { label: 'Payment', category: 'payments', tone: 'money', firework: true },
-	payment_failed: { label: 'Payment failed', category: 'payments', tone: 'alert', firework: false },
 	review_posted: { label: 'Review', category: 'reviews', tone: 'listing', firework: false },
 	listing_published: {
 		label: 'Listing live',
@@ -80,7 +72,6 @@ export const FEED_FILTERS: readonly { value: 'all' | FeedCategory; label: string
 	{ value: 'all', label: 'All events' },
 	{ value: 'members', label: 'Members' },
 	{ value: 'bookings', label: 'Bookings' },
-	{ value: 'payments', label: 'Payments' },
 	{ value: 'reviews', label: 'Reviews' },
 	{ value: 'listings', label: 'Listings' },
 	{ value: 'reports', label: 'Reports' }
@@ -93,20 +84,10 @@ const DOCUMENT_LABELS: Record<string, string> = {
 	property_tax_bill: 'Property tax bill'
 };
 
-function money(cents: number, currency: string): string {
-	if (!cents) return '';
-	return new Intl.NumberFormat('en-US', {
-		style: 'currency',
-		currency: (currency || 'usd').toUpperCase()
-	}).format(cents / 100);
-}
-
 function teamDetail(event: TeamEvent): string {
 	switch (event.kind) {
 		case 'booking_cancelled':
-			return [money(event.amountCents, event.currency), `by ${event.detail}`]
-				.filter(Boolean)
-				.join(' · ');
+			return `by ${event.detail}`;
 		case 'review_posted':
 			return `${event.detail} stars`;
 		case 'document_sent':
@@ -114,7 +95,7 @@ function teamDetail(event: TeamEvent): string {
 		case 'listing_paused':
 			return event.detail;
 		default:
-			return money(event.amountCents, event.currency);
+			return '';
 	}
 }
 

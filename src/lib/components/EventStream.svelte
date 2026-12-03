@@ -21,7 +21,6 @@
 	const TONE_ICONS: Record<FeedTone, string> = {
 		member: 'profile',
 		booking: 'cal',
-		money: 'card',
 		listing: 'bed',
 		alert: 'warn'
 	};
@@ -87,9 +86,6 @@
 	}
 	.member {
 		--badge: var(--live, #23a55a);
-	}
-	.money {
-		--badge: #e8b04a;
 	}
 	.booking {
 		--badge: #5aa9e6;

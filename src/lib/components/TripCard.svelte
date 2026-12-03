@@ -21,7 +21,6 @@
 		onrebook?: () => void;
 		onwithdraw?: () => void;
 		onmessage: () => void;
-		pay?: Snippet;
 		extras?: Snippet;
 	}
 
@@ -35,7 +34,6 @@
 		onrebook,
 		onwithdraw,
 		onmessage,
-		pay,
 		extras
 	}: Props = $props();
 
@@ -55,9 +53,7 @@
 		{#if model.note}<p class="note">{model.note}</p>{/if}
 	</header>
 
-	{#if model.action === 'pay'}
-		{@render pay?.()}
-	{:else if model.action === 'check_in'}
+	{#if model.action === 'check_in'}
 		<Button size="md" {variant} fullWidth loading={busy} onclick={oncheckin}>Check in</Button>
 	{:else if model.action === 'checkout'}
 		<Button
@@ -173,14 +169,8 @@
 				<dd>{discount.amount}</dd>
 			</div>
 		{/if}
-		{#if booking.cleaningFeeCents > 0}
-			<div>
-				<dt>{guest ? 'Cleaning fee, back with chore photos' : 'Cleaning fee'}</dt>
-				<dd>{formatMoney(booking.cleaningFeeCents, booking.currency)}</dd>
-			</div>
-		{/if}
 		<div class="total">
-			<dt>{model.totalLabel}</dt>
+			<dt>Total</dt>
 			<dd>{formatMoney(booking.totalCents, booking.currency)}</dd>
 		</div>
 	</dl>

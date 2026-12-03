@@ -6,12 +6,7 @@
 
 	let { stay }: { stay: BookingDetail } = $props();
 
-	const WAITING: Partial<Record<BookingDetail['status'], string>> = {
-		requested: 'Waiting for your answer',
-		pending: 'Waiting for payment'
-	};
-
-	const waiting = $derived(WAITING[stay.status]);
+	const waiting = $derived(stay.status === 'requested' ? 'Waiting for your answer' : undefined);
 </script>
 
 <li class="row">

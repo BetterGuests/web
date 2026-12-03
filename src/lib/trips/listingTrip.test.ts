@@ -9,7 +9,6 @@ const trip: ListingTrip = {
 	listingId: 'home',
 	role: 'guest',
 	status: 'requested',
-	paymentStatus: 'authorized',
 	startsOn: '2026-12-18',
 	endsOn: '2026-12-21'
 };
@@ -17,7 +16,7 @@ const trip: ListingTrip = {
 const find = (...trips: ListingTrip[]) => findListingTrip(trips, 'home', TODAY);
 
 void test('an open trip at this home is found', () => {
-	for (const status of ['requested', 'pending', 'confirmed'] as const) {
+	for (const status of ['requested', 'confirmed'] as const) {
 		const open = { ...trip, status };
 		assert.equal(find(open), open);
 	}
@@ -49,7 +48,7 @@ void test('the soonest of several trips wins', () => {
 
 void test('a request waiting on the host says so', () => {
 	assert.deepEqual(listingTripStatus(trip), {
-		headline: 'Awaiting request',
+		headline: 'Requested',
 		action: 'View request'
 	});
 });
@@ -59,16 +58,4 @@ void test('a confirmed stay offers check-in details', () => {
 		headline: 'You’re booked',
 		action: 'View check-in details'
 	});
-});
-
-void test('an approved stay asks for payment only while it is unpaid', () => {
-	const approved: ListingTrip = { ...trip, status: 'pending' };
-	assert.equal(
-		listingTripStatus({ ...approved, paymentStatus: 'requires_payment_method' }).action,
-		'Pay to confirm'
-	);
-	assert.equal(
-		listingTripStatus({ ...approved, paymentStatus: 'succeeded' }).headline,
-		'Confirming payment'
-	);
 });

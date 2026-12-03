@@ -4,8 +4,7 @@ export const FEEDBACK_STEPS = [
 	{ value: 'host_approval', label: 'Host approval' },
 	{ value: 'arrival', label: 'Arrival' },
 	{ value: 'checkout', label: 'Checkout' },
-	{ value: 'reviews', label: 'Reviews' },
-	{ value: 'payout', label: 'Payout' }
+	{ value: 'reviews', label: 'Reviews' }
 ] as const;
 
 export type FeedbackStep = (typeof FEEDBACK_STEPS)[number]['value'];
@@ -26,10 +25,9 @@ const MAX_PAGE_LENGTH = 300;
 const STEP_PATHS: readonly (readonly [RegExp, FeedbackStep])[] = [
 	[/^\/trips\/[^/]+\/checkout(?:\/|$)/, 'checkout'],
 	[/^\/trips\/[^/]+/, 'arrival'],
-	[/^\/(?:stays|book|search)(?:\/|$)/, 'booking'],
+	[/^\/(?:stays|request|search)(?:\/|$)/, 'booking'],
 	[/^\/hosting\/requests(?:\/|$)/, 'host_approval'],
-	[/^\/hosting\/reviews(?:-waiting)?(?:\/|$)/, 'reviews'],
-	[/^\/hosting\/payouts(?:\/|$)/, 'payout']
+	[/^\/hosting\/reviews(?:-waiting)?(?:\/|$)/, 'reviews']
 ];
 
 export function stepForPath(pathname: string): FeedbackStep {

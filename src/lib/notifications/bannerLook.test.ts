@@ -16,7 +16,3 @@ void test('a new message offers a reply', () => {
 void test('an unknown kind still gets a bell and a view action', () => {
 	assert.deepEqual(bannerLook('something_new'), { icon: '/icons/desk-bell.webp', action: 'View' });
 });
-
-void test('a host with money waiting is asked to set up payouts', () => {
-	assert.equal(bannerLook('payout_setup_needed').action, 'Set up');
-});

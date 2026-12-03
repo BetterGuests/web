@@ -5,15 +5,13 @@ import {
 	CONTACT_PRIVACY,
 	CONTACT_SUPPORT
 } from '#lib/content/contacts.ts';
-import { BUNDLE_AMOUNT, MAX_BACK } from '#lib/cashback/constants.ts';
 import type { FooterLink, LegalPage } from '#lib/content/types.ts';
 
 export const UPDATED = 'November 22, 2026';
-const TASK_POLICY_UPDATED = 'December 1, 2026';
 const DOCUMENT_POLICY_UPDATED = 'November 29, 2026';
 const ANALYTICS_UPDATED = 'November 27, 2026';
 const PICKS_UPDATED = 'November 29, 2026';
-const CLEANING_FEE_UPDATED = 'November 29, 2026';
+const BOOKING_PAYMENT_UPDATED = 'December 3, 2026';
 const HEALTH_DATA_UPDATED = 'November 30, 2026';
 const BIOMETRIC_POLICY_UPDATED = 'November 30, 2026';
 
@@ -22,7 +20,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 		title: 'Privacy policy',
 		lead: 'What we collect, why we collect it, who sees it, and the choices you have.',
 		legal: true,
-		updated: PICKS_UPDATED,
+		updated: BOOKING_PAYMENT_UPDATED,
 		sections: [
 			{
 				heading: 'What we collect',
@@ -30,7 +28,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 					'Account details: name, email address, date of birth and profile photo, handled through our sign in provider.',
 					'Booking details: stays you view, save, request and book, dates, guest counts and messages with hosts.',
 					'Picks email: only if you turn it on, the places you search for and the stays you look at while signed in, kept for up to 90 days. Turning it off deletes them.',
-					'Payment details: handled by Stripe. We keep a payment reference and the last four digits of a card, never the full card number.',
+					'Host billing details: handled by Stripe. We keep a billing reference and the last four digits of a card, never the full card number. Guests do not pay through Better Guests.',
 					'Identity verification: photos of your government ID, which we delete after review, and the result of the check. See the identity verification notice.',
 					'Calendar links: if you connect another site’s calendar, we save the link, read it about every 15 minutes and keep only the blocked dates. The calendar link we give you shows your booked dates, without guest names, to anyone who has it.',
 					'Hosting documents: proof that you control a home you list, such as a utility bill, deed, lease or property tax bill. See the identity verification notice for who holds it and for how long.',
@@ -56,7 +54,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 			{
 				heading: 'How we use it',
 				list: [
-					'To run bookings, payments and hosting.',
+					'To run bookings and hosting.',
 					'To verify guests and hosts so every stay is trusted.',
 					'To check listings with software. An AI provider screens each listing photo and turns down photos that are explicit, violent or hateful, show personal documents or contact details, or are not of the home. Our own software reads hosting documents for the name, address and date, and can approve a utility bill that clearly matches. Software never rejects a hosting document; a person does. If you think a decision about a photo or document is wrong, email us and a person will review it.',
 					'To keep the service safe, prevent fraud and enforce our terms.',
@@ -68,7 +66,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 			{
 				heading: 'Who we share it with',
 				body: [
-					'We share only what is needed with hosts, payment processors, the AI provider that screens listing photos and reads what you type in search, our sign in provider (Clerk), our hosting and email providers, our analytics provider (Visitors), our live chat provider (tawk.to) if you start a chat, and authorities when the law requires it. We do not sell your personal information.'
+					'We share only what is needed with hosts, our billing provider (Stripe), the AI provider that screens listing photos and reads what you type in search, our sign in provider (Clerk), our hosting and email providers, our analytics provider (Visitors), our live chat provider (tawk.to) if you start a chat, and authorities when the law requires it. We do not sell your personal information.'
 				]
 			},
 			{
@@ -86,12 +84,12 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 			{
 				heading: 'Deleting your account and data',
 				body: [
-					'To delete your account, open Settings from your profile menu and choose Delete account. You can delete once your payments are finished. We ask you to wait if a payment is still open, a refund to you has failed, or we owe you a payout and your payout setup is not finished.'
+					'To delete your account, open Settings from your profile menu and choose Delete account. Hosts with an unpaid Better Guests bill may be asked to settle it first.'
 				],
 				list: [
 					'We delete your sign in, including any Google or Facebook connection, your name and photos, your date of birth, notifications, email preferences, calendar links and feedback, and we start deleting your ID check data. Your reviews and listings no longer show your name.',
-					'Your listings are taken off the site. Upcoming bookings at your places are cancelled and refunded in full. Trips you booked as a guest are not cancelled or refunded by deleting your account, so cancel them first if you want a refund.',
-					'We keep booking, payment, payout, dispute, safety report and ban records, your agreement records, messages and review text, and the addresses of places that had bookings, for as long as we need them for the other person, to resolve disputes and to meet legal duties. Some hosting documents and held ID records are kept until their set period ends. Refunds and payouts still reach you.',
+					'Your listings are taken off the site. Upcoming bookings at your places are cancelled. Trips you booked as a guest are not cancelled by deleting your account, so cancel them first.',
+					'We keep booking, billing, safety report and ban records, your agreement records, messages and review text, and the addresses of places that had bookings, for as long as we need them for the other person, to resolve disputes and to meet legal duties. Some hosting documents and held ID records are kept until their set period ends.',
 					`To ask us to delete anything else, including anything we got from Google or Facebook, or if you cannot sign in, email ${CONTACT_PRIVACY} from the address on your account. We respond within 30 days and keep only what the law requires.`,
 					'To disconnect one service and keep your account, email us.',
 					'You can also remove Better Guests in your Google or Facebook account settings. That stops further access but does not delete your Better Guests account or data.'
@@ -116,7 +114,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 		title: 'Terms of service',
 		lead: 'The rules for using Better Guests as a guest or a host.',
 		legal: true,
-		updated: CLEANING_FEE_UPDATED,
+		updated: BOOKING_PAYMENT_UPDATED,
 		sections: [
 			{
 				heading: 'Who can use Better Guests',
@@ -139,24 +137,22 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				]
 			},
 			{
-				heading: 'Bookings and payments',
+				heading: 'Bookings and payment',
 				list: [
-					'A booking is confirmed when payment is confirmed by our payment processor.',
-					'Prices shown include any fees and are calculated by us, not in your browser.',
-					'A host may set a cleaning fee. It is shown before you book and is refunded through checkout photos under the task policy. It is fixed when you send your request.',
-					'Credits, promo codes and cashback are single use and have no cash value unless stated.'
+					'A booking is confirmed when the host approves your request.',
+					'Prices shown are calculated by us, not in your browser, and are fixed when you send your request.',
+					'Better Guests does not take payment from guests. After the host confirms, you pay the host directly.',
+					'Credits and promo codes are single use and have no cash value unless stated.'
 				]
 			},
 			{
-				heading: 'Cancellations and refunds',
+				heading: 'Cancellations',
 				list: [
-					'A host has 12 hours to answer a request, never past check-in. If they do not, the request ends and you are not charged.',
-					'Before approval you can cancel for free.',
-					'After approval you get a full refund if you cancel within 4 hours, or 5 or more days before check-in. The 4 hours end at check-in. Entry details show from 48 hours before check-in, and not until free cancellation has ended.',
-					'Any other cancellation before check-in refunds half of the nightly price, plus the whole cleaning fee if you paid one.',
-					'After check-in there is no automatic refund, including if you do not arrive.',
-					'If a host cancels, you get a full refund. Hosts cannot cancel after check-in without our team. Three host cancellations in 12 months pause the listing.',
-					'If you cannot get in or the place is not as described, report it on your trip page within 24 hours of check-in. Our team decides the refund.'
+					'A host has 12 hours to answer a request, never past check-in. If they do not, the request ends.',
+					'You can cancel a request before the host answers.',
+					'Cancelling a confirmed booking is between you and the host. Any refund of money you paid the host is theirs to give.',
+					'Hosts cannot cancel after check-in without our team. Three host cancellations in 12 months pause the listing.',
+					'If you cannot get in or the place is not as described, report it on your trip page within 24 hours of check-in. Our team reviews it.'
 				]
 			},
 			{
@@ -175,7 +171,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				heading: 'Not allowed',
 				list: [
 					'Scraping, probing or attacking the service.',
-					'Taking bookings or payments off the platform to avoid fees.',
+					'Misreporting a booking to avoid fees.',
 					'Discrimination against guests or hosts.',
 					'Using the service for anything unlawful.'
 				]
@@ -183,7 +179,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 			{
 				heading: 'Liability',
 				body: [
-					'Stays are provided by independent hosts. To the fullest extent the law allows, our liability is limited to the amount you paid for the booking in question. Nothing here limits rights you cannot waive by law.'
+					'Stays are provided by independent hosts. To the fullest extent the law allows, our liability is limited to the fees you paid us in the 12 months before the claim. Nothing here limits rights you cannot waive by law.'
 				]
 			},
 			{
@@ -193,101 +189,6 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				]
 			},
 			{ heading: 'Contact', body: [`Legal questions: ${CONTACT_LEGAL}`] }
-		]
-	},
-	'task-policy': {
-		title: 'Task policy',
-		lead: 'The rules for optional checkout tasks and the cash back they earn.',
-		legal: true,
-		updated: TASK_POLICY_UPDATED,
-		sections: [
-			{
-				heading: 'Tasks are optional',
-				body: [
-					'You can do every bundle, some of them or none. If your price has no cleaning fee, skipping a task costs you nothing. If it has one, your host keeps the share of the fee for each task you skip.'
-				]
-			},
-			{
-				heading: 'Who can earn',
-				list: [
-					'Your identity check is complete before you send a photo.',
-					'Your booking is confirmed and paid.',
-					'Cancelled bookings earn nothing.'
-				]
-			},
-			{
-				heading: 'The tasks',
-				body: [
-					'Your host picks the tasks for each of the three bundles, can add their own, up to 10 in a bundle, and sets what each bundle earns. Your listing shows them before you book. Every task must follow the rules below. The standard tasks are:'
-				],
-				list: [
-					'Kitchen: run the dishwasher, empty the fridge and wipe the counters.',
-					'Beds & towels: strip the beds and put the used towels in the hamper.',
-					'Lock-up: take out the trash, turn the lights off and set the thermostat to 72°.'
-				]
-			},
-			{
-				heading: 'What a task can never ask',
-				list: [
-					'Cleaning bathrooms or toilets.',
-					'Getting the place ready for the next guest, including putting fresh sheets on beds.',
-					'Folding or putting away laundry.',
-					'Anything that needs tools, ladders or heavy lifting.',
-					'Looking after pets or children.',
-					'Shopping or errands.',
-					'Being home at a set time for a delivery or tradesperson.'
-				]
-			},
-			{
-				heading: 'Photos',
-				list: [
-					'Send one photo for each task, taken during this stay.',
-					'Photos open on checkout day and close 24 hours after checkout. Your trip shows the exact times.',
-					'Use a JPEG, PNG, WebP or HEIC image up to 10 MB.',
-					'Check the photo before you send it. You cannot replace it after it is sent.',
-					'Your host can see your photos.'
-				]
-			},
-			{
-				heading: 'Host review',
-				body: [
-					'Your host has until 72 hours after checkout to reject a photo, and must give a reason. A rejection is final. A photo your host does not reject in time counts.'
-				]
-			},
-			{
-				heading: 'Cash back',
-				list: [
-					`Your host sets the chores and the amount for each bundle before you book. The standard is $${BUNDLE_AMOUNT}. Each photo that counts earns an equal share of its bundle amount, rounded down to the cent.`,
-					`The standard offer is up to $${MAX_BACK} per stay. Your listing shows its own amounts, which are never more than 25% of what you paid.`,
-					'Cash back is refunded to the card you paid with after review closes.',
-					'It comes out of the host’s payout.',
-					'If a payment is disputed or was refunded another way, cash back waits while our team checks it.'
-				]
-			},
-			{
-				heading: 'Cleaning fee',
-				list: [
-					'A host may set a cleaning fee. It is part of the price you see before you book, and it is fixed with the task list when you send your request.',
-					'It is split evenly between the tasks on your booking, to the cent. It replaces bundle amounts, and the 25% limit does not apply.',
-					'Each photo that counts refunds its share. If every photo counts, you get the whole fee back.',
-					'A photo your host has not rejected 72 hours after checkout counts. Your host keeps the share for a task with no photo or a rejected photo.',
-					'If you or your host cancel, or our team cancels the stay, the whole fee is refunded.',
-					'If you report a problem and our team refunds part of what you paid, the refund counts against the nightly price first.'
-				]
-			},
-			{
-				heading: 'Fair use',
-				body: [
-					'Do not send photos from another stay, edited photos or photos of work that was not done. We can refuse cash back and close accounts that do.'
-				]
-			},
-			{
-				heading: 'Stay safe',
-				body: [
-					'Skip any task that feels unsafe. Tasks do not change your responsibility for damage, which is handled separately.'
-				]
-			},
-			{ heading: 'Contact', body: [`Questions about a task: ${CONTACT_SUPPORT}`] }
 		]
 	},
 	cookies: {
@@ -588,9 +489,9 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				]
 			},
 			{
-				heading: 'Safe payments',
+				heading: 'Payments',
 				body: [
-					'Payments run through Stripe. We confirm payment before a booking is confirmed and never store full card numbers.'
+					'Better Guests does not take guest payments. Guests pay the host directly after the host confirms.'
 				]
 			},
 			{
@@ -613,7 +514,6 @@ export const legalFooterLinks: readonly FooterLink[] = [
 	{ href: '/privacy', label: 'Privacy' },
 	{ href: '/terms', label: 'Terms' },
 	{ href: '/cookies', label: 'Cookies' },
-	{ href: '/task-policy', label: 'Task policy' },
 	{ href: '/dmca', label: 'Copyright' },
 	{ href: '/accessibility', label: 'Accessibility' },
 	{ href: '/identity-verification', label: 'Identity verification' },

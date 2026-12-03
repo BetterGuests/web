@@ -100,7 +100,7 @@
 					<NameStep user={ctx.user} onsaved={() => (nameSaved = true)} />
 				</div>
 			{:else}
-				<h1>Log in or sign up</h1>
+				<h1>For good hosts, and better guests</h1>
 				<div class="panel">
 					<AuthFlow />
 				</div>
