@@ -20,7 +20,6 @@
 	import BaseMap from '#lib/components/BaseMap.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import StayFiltersOverlay from '#lib/components/StayFiltersOverlay.svelte';
-	import StayFilterChips from '#lib/components/StayFilterChips.svelte';
 	import { motionMs } from '#lib/ui/motion.ts';
 	import { pullsSheetDown } from '#lib/ui/pullSheet.ts';
 	import StateScreen from '#lib/components/StateScreen.svelte';
@@ -81,7 +80,6 @@
 	const SPLIT_PAGE_TOP = 32;
 	const TRAY_SLIDE_MS = 320;
 	const SITE_BAR_HEIGHT = 81;
-	const CHIP_ROW_HEIGHT = 50;
 	const TRAY_DESKTOP_TOP = SITE_BAR_HEIGHT + SPLIT_PAGE_TOP;
 	const SKELETON_CARDS = [1, 2, 3, 4, 5, 6];
 	const RESULTS_PAGE_SIZE = 12;
@@ -258,7 +256,7 @@
 	type TrayStage = (typeof TRAY_STAGES)[number];
 	const TRAY_FULL_TOP = SITE_BAR_HEIGHT + 8;
 	const phone = new MediaQuery('(max-width: 720px)');
-	const barHeight = $derived(SITE_BAR_HEIGHT + (phone.current ? CHIP_ROW_HEIGHT : 0));
+	const barHeight = SITE_BAR_HEIGHT;
 	const HALF_RATIO = 0.5;
 	const PEEK_HEIGHT = 84;
 	const SWIPE_THRESHOLD = 40;
@@ -521,12 +519,13 @@
 	let hoveredId = $state<string | null>(null);
 	let preview = $state<Preview | null>(null);
 	let previewTimer = 0;
-	const previewStay = $derived(preview ? stays.find((stay) => stay.id === preview?.id) : undefined);
+	const previewStay = $derived(
+		preview ? [...stays, ...resultStays].find((stay) => stay.id === preview?.id) : undefined
+	);
 
 	function showPreview(id: string, pin: HTMLElement) {
 		clearTimeout(previewTimer);
 		hoveredId = id;
-		if (!matchMedia('(hover: hover)').matches) return;
 		const rect = pin.getBoundingClientRect();
 		const center = rect.left + rect.width / 2;
 		const maxLeft = window.innerWidth - PREVIEW_WIDTH - PREVIEW_EDGE;
@@ -725,7 +724,15 @@
 	$effect(() => {
 		const shown = new Set(visible.map((stay) => stay.id));
 		const highlighted = new Set([hoveredId, selectedId]);
-		if (!coetMap) return;
+		const map = coetMap;
+		if (!map) return;
+		// Search results can hold homes the first load did not: give each one a pin.
+		for (const stay of [...stays, ...resultStays]) {
+			if (pins[stay.id]) continue;
+			const pin = pinFor(stay);
+			pins[stay.id] = pin;
+			map.addMarker({ ...stay.coords, element: markerHolder(pin), anchor: 'center' });
+		}
 		for (const [id, pin] of Object.entries(pins)) {
 			pin.classList.toggle('hidden', !shown.has(id) || clusteredIds.has(id));
 			pin.classList.toggle('active', highlighted.has(id));
@@ -793,14 +800,28 @@
 		pin.className = 'pin';
 		pin.textContent = stay.total === null ? stay.title : formatUsd(nightlyPrice(stay));
 		pin.setAttribute('aria-label', `${stay.title}, ${stay.location}`);
-		pin.addEventListener('click', () => {
+		// A finger has no hover: the first tap opens the preview card, the second opens the stay.
+		pin.addEventListener('click', (event) => {
+			event.stopPropagation();
+			if (
+				event instanceof PointerEvent &&
+				event.pointerType === 'touch' &&
+				preview?.id !== stay.id
+			) {
+				spin?.hold();
+				selectedId = stay.id;
+				showPreview(stay.id, pin);
+				return;
+			}
 			void goto(resolve('/stays/[id]', { id: stay.id }));
 		});
-		pin.addEventListener('pointerenter', () => {
+		pin.addEventListener('pointerenter', (event) => {
+			if (event.pointerType === 'touch') return;
 			spin?.hold();
 			showPreview(stay.id, pin);
 		});
-		pin.addEventListener('pointerleave', () => {
+		pin.addEventListener('pointerleave', (event) => {
+			if (event.pointerType === 'touch') return;
 			spin?.release();
 			scheduleHidePreview();
 		});
@@ -817,6 +838,12 @@
 		}
 		instance.map.on('movestart', () => {
 			preview = null;
+		});
+		instance.map.on('click', () => {
+			preview = null;
+			selectedId = null;
+			hoveredId = null;
+			spin?.release();
 		});
 		coetMap = instance;
 		tilt.attach(instance);
@@ -1071,13 +1098,8 @@
 		onfilters={openFilters}
 		filterCount={activeFilterCount}
 		detailed={phone.current}
-		belowHidden={phoneList}
 		raised={phoneList}
-	>
-		{#snippet below()}
-			<StayFilterChips {filters} />
-		{/snippet}
-	</SiteBar>
+	/>
 
 	{#if movedByUser && searchActive && !mapFailed}
 		<button
