@@ -5,7 +5,7 @@ export interface BackLink {
 	label: string;
 }
 
-const HOSTING_PREFIX = '/hosting';
+const ONBOARDING_PREFIX = '/onboarding';
 const ACCOUNT_PREFIX = '/account';
 
 export function needsIdCheck({ verified }: VerificationState): boolean {
@@ -16,16 +16,16 @@ export function idCheckPath(returnTo: string): string {
 	return `/verify?next=${encodeURIComponent(returnTo)}`;
 }
 
-export function isHostingReturn(next: string | null): boolean {
-	return next?.startsWith(`${HOSTING_PREFIX}/`) ?? false;
+export function isOnboardingReturn(next: string | null): boolean {
+	return next?.startsWith(`${ONBOARDING_PREFIX}/`) ?? false;
 }
 
 export function verifyBackLink(next: string, verified: boolean): BackLink {
 	if (next.startsWith(ACCOUNT_PREFIX)) return { href: next, label: 'Back to my profile' };
-	if (isHostingReturn(next)) {
+	if (isOnboardingReturn(next)) {
 		return verified
-			? { href: next, label: 'Continue to your listing' }
-			: { href: HOSTING_PREFIX, label: 'Back to hosting' };
+			? { href: next, label: 'Continue setup' }
+			: { href: '/', label: 'Back to home' };
 	}
 	return { href: next, label: 'Back to my trip' };
 }

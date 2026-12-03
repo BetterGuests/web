@@ -873,14 +873,8 @@
 							{:else if message.senderRole === 'system'}
 								<li class="update" {@attach register(message.id, rows)}>
 									<p>{message.body}</p>
-									{#if message.bookingId}
-										<a
-											href={conversation.role === 'host'
-												? resolve('/hosting/reservations/[bookingId]', {
-														bookingId: message.bookingId
-													})
-												: resolve('/trips/[id]', { id: message.bookingId })}>View stay</a
-										>
+									{#if message.bookingId && conversation.role !== 'host'}
+										<a href={resolve('/trips/[id]', { id: message.bookingId })}>View stay</a>
 									{/if}
 									<time datetime={message.createdAt}>{clockTime(message.createdAt)}</time>
 								</li>

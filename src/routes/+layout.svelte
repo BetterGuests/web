@@ -25,7 +25,6 @@
 	import NotificationBanners from '#lib/components/NotificationBanners.svelte';
 	import NotificationCenter from '#lib/components/NotificationCenter.svelte';
 	import NotificationsOverlay from '#lib/components/NotificationsOverlay.svelte';
-	import ReservationSheet from '#lib/components/ReservationSheet.svelte';
 	import RouteGate from '#lib/components/RouteGate.svelte';
 	import SaveToWishlist from '#lib/components/SaveToWishlist.svelte';
 	import SettingsOverlay from '#lib/components/SettingsOverlay.svelte';
@@ -95,7 +94,6 @@
 		<NotificationCenter />
 		<NotificationBanners />
 		<NotificationsOverlay />
-		<ReservationSheet />
 		<CookieNotice />
 		<AuthOverlay />
 		<AuthCelebration />

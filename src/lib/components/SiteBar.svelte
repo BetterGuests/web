@@ -21,7 +21,6 @@
 	import ProfileMenu from '#lib/components/ProfileMenu.svelte';
 	import { notificationState } from '#lib/notifications/notificationState.svelte.ts';
 	import NotificationBadge from '#lib/components/NotificationBadge.svelte';
-	import { hostState } from '#lib/stays/hostState.svelte.ts';
 	import SearchBar from '#lib/components/SearchBar.svelte';
 	import SearchGoo from '#lib/components/SearchGoo.svelte';
 	import SearchSheet from '#lib/components/SearchSheet.svelte';
@@ -149,10 +148,9 @@
 		navAlerts(notificationState.items, notificationState.messages, notificationState.unread)
 	);
 	const signedInSections = $derived(
-		[
-			{ title: 'Main', links: hostState.hosting ? [NAV.hosting] : [] },
-			{ title: 'Account', links: [NAV.notifications, NAV.help] }
-		].filter((section) => section.links.length > 0)
+		[{ title: 'Account', links: [NAV.notifications, NAV.help] }].filter(
+			(section) => section.links.length > 0
+		)
 	);
 	const menuSections = $derived<{ title: string; links: MenuLink[] }[]>(
 		!gate && signedIn ? signedInSections : [{ title: '', links: gate ? gate.links : MENU_LINKS }]

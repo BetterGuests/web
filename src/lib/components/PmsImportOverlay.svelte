@@ -14,16 +14,14 @@
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import { CONTACT_SUPPORT } from '#lib/content/contacts.ts';
 	import { canConnect, PMS_PROVIDERS, type PmsProvider } from '#lib/content/pmsProviders.ts';
+	import { PROPERTY_TYPES } from '#lib/stays/listingForm.ts';
 	import { rememberHostListing } from '#lib/stays/hostListings.ts';
-	import { PROPERTY_TYPES, type ListingForm } from '#lib/stays/listingForm.ts';
-	import { saveNewListingForm } from '#lib/stays/newListingForm.ts';
 	import { toggleAll } from '#lib/ui/selection.ts';
 	import {
 		answerBodies,
 		asSentence,
 		askedFields,
 		candidateNote,
-		formFromDraft,
 		importLabel,
 		inBatches,
 		isAnswered,
@@ -42,10 +40,9 @@
 		start?: PmsProvider | null;
 		pass?: string;
 		onimported?: (() => void) | undefined;
-		onfinish?: ((form: ListingForm) => void) | undefined;
 	}
 
-	let { open = $bindable(false), start = null, pass = '', onimported, onfinish }: Props = $props();
+	let { open = $bindable(false), start = null, pass = '', onimported }: Props = $props();
 
 	type Step = 'pick' | 'connect' | 'choose' | 'done';
 	type IdGate = 'checking' | 'needed' | 'passed';
@@ -271,48 +268,7 @@
 			if (imported.length > 0) onimported?.();
 		}
 	}
-
-	function finishByHand(candidate: PmsCandidate) {
-		const userId = ctx.auth.userId;
-		if (!userId) return;
-		const form = formFromDraft(candidate.draft);
-		close();
-		if (onfinish) {
-			onfinish(form);
-			return;
-		}
-		saveNewListingForm(userId, form);
-		void goto(resolve('/hosting/new'));
-	}
 </script>
-
-{#snippet fixList()}
-	{#if unfinished.length > 0}
-		<section class="group" aria-label="Places that need details">
-			<h3>Finish these by hand</h3>
-			<ul class="rows">
-				{#each unfinished as candidate (candidate.id)}
-					<li class="row">
-						<span class="what">
-							<strong>{candidate.draft.title || 'Untitled place'}</strong>
-							<span class="note">{candidateNote(candidate)}</span>
-						</span>
-						<Button
-							variant="secondary"
-							size="sm"
-							disabled={busy}
-							onclick={() => {
-								finishByHand(candidate);
-							}}
-						>
-							Finish
-						</Button>
-					</li>
-				{/each}
-			</ul>
-		</section>
-	{/if}
-{/snippet}
 
 <Modal
 	bind:open
@@ -407,9 +363,6 @@
 			>
 				Tell us you use it
 			</Button>
-			<Button variant="secondary" fullWidth href={resolve('/hosting/new')} onclick={close}>
-				Add a place by hand
-			</Button>
 		{:else if step === 'choose'}
 			{#if candidates.length === 0}
 				<p class="lede">We found no places on that {provider?.name} account.</p>
@@ -482,7 +435,12 @@
 					{/each}
 				</ul>
 			{/if}
-			{@render fixList()}
+			{#if unfinished.length > 0}
+				<p class="note">
+					{unfinished.length === 1 ? '1 place is' : `${unfinished.length} places are`} missing details
+					in {provider?.name}.
+				</p>
+			{/if}
 			<ErrorToast {message} />
 			{#if importable.length > 0}
 				<div class="go">
@@ -523,22 +481,9 @@
 								{/if}
 							</span>
 						</span>
-						{#if outcome.state === 'imported' && outcome.listingId}
-							<Button
-								variant="secondary"
-								size="sm"
-								href={resolve('/hosting/listings/[listingId]/photos', {
-									listingId: outcome.listingId
-								})}
-								onclick={close}
-							>
-								Review
-							</Button>
-						{/if}
 					</li>
 				{/each}
 			</ul>
-			{@render fixList()}
 			<Button variant="dark" fullWidth onclick={close}>Done</Button>
 		{/if}
 	</div>
@@ -547,7 +492,6 @@
 <style>
 	.flow,
 	form,
-	.group,
 	.go {
 		display: flex;
 		flex-direction: column;
@@ -560,17 +504,8 @@
 		justify-content: center;
 		padding: 32px 0;
 	}
-	p,
-	h3 {
+	p {
 		margin: 0;
-	}
-	h3 {
-		font-size: 17px;
-		font-weight: 500;
-		letter-spacing: -0.01em;
-	}
-	.group {
-		gap: 8px;
 	}
 	.lede {
 		color: var(--bg-ink-2);

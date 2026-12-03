@@ -40,9 +40,7 @@
 			const next = await getBooking(id);
 			if (id !== bookingId) return;
 			if (next.role === 'host') {
-				await goto(resolve('/hosting/reservations/[bookingId]', { bookingId: id }), {
-					replace: true
-				});
+				await goto(resolve('/messages'), { replace: true });
 				return;
 			}
 			found = next;

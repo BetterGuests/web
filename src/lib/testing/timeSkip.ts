@@ -6,8 +6,7 @@ export const TIME_SKIP_STAGES = [
 
 export type TimeSkipStage = (typeof TIME_SKIP_STAGES)[number]['value'];
 
-const BOOKING_PATH =
-	/^\/(?:trips|hosting\/reservations)\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/|$)/i;
+const BOOKING_PATH = /^\/trips\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/|$)/i;
 
 export function bookingIdIn(pathname: string): string {
 	return BOOKING_PATH.exec(pathname)?.[1] ?? '';

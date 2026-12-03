@@ -1,10 +1,8 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import { TextField, Toggle } from '#lib/brand/index.ts';
 	import Dropdown from '#lib/components/Dropdown.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import MessageField from '#lib/components/MessageField.svelte';
-	import type { Coverage } from '#lib/stays/autoMessageCoverage.ts';
 	import {
 		DOOR_CODE_TRIGGER,
 		FILL_INS,
@@ -22,11 +20,10 @@
 		id: string;
 		draft: AutoMessageDraft;
 		preview: FillValues;
-		coverage?: Coverage;
 		onsubmit: () => void;
 	}
 
-	let { id, draft = $bindable(), preview, coverage, onsubmit }: Props = $props();
+	let { id, draft = $bindable(), preview, onsubmit }: Props = $props();
 
 	const SHOW_REMAINING_FROM = 100;
 
@@ -67,19 +64,6 @@
 				<strong>48 hours before check-in.</strong>
 				The door code is sent only when guests need it, using the code saved on each listing.
 			</p>
-			{#if coverage}
-				{#if coverage.missing.length === 0}
-					<p class="coverage">Every listing has a door code.</p>
-				{:else}
-					<p class="coverage">
-						No message goes out for a listing without a code. Add one for
-						{#each coverage.missing as listing, index (listing.id)}{index > 0 ? ', ' : ' '}<a
-								href={resolve('/hosting/listings/[listingId]/arrival', { listingId: listing.id })}
-								>{listing.title}</a
-							>{/each}.
-					</p>
-				{/if}
-			{/if}
 		</div>
 	{:else}
 		<div class="field">
@@ -159,16 +143,6 @@
 		gap: 8px;
 		min-width: 0;
 		font-size: 14px;
-	}
-	.coverage {
-		margin: 0;
-		color: var(--bg-ink-2);
-		font-size: 13px;
-		line-height: 1.45;
-	}
-	.coverage a {
-		color: inherit;
-		font-weight: 600;
 	}
 	.remaining {
 		margin: 0;

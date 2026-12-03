@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
-	import { toolSheet } from '#lib/ui/toolSheet.ts';
 
 	interface Props {
 		title: string;
@@ -13,8 +12,6 @@
 	}
 
 	let { title, heading = title, narrow = false, column, actions, children }: Props = $props();
-
-	const sheet = toolSheet();
 </script>
 
 <svelte:head>
@@ -22,23 +19,16 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-{#if sheet}
-	<div class="in-sheet">
-		{@render actions?.()}
+<div class="shell">
+	<SiteBar />
+	<main class:narrow class={column}>
+		<div class="heading-row">
+			<h1>{heading}</h1>
+			{@render actions?.()}
+		</div>
 		{@render children()}
-	</div>
-{:else}
-	<div class="shell">
-		<SiteBar />
-		<main class:narrow class={column}>
-			<div class="heading-row">
-				<h1>{heading}</h1>
-				{@render actions?.()}
-			</div>
-			{@render children()}
-		</main>
-	</div>
-{/if}
+	</main>
+</div>
 
 <style>
 	:global(body) {
@@ -47,12 +37,6 @@
 		color: var(--bg-ink);
 		font-family: var(--bg-sans);
 		-webkit-font-smoothing: antialiased;
-	}
-	.in-sheet {
-		display: flex;
-		flex-direction: column;
-		gap: 20px;
-		min-width: 0;
 	}
 	.shell {
 		display: flex;

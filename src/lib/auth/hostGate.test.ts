@@ -1,15 +1,20 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { idCheckPath, isHostingReturn, needsIdCheck, verifyBackLink } from '#lib/auth/hostGate.ts';
+import {
+	idCheckPath,
+	isOnboardingReturn,
+	needsIdCheck,
+	verifyBackLink
+} from '#lib/auth/hostGate.ts';
 import type { VerificationStatus } from '#lib/auth/types.ts';
 
-const PUBLISH_STEP = '/hosting/listings/abc-123/publish';
+const IMPORT_STEP = '/onboarding/step-2-import';
 
-void test('a host with a current ID check goes straight to publishing', () => {
+void test('a host with a current ID check goes straight to importing', () => {
 	assert.equal(needsIdCheck({ status: 'completed', verified: true }), false);
 });
 
-void test('a host whose check is out of date has to verify again, matching the publish rule', () => {
+void test('a host whose check is out of date has to verify again', () => {
 	assert.equal(needsIdCheck({ status: 'stale', verified: false }), true);
 });
 
@@ -33,24 +38,24 @@ void test('every other state sends the host to the ID check', () => {
 });
 
 void test('the ID check path carries an encoded return address', () => {
-	assert.equal(idCheckPath(PUBLISH_STEP), '/verify?next=%2Fhosting%2Flistings%2Fabc-123%2Fpublish');
+	assert.equal(idCheckPath(IMPORT_STEP), '/verify?next=%2Fonboarding%2Fstep-2-import');
 	assert.equal(
-		new URL(idCheckPath(PUBLISH_STEP), 'https://x.test').searchParams.get('next'),
-		PUBLISH_STEP
+		new URL(idCheckPath(IMPORT_STEP), 'https://x.test').searchParams.get('next'),
+		IMPORT_STEP
 	);
 });
 
 void test('an unverified host is never sent back to the page that redirects them', () => {
-	assert.deepEqual(verifyBackLink(PUBLISH_STEP, false), {
-		href: '/hosting',
-		label: 'Back to hosting'
+	assert.deepEqual(verifyBackLink(IMPORT_STEP, false), {
+		href: '/',
+		label: 'Back to home'
 	});
 });
 
-void test('a newly verified host continues to the listing', () => {
-	assert.deepEqual(verifyBackLink(PUBLISH_STEP, true), {
-		href: PUBLISH_STEP,
-		label: 'Continue to your listing'
+void test('a newly verified host continues setup', () => {
+	assert.deepEqual(verifyBackLink(IMPORT_STEP, true), {
+		href: IMPORT_STEP,
+		label: 'Continue setup'
 	});
 });
 
@@ -65,9 +70,9 @@ void test('profile and trip return links are unchanged', () => {
 	});
 });
 
-void test('only paths inside hosting count as a hosting return', () => {
-	assert.equal(isHostingReturn(PUBLISH_STEP), true);
-	assert.equal(isHostingReturn('/hosting-tips'), false);
-	assert.equal(isHostingReturn('/account'), false);
-	assert.equal(isHostingReturn(null), false);
+void test('only paths inside onboarding count as an onboarding return', () => {
+	assert.equal(isOnboardingReturn(IMPORT_STEP), true);
+	assert.equal(isOnboardingReturn('/onboarding-tips'), false);
+	assert.equal(isOnboardingReturn('/account'), false);
+	assert.equal(isOnboardingReturn(null), false);
 });

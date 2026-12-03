@@ -48,7 +48,7 @@ void test('a stay is still current on its checkout day', () => {
 
 void test('each notification opens the screen that handles it', () => {
 	const at = (kind: string) => notificationPath({ kind, bookingId: 'b1' });
-	assert.equal(at('booking_requested'), '/hosting/reservations/b1');
+	assert.equal(at('booking_requested'), '/messages');
 	assert.equal(at('review_invite'), '/reviews/b1');
 	assert.equal(at('review_published'), '/reviews/b1');
 	assert.equal(at('check_in_open'), '/trips/b1');
@@ -74,7 +74,7 @@ void test('team and pause notices open the right screen', () => {
 	);
 	const paused = { kind: 'listing_paused', bookingId: '' };
 	assert.equal(notificationPath({ ...paused, role: 'team' }), '/admin/listings');
-	assert.equal(notificationPath({ ...paused, role: 'host' }), '/hosting');
+	assert.equal(notificationPath({ ...paused, role: 'host' }), '/messages');
 });
 
 void test('ID notices lead to the ID check and the team to its queue', () => {

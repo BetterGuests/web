@@ -17,11 +17,9 @@
 		'/design',
 		'/map',
 		'/messages/',
-		'/hosting/new',
 		'/stay-preview'
 	];
 	const FULL_SCREEN_TRIP_STEP = /^\/trips\/[^/]+\/checkout(?:\/|$)/;
-	const LISTING_EDIT_STEP = /^\/hosting\/listings\/[^/]+\/[^/]+/;
 
 	const ctx = useClerkContext();
 
@@ -33,9 +31,7 @@
 	const path = $derived(page.url.pathname);
 	const activeIndex = $derived(tabs.findIndex((tab) => isActive(tab.href)));
 	const hidden = $derived(
-		HIDDEN_PREFIXES.some((prefix) => path.startsWith(prefix)) ||
-			FULL_SCREEN_TRIP_STEP.test(path) ||
-			LISTING_EDIT_STEP.test(path)
+		HIDDEN_PREFIXES.some((prefix) => path.startsWith(prefix)) || FULL_SCREEN_TRIP_STEP.test(path)
 	);
 
 	function isActive(href: string) {

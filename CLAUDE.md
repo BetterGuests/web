@@ -34,25 +34,25 @@ that already exists as a component, helper or CSS token? If so, replace it.
 
 ### Do not hand-roll these
 
-| Instead of                                   | Use                                                                                                                                   |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `<button>` / `<a class="btn">`               | `Button` (`variant`, `size`, `loading`, `href`, `fullWidth`)                                                                          |
-| A close "X" button                           | `CloseButton`                                                                                                                         |
-| `<input>` + label + error markup             | `TextField`, `OtpInput`, `Checkbox`, `Toggle`, `Segmented`                                                                            |
-| `<dialog>` / hand-built modal / bottom sheet | `Modal` (`sheet`, `wide`, `narrow`, `footer`, `canClose`, ...)                                                                        |
-| Dropdown / select menus                      | `Dropdown`                                                                                                                            |
-| Inline error or confirmation message         | `showToast()` from `#lib/ui/toast.svelte.ts`, or `Banner`                                                                             |
-| Loading placeholders                         | `Skeleton`, `RowSkeleton`, `ListingCardSkeleton`, plus existing page skeletons (`FormSkeleton`, `HubSkeleton`, `ReservationSkeleton`) |
-| Full-page empty / error state                | `StateScreen`                                                                                                                         |
-| Small empty state inside a panel             | `PanelEmpty`                                                                                                                          |
-| "Something failed, try again" block          | `RetryCard`                                                                                                                           |
-| Page chrome and titles                       | `PageShell`, `TopBar`, `SiteBar`, `BottomBar`                                                                                         |
-| List rows                                    | `Row`, `TaskRow`, `StayRow`, `StayTile`, `TripRow`, `ReviewRow`                                                                       |
-| Listing cards                                | `ListingCard`, `SelectableListingCard`, `HostPlaceCard`                                                                               |
-| Icons                                        | `Icon` (`name`, `size`, `filled`). Do not paste inline `<svg>`.                                                                       |
-| Avatars, tag chips, dividers                 | `Avatar`, `TagChip`, `Divider`                                                                                                        |
-| Star ratings                                 | `Stars`, `StarInput`, `GuestRating`                                                                                                   |
-| Confetti and celebrations                    | `confetti`, `fireworks`, `moneyRain` from `#lib/brand/index.ts`                                                                       |
+| Instead of                                   | Use                                                                   |
+| -------------------------------------------- | --------------------------------------------------------------------- |
+| `<button>` / `<a class="btn">`               | `Button` (`variant`, `size`, `loading`, `href`, `fullWidth`)          |
+| A close "X" button                           | `CloseButton`                                                         |
+| `<input>` + label + error markup             | `TextField`, `OtpInput`, `Checkbox`, `Toggle`, `Segmented`            |
+| `<dialog>` / hand-built modal / bottom sheet | `Modal` (`sheet`, `wide`, `narrow`, `footer`, `canClose`, ...)        |
+| Dropdown / select menus                      | `Dropdown`                                                            |
+| Inline error or confirmation message         | `showToast()` from `#lib/ui/toast.svelte.ts`, or `Banner`             |
+| Loading placeholders                         | `Skeleton`, `RowSkeleton`, `ListingCardSkeleton`, plus `FormSkeleton` |
+| Full-page empty / error state                | `StateScreen`                                                         |
+| Small empty state inside a panel             | `PanelEmpty`                                                          |
+| "Something failed, try again" block          | `RetryCard`                                                           |
+| Page chrome and titles                       | `PageShell`, `TopBar`, `SiteBar`, `BottomBar`                         |
+| List rows                                    | `Row`, `TaskRow`, `StayRow`, `StayTile`, `TripRow`, `ReviewRow`       |
+| Listing cards                                | `ListingCard`                                                         |
+| Icons                                        | `Icon` (`name`, `size`, `filled`). Do not paste inline `<svg>`.       |
+| Avatars, tag chips, dividers                 | `Avatar`, `TagChip`, `Divider`                                        |
+| Star ratings                                 | `Stars`, `StarInput`, `GuestRating`                                   |
+| Confetti and celebrations                    | `confetti`, `fireworks`, `moneyRain` from `#lib/brand/index.ts`       |
 
 This table is a starting point, not a full list. The component directories
 below are the source of truth.

@@ -46,9 +46,7 @@
 					path: '/onboarding/step-1-join',
 					href: resolve('/onboarding/step-1-join'),
 					label: 'List your place'
-				},
-				{ path: '/hosting', href: resolve('/hosting'), label: 'Hosting' },
-				{ path: '/hosting/listings', href: resolve('/hosting/listings'), label: 'Listings' }
+				}
 			]
 		},
 		{

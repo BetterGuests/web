@@ -12,8 +12,6 @@
 
 	let { conversation, bookingId }: Props = $props();
 
-	const hasTrip = $derived(conversation.role === 'host' && Boolean(bookingId));
-
 	const profileHref = $derived.by(() => {
 		const id =
 			conversation.role === 'guest'
@@ -23,7 +21,6 @@
 	});
 
 	const stayHref = $derived.by(() => {
-		if (hasTrip && bookingId) return resolve('/hosting/reservations/[bookingId]', { bookingId });
 		const query = bookingId ? `?booking=${encodeURIComponent(bookingId)}` : '';
 		return resolve(`/stays/${conversation.listingId}${query}` as '/');
 	});
@@ -33,7 +30,7 @@
 
 	const cover = $derived(stayCover(conversation.listingId));
 	const personLabel = $derived(conversation.role === 'guest' ? 'Host' : 'Guest');
-	const stayLabel = $derived(hasTrip ? 'Trip' : 'Stay');
+	const stayLabel = 'Stay';
 
 	function closeOnOutsideClick(event: MouseEvent) {
 		if (!open || !(event.target instanceof Element)) return;

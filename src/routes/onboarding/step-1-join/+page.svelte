@@ -37,7 +37,7 @@
 
 	type Stage = 'checking' | 'gate' | 'blocked' | 'form' | 'code';
 
-	const NEXT_PATH = '/onboarding/step-4-subscribe';
+	const NEXT_PATH = '/onboarding/step-2-import';
 	const TICK_MS = 250;
 	const EMAIL_STRATEGY = 'email_code';
 

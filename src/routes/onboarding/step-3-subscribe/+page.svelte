@@ -9,17 +9,15 @@
 	import CardSetupForm from '#lib/components/CardSetupForm.svelte';
 	import Logo from '#lib/components/Logo.svelte';
 	import OnboardingStepper from '#lib/components/OnboardingStepper.svelte';
-	import PmsPrompt from '#lib/components/PmsPrompt.svelte';
 	import RetryCard from '#lib/components/RetryCard.svelte';
-	import { showToast } from '#lib/ui/toast.svelte.ts';
 
 	const UNAUTHORIZED = 401;
 	const JOIN_PATH = '/onboarding/step-1-join';
-	const DONE_PATH = '/hosting';
+	const IMPORT_PATH = '/onboarding/step-2-import';
+	const DONE_PATH = '/messages';
 
 	let loading = $state(true);
 	let failed = $state(false);
-	let pmsConnected = $state(false);
 	let billing = $state<HostBilling | null>(null);
 	let changing = $state(false);
 
@@ -27,7 +25,12 @@
 		loading = true;
 		failed = false;
 		try {
-			[pmsConnected, billing] = await Promise.all([isPmsConnected(), getHostBilling()]);
+			const [pmsConnected, saved] = await Promise.all([isPmsConnected(), getHostBilling()]);
+			if (!pmsConnected) {
+				await goto(resolve(IMPORT_PATH as '/'), { replace: true });
+				return;
+			}
+			billing = saved;
 		} catch (error) {
 			if (failureOf(error).status === UNAUTHORIZED) {
 				await goto(resolve(JOIN_PATH as '/'), { replace: true });
@@ -36,14 +39,6 @@
 			failed = true;
 		} finally {
 			loading = false;
-		}
-	}
-
-	async function refreshPms() {
-		try {
-			pmsConnected = await isPmsConnected();
-		} catch (error) {
-			showToast(failureOf(error).message || 'We could not check your property system.');
 		}
 	}
 
@@ -57,6 +52,11 @@
 	});
 </script>
 
+<svelte:head>
+	<title>Add a card · Better Guests</title>
+	<meta name="robots" content="noindex" />
+</svelte:head>
+
 <div class="page">
 	<header class="top"><Logo /></header>
 	<div class="steps"><OnboardingStepper current="subscribe" /></div>
@@ -66,10 +66,6 @@
 			<Skeleton height="220px" radius="var(--bg-radius-card)" />
 		{:else if failed}
 			<RetryCard message="We could not load this step." busy={false} onretry={load} />
-		{:else if !pmsConnected}
-			<h1>Connect your property system</h1>
-			<p class="intro">Hosts list through a property system. Connect yours to continue.</p>
-			<PmsPrompt framed headed={false} onimported={refreshPms} />
 		{:else}
 			<h1>Add a card</h1>
 			<p class="intro">We charge 5% + 30¢ to this card when a booking confirms.</p>
@@ -86,7 +82,7 @@
 					{/if}
 					<div class="actions">
 						<Button variant="ghost" onclick={() => (changing = true)}>Change card</Button>
-						<Button href={resolve(DONE_PATH as '/')}>Continue</Button>
+						<Button href={resolve(DONE_PATH as '/')}>Finish</Button>
 					</div>
 				{:else}
 					<CardSetupForm onsaved={cardSaved} />

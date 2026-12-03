@@ -63,12 +63,10 @@ export function notificationPath(
 		return '/verify';
 	}
 	if (notification.kind === 'listing_paused' || notification.kind === 'listing_unpaused') {
-		return notification.role === 'team' ? '/admin/listings' : '/hosting';
+		return notification.role === 'team' ? '/admin/listings' : '/messages';
 	}
 	if (notification.kind === 'booking_requested') {
-		return notification.bookingId
-			? `/hosting/reservations/${notification.bookingId}`
-			: '/hosting/requests';
+		return '/messages';
 	}
 	if (notification.kind === 'review_invite' || notification.kind === 'review_published') {
 		return `/reviews/${notification.bookingId}`;

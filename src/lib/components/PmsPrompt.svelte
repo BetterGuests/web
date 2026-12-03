@@ -2,17 +2,15 @@
 	import { Button } from '#lib/brand/index.ts';
 	import PmsImportOverlay from '#lib/components/PmsImportOverlay.svelte';
 	import { PMS_PROVIDERS } from '#lib/content/pmsProviders.ts';
-	import type { ListingForm } from '#lib/stays/listingForm.ts';
 
 	interface Props {
 		showPrompt?: boolean;
 		framed?: boolean;
 		headed?: boolean;
 		onimported?: () => void;
-		onfinish?: (form: ListingForm) => void;
 	}
 
-	let { showPrompt = true, framed = false, headed = true, onimported, onfinish }: Props = $props();
+	let { showPrompt = true, framed = false, headed = true, onimported }: Props = $props();
 
 	let open = $state(false);
 </script>
@@ -39,7 +37,7 @@
 	</div>
 {/if}
 
-<PmsImportOverlay bind:open {onimported} {onfinish} />
+<PmsImportOverlay bind:open {onimported} />
 
 <style>
 	.prompt {

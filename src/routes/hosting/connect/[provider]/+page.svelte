@@ -6,14 +6,13 @@
 	import { failureOf } from '#lib/api/api.ts';
 	import { finishPmsSignIn } from '#lib/api/pms.ts';
 	import { BrandLoader } from '#lib/brand/index.ts';
-	import DashboardPage from '#lib/components/DashboardPage.svelte';
 	import { PMS_PROVIDERS } from '#lib/content/pmsProviders.ts';
 	import { holdPmsPass } from '#lib/stays/pmsHandoff.ts';
 	import { asSentence } from '#lib/stays/pmsImport.ts';
 	import { takePmsReturn } from '#lib/stays/pmsReturn.ts';
 	import { showToast } from '#lib/ui/toast.svelte.ts';
 
-	const NOT_FINISHED = 'The sign in did not finish. Connect again from your listings.';
+	const NOT_FINISHED = 'The sign in did not finish. Connect again to continue.';
 
 	const provider = $derived(
 		PMS_PROVIDERS.find((system) => system.signIn && system.id === page.params.provider) ?? null
@@ -38,7 +37,7 @@
 		const problem = await signInProblem();
 		if (left) return;
 		if (problem) showToast(problem);
-		await goto(resolve('/hosting/listings'), { replace: true });
+		await goto(resolve('/onboarding/step-2-import'), { replace: true });
 	}
 
 	onMount(() => {
@@ -49,6 +48,9 @@
 	});
 </script>
 
-<DashboardPage title={provider?.name ?? 'Property system'}>
-	<div class="bg-state-fill" aria-busy="true"><BrandLoader /></div>
-</DashboardPage>
+<svelte:head>
+	<title>{provider?.name ?? 'Property system'} · Better Guests</title>
+	<meta name="robots" content="noindex" />
+</svelte:head>
+
+<div class="bg-state-fill" aria-busy="true"><BrandLoader /></div>

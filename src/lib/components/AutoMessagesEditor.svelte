@@ -1,7 +1,6 @@
 <script lang="ts">
 	import '#lib/brand/components/stay-row.css';
 	import { onMount, tick } from 'svelte';
-	import { resolve } from '$app/paths';
 	import {
 		deleteAutoMessage,
 		getAutoMessages,
@@ -20,11 +19,7 @@
 	import FormSkeleton from '#lib/components/FormSkeleton.svelte';
 	import { dragScroll } from '#lib/dragScroll.ts';
 	import { overviewAfter, withSaved, withoutMessage } from '#lib/stays/autoMessageOverview.ts';
-	import {
-		doorCodeCoverage,
-		firstSavedGuide,
-		type Coverage
-	} from '#lib/stays/autoMessageCoverage.ts';
+	import { firstSavedGuide } from '#lib/stays/autoMessageCoverage.ts';
 	import { iconFor, remainingIdeas } from '#lib/stays/autoMessageIdeas.ts';
 	import {
 		MAX_AUTO_MESSAGES,
@@ -64,7 +59,6 @@
 	let overview = $state<AutoMessageOverview | null>(null);
 	let guide = $state<ArrivalGuide | null>(null);
 	let title = $state('');
-	let coverage = $state<Coverage>();
 	let editing = $state<Editing | null>(null);
 	let failed = $state(false);
 	let failure = $state<unknown>(null);
@@ -104,7 +98,6 @@
 			const guides = await Promise.all(
 				listings.map((listing) => getArrivalGuide(listing.id).catch(() => null))
 			);
-			coverage = doorCodeCoverage(listings, guides);
 			title = listings[0]?.title ?? '';
 			guide = firstSavedGuide(guides) ?? EMPTY_GUIDE;
 			overview = loaded;
@@ -204,13 +197,6 @@
 {:else if !overview || !guide}
 	<FormSkeleton />
 {:else}
-	{#if listingId && !guide.saved}
-		<p class="meta">
-			Messages with codes or entry steps wait until you save your
-			<a href={resolve('/hosting/listings/[listingId]/arrival', { listingId })}>check-in details</a
-			>.
-		</p>
-	{/if}
 	{#if overview.messages.length > 0}
 		<section class="bg-stay-row" aria-labelledby="yours">
 			<h2 id="yours">Your messages</h2>
@@ -274,7 +260,6 @@
 <AutoMessageOverlay
 	{editing}
 	{preview}
-	{coverage}
 	{saving}
 	problem={saveProblem}
 	onsave={() => void save()}
@@ -292,17 +277,6 @@
 />
 
 <style>
-	.meta {
-		max-width: 640px;
-		margin: 0;
-		color: var(--bg-ink-2);
-		font-size: 15px;
-		line-height: 1.45;
-	}
-	.meta a {
-		color: inherit;
-		font-weight: 600;
-	}
 	h2 {
 		margin: 0;
 		font-size: 18px;

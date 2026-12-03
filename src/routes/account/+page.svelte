@@ -5,33 +5,20 @@
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { readProfileDetails } from '#lib/auth/profileDetails.ts';
 	import { loadVerificationFor, verification } from '#lib/auth/verificationState.svelte.ts';
-	import { listHostListings } from '#lib/api/hosting.ts';
 	import { getOwnProfile } from '#lib/api/publicProfile.ts';
 	import { resolve } from '$app/paths';
-	import { Avatar, Segmented, Skeleton } from '#lib/brand/index.ts';
+	import { Avatar } from '#lib/brand/index.ts';
 	import PhotoCropper from '#lib/components/PhotoCropper.svelte';
 	import ProfilePhotoCropper from '#lib/components/ProfilePhotoCropper.svelte';
-	import HostDashboardWidget from '#lib/components/HostDashboardWidget.svelte';
-	import HostListingsGrid from '#lib/components/HostListingsGrid.svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import PmsPrompt from '#lib/components/PmsPrompt.svelte';
-	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
-	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import ProfileReviews from '#lib/components/ProfileReviews.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
 	import Stamp from '#lib/components/Stamp.svelte';
-	import type { HostListing } from '#lib/stays/hostListings.ts';
-	import { notePmsImport, pmsImports } from '#lib/stays/pmsImports.svelte.ts';
 	import { tripsHref, wishlistsHref } from '#lib/stays/wishlistRoutes.ts';
 	import { banner, clearBanner, loadBanner, saveBanner } from '#lib/ui/banner.svelte.ts';
-	import { dependOn } from '#lib/ui/dependOn.ts';
 	import { profileAnchor } from '#lib/ui/profileAnchor.ts';
 	import { openSettings } from '#lib/ui/settingsOverlay.svelte.ts';
 
-	const PUBLIC_TABS = [
-		{ value: 'listings', label: 'Listings' },
-		{ value: 'reviews', label: 'Reviews' }
-	];
 	const COPIED_NOTICE_MS = 2000;
 	const HINT_KEY = 'bg.hint.profile-details';
 
@@ -39,7 +26,6 @@
 	const user = $derived(ctx.user);
 	const ready = $derived(ctx.auth.userId !== undefined && ctx.auth.userId !== null && !!user);
 
-	let publicTab = $state('listings');
 	let copied = $state(false);
 	const ACCENT_STATUS_TINT = '#ea580c';
 	const PHOTO_STATUS_TINT = '#1f1b16';
@@ -65,9 +51,6 @@
 	);
 	const details = $derived(readProfileDetails(user?.unsafeMetadata));
 	const verified = $derived(verification.phase === 'verified');
-	let hostListings = $state.raw<HostListing[] | null>(null);
-	let listingsFailure = $state.raw<unknown>(null);
-	let listingsAttempt = $state(0);
 	const hasAbout = $derived(details.bio !== '' || details.work !== '' || details.lives !== '');
 	const showHint = $derived(!hasAbout && !hintDismissed);
 
@@ -105,24 +88,6 @@
 	});
 
 	$effect(() => {
-		if (!ctx.auth.userId || publicTab !== 'listings') return;
-		dependOn(pmsImports.count);
-		dependOn(listingsAttempt);
-		let current = true;
-		listHostListings().then(
-			(loaded) => {
-				if (current) hostListings = loaded;
-			},
-			(error: unknown) => {
-				if (current) listingsFailure = error;
-			}
-		);
-		return () => {
-			current = false;
-		};
-	});
-
-	$effect(() => {
 		const hash = page.url.hash;
 		const anchor = profileAnchor(hash);
 		if (anchor?.go === 'trips' || anchor?.go === 'wishlists') {
@@ -130,21 +95,11 @@
 			untrack(() => void goto(destination, { replace: true }));
 			return;
 		}
-		if (anchor) publicTab = anchor.tab;
 		if (!ready || !hash) return;
 		void tick().then(() => {
 			document.getElementById('profile-panel')?.scrollIntoView({ block: 'start' });
 		});
 	});
-
-	function retryListings() {
-		listingsFailure = null;
-		listingsAttempt += 1;
-	}
-
-	function dropListings(ids: readonly string[]) {
-		hostListings = hostListings?.filter((listing) => !ids.includes(listing.id)) ?? null;
-	}
 
 	function dismissHint() {
 		hintDismissed = true;
@@ -188,7 +143,7 @@
 	<title>{fullName} · Better Guests</title>
 </svelte:head>
 
-<div class="page" class:still={publicTab === 'reviews'}>
+<div class="page still">
 	<span class="toolbar-ground" aria-hidden="true"></span>
 	<SiteBar
 		placement="fixed"
@@ -291,14 +246,6 @@
 							</div>
 						{/if}
 					</div>
-					<div class="bar-mid">
-						<Segmented
-							options={PUBLIC_TABS}
-							bind:value={publicTab}
-							label="Profile sections"
-							fullWidth={false}
-						/>
-					</div>
 					<div class="bar-right">
 						<button
 							type="button"
@@ -338,38 +285,8 @@
 
 			<ProfilePhotoCropper bind:open={photoOpen} />
 
-			<div
-				id="profile-panel"
-				class="public"
-				role="tabpanel"
-				aria-label={PUBLIC_TABS.find((tab) => tab.value === publicTab)?.label}
-			>
-				{#if publicTab === 'listings'}
-					<div class={hostListings?.length ? 'hosting' : 'first-listing'}>
-						<div class="pms">
-							<PmsPrompt framed onimported={notePmsImport} />
-						</div>
-						{#if hostListings === null && listingsFailure}
-							<ProblemScreen error={listingsFailure} onretry={retryListings} />
-						{:else if hostListings === null}
-							<div role="status" aria-label="Loading your places">
-								<Skeleton height="220px" radius="var(--bg-radius-card)" />
-							</div>
-						{:else if hostListings.length > 0}
-							<HostListingsGrid listings={hostListings} ondeleted={dropListings} />
-							<HostDashboardWidget listings={hostListings} />
-						{:else}
-							<ProfileEmpty
-								image="/icons/house.webp"
-								title="No listings yet"
-								actionLabel="List your place"
-								href="/hosting/new"
-							/>
-						{/if}
-					</div>
-				{:else if publicTab === 'reviews'}
-					<ProfileReviews />
-				{/if}
+			<div id="profile-panel" class="public">
+				<ProfileReviews />
 			</div>
 		{/if}
 	</main>
@@ -826,9 +743,7 @@
 		.bar {
 			gap: 20px 8px;
 			grid-template-columns: 1fr auto;
-			grid-template-areas:
-				'left right'
-				'mid mid';
+			grid-template-areas: 'left right';
 		}
 		.bar-left {
 			justify-self: stretch;
@@ -854,44 +769,6 @@
 		}
 		.bar-right {
 			gap: 8px;
-		}
-		.bar-mid {
-			grid-area: mid;
-			display: flex;
-			justify-content: center;
-			margin-inline: calc(-1 * var(--bg-page-x));
-		}
-		.bar-mid :global(.bg-segmented) {
-			display: grid;
-			gap: 0;
-			width: 100%;
-			padding: 0;
-			border-radius: 0;
-			box-shadow: inset 0 -1px 0 var(--bg-hairline);
-		}
-		.bar-mid :global(.bg-segmented .thumb) {
-			top: auto;
-			height: 2px;
-			bottom: 0;
-			border-radius: 0;
-			background: var(--bg-ink);
-		}
-		.bar-mid :global(.bg-segmented button) {
-			border-radius: 0;
-			background: transparent;
-			color: var(--bg-ink-2);
-		}
-		.bar-mid :global(.bg-segmented button.selected) {
-			background: transparent;
-			color: var(--bg-ink);
-			font-weight: 600;
-		}
-		.bar-mid :global(.bg-segmented:not(.has-thumb) button.selected) {
-			box-shadow: inset 0 -2px 0 var(--bg-ink);
-		}
-		.bar-mid :global(.bg-segmented button:focus-visible) {
-			outline: 2px solid var(--bg-focus);
-			outline-offset: -4px;
 		}
 		.public {
 			--bg-state-min-height: 0;
@@ -946,25 +823,6 @@
 
 	.public {
 		scroll-margin-top: 96px;
-	}
-	.hosting {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		align-items: start;
-		gap: 32px;
-	}
-	@media (min-width: 900px) {
-		.hosting {
-			grid-template-columns: minmax(0, 1fr) minmax(360px, 38%);
-		}
-	}
-	.pms {
-		grid-column: 1 / -1;
-	}
-	.first-listing {
-		display: flex;
-		flex-direction: column;
-		gap: 16px;
 	}
 	.skeleton {
 		display: flex;

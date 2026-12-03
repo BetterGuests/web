@@ -5,7 +5,7 @@
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { Avatar } from '#lib/brand/index.ts';
 	import { adminState, refreshAdmin } from '#lib/auth/adminState.svelte.ts';
-	import { hostState, refreshHosting } from '#lib/stays/hostState.svelte.ts';
+	import { refreshHosting } from '#lib/stays/hostState.svelte.ts';
 	import { mainNav, NAV, navAlerts, type NavItem } from '#lib/content/navigation.ts';
 	import { notificationState } from '#lib/notifications/notificationState.svelte.ts';
 	import NotificationBadge from '#lib/components/NotificationBadge.svelte';
@@ -175,7 +175,7 @@
 				bind:this={menu}
 				onkeydown={handleMenuKey}
 			>
-				{#each mainNav(hostState.hosting) as item (item.key)}
+				{#each mainNav() as item (item.key)}
 					{@render destination(item)}
 				{/each}
 				<div class="section" role="group" aria-label="Account">

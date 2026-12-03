@@ -47,10 +47,6 @@
 	import { recordViewedStay } from '#lib/stays/viewedStays.svelte.ts';
 	import { dragScroll } from '#lib/dragScroll.ts';
 	import NearbyMap from '#lib/components/NearbyMap.svelte';
-	import OwnerListingActions from '#lib/components/OwnerListingActions.svelte';
-	import ListingToolSheet from '#lib/components/ListingToolSheet.svelte';
-	import { showListingTool } from '#lib/ui/toolSheet.ts';
-	import { useOwnedListing } from '#lib/stays/ownedListing.svelte.ts';
 	import { amenityIcon } from '#lib/stays/amenityIcons.ts';
 	import { listingTripStatus } from '#lib/trips/listingTrip.ts';
 	import { useListingTrip } from '#lib/trips/listingTrip.svelte.ts';
@@ -86,12 +82,9 @@
 		recordViewedStay(stay.id);
 		void shareInterest({ listing_id: stay.id });
 	});
-	const ownership = useOwnedListing(() => stay.id);
-	const hostName = $derived(ownership.owned ? 'You' : stay.host.name);
+	const hostName = $derived(stay.host.name);
 	const hostPhoto = $derived(stay.host.avatarUrl || undefined);
-	const profileLabel = $derived(
-		ownership.owned ? 'View your profile' : `View ${stay.host.name}’s profile`
-	);
+	const profileLabel = $derived(`View ${stay.host.name}’s profile`);
 	const tourSections = $derived(photoTour(stay));
 	const hostHref = $derived(resolve('/users/[id]', { id: stay.host.id }));
 	const typeLabel = $derived(`Entire ${stay.type.toLowerCase()}`);
@@ -206,10 +199,6 @@
 	let booked = $state<BookedRange[]>([]);
 	let datesOpen = $state(false);
 	const rareFind = $derived(isRareFind(booked, new Date()));
-
-	function blockDates() {
-		showListingTool({ listingId: stay.id, tool: 'block' });
-	}
 
 	function showBooked(ranges: BookedRange[]) {
 		booked = ranges;
@@ -470,12 +459,6 @@
 		</button>
 	{/snippet}
 
-	{#snippet ownerMenu()}
-		{#if ownership.owned}
-			<OwnerListingActions listingId={stay.id} title={stay.title} />
-		{/if}
-	{/snippet}
-
 	{#snippet backButton()}
 		<button class="round" type="button" aria-label="Back" onclick={goBack}>
 			<Icon name="back" size={20} />
@@ -504,9 +487,7 @@
 					</span>
 				{/if}
 			</div>
-			{#if ownership.owned}
-				<Button onclick={blockDates} size="md">Block dates</Button>
-			{:else if myTrip}
+			{#if myTrip}
 				<Button href={myTrip.href} variant="accent" size="md">{myTrip.action}</Button>
 			{:else}
 				<Button onclick={reserve} variant="accent" size="md">Request to book</Button>
@@ -529,7 +510,6 @@
 					{#snippet leading()}{@render heartGlyph()}{/snippet}
 					{saved ? 'Saved' : 'Save'}
 				</Button>
-				{@render ownerMenu()}
 			</div>
 		</div>
 
@@ -564,7 +544,6 @@
 				{@render backButton()}
 				<div class="topbar-right">
 					{@render roundActions()}
-					{@render ownerMenu()}
 				</div>
 			</div>
 			<button class="show-all glass" type="button" onclick={() => (tourOpen = true)}>
@@ -815,18 +794,16 @@
 									<li><Icon name="chat" size={20} />Host {stay.host.replies}</li>
 								{/if}
 							</ul>
-							{#if !ownership.owned}
-								<Button size="md" disabled={openingChat} onclick={messageHost}>Message host</Button>
-								<span class="muted-line">Keep payments on Better Guests.</span>
-								{#key stay.id}
-									<ReportButton
-										target="host"
-										label="Report this host"
-										name={stay.host.name}
-										context={{ listingId: stay.id }}
-									/>
-								{/key}
-							{/if}
+							<Button size="md" disabled={openingChat} onclick={messageHost}>Message host</Button>
+							<span class="muted-line">Keep payments on Better Guests.</span>
+							{#key stay.id}
+								<ReportButton
+									target="host"
+									label="Report this host"
+									name={stay.host.name}
+									context={{ listingId: stay.id }}
+								/>
+							{/key}
 						</div>
 					</div>
 				</section>
@@ -846,17 +823,15 @@
 						</div>
 					</div>
 				</section>
-				{#if !ownership.owned}
-					<hr />
-					<button class="report" type="button" onclick={reportListing}>Report this listing</button>
-					{#key stay.id}
-						<ReportDialog
-							bind:open={reportingListing}
-							target="listing"
-							context={{ listingId: stay.id }}
-						/>
-					{/key}
-				{/if}
+				<hr />
+				<button class="report" type="button" onclick={reportListing}>Report this listing</button>
+				{#key stay.id}
+					<ReportDialog
+						bind:open={reportingListing}
+						target="listing"
+						context={{ listingId: stay.id }}
+					/>
+				{/key}
 			</div>
 
 			<div class="sidebar" class:bar-tucked={barScroll.tucked}>
@@ -875,9 +850,7 @@
 						{/if}
 					{/if}
 
-					{#if ownership.owned}
-						<Button size="md" fullWidth onclick={blockDates}>Block dates</Button>
-					{:else if myTrip}
+					{#if myTrip}
 						<div class="my-trip" role="status">
 							<strong class="serif">{myTrip.headline}</strong>
 							<span class="muted-line">{myTrip.dates}</span>
@@ -937,7 +910,7 @@
 							>
 						</span>
 					{/if}
-					{#if !myTrip && !ownership.owned}
+					{#if !myTrip}
 						<hr />
 						<div class="assurance">
 							<Stamp size={22} color="var(--bg-bubble-sent)" />
@@ -951,10 +924,7 @@
 	</main>
 
 	<div class="reserve-bar">
-		{#if ownership.owned}
-			<span class="reserve-trip"><strong>Your place</strong></span>
-			<Button onclick={blockDates} size="md">Block dates</Button>
-		{:else if myTrip}
+		{#if myTrip}
 			<div class="reserve-trip" role="status">
 				<strong>{myTrip.headline}</strong>
 				<span class="muted-line">{myTrip.dates}</span>
@@ -984,12 +954,8 @@
 	</div>
 </div>
 
-{#if ownership.owned}
-	<ListingToolSheet />
-{/if}
-
 {#snippet rareFindCard()}
-	{#if rareFind && !myTrip && !ownership.owned}
+	{#if rareFind && !myTrip}
 		<p class="rare-find">
 			<RareGem />
 			<span>

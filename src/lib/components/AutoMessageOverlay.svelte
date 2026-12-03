@@ -6,7 +6,6 @@
 	import AutoMessageForm from '#lib/components/AutoMessageForm.svelte';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import Modal from '#lib/components/Modal.svelte';
-	import type { Coverage } from '#lib/stays/autoMessageCoverage.ts';
 	import {
 		hasChanges,
 		isComplete,
@@ -23,7 +22,6 @@
 	interface Props {
 		editing: Editing | null;
 		preview: FillValues;
-		coverage?: Coverage;
 		saving: boolean;
 		problem: string;
 		onsave: () => void;
@@ -31,7 +29,7 @@
 		onclose: () => void;
 	}
 
-	let { editing, preview, coverage, saving, problem, onsave, ondelete, onclose }: Props = $props();
+	let { editing, preview, saving, problem, onsave, ondelete, onclose }: Props = $props();
 
 	const formId = $props.id();
 
@@ -89,7 +87,7 @@
 <Modal bind:open title={shown?.id ? 'Edit message' : 'New message'} {canClose} {onclose}>
 	{#if shown}
 		{#key shown}
-			<AutoMessageForm id={formId} bind:draft={shown.draft} {preview} {coverage} onsubmit={save} />
+			<AutoMessageForm id={formId} bind:draft={shown.draft} {preview} onsubmit={save} />
 		{/key}
 	{/if}
 	{#snippet footer()}
