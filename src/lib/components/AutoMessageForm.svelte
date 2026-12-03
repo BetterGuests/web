@@ -1,14 +1,18 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { TextField, Toggle } from '#lib/brand/index.ts';
 	import Dropdown from '#lib/components/Dropdown.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import MessageField from '#lib/components/MessageField.svelte';
+	import type { Coverage } from '#lib/stays/autoMessageCoverage.ts';
 	import {
+		DOOR_CODE_TRIGGER,
 		FILL_INS,
 		MAX_AUTO_MESSAGE_BODY,
 		MAX_AUTO_MESSAGE_NAME,
 		TRIGGER_OPTIONS,
 		fillIn,
+		quotesEntryCode,
 		usesArrivalDetails,
 		type AutoMessageDraft,
 		type FillValues
@@ -18,10 +22,11 @@
 		id: string;
 		draft: AutoMessageDraft;
 		preview: FillValues;
+		coverage?: Coverage;
 		onsubmit: () => void;
 	}
 
-	let { id, draft = $bindable(), preview, onsubmit }: Props = $props();
+	let { id, draft = $bindable(), preview, coverage, onsubmit }: Props = $props();
 
 	const SHOW_REMAINING_FROM = 100;
 
@@ -35,6 +40,11 @@
 	}>();
 
 	const forcedPrivate = $derived(usesArrivalDetails(draft.body));
+	const doorCode = $derived(quotesEntryCode(draft.body));
+
+	$effect(() => {
+		if (doorCode && draft.trigger !== DOOR_CODE_TRIGGER) draft.trigger = DOOR_CODE_TRIGGER;
+	});
 	const filled = $derived(fillIn(draft.body, preview));
 	const remaining = $derived(MAX_AUTO_MESSAGE_BODY - draft.body.length);
 
@@ -50,10 +60,33 @@
 
 <form {id} onsubmit={submit}>
 	<TextField label="Name" bind:value={draft.name} maxlength={MAX_AUTO_MESSAGE_NAME} required />
-	<div class="field">
-		<span>Send</span>
-		<Dropdown options={TRIGGER_OPTIONS} bind:value={draft.trigger} label="Send" />
-	</div>
+	{#if doorCode}
+		<div class="field">
+			<span>Send</span>
+			<p class="locked">
+				<strong>48 hours before check-in.</strong>
+				The door code is sent only when guests need it, using the code saved on each listing.
+			</p>
+			{#if coverage}
+				{#if coverage.missing.length === 0}
+					<p class="coverage">Every listing has a door code.</p>
+				{:else}
+					<p class="coverage">
+						No message goes out for a listing without a code. Add one for
+						{#each coverage.missing as listing, index (listing.id)}{index > 0 ? ', ' : ' '}<a
+								href={resolve('/hosting/listings/[listingId]/arrival', { listingId: listing.id })}
+								>{listing.title}</a
+							>{/each}.
+					</p>
+				{/if}
+			{/if}
+		</div>
+	{:else}
+		<div class="field">
+			<span>Send</span>
+			<Dropdown options={TRIGGER_OPTIONS} bind:value={draft.trigger} label="Send" />
+		</div>
+	{/if}
 	<div class="field">
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 		<span id={messageLabel} onclick={() => field?.focus()}>Message</span>
@@ -126,6 +159,16 @@
 		gap: 8px;
 		min-width: 0;
 		font-size: 14px;
+	}
+	.coverage {
+		margin: 0;
+		color: var(--bg-ink-2);
+		font-size: 13px;
+		line-height: 1.45;
+	}
+	.coverage a {
+		color: inherit;
+		font-weight: 600;
 	}
 	.remaining {
 		margin: 0;

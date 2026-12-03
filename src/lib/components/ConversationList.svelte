@@ -363,9 +363,9 @@
 		align-items: center;
 		gap: 14px;
 		padding: 12px 14px;
-		border-radius: var(--bg-radius-chip);
+		border-radius: calc(var(--bg-radius-chip) + 2px);
 		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-rest);
+		box-shadow: var(--bg-shadow-raised);
 		color: inherit;
 		text-decoration: none;
 		-webkit-user-select: none;

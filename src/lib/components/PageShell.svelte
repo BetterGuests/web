@@ -69,16 +69,19 @@
 		width: 100%;
 		min-width: 0;
 		padding: 24px var(--bg-page-x) 96px;
+		--gutter: var(--bg-page-x);
 	}
 	main.narrow {
 		max-width: 640px;
 		margin: 0 auto;
 		padding-inline: 20px;
+		--gutter: 20px;
 	}
 	main.card {
 		max-width: calc(var(--bg-trip-card-width) + 40px);
 		margin: 0 auto;
 		padding-inline: 20px;
+		--gutter: 20px;
 	}
 	main.split {
 		max-width: calc(var(--bg-detail-max) + 2 * var(--bg-page-x));
@@ -88,6 +91,7 @@
 		main.split {
 			max-width: calc(640px + 40px);
 			padding-inline: 20px;
+			--gutter: 20px;
 		}
 	}
 	.heading-row {

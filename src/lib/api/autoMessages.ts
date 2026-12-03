@@ -26,8 +26,10 @@ function parseAutoMessage(raw: unknown): AutoMessage {
 	return { id: readString(raw, 'id'), ...parseDraft(raw) };
 }
 
-function path(listingId: string, messageId?: string): string {
-	const base = `/api/v1/listings/${encodeURIComponent(listingId)}/auto-messages`;
+function path(listingId: string | null, messageId?: string): string {
+	const base = listingId
+		? `/api/v1/listings/${encodeURIComponent(listingId)}/auto-messages`
+		: '/api/v1/auto-messages';
 	return messageId ? `${base}/${encodeURIComponent(messageId)}` : base;
 }
 
@@ -41,7 +43,7 @@ function body(draft: AutoMessageDraft) {
 	};
 }
 
-export async function getAutoMessages(listingId: string): Promise<AutoMessageOverview> {
+export async function getAutoMessages(listingId: string | null): Promise<AutoMessageOverview> {
 	const raw = await api(path(listingId));
 	return {
 		listingTitle: readString(raw, 'listing_title'),
@@ -51,7 +53,7 @@ export async function getAutoMessages(listingId: string): Promise<AutoMessageOve
 }
 
 export async function saveAutoMessage(
-	listingId: string,
+	listingId: string | null,
 	draft: AutoMessageDraft,
 	messageId?: string
 ): Promise<AutoMessage> {
@@ -62,6 +64,9 @@ export async function saveAutoMessage(
 	return parseAutoMessage(raw);
 }
 
-export async function deleteAutoMessage(listingId: string, messageId: string): Promise<void> {
+export async function deleteAutoMessage(
+	listingId: string | null,
+	messageId: string
+): Promise<void> {
 	await api(path(listingId, messageId), { method: 'DELETE' });
 }

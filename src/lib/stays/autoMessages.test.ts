@@ -4,6 +4,7 @@ import {
 	fillIn,
 	hasChanges,
 	isComplete,
+	quotesEntryCode,
 	usesArrivalDetails,
 	type FillValues
 } from './autoMessages.ts';
@@ -47,4 +48,9 @@ void test('an opened message has no changes until a field differs', () => {
 	assert.equal(hasChanges(draft, { ...draft }), false);
 	assert.equal(hasChanges(draft, { ...draft, enabled: false }), true);
 	assert.equal(isComplete({ ...draft, body: '  \n ' }), false);
+});
+
+void test('only a message that quotes the door code counts as a door code message', () => {
+	assert.equal(quotesEntryCode('Your code is {entry_code}'), true);
+	assert.equal(quotesEntryCode('Wi-Fi {wifi_password}'), false);
 });
