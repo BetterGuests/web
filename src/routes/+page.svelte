@@ -175,7 +175,7 @@
 				title="No stays yet"
 				actionLabel="Check again"
 				onaction={() => refreshAll()}
-				href={resolve('/hosting/new')}
+				href={resolve('/onboarding/step-1-join')}
 				hrefLabel="List your place"
 			/>
 		{:else}

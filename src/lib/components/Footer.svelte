@@ -42,7 +42,11 @@
 		{
 			title: 'Hosts',
 			links: [
-				{ path: '/hosting/new', href: resolve('/hosting/new'), label: 'List your place' },
+				{
+					path: '/onboarding/step-1-join',
+					href: resolve('/onboarding/step-1-join'),
+					label: 'List your place'
+				},
 				{ path: '/hosting', href: resolve('/hosting'), label: 'Hosting' },
 				{ path: '/hosting/listings', href: resolve('/hosting/listings'), label: 'Listings' },
 				{ path: '/hosting/payouts', href: resolve('/hosting/payouts'), label: 'Payouts' }

@@ -984,7 +984,7 @@
 					onaction={() => {
 						void refreshAll();
 					}}
-					href={resolve('/hosting/new')}
+					href={resolve('/onboarding/step-1-join')}
 					hrefLabel="List your place"
 				/>
 			{/if}

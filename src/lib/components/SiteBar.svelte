@@ -127,7 +127,7 @@
 	const gate = $derived(givenGate ?? (closed ? closedGate : null));
 
 	const MENU_LINKS = [
-		{ label: 'List on Better Guests', href: resolve('/hosting/new') },
+		{ label: 'List on Better Guests', href: resolve('/onboarding/step-1-join') },
 		{ label: 'Visit help center', href: resolve('/help') }
 	];
 	let narrow = $state<boolean | null>(null);
