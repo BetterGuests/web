@@ -187,10 +187,10 @@
 		{:else}
 			<TripRow label="Past stays" trips={groups.past} onfocus={focusTrip} />
 		{/if}
-		{#if phase === 'ready' && groups.cancelled.length}
-			<CancelledTrips trips={groups.cancelled} />
-		{/if}
 	</div>
+	{#if phase === 'ready' && groups.cancelled.length}
+		<CancelledTrips trips={groups.cancelled} />
+	{/if}
 {/snippet}
 
 {#snippet mapPanel()}
@@ -292,7 +292,23 @@
 		grid-template-columns: minmax(0, 1fr);
 	}
 	.list-column {
+		position: sticky;
+		top: calc(var(--site-bar-height) + var(--page-top));
+		display: flex;
+		flex-direction: column;
 		min-width: 0;
+		height: calc(100dvh - var(--site-bar-height) - 2 * var(--page-top));
+		min-height: 420px;
+	}
+	.list-column .trips {
+		flex: 1 1 auto;
+		min-height: 0;
+		overflow-y: auto;
+		scrollbar-width: thin;
+	}
+	.list-column :global(.cancelled) {
+		flex: 0 0 auto;
+		margin-top: 16px;
 	}
 	.map-column {
 		position: sticky;

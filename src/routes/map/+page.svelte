@@ -67,13 +67,13 @@
 	const PREVIEW_EXIT_MS = 120;
 	const PREVIEW_START_SCALE = 0.94;
 	const LOCATION_TIMEOUT_MS = 6000;
-	const TRAY_WIDTH = 640;
-	const TRAY_GUTTER = 16;
-	const TRAY_MIN_VIEWPORT = 900;
+	const TRAY_WIDTH = 480;
+	const SPLIT_GAP = 48;
+	const SPLIT_PAGE_TOP = 32;
 	const TRAY_SLIDE_MS = 320;
 	const SITE_BAR_HEIGHT = 81;
 	const CHIP_ROW_HEIGHT = 50;
-	const TRAY_DESKTOP_TOP = 96;
+	const TRAY_DESKTOP_TOP = SITE_BAR_HEIGHT + SPLIT_PAGE_TOP;
 	const SKELETON_CARDS = [1, 2, 3, 4, 5, 6];
 	const RESULTS_PAGE_SIZE = 12;
 	const RESULTS_PREFETCH_MARGIN = '600px';
@@ -262,6 +262,8 @@
 	// The mobile URL bar resizes innerHeight mid-gesture; hold it steady while the tray is pressed.
 	const viewportHeight = $derived(frozenHeight ?? liveHeight);
 	let viewportWidth = $state(1280);
+	let mapWidth = $state(0);
+	let mapHeight = $state(0);
 	let dragTop = $state<number | null>(null);
 	let dragStartY = 0;
 	let dragStartTop = 0;
@@ -363,8 +365,12 @@
 	}
 	function openForQuery(query: string) {
 		if (!query) return;
-		setStage(window.innerWidth >= TRAY_MIN_VIEWPORT ? 'full' : 'half');
+		setStage('half');
 	}
+
+	$effect(() => {
+		if (!narrow && trayStage !== 'half') setStage('half');
+	});
 
 	$effect(() => {
 		const query = where;
@@ -673,8 +679,7 @@
 		const map = coetMap;
 		if (!map) return;
 		const canvas = map.map.getCanvas();
-		const wide = window.innerWidth >= TRAY_MIN_VIEWPORT;
-		const left = trayOpen && wide ? TRAY_WIDTH + TRAY_GUTTER * 2 : 0;
+		const left = 0;
 		const bounds = map.map.getBounds();
 		const ids = new SvelteSet<string>();
 		for (const stay of stays) {
@@ -719,22 +724,22 @@
 	});
 
 	function mapPadding() {
-		const wide = viewportWidth >= TRAY_MIN_VIEWPORT;
 		const sheetStage = trayStage === 'full' ? 'half' : trayStage;
 		return {
-			left: trayOpen && wide ? TRAY_WIDTH + TRAY_GUTTER * 2 : 0,
-			top: barHeight,
+			left: 0,
+			top: narrow ? barHeight : 0,
 			bottom: narrow ? Math.max(0, viewportHeight - stageTops[sheetStage]) : 0
 		};
 	}
 
 	function globeFitZoom(padding: { left: number; top: number }) {
-		const width = viewportWidth - padding.left;
-		const height = viewportHeight - padding.top;
+		const split = !narrow && mapWidth > 0 && mapHeight > 0;
+		const width = split ? mapWidth : viewportWidth - padding.left;
+		const height = split ? mapHeight : viewportHeight - padding.top;
 		return zoomForVisibleGlobeRadius(
 			(Math.min(width, height) * GLOBE_FILL) / 2,
 			GLOBE_CAMERA.lat,
-			viewportHeight
+			split ? mapHeight : viewportHeight
 		);
 	}
 
@@ -1027,11 +1032,12 @@
 	class="page"
 	class:tray-closed={!trayOpen}
 	style:--tray-width="{TRAY_WIDTH}px"
-	style:--tray-gutter="{TRAY_GUTTER}px"
+	style:--split-gap="{SPLIT_GAP}px"
+	style:--split-top="{SPLIT_PAGE_TOP}px"
 	style:--tray-desktop-top="{TRAY_DESKTOP_TOP}px"
 	style:--site-bar-height="{barHeight}px"
 >
-	<div class="map">
+	<div class="map" bind:clientWidth={mapWidth} bind:clientHeight={mapHeight}>
 		<BaseMap
 			camera={restoredCamera ?? globeCamera()}
 			zoomRange={[Math.min(MAP_MIN_ZOOM, globeFitZoom(mapPadding())), MAP_MAX_ZOOM]}
@@ -1359,11 +1365,11 @@
 		position: fixed;
 		top: var(--tray-top, 50dvh);
 		bottom: 0;
-		left: var(--tray-gutter);
+		left: var(--bg-page-x);
 		z-index: 3;
 		display: flex;
 		flex-direction: column;
-		width: min(var(--tray-width), calc(100% - 2 * var(--tray-gutter)));
+		width: min(var(--tray-width), calc(100% - 2 * var(--bg-page-x)));
 		border-radius: 28px 28px 0 0;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
@@ -1526,8 +1532,8 @@
 			top: var(--tray-desktop-top);
 		}
 		.tray.open.full {
-			left: var(--tray-gutter);
-			width: min(var(--tray-width), calc(100% - 2 * var(--tray-gutter)));
+			left: var(--bg-page-x);
+			width: min(var(--tray-width), calc(100% - 2 * var(--bg-page-x)));
 		}
 		.tray.open:not(.full) {
 			padding-bottom: 0;
@@ -1646,8 +1652,8 @@
 			top: var(--tray-desktop-top);
 		}
 		.tray.open.full {
-			left: var(--tray-gutter);
-			width: min(var(--tray-width), calc(100% - 2 * var(--tray-gutter)));
+			left: var(--bg-page-x);
+			width: min(var(--tray-width), calc(100% - 2 * var(--bg-page-x)));
 		}
 		.tray.open:not(.full) {
 			padding-bottom: 0;
@@ -2071,5 +2077,74 @@
 	:global(.pin:focus-visible) {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 3px;
+	}
+	@media (min-width: 900px) {
+		.page {
+			background: var(--bg-ground);
+		}
+		.map,
+		.map-skeleton {
+			inset: var(--tray-desktop-top) var(--bg-page-x) var(--split-top)
+				calc(var(--bg-page-x) + var(--tray-width) + var(--split-gap));
+			border-radius: var(--bg-radius-card);
+			background: var(--bg-sunken);
+			overflow: hidden;
+		}
+		.page .tray,
+		.page .tray.open,
+		.page .tray.open.full {
+			top: var(--tray-desktop-top);
+			left: var(--bg-page-x);
+			width: min(var(--tray-width), calc(100% - 2 * var(--bg-page-x)));
+			padding-bottom: 0;
+			border-radius: 0;
+			background: transparent;
+			box-shadow: none;
+		}
+		.tray-head {
+			padding: 0 0 16px;
+		}
+		.tray-title {
+			font-size: clamp(24px, 3vw, 32px);
+			font-weight: 600;
+			letter-spacing: -0.02em;
+			line-height: 1.1;
+		}
+		.page .tray .results {
+			padding: 0 8px 64px 0;
+		}
+		.controls {
+			top: calc(var(--tray-desktop-top) + 12px);
+			right: calc(var(--bg-page-x) + 12px);
+			left: calc(var(--bg-page-x) + var(--tray-width) + var(--split-gap) + 12px);
+		}
+		.search-area {
+			top: calc(var(--tray-desktop-top) + 12px);
+			left: calc((100% + var(--tray-width) + var(--split-gap)) / 2);
+			translate: -50% 0;
+		}
+	}
+	@media (max-width: 899px) {
+		.tray-head {
+			flex-direction: column;
+			justify-content: flex-start;
+			gap: 10px;
+			padding: 10px 16px 12px;
+		}
+		.grab {
+			position: static;
+			background: var(--bg-hairline);
+			transform: none;
+			border-radius: 2px;
+		}
+		.tray-count {
+			position: static;
+			max-width: 100%;
+			margin: 0;
+			font-size: 15px;
+			font-weight: 600;
+			letter-spacing: normal;
+			transform: none;
+		}
 	}
 </style>
