@@ -2,6 +2,7 @@
 	import './stay-row.css';
 	import { resolve } from '$app/paths';
 	import CardPhotos from './CardPhotos.svelte';
+	import DiscountChip from './DiscountChip.svelte';
 	import FavoriteButton from './FavoriteButton.svelte';
 	import TagChip from './TagChip.svelte';
 
@@ -16,6 +17,7 @@
 		price?: string;
 		was?: string;
 		saving?: string;
+		discount?: string;
 		favorite?: boolean;
 		onfavoritetoggle?: (celebrate: () => void) => unknown;
 		rating?: number | null;
@@ -36,6 +38,7 @@
 		price,
 		was,
 		saving,
+		discount,
 		favorite = false,
 		onfavoritetoggle,
 		rating = null,
@@ -58,6 +61,9 @@
 			<TagChip label={badge} />
 		{:else if isNew}
 			<TagChip label="New" />
+		{/if}
+		{#if discount}
+			<DiscountChip label={discount} clearOfSave={!!onfavoritetoggle} />
 		{/if}
 	</div>
 	{#if onfavoritetoggle}

@@ -1,5 +1,6 @@
 import { getPublicProfile, type PublicProfile } from '#lib/api/publicProfile.ts';
 import { MOCK_LISTINGS } from '$app/env/public'; // MOCK-LISTINGS
+import type { Placement } from '#lib/api/boostParsing.ts';
 import { api, failureOf, setApiBaseUrl } from '#lib/api/api.ts';
 import {
 	isRecord,
@@ -84,6 +85,7 @@ export function toStay(listing: unknown): Stay {
 		reviewCount,
 		...(badge ? { badge } : {}),
 		...(typeof topPercent === 'number' ? { topPercent } : {}),
+		...(readField(listing, 'sponsored') === true ? { sponsored: true } : {}),
 		publishedAt: readOptionalString(listing, 'published_at') ?? '',
 		total: nightly === null ? null : nightly * SAMPLE_NIGHTS,
 		totalWas: null,
@@ -131,6 +133,15 @@ export async function loadStays({ fetch, parent }: LoadContext): Promise<Stay[]>
 	return (withMocks() ? [...listings, ...mockListings()] : listings).map((listing) =>
 		toStay(listing)
 	);
+}
+
+export async function loadFeaturedStays(
+	{ fetch, parent }: LoadContext,
+	placement: Placement
+): Promise<Stay[]> {
+	await configureApi(parent);
+	const body = await api(`/api/v1/listings/featured?placement=${placement}`, { fetch });
+	return readArray(body, 'listings').map((listing) => toStay(listing));
 }
 
 export async function loadStay({ fetch, parent }: LoadContext, id: string): Promise<Stay | null> {

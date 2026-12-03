@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import CardPhotos from './CardPhotos.svelte';
+	import DiscountChip from './DiscountChip.svelte';
 	import FavoriteButton from './FavoriteButton.svelte';
 	import TagChip from './TagChip.svelte';
 
@@ -17,6 +18,7 @@
 		price?: string;
 		was?: string;
 		saving?: string;
+		discount?: string;
 		priceUnit?: string;
 		verified?: boolean;
 		badge?: string;
@@ -38,6 +40,7 @@
 		price,
 		was,
 		saving,
+		discount,
 		priceUnit = 'night',
 		verified = false,
 		badge,
@@ -61,6 +64,9 @@
 			<TagChip label={badge} />
 		{:else if isNew}
 			<TagChip label="New" />
+		{/if}
+		{#if discount}
+			<DiscountChip label={discount} clearOfSave={!!onfavoritetoggle} />
 		{/if}
 	</div>
 

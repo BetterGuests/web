@@ -5,7 +5,7 @@
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { Avatar } from '#lib/brand/index.ts';
 	import { adminState, refreshAdmin } from '#lib/auth/adminState.svelte.ts';
-	import { refreshHosting } from '#lib/stays/hostState.svelte.ts';
+	import { hostState, refreshHosting } from '#lib/stays/hostState.svelte.ts';
 	import { mainNav, NAV, navAlerts, type NavItem } from '#lib/content/navigation.ts';
 	import { notificationState } from '#lib/notifications/notificationState.svelte.ts';
 	import NotificationBadge from '#lib/components/NotificationBadge.svelte';
@@ -178,6 +178,9 @@
 				{#each mainNav() as item (item.key)}
 					{@render destination(item)}
 				{/each}
+				{#if hostState.hosting}
+					{@render destination(NAV.boost)}
+				{/if}
 				<div class="section" role="group" aria-label="Account">
 					<a
 						class="item"

@@ -1,3 +1,4 @@
+import { guestDiscountPercent } from '#lib/stays/guestDiscounts.svelte.ts';
 import { isNewListing } from '#lib/stays/newListing.ts';
 import type { PhotoTourSection, Stay, StayTileFields } from '#lib/stays/types.ts';
 
@@ -44,6 +45,10 @@ export function savingPercent(stay: Stay): number {
 	return Math.round((1 - stay.total / stay.totalWas) * 100);
 }
 
+export function discountLabel(percent: number): string | undefined {
+	return percent > 0 ? `${percent}% off` : undefined;
+}
+
 export function savingLabel(stay: Stay): string {
 	const percent = savingPercent(stay);
 	return percent > 0 ? `${percent}% off ${MEMBER_SAVING_SENTENCE}` : '';
@@ -51,6 +56,12 @@ export function savingLabel(stay: Stay): string {
 
 export function photoTour(stay: Stay): PhotoTourSection[] {
 	return [{ id: 'photos', title: 'Photos', photos: stay.photos }];
+}
+
+export const SPONSORED_LABEL = 'Sponsored';
+
+export function stayBadge(stay: Stay): string | undefined {
+	return stay.sponsored ? SPONSORED_LABEL : stay.badge;
 }
 
 export function tileFields(stay: Stay): StayTileFields {
@@ -66,9 +77,10 @@ export function tileFields(stay: Stay): StayTileFields {
 				: `${formatDollars(stayCharge(stay, SAMPLE_NIGHTS))} for ${SAMPLE_NIGHTS} nights`,
 		was: discounted && stay.totalWas !== null ? formatDollars(stay.totalWas) : undefined,
 		saving: percent > 0 ? `Get up to ${percent}% off` : undefined,
+		discount: discountLabel(Math.max(percent, guestDiscountPercent(stay.id))),
 		rating: stay.rating,
 		reviewCount: stay.reviewCount,
 		isNew: isNewListing(stay),
-		badge: stay.badge
+		badge: stayBadge(stay)
 	};
 }

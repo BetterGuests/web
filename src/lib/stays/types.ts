@@ -40,6 +40,7 @@ export interface Stay {
 	lon: number;
 	badge?: string;
 	topPercent?: number;
+	sponsored?: boolean;
 	host: StayHost;
 	guests: number;
 	bedrooms: number;
@@ -111,6 +112,7 @@ export interface StayTileFields {
 	price: string | undefined;
 	was: string | undefined;
 	saving: string | undefined;
+	discount: string | undefined;
 	rating: number | null;
 	reviewCount: number;
 	isNew: boolean;

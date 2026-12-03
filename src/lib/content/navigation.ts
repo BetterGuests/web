@@ -15,6 +15,7 @@ export const NAV = {
 		href: resolve('/notifications'),
 		icon: 'bell'
 	},
+	boost: { key: 'boost', label: 'Boost listings', href: resolve('/hosting/boost'), icon: 'star' },
 	help: { key: 'help', label: 'Help center', href: resolve('/help'), icon: 'help' },
 	admin: { key: 'admin', label: 'Admin', href: resolve('/admin'), icon: 'shield' }
 } as const;

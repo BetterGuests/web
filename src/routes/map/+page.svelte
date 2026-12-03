@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { dependOn } from '#lib/ui/dependOn.ts';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
+	import { guestDiscountPercent } from '#lib/stays/guestDiscounts.svelte.ts';
 	import { isNewListing } from '#lib/stays/newListing.ts';
 	import { onMount, untrack } from 'svelte';
 	import type { COETMap } from '@coet/map';
@@ -35,7 +36,15 @@
 	import { MapTilt } from '#lib/stays/mapTilt.svelte.ts';
 	import { DEFAULT_FILTERS, countActiveFilters, matchesFilters } from '#lib/stays/stayFilters.ts';
 	import { filterKey, filtersFromParams } from '#lib/stays/smartSearch.ts';
-	import { formatUsd, nightlyPrice, nightlyWas, savingLabel } from '#lib/stays/stayPricing.ts';
+	import {
+		discountLabel,
+		formatUsd,
+		nightlyPrice,
+		nightlyWas,
+		savingLabel,
+		savingPercent,
+		stayBadge
+	} from '#lib/stays/stayPricing.ts';
 	import {
 		boundsParam,
 		emptyState,
@@ -1008,7 +1017,8 @@
 		was={stay.totalWas === null ? undefined : formatUsd(nightlyWas(stay))}
 		priceUnit="night"
 		saving={savingLabel(stay) || undefined}
-		badge={stay.badge}
+		discount={discountLabel(Math.max(savingPercent(stay), guestDiscountPercent(stay.id)))}
+		badge={stayBadge(stay)}
 		favorite={isSaved(stay.id)}
 		onfavoritetoggle={(celebrate: () => void) => {
 			void toggleSavedStay(stay.id, { onsaved: celebrate, image: stay.cardPhotos[0] });
@@ -1680,7 +1690,16 @@
 		}
 		.tray .results {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
-			gap: 20px 16px;
+			gap: 20px 8px;
+			padding-inline: 0;
+			scrollbar-width: none;
+		}
+		.tray .results::-webkit-scrollbar {
+			display: none;
+		}
+		.tray .results :global(.bg-listing-card .media),
+		.tray .results :global(.bg-stay-media) {
+			aspect-ratio: 4 / 3;
 		}
 	}
 	@media (max-width: 899px) {
@@ -2111,7 +2130,7 @@
 			line-height: 1.1;
 		}
 		.page .tray .results {
-			padding: 0 8px 64px 0;
+			padding: 0 0 64px;
 		}
 		.controls {
 			top: calc(var(--tray-desktop-top) + 12px);

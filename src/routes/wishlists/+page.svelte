@@ -12,6 +12,7 @@
 
 	let stays = $state<Stay[]>([]);
 	let staysLoaded = $state(false);
+	let featured = $state<Stay[]>([]);
 
 	const staysById = $derived(new Map(stays.map((stay) => [stay.id, stay])));
 	const viewedList = $derived(viewedStays.ids.flatMap((id) => staysById.get(id) ?? []));
@@ -22,6 +23,16 @@
 			if (!current) return;
 			stays = loaded;
 			staysLoaded = true;
+		});
+		return () => {
+			current = false;
+		};
+	});
+
+	$effect(() => {
+		let current = true;
+		void data.featured.then((loaded) => {
+			if (current) featured = loaded;
 		});
 		return () => {
 			current = false;
@@ -45,6 +56,9 @@
 		<h1 class="heading">Wishlists</h1>
 		<div class="content">
 			<WishlistGrid {stays} loading={!staysLoaded} />
+			{#if featured.length > 0}
+				<ProfileStaysRow id="featured" title="Featured stays" stays={featured} />
+			{/if}
 			{#if viewedList.length > 0}
 				<ProfileStaysRow id="viewed" title="Recently viewed" stays={viewedList} />
 			{/if}

@@ -36,6 +36,7 @@
 	import { isOpenAbroad } from '#lib/region/region.ts';
 	import { signInStartup } from '#lib/auth/signInStartup.ts';
 	import { isSignedIn } from '#lib/api/api.ts';
+	import { clearGuestDiscounts, loadGuestDiscounts } from '#lib/stays/guestDiscounts.svelte.ts';
 	import { submitPendingAge } from '#lib/content/ageConfirmation.ts';
 	import { pageTransition } from '#lib/ui/pageTransition.ts';
 	import type { ShareableStay } from '#lib/stays/types.ts';
@@ -52,6 +53,13 @@
 
 	$effect.pre(() => {
 		setApiBaseUrl(data.apiBaseUrl);
+	});
+
+	$effect(() => {
+		void isSignedIn().then((signedIn) => {
+			if (signedIn) void loadGuestDiscounts();
+			else clearGuestDiscounts();
+		});
 	});
 
 	$effect(() => {

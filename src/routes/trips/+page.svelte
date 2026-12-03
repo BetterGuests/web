@@ -304,7 +304,10 @@
 		flex: 1 1 auto;
 		min-height: 0;
 		overflow-y: auto;
-		scrollbar-width: thin;
+		scrollbar-width: none;
+	}
+	.list-column .trips::-webkit-scrollbar {
+		display: none;
 	}
 	.list-column :global(.cancelled) {
 		flex: 0 0 auto;

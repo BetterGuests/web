@@ -11,6 +11,7 @@
 	import StateScreen from '#lib/components/StateScreen.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
 	import { createSearch } from '#lib/stays/search.svelte.ts';
+	import ProfileStaysRow from '#lib/components/ProfileStaysRow.svelte';
 	import LazyRow from '#lib/components/LazyRow.svelte';
 	import { groupByPlace, type PlaceGroup } from '#lib/stays/placeGroups.ts';
 	import { openHowItWorks } from '#lib/content/howItWorks.svelte.ts';
@@ -74,6 +75,7 @@
 	let { data }: PageProps = $props();
 
 	let status = $state<'loading' | 'ready' | 'failed'>('loading');
+	let featured = $state<Stay[]>([]);
 	let cityGroups = $state<PlaceGroup<ReturnType<typeof cardOf>>[]>([]);
 
 	$effect(() => {
@@ -93,6 +95,16 @@
 				if (current) status = 'failed';
 			}
 		);
+		return () => {
+			current = false;
+		};
+	});
+
+	$effect(() => {
+		let current = true;
+		void data.featured.then((loaded) => {
+			if (current) featured = loaded;
+		});
 		return () => {
 			current = false;
 		};
@@ -167,6 +179,11 @@
 				hrefLabel="List your place"
 			/>
 		{:else}
+			{#if featured.length > 0}
+				<div class="getaways">
+					<ProfileStaysRow id="featured" title="Featured stays" stays={featured} />
+				</div>
+			{/if}
 			{#each cityGroups as group, groupIndex (group.name)}
 				<div class="getaways">
 					<StayRow title={rowTitle(group)} href={rowHref(group)} label={rowLabel(group)}>
@@ -183,6 +200,7 @@
 											price={stay.price}
 											was={stay.was}
 											saving={stay.saving}
+											discount={stay.discount}
 											favorite={isSaved(stay.id)}
 											onfavoritetoggle={(celebrate: () => void) =>
 												toggleSavedStay(stay.id, { onsaved: celebrate, image: stay.imageUrl })}
@@ -198,38 +216,46 @@
 						</LazyRow>
 					</StayRow>
 				</div>
+				{#if groupIndex === 0}
+					<div class="trust-frame">
+						<section
+							class="trust"
+							aria-label="Verification"
+							bind:this={trustRow}
+							onscroll={updateTrustMore}
+						>
+							{#each trustCards as card (card.title)}
+								<article class="trust-card">
+									<img
+										class="trust-art"
+										src={card.art}
+										alt=""
+										width="80"
+										height="80"
+										loading="lazy"
+									/>
+									<div class="trust-text">
+										<h2 class="trust-title">{card.title}</h2>
+									</div>
+									<Button
+										variant="secondary"
+										size="sm"
+										onclick={() => {
+											openHowItWorks(card.guide);
+										}}>{card.action}</Button
+									>
+								</article>
+							{/each}
+						</section>
+						{#if trustMore}
+							<button type="button" class="trust-next" aria-label="Next" onclick={scrollTrust}>
+								<Icon name="chevron" size={20} />
+							</button>
+						{/if}
+					</div>
+				{/if}
 			{/each}
 		{/if}
-
-		<div class="trust-frame">
-			<section
-				class="trust"
-				aria-label="Verification"
-				bind:this={trustRow}
-				onscroll={updateTrustMore}
-			>
-				{#each trustCards as card (card.title)}
-					<article class="trust-card">
-						<img class="trust-art" src={card.art} alt="" width="80" height="80" loading="lazy" />
-						<div class="trust-text">
-							<h2 class="trust-title">{card.title}</h2>
-						</div>
-						<Button
-							variant="secondary"
-							size="sm"
-							onclick={() => {
-								openHowItWorks(card.guide);
-							}}>{card.action}</Button
-						>
-					</article>
-				{/each}
-			</section>
-			{#if trustMore}
-				<button type="button" class="trust-next" aria-label="Next" onclick={scrollTrust}>
-					<Icon name="chevron" size={20} />
-				</button>
-			{/if}
-		</div>
 	</main>
 
 	<Footer />

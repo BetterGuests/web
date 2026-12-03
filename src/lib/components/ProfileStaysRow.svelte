@@ -39,6 +39,7 @@
 					price={fields.price}
 					was={fields.was}
 					saving={fields.saving}
+					discount={fields.discount}
 					favorite={isSaved(stay.id)}
 					onfavoritetoggle={(celebrate: () => void) =>
 						toggleSavedStay(stay.id, { onsaved: celebrate, image: fields.imageUrl })}

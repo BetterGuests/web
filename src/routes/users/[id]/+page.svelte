@@ -81,13 +81,18 @@
 	}
 
 	async function share() {
+		const url = window.location.href;
 		try {
-			await navigator.clipboard.writeText(window.location.href);
+			if (typeof navigator.share === 'function') {
+				await navigator.share({ title: profile.name, url });
+				return;
+			}
+			await navigator.clipboard.writeText(url);
 			copied = true;
 			clearTimeout(copiedTimer);
 			copiedTimer = setTimeout(() => (copied = false), COPIED_NOTICE_MS);
 		} catch {
-			return;
+			copied = false;
 		}
 	}
 </script>
@@ -194,6 +199,7 @@
 									price={fields.price}
 									was={fields.was}
 									saving={fields.saving}
+									discount={fields.discount}
 									favorite={isSaved(stay.id)}
 									onfavoritetoggle={(celebrate: () => void) =>
 										toggleSavedStay(stay.id, { onsaved: celebrate, image: fields.imageUrl })}
@@ -408,7 +414,7 @@
 	.bar-left {
 		display: flex;
 		grid-column: 1;
-		justify-content: flex-end;
+		justify-content: flex-start;
 	}
 	.bar-left .round {
 		position: relative;
