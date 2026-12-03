@@ -15,6 +15,7 @@
 	import LazyRow from '#lib/components/LazyRow.svelte';
 	import { groupByPlace, type PlaceGroup } from '#lib/stays/placeGroups.ts';
 	import { openHowItWorks } from '#lib/content/howItWorks.svelte.ts';
+	import type { GuideId } from '#lib/content/guides.ts';
 	import { tileFields } from '#lib/stays/stayPricing.ts';
 	import { toggleSavedStay } from '#lib/stays/saveToWishlist.svelte.ts';
 	import { isSaved } from '#lib/stays/wishlists.svelte.ts';
@@ -110,14 +111,24 @@
 		};
 	});
 
-	const trustCards = [
+	interface TrustCard {
+		art: string;
+		title: string;
+		guide?: GuideId;
+		action?: string;
+	}
+
+	const trustCards: readonly TrustCard[] = [
 		{
 			art: '/icons/verified-shield.png',
 			title: 'One ID check, good for a year',
 			guide: 'verification',
 			action: 'ID verification'
-		}
-	] as const;
+		},
+		{ art: '/icons/deal-tag.webp', title: 'Better guests pay less' },
+		{ art: '/icons/money-bag.webp', title: 'Guests pay no service fee' },
+		{ art: '/icons/document.webp', title: 'House rules up front, before you book' }
+	];
 </script>
 
 <svelte:head>
@@ -237,13 +248,15 @@
 									<div class="trust-text">
 										<h2 class="trust-title">{card.title}</h2>
 									</div>
-									<Button
-										variant="secondary"
-										size="sm"
-										onclick={() => {
-											openHowItWorks(card.guide);
-										}}>{card.action}</Button
-									>
+									{#if card.action}
+										<Button
+											variant="secondary"
+											size="sm"
+											onclick={() => {
+												openHowItWorks(card.guide);
+											}}>{card.action}</Button
+										>
+									{/if}
 								</article>
 							{/each}
 						</section>
