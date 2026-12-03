@@ -1,0 +1,102 @@
+<script lang="ts">
+	import { onMount, tick } from 'svelte';
+	import { page } from '$app/state';
+	import type { Stripe, StripeElements, StripePaymentElement } from '@stripe/stripe-js';
+	import { failureOf } from '#lib/api/api.ts';
+	import { finishCardSetup, startCardSetup, type HostBilling } from '#lib/api/hostBilling.ts';
+	import { brandAppearance } from '#lib/billing/appearance.ts';
+	import { getStripe } from '#lib/billing/stripe.ts';
+	import { Button, Skeleton } from '#lib/brand/index.ts';
+	import RetryCard from '#lib/components/RetryCard.svelte';
+	import { showToast } from '#lib/ui/toast.svelte.ts';
+
+	interface Props {
+		label?: string;
+		onsaved: (billing: HostBilling) => void;
+	}
+
+	let { label = 'Save card', onsaved }: Props = $props();
+
+	let ready = $state(false);
+	let saving = $state(false);
+	let failed = $state(false);
+	let mount = $state<HTMLDivElement>();
+	let stripe: Stripe | null = null;
+	let elements: StripeElements | null = null;
+	let element: StripePaymentElement | null = null;
+
+	async function start() {
+		failed = false;
+		ready = false;
+		element?.destroy();
+		element = null;
+		try {
+			const clientSecret = await startCardSetup();
+			stripe = await getStripe(page.data.stripePublishableKey as string | undefined);
+			if (!stripe) {
+				failed = true;
+				return;
+			}
+			elements = stripe.elements({ clientSecret, appearance: brandAppearance() });
+			element = elements.create('payment', { wallets: { applePay: 'never', googlePay: 'never' } });
+			element.on('ready', () => (ready = true));
+			element.on('loaderror', () => (failed = true));
+			await tick();
+			if (mount) element.mount(mount);
+		} catch (error) {
+			const { message } = failureOf(error);
+			showToast(message || 'The card form did not load. Try again.');
+			failed = true;
+		}
+	}
+
+	async function save(event: SubmitEvent) {
+		event.preventDefault();
+		if (!stripe || !elements || saving) return;
+		saving = true;
+		try {
+			const outcome = await stripe.confirmSetup({
+				elements,
+				confirmParams: { return_url: window.location.href },
+				redirect: 'if_required'
+			});
+			if (outcome.error) {
+				showToast(outcome.error.message ?? 'We could not save that card.');
+				return;
+			}
+			onsaved(await finishCardSetup(outcome.setupIntent.id));
+		} catch (error) {
+			showToast(failureOf(error).message || 'We could not save that card. Try again.');
+		} finally {
+			saving = false;
+		}
+	}
+
+	onMount(() => {
+		void start();
+		return () => element?.destroy();
+	});
+</script>
+
+{#if failed}
+	<RetryCard message="The card form did not load." busy={false} onretry={start} />
+{:else}
+	<form onsubmit={save} aria-label="Card">
+		<div bind:this={mount} class:ready></div>
+		{#if !ready}<Skeleton height="160px" radius="var(--bg-radius-input)" />{/if}
+		<Button type="submit" fullWidth loading={saving} disabled={!ready}>{label}</Button>
+	</form>
+{/if}
+
+<style>
+	form {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+	}
+	div:not(.ready) {
+		height: 0;
+		overflow: hidden;
+		opacity: 0;
+	}
+</style>
