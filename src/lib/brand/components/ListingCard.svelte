@@ -25,6 +25,7 @@
 		favorite?: boolean;
 		onfavoritetoggle?: (celebrate: () => void) => unknown;
 		loading?: 'eager' | 'lazy';
+		photoDots?: boolean;
 	}
 
 	let {
@@ -46,7 +47,8 @@
 		badge,
 		favorite = false,
 		onfavoritetoggle,
-		loading = 'lazy'
+		loading = 'lazy',
+		photoDots = false
 	}: Props = $props();
 
 	const titleId = $props.id();
@@ -56,7 +58,7 @@
 
 <article class="bg-listing-card">
 	<div class="media">
-		<CardPhotos images={photos} alt={imageAlt} {loading} />
+		<CardPhotos images={photos} alt={imageAlt} {loading} dots={photoDots} />
 
 		{#if verified}
 			<TagChip label="Verified host" />

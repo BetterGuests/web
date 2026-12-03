@@ -3,9 +3,10 @@
 		images: string[];
 		alt?: string;
 		loading?: 'eager' | 'lazy';
+		dots?: boolean;
 	}
 
-	let { images, alt = '', loading = 'lazy' }: Props = $props();
+	let { images, alt = '', loading = 'lazy', dots: showDots = false }: Props = $props();
 
 	let failed = $state<string[]>([]);
 	let loaded = $state<string[]>([]);
@@ -132,11 +133,13 @@
 				><path d="M9 5l7 7-7 7" /></svg
 			>
 		</button>
-		<div class="dots" aria-hidden="true">
-			{#each dots as dot (dot.photo)}
-				<span class="dot" class:active={dot.active} class:edge={dot.edge}></span>
-			{/each}
-		</div>
+		{#if showDots}
+			<div class="dots" aria-hidden="true">
+				{#each dots as dot (dot.photo)}
+					<span class="dot" class:active={dot.active} class:edge={dot.edge}></span>
+				{/each}
+			</div>
+		{/if}
 	{/if}
 {/if}
 
@@ -156,6 +159,11 @@
 		height: 6px;
 		translate: -50% 0;
 		pointer-events: none;
+	}
+	@media (min-width: 721px) {
+		.dots {
+			display: none;
+		}
 	}
 	.dot {
 		width: 6px;

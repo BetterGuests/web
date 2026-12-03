@@ -1005,6 +1005,7 @@
 
 {#snippet stayCard(stay: Stay)}
 	<ListingCard
+		photoDots
 		href="/stays/{stay.id}"
 		title={stay.title}
 		imageUrl={stay.cardPhotos[0]}
