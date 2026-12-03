@@ -67,7 +67,7 @@ export const FAQ_TOPICS: readonly FaqTopic[] = [
 			{
 				question: 'When are task photos due?',
 				answer:
-					'Photos open on checkout day and close 24 hours after checkout. Your trip shows the exact times.'
+					'Photos open once you check out (or at the listing’s checkout time) and close 24 hours after checkout. Your trip shows the exact times.'
 			},
 			{
 				question: 'When do I get the money?',

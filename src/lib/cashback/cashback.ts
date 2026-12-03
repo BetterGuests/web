@@ -16,6 +16,9 @@ import type {
 	CashbackTrip,
 	FetchOptions,
 	HostBooking,
+	PhotoAccess,
+	PhotoReason,
+	PhotoState,
 	PendingSubmission,
 	ReviewDecision,
 	SettlementStatus,
@@ -52,6 +55,21 @@ function mapMoney(raw: unknown): CashbackMoney {
 		cashbackRefund: CASHBACK_REFUNDS.find(
 			(status) => status === readOptionalString(raw, 'cashback_refund')
 		)
+	};
+}
+
+const PHOTO_STATES: readonly PhotoState[] = ['not_eligible', 'before_checkout', 'open', 'closed'];
+const PHOTO_REASONS: readonly PhotoReason[] = ['verification_required', 'not_paid', 'no_chores'];
+
+export function mapPhotoAccess(raw: unknown): PhotoAccess | undefined {
+	const photos = readField(raw, 'photos');
+	const state = PHOTO_STATES.find((value) => value === readString(photos, 'state'));
+	if (!state) return undefined;
+	return {
+		state,
+		reason: PHOTO_REASONS.find((value) => value === readOptionalString(photos, 'reason')),
+		checkedOut: readBoolean(photos, 'checked_out'),
+		submitted: readBoolean(photos, 'submitted')
 	};
 }
 
@@ -107,6 +125,7 @@ export async function getCashbackTrip(
 		id,
 		verified: readBoolean(raw, 'verified'),
 		canEarn: readBoolean(raw, 'can_earn'),
+		photos: mapPhotoAccess(raw),
 		...mapMoney(raw),
 		bundles: readArray(raw, 'bundles').map(mapBundle)
 	};

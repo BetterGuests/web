@@ -34,6 +34,14 @@
 	import type { BookedRange } from '#lib/stays/availability.ts';
 	import { brandAppearance } from '#lib/checkout/stripeAppearance.ts';
 	import { PAYMENT_ELEMENT_OPTIONS } from '#lib/checkout/paymentElement.ts';
+	import LiveCardForm from '#lib/components/LiveCardForm.svelte';
+	import Segmented from '#lib/brand/components/Segmented.svelte';
+	import {
+		EMPTY_LIVE_CARD,
+		readyToPay,
+		type CardConfirm,
+		type LiveCardState
+	} from '#lib/checkout/liveCard.ts';
 	import { PENDING_BOOKING_KEY } from '#lib/checkout/redirectReturn.ts';
 	import { useListingReturn } from '#lib/stays/listingReturn.ts';
 	import { bookingCancelledNotice, REQUEST_CANCELLED } from '#lib/trips/notices.ts';
@@ -97,6 +105,16 @@
 	let stripe: Stripe | null = null;
 	let elements: StripeElements | null = null;
 	let paymentElement: StripePaymentElement | null = null;
+	// "Card" is the black card over Stripe's own card fields; "Other ways to pay"
+	// is Stripe's Payment Element (Klarna, Afterpay, wallets). Both confirm the
+	// same PaymentIntent through Stripe.
+	let payWith = $state('card');
+	let confirmCard: CardConfirm | null = null;
+	let cardState = $state(EMPTY_LIVE_CARD);
+	const PAY_OPTIONS = [
+		{ value: 'card', label: 'Card' },
+		{ value: 'other', label: 'Other ways to pay' }
+	];
 	let booked = $state<BookedRange[]>([]);
 	let datesOpen = $state(false);
 	let guestsOpen = $state(false);
@@ -354,18 +372,22 @@
 
 	async function pay(event: SubmitEvent) {
 		event.preventDefault();
-		if (!stripe || !elements || result || !bookingId) return;
+		if (!stripe || !elements || result || !bookingId || !hold) return;
+		if (payWith === 'card' && !confirmCard) return;
 		cardError = '';
 		resultDetail = '';
 		result = 'processing';
 
 		let reached: PaymentResult | null;
 		try {
-			const outcome = await stripe.confirmPayment({
-				elements,
-				confirmParams: { return_url: `${window.location.origin}/book/${bookingId}` },
-				redirect: 'if_required'
-			});
+			const outcome =
+				payWith === 'card' && confirmCard
+					? await confirmCard(hold.client_secret)
+					: await stripe.confirmPayment({
+							elements,
+							confirmParams: { return_url: `${window.location.origin}/book/${bookingId}` },
+							redirect: 'if_required'
+						});
 			if (outcome.error) {
 				reached = resultForError(outcome.error);
 				if (!reached) cardError = describeCardError(outcome.error);
@@ -563,7 +585,20 @@
 					<form onsubmit={pay} aria-label="Payment">
 						<section class="card">
 							<h2>Payment method</h2>
-							<div class="element-wrap">
+							<Segmented options={PAY_OPTIONS} bind:value={payWith} label="How to pay" />
+							{#if payWith === 'card'}
+								<LiveCardForm
+									onconfirm={(confirm: CardConfirm) => {
+										confirmCard = confirm;
+									}}
+									publishableKey={page.data.stripePublishableKey as string | undefined}
+									{total}
+									onstate={(state: LiveCardState) => {
+										cardState = state;
+									}}
+								/>
+							{/if}
+							<div class="element-wrap" class:hidden={payWith === 'card'}>
 								<div bind:this={mount} class="element" class:ready={paymentReady}></div>
 								{#if !paymentReady}
 									<div class="skeleton" role="status" aria-label="Loading the card form">
@@ -602,7 +637,12 @@
 							By selecting the button, I agree to the
 							<a href={resolve('/[slug]', { slug: 'terms' })} target="_blank">booking terms</a>.
 						</p>
-						<Button type="submit" fullWidth loading={paying} disabled={!paymentReady || !hold}>
+						<Button
+							type="submit"
+							fullWidth
+							loading={paying}
+							disabled={!hold || (payWith === 'card' ? !readyToPay(cardState) : !paymentReady)}
+						>
 							Confirm and pay
 						</Button>
 					</form>
@@ -724,6 +764,9 @@
 </div>
 
 <style>
+	.element-wrap.hidden {
+		display: none;
+	}
 	:global(body) {
 		margin: 0;
 		background: var(--bg-ground);

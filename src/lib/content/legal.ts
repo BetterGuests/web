@@ -242,7 +242,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				heading: 'Photos',
 				list: [
 					'Send one photo for each task, taken during this stay.',
-					'Photos open on checkout day and close 24 hours after checkout. Your trip shows the exact times.',
+					'Photos open once you check out (or at the listing’s checkout time) and close 24 hours after checkout. Your trip shows the exact times.',
 					'Use a JPEG, PNG, WebP or HEIC image up to 10 MB.',
 					'Check the photo before you send it. You cannot replace it after it is sent.',
 					'Your host can see your photos.'

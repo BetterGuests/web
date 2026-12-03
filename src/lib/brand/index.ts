@@ -19,6 +19,7 @@ export { default as OtpInput } from './components/OtpInput.svelte';
 export { default as ProviderMark } from './components/ProviderMark.svelte';
 export { default as SocialButton } from './components/SocialButton.svelte';
 export { default as Avatar } from './components/Avatar.svelte';
+export { default as VerifiedBadge } from './components/VerifiedBadge.svelte';
 export { default as Segmented } from './components/Segmented.svelte';
 export { default as Toggle } from './components/Toggle.svelte';
 export { default as Checkbox } from './components/Checkbox.svelte';

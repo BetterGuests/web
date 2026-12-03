@@ -9,7 +9,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { BookingDetail } from '#lib/api/bookings.ts';
-	import { Avatar, Button, TextField } from '#lib/brand/index.ts';
+	import { Avatar, Button, TextField, VerifiedBadge } from '#lib/brand/index.ts';
 	import GuestRating from '#lib/components/GuestRating.svelte';
 	import HostTripCard from '#lib/components/HostTripCard.svelte';
 	import HubPage from '#lib/components/HubPage.svelte';
@@ -171,7 +171,7 @@
 							{booking.listingTitle}{booking.listingPlace ? ` · ${booking.listingPlace}` : ''}
 						</p>
 						{#if booking.guestVerified}<p class="verified">
-								ID reviewed
+								<VerifiedBadge label="ID reviewed" variant="inline" />
 							</p>{:else if booking.verificationLevel === 'basic'}<p class="verified">
 								Phone verified
 							</p>{/if}
@@ -404,7 +404,8 @@
 		outline-offset: 3px;
 	}
 	.verified {
-		color: var(--bg-verified-ink);
+		margin: 0;
+		color: var(--bg-trust-ink);
 		font-size: 14px;
 		font-weight: 500;
 	}

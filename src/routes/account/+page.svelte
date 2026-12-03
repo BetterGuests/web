@@ -237,7 +237,7 @@
 							<span class="name-text">{fullName}</span>
 							{#if verified}
 								<span class="verified-badge" role="img" aria-label="ID verified">
-									<Stamp size={28} color="var(--bg-bubble-sent)" />
+									<Stamp size={28} color="var(--bg-trust)" />
 									<span class="verified-tip" aria-hidden="true">ID verified</span>
 								</span>
 							{/if}

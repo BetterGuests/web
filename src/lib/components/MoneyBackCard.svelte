@@ -104,7 +104,7 @@
 	{:else}
 		<h2>Earn up to <span class="total">{formatMoney(total)}</span> back</h2>
 		<p class="copy">
-			Optional. Each finished bundle goes back to your card, up to 25% of what you pay.
+			Optional, after you check out. Each finished bundle goes back to your card, up to 25% of what you pay.
 		</p>
 	{/if}
 	{#if note}
