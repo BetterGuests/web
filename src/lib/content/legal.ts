@@ -13,7 +13,7 @@ const ANALYTICS_UPDATED = 'November 27, 2026';
 const PICKS_UPDATED = 'November 29, 2026';
 const BOOKING_PAYMENT_UPDATED = 'December 3, 2026';
 const HEALTH_DATA_UPDATED = 'November 30, 2026';
-const BIOMETRIC_POLICY_UPDATED = 'November 30, 2026';
+const BIOMETRIC_POLICY_UPDATED = 'December 3, 2026';
 
 export const pages: Readonly<Record<string, LegalPage>> = {
 	privacy: {
@@ -320,7 +320,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				list: [
 					'Purpose: to confirm that our team has reviewed a government ID for your account, to keep guests and hosts safe.',
 					'We keep the result and the type of document. For a passport we also keep the issuing country and the month it expires. We do not keep your name, document number, birth date or anything read from a license barcode.',
-					'Photos are deleted within minutes of a decision, or if you cancel or the check expires. If no one reviews them within 7 days, they are deleted and you can try again. A legal hold can require us to keep them longer, and copies in backups remain until the backups expire.',
+					'Photos are deleted right after a decision, or if you cancel or the check expires. If no one reviews them within 7 days, they are deleted and you can try again. A legal hold can require us to keep them longer, and copies in backups remain until the backups expire.',
 					`If you verified before November 29, 2026, an outside provider ran your check and we may still hold the name from your ID. To have that data deleted, email ${CONTACT_PRIVACY}.`
 				]
 			},
@@ -375,7 +375,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				list: [
 					'Face measurements: never saved. They exist only in memory for the comparison and are discarded within seconds.',
 					'The similarity score, whether a comparison ran, and whether more than one face was in the selfie: destroyed as soon as your check is decided.',
-					'Your selfie photo: deleted with your ID photos within minutes of the decision, or after 7 days if no one has reviewed it, or when you cancel.',
+					'Your selfie photo: deleted with your ID photos right after the decision, or after 7 days if no one has reviewed it, or when you cancel or withdraw.',
 					'In every case we destroy biometric data once the purpose of collecting it has been satisfied, and never later than 3 years after your last interaction with us, whichever comes first. A court order or legal hold can require us to keep it longer, and copies in encrypted backups remain until those backups expire.'
 				]
 			},
@@ -396,6 +396,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				list: [
 					'We ask for your written consent, signed electronically on screen, before we collect any selfie. It is separate from our terms.',
 					'Before you send your check, you can switch to ID only and your selfie is deleted.',
+					'After you send it and before a decision, you can withdraw the check from the review screen. Your photos and score are deleted right away, and you can start again with ID only. Once a decision is made nothing is left to delete.',
 					`You can ask what we hold about you, or ask us to delete it, at ${CONTACT_PRIVACY}.`
 				]
 			},
@@ -437,7 +438,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 			{
 				heading: 'How long we keep it',
 				body: [
-					'ID photos are deleted within minutes of a decision, after 7 days if no one has reviewed them, or when you cancel.'
+					'ID photos are deleted right after a decision, after 7 days if no one has reviewed them, or when you cancel.'
 				]
 			},
 			{

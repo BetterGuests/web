@@ -1,5 +1,5 @@
 export const DOCUMENT_ONLY_VERSION = 'native-id-2026-11-29';
-export const FACE_VERSION = 'native-id-face-2026-11-30';
+export const FACE_VERSION = 'native-id-face-2026-12-03';
 
 export interface DisclosureItem {
 	readonly heading: string;
@@ -25,7 +25,7 @@ const DOCUMENT_ITEMS: readonly DisclosureItem[] = [
 	},
 	{
 		heading: 'When photos are deleted',
-		body: 'Within minutes of a decision, or if you cancel or the check expires. If no one has reviewed them within 7 days, they’re deleted and you can try again.'
+		body: 'Right after a decision, or if you cancel or the check expires. If no one has reviewed them within 7 days, they’re deleted and you can try again.'
 	},
 	{
 		heading: 'What it means',
@@ -33,7 +33,7 @@ const DOCUMENT_ITEMS: readonly DisclosureItem[] = [
 	},
 	{
 		heading: 'Your choices',
-		body: 'You can cancel before sending, ask us a question, or try again if your check isn’t accepted. If you can’t use a camera, you can choose photos you already have.'
+		body: 'You can cancel before sending, or withdraw a check that is waiting for review. Withdrawing deletes your photos right away, and you can start again with ID only. You can also ask us a question, or try again if your check isn’t accepted. If you can’t use a camera, you can choose photos you already have.'
 	}
 ];
 
@@ -45,7 +45,7 @@ const FACE_CHANGES: Record<string, string> = {
 	'What we keep':
 		'The result and the document type. For a passport, also the issuing country and the month it expires. The face measurements are used for one comparison and not saved. We keep the similarity score, whether a comparison was possible and whether more than one face was in the selfie only until a team member decides your check; then we erase them, unless the law requires us to hold them. We don’t keep your name, document number, birth date or anything read from a license barcode.',
 	'When photos are deleted':
-		'Your ID photos and selfie are deleted within minutes of a decision, or if you cancel or the check expires. If no one has reviewed them within 7 days, they’re deleted and you can try again. A legal hold can require us to keep them longer. Copies in backups remain until the backups expire.'
+		'Your ID photos and selfie are deleted right after a decision, or if you cancel or the check expires. If no one has reviewed them within 7 days, they’re deleted and you can try again. A legal hold can require us to keep them longer. Copies in backups remain until the backups expire.'
 };
 
 const FACE_ITEMS: readonly DisclosureItem[] = [

@@ -1,16 +1,36 @@
 <script lang="ts">
+	import { failureOf } from '#lib/api/api.ts';
 	import { Button, CheckMark } from '#lib/brand/index.ts';
+	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import { DECISION_COPY } from '#lib/identity/flow.ts';
 	import type { IdSession } from '#lib/identity/types.ts';
 
 	interface Props {
 		session: IdSession;
 		onretry?: () => void;
+		onwithdraw?: () => Promise<void>;
 		doneHref?: string;
 		replacing?: boolean;
 	}
 
-	let { session, onretry, doneHref = '/', replacing = false }: Props = $props();
+	let { session, onretry, onwithdraw, doneHref = '/', replacing = false }: Props = $props();
+
+	let confirming = $state(false);
+	let withdrawing = $state(false);
+	let failure = $state('');
+
+	async function withdraw() {
+		withdrawing = true;
+		failure = '';
+		try {
+			await onwithdraw?.();
+			confirming = false;
+		} catch (error) {
+			failure = failureOf(error).message || 'We couldn’t withdraw this check. Try again.';
+		} finally {
+			withdrawing = false;
+		}
+	}
 </script>
 
 <section class="result" aria-live="polite">
@@ -24,6 +44,11 @@
 		<p>Usually reviewed within a day.</p>
 		{#if replacing}<p>Your current ID stays verified while we check.</p>{/if}
 		<Button variant="secondary" fullWidth href={doneHref}>Done</Button>
+		{#if onwithdraw && session.state === 'manual_review'}
+			<Button variant="ghost" fullWidth onclick={() => (confirming = true)}>
+				Withdraw and delete my photos
+			</Button>
+		{/if}
 	{:else if session.state === 'rejected' || session.state === 'revoked'}
 		<h2>ID not accepted</h2>
 		<p>
@@ -40,6 +65,18 @@
 		{#if onretry}<Button variant="primary" fullWidth onclick={onretry}>Start again</Button>{/if}
 	{/if}
 </section>
+
+<ConfirmDelete
+	bind:open={confirming}
+	title="Withdraw this check?"
+	message="We’ll delete your photos now and end this check. You can start again with ID only."
+	busy={withdrawing}
+	error={failure}
+	confirmLabel="Withdraw"
+	busyLabel="Withdrawing…"
+	cancelLabel="Keep my check"
+	onconfirm={withdraw}
+/>
 
 <style>
 	.result {

@@ -35,7 +35,7 @@
 		<path class="scanline" d="M82 167h196" />
 		<circle class="spark" cx="40" cy="170" r="5" />
 		<circle class="spark accent" cx="322" cy="150" r="4" />
-	{:else if name === 'confirm'}
+	{:else}
 		<rect class="card" x="58" y="96" width="244" height="132" rx="20" />
 		<circle class="face" cx="96" cy="138" r="20" />
 		<rect class="bar" x="130" y="126" width="100" height="10" rx="5" />

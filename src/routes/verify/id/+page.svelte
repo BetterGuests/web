@@ -15,7 +15,13 @@
 	import TestIdSkip from '#lib/components/TestIdSkip.svelte';
 	import { getVerificationStatus } from '#lib/api/verificationStatus.ts';
 	import { failureOf } from '#lib/api/api.ts';
-	import { idRequirements, latestStatus, sessionStatus, startSession } from '#lib/identity/api.ts';
+	import {
+		cancelSession,
+		idRequirements,
+		latestStatus,
+		sessionStatus,
+		startSession
+	} from '#lib/identity/api.ts';
 	import { currentDevice, type Device } from '#lib/identity/device.ts';
 	import { disclosureFor } from '#lib/identity/disclosure.ts';
 	import { codeExpired, handoffLink, openingStep, stopsPolling } from '#lib/identity/flow.ts';
@@ -226,6 +232,12 @@
 		if (!['awaiting_document', 'document_received'].includes(changed.state)) view = 'result';
 	}
 
+	async function withdraw() {
+		if (!session) return;
+		await cancelSession(session.id);
+		await retry();
+	}
+
 	async function retry() {
 		session = null;
 		message = '';
@@ -327,7 +339,7 @@
 		<ErrorToast {message} />
 		<IdCapture {session} {device} onsession={updated} onswitch={() => start('handoff')} />
 	{:else if view === 'result' && session}
-		<IdResult {session} {replacing} onretry={retry} doneHref={next} />
+		<IdResult {session} {replacing} onretry={retry} onwithdraw={withdraw} doneHref={next} />
 	{/if}
 
 	{#if !replacing && (view === 'disclosure' || view === 'handoff' || view === 'capture')}

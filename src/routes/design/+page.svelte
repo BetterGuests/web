@@ -581,9 +581,7 @@
 				<h3 class="serif">Booking confirmed</h3>
 				<p class="meta">Confetti from the button that confirmed it.</p>
 				<div bind:this={confirmEl} class="fit">
-					<Button variant="accent" onclick={() => confetti({ origin: confirmEl })}
-						>Pay $1,480</Button
-					>
+					<Button variant="accent" onclick={() => confetti({ origin: confirmEl })}>Book now</Button>
 				</div>
 			</div>
 

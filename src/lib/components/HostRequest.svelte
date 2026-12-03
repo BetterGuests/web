@@ -1,10 +1,9 @@
 <script lang="ts">
 	import { discountRow, tierName } from '#lib/stays/guestDiscount.ts';
 	import { stayLine } from '#lib/stays/quote.ts';
-	import Stamp from '#lib/components/Stamp.svelte';
 	import type { Snippet } from 'svelte';
 	import { formatDay, formatMoney, type BookingDetail } from '#lib/api/bookings.ts';
-	import { Avatar, Button } from '#lib/brand/index.ts';
+	import { Avatar, Button, VerifiedBadge } from '#lib/brand/index.ts';
 	import GuestRating from '#lib/components/GuestRating.svelte';
 	import ReviewSummary from '#lib/components/ReviewSummary.svelte';
 	import { MAX_DECLINE_REASON, type Verdict } from '#lib/trips/swipe.ts';
@@ -65,10 +64,7 @@
 		<div class="who">
 			<h2>{booking.guestName}</h2>
 			{#if booking.guestVerified}
-				<span class="verified">
-					<Stamp size={18} color="var(--bg-bubble-sent)" />
-					Verified guest
-				</span>
+				<VerifiedBadge label="Verified guest" variant="inline" />
 			{/if}
 			{#if tier}<span class="tier">{tier}</span>{/if}
 			{#key booking.id}
@@ -200,14 +196,6 @@
 		font-size: 22px;
 		font-weight: 600;
 		letter-spacing: -0.02em;
-	}
-	.verified {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		color: var(--bg-bubble-sent);
-		font-size: 14px;
-		font-weight: 500;
 	}
 	.tier {
 		padding: 2px 8px;

@@ -14,7 +14,7 @@
 	import { toggleSavedStay } from '#lib/stays/saveToWishlist.svelte.ts';
 	import { isSaved } from '#lib/stays/wishlists.svelte.ts';
 	import { resolve } from '$app/paths';
-	import { Avatar, Button } from '#lib/brand/index.ts';
+	import { Avatar, Button, VerifiedBadge } from '#lib/brand/index.ts';
 	import Stamp from '#lib/components/Stamp.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
@@ -648,7 +648,7 @@
 						</li>
 					{/each}
 					<li>
-						<span class="hl-icon"><Stamp size={26} color="var(--bg-bubble-sent)" /></span>
+						<span class="hl-icon"><Stamp size={26} color="var(--bg-trust)" /></span>
 						<span class="hl-text">
 							<strong>Verified host</strong>
 						</span>
@@ -804,10 +804,7 @@
 						<a class="host-id" href={hostHref}>
 							<Avatar name={stay.host.name} src={hostPhoto} size="lg" />
 							<strong>{hostName}</strong>
-							<span class="verified">
-								<Stamp size={16} color="var(--bg-bubble-sent)" />
-								Verified host
-							</span>
+							<VerifiedBadge label="Verified host" />
 						</a>
 						<div class="host-copy">
 							<strong>Host details</strong>
@@ -1401,20 +1398,6 @@
 		font-weight: 500;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-	}
-	.verified {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		width: fit-content;
-		height: 30px;
-		padding: 0 12px 0 9px;
-		border-radius: var(--bg-radius-pill);
-		background: color-mix(in srgb, var(--bg-bubble-sent) 14%, transparent);
-		color: var(--bg-bubble-sent);
-		font-size: 13px;
-		font-weight: 500;
-		user-select: none;
 	}
 
 	.highlights {

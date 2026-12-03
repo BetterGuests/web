@@ -26,6 +26,10 @@
 	--bg-verified: #22c55e;
 	--bg-verified-ink: #15803d;
 	--bg-verified-bg: #dcfce7;
+	/* Trust: blue marks a verified ID (host or guest). Green above is success and savings. */
+	--bg-trust: #0071e3;
+	--bg-trust-ink: #005bb8;
+	--bg-trust-bg: #e6f0fc;
 	--bg-error: #9b3f2a;
 	--bg-clear: #d9d1c4;
 	--bg-clear-hover: #c9c0b2;
@@ -89,6 +93,9 @@
 		--bg-sand-ink: #e3cfa9;
 		--bg-verified-ink: #22c55e;
 		--bg-verified-bg: #0b2615;
+		--bg-trust: #4da3ff;
+		--bg-trust-ink: #8cc2ff;
+		--bg-trust-bg: #11263b;
 		--bg-error: #e59a86;
 		--bg-clear: #3a3430;
 		--bg-clear-hover: #4a433d;
@@ -121,6 +128,9 @@
 	--bg-sand-ink: #e3cfa9;
 	--bg-verified-ink: #22c55e;
 	--bg-verified-bg: #0b2615;
+	--bg-trust: #4da3ff;
+	--bg-trust-ink: #8cc2ff;
+	--bg-trust-bg: #11263b;
 	--bg-error: #e59a86;
 	--bg-clear: #3a3430;
 	--bg-clear-hover: #4a433d;
