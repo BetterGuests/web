@@ -36,7 +36,7 @@ export const PILLARS: readonly Pillar[] = [
 	{
 		art: '/icons/money-bag.webp',
 		title: 'One fee',
-		text: '5% of each confirmed booking, billed to you. Guests pay no service fee.'
+		text: '8% of each confirmed booking, billed to you. Guests pay no service fee.'
 	}
 ];
 
@@ -70,7 +70,7 @@ export const IMPORT_PROVIDERS = PMS_PROVIDERS.filter(
 export const FAQ: readonly FaqItem[] = [
 	{
 		question: 'What does it cost?',
-		answer: 'Listing is free. You pay 5% of each confirmed booking. Guests pay no service fee.'
+		answer: 'Listing is free. You pay 8% of each confirmed booking. Guests pay no service fee.'
 	},
 	{
 		question: 'What rate should I list?',
