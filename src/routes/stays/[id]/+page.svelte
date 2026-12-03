@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { loadQuote } from '#lib/api/pricing.ts';
+	import { discountRow } from '#lib/stays/guestDiscount.ts';
 	import { nightsCount, quotedLine, tooShortFor, type Quote } from '#lib/stays/quote.ts';
 	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { onMount, untrack } from 'svelte';
@@ -29,9 +30,7 @@
 	import ReviewSummary from '#lib/components/ReviewSummary.svelte';
 	import { formatClock } from '#lib/trips/trips.ts';
 	import { formatMoney } from '#lib/cashback/bundles.ts';
-	import { earnableBack, offeredBack } from '#lib/cashback/constants.ts';
 	import { PETS_ALLOWED_RULE, hostRules } from '#lib/stays/houseRules.ts';
-	import MoneyBackCard from '#lib/components/MoneyBackCard.svelte';
 	import PhotoTour from '#lib/components/PhotoTour.svelte';
 	import BookingFields from '#lib/components/BookingFields.svelte';
 	import DatesSheet from '#lib/components/DatesSheet.svelte';
@@ -290,6 +289,7 @@
 		const listingId = stay.id;
 		const from = start;
 		const to = end;
+		Boolean(clerk.auth.userId);
 		let stale = false;
 		quote = null;
 		if (!from || !to || nights < 1) return;
@@ -306,6 +306,8 @@
 	});
 
 	const subtotal = $derived(quote ? quote.stayCents / 100 : exactNightly(stay) * nights);
+	const shownNights = $derived(quote ? quote.stayBeforeDiscountCents / 100 : subtotal);
+	const discount = $derived(quote ? discountRow(quote, (cents) => formatMoney(cents / 100)) : null);
 	const charge = $derived(quote ? quote.totalCents / 100 : stayCharge(stay, nights));
 	const cleaningFee = $derived(quote ? quote.cleaningFeeCents / 100 : stay.cleaningFee);
 	const nightsLine = $derived(
@@ -314,7 +316,6 @@
 			: `${formatMoney(exactNightly(stay))} × ${nightsCount(nights)}`
 	);
 	const tooShort = $derived(tooShortFor(quote, nights));
-	const backLimit = $derived(earnableBack(subtotal, offeredBack(stay.cashBack), cleaningFee));
 	const memberSavings = $derived(was > 0 ? (was - nightly) * nights : 0);
 	const listingTrip = useListingTrip(
 		() => stay.id,
@@ -684,10 +685,7 @@
 				</a>
 				<hr />
 
-				<section class="priority" aria-label="Money back and house rules">
-					{#if stay.earnsMoneyBack}
-						<MoneyBackCard offer={stay.cashBack} limit={backLimit} cleaningFee={stay.cleaningFee} />
-					{/if}
+				<section class="priority" aria-label="House rules">
 					<div class="phone-rules">{@render houseRulesCard()}</div>
 				</section>
 				<hr />
@@ -851,28 +849,6 @@
 								{/each}
 							</ul>
 						</div>
-						{#if stay.earnsMoneyBack}
-							<div class="know-col">
-								<strong>Money back</strong>
-								<ul>
-									<li class="earn">
-										<Icon name="coin" size={20} />{stay.cleaningFee > 0
-											? `Get your ${formatMoney(backLimit)} cleaning fee back`
-											: `Get up to ${formatMoney(backLimit)} back`}
-									</li>
-									<li>
-										<Icon name="check" size={20} />{stay.cleaningFee > 0
-											? 'Your host keeps the share for a missed chore'
-											: 'Optional, no penalty'}
-									</li>
-									<li><Icon name="cal" size={20} />Send photos within 24 hours of checkout</li>
-								</ul>
-								<Button href={resolve('/[slug]', { slug: 'task-policy' })} variant="link" size="md">
-									{#snippet trailing()}<Icon name="chevron" size={16} />{/snippet}
-									Task policy
-								</Button>
-							</div>
-						{/if}
 					</div>
 				</section>
 				{#if !ownership.owned}
@@ -938,8 +914,14 @@
 							<dl class="breakdown">
 								<div>
 									<dt>{nightsLine}</dt>
-									<dd>{formatMoney(subtotal)}</dd>
+									<dd>{formatMoney(shownNights)}</dd>
 								</div>
+								{#if discount}
+									<div>
+										<dt>{discount.label}</dt>
+										<dd>{discount.amount}</dd>
+									</div>
+								{/if}
 								{#if cleaningFee > 0}
 									<div>
 										<dt>Cleaning fee</dt>
@@ -957,12 +939,6 @@
 									<dd>{formatMoney(charge)}</dd>
 								</div>
 							</dl>
-							{#if stay.cleaningFee > 0}
-								<p class="center muted-line">
-									Send a photo of each chore from checkout day to get the cleaning fee back. Your
-									host keeps the share for missing or rejected photos.
-								</p>
-							{/if}
 						{/if}
 					{/if}
 
@@ -1713,9 +1689,6 @@
 		padding: 0;
 		font-size: 15px;
 		list-style: none;
-	}
-	.earn {
-		font-weight: 500;
 	}
 	.rules li {
 		display: flex;

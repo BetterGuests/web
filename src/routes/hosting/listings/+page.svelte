@@ -1,6 +1,7 @@
 <script lang="ts">
 	import '#lib/brand/components/stay-row.css';
 	import { resolve } from '$app/paths';
+	import { Button } from '#lib/brand/index.ts';
 	import CreateCard from '#lib/components/CreateCard.svelte';
 	import HubPage from '#lib/components/HubPage.svelte';
 	import ListingRemoval from '#lib/components/ListingRemoval.svelte';
@@ -39,6 +40,11 @@
 </script>
 
 <HubPage title="Listings">
+	<div class="tools">
+		<Button variant="secondary" size="md" href={resolve('/hosting/discounts')}>
+			Guest discounts
+		</Button>
+	</div>
 	<PmsPrompt onimported={notePmsImport} />
 	<ListingRemoval ondeleted={drop} onfinished={() => (selecting = false)}>
 		{#snippet children(ask: AskToDelete)}
@@ -86,6 +92,9 @@
 {/if}
 
 <style>
+	.tools {
+		display: flex;
+	}
 	.places {
 		--stay-column: clamp(180px, 44vw, 220px);
 	}

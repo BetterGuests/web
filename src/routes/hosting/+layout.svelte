@@ -10,6 +10,7 @@
 		'/hosting/listings',
 		'/hosting/listings/[listingId]',
 		'/hosting/payouts',
+		'/hosting/discounts',
 		'/hosting/requests',
 		'/hosting/reservations/[bookingId]'
 	];

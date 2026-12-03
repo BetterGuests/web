@@ -3,6 +3,7 @@ import {
 	readArray,
 	readBoolean,
 	readNumber,
+	readOptionalNumber,
 	readOptionalString,
 	readString
 } from '#lib/api/json.ts';
@@ -24,6 +25,10 @@ export interface BookingDetail {
 	readonly nights: number;
 	readonly nightlyPriceCents: number;
 	readonly stayCents: number;
+	readonly stayBeforeDiscountCents?: number;
+	readonly discountPercent?: number;
+	readonly discountCents?: number;
+	readonly guestTier?: string;
 	readonly cleaningFeeCents: number;
 	readonly totalCents: number;
 	readonly currency: string;
@@ -78,6 +83,10 @@ export function parseBooking(raw: unknown): BookingDetail {
 			'stay_cents',
 			readNumber(raw, 'nights') * readNumber(raw, 'nightly_price_cents')
 		),
+		stayBeforeDiscountCents: readOptionalNumber(raw, 'stay_before_discount_cents'),
+		discountPercent: readOptionalNumber(raw, 'discount_percent'),
+		discountCents: readOptionalNumber(raw, 'discount_cents'),
+		guestTier: readOptionalString(raw, 'guest_tier'),
 		cleaningFeeCents: readNumber(raw, 'cleaning_fee_cents'),
 		totalCents: readNumber(raw, 'total_cents'),
 		currency: readString(raw, 'currency', 'USD'),

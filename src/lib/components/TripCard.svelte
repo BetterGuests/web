@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { discountRow } from '#lib/stays/guestDiscount.ts';
 	import { stayLine } from '#lib/stays/quote.ts';
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
@@ -39,6 +40,7 @@
 	}: Props = $props();
 
 	const guest = $derived(booking.role === 'guest');
+	const discount = $derived(discountRow(booking, (cents) => formatMoney(cents, booking.currency)));
 	const variant = $derived(guest ? 'accent' : 'primary');
 	const address = $derived(stay?.address);
 	const arrival = $derived(
@@ -156,12 +158,21 @@
 		{/if}
 		<div>
 			<dt>
-				{stayLine(booking.nightlyPriceCents, booking.stayCents, booking.nights, (cents) =>
-					formatMoney(cents, booking.currency)
+				{stayLine(
+					booking.nightlyPriceCents,
+					booking.stayBeforeDiscountCents ?? booking.stayCents,
+					booking.nights,
+					(cents) => formatMoney(cents, booking.currency)
 				)}
 			</dt>
-			<dd>{formatMoney(booking.stayCents, booking.currency)}</dd>
+			<dd>{formatMoney(booking.stayBeforeDiscountCents ?? booking.stayCents, booking.currency)}</dd>
 		</div>
+		{#if discount}
+			<div>
+				<dt>{discount.label}</dt>
+				<dd>{discount.amount}</dd>
+			</div>
+		{/if}
 		{#if booking.cleaningFeeCents > 0}
 			<div>
 				<dt>{guest ? 'Cleaning fee, back with chore photos' : 'Cleaning fee'}</dt>

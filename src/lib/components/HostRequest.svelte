@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { discountRow, tierName } from '#lib/stays/guestDiscount.ts';
 	import { stayLine } from '#lib/stays/quote.ts';
 	import Stamp from '#lib/components/Stamp.svelte';
 	import type { Snippet } from 'svelte';
@@ -41,6 +42,8 @@
 	const written = $derived(reason.trim());
 	const approvable = $derived(model.action === 'approve');
 	const money = (cents: number) => formatMoney(cents, booking.currency);
+	const discount = $derived(discountRow(booking, money));
+	const tier = $derived(tierName(booking.guestTier ?? ''));
 	const moments = $derived([
 		{ label: 'Check-in', day: booking.startsOn, at: stay?.checkInAt },
 		{ label: 'Checkout', day: booking.endsOn, at: stay?.checkOutAt }
@@ -67,6 +70,7 @@
 					Verified guest
 				</span>
 			{/if}
+			{#if tier}<span class="tier">{tier}</span>{/if}
 			{#key booking.id}
 				<GuestRating bookingId={booking.id} guestName={booking.guestName} />
 			{/key}
@@ -95,9 +99,22 @@
 
 	<dl class="panel money">
 		<div>
-			<dt>{stayLine(booking.nightlyPriceCents, booking.stayCents, booking.nights, money)}</dt>
-			<dd>{money(booking.stayCents)}</dd>
+			<dt>
+				{stayLine(
+					booking.nightlyPriceCents,
+					booking.stayBeforeDiscountCents ?? booking.stayCents,
+					booking.nights,
+					money
+				)}
+			</dt>
+			<dd>{money(booking.stayBeforeDiscountCents ?? booking.stayCents)}</dd>
 		</div>
+		{#if discount}
+			<div>
+				<dt>{discount.label}</dt>
+				<dd>{discount.amount}</dd>
+			</div>
+		{/if}
 		{#if booking.cleaningFeeCents > 0}
 			<div>
 				<dt>Cleaning fee, refunded for chore photos you do not reject</dt>
@@ -196,6 +213,14 @@
 		gap: 6px;
 		color: var(--bg-bubble-sent);
 		font-size: 14px;
+		font-weight: 500;
+	}
+	.tier {
+		padding: 2px 8px;
+		border-radius: 999px;
+		background: var(--bg-sand);
+		color: var(--bg-sand-ink);
+		font-size: 12px;
 		font-weight: 500;
 	}
 	.panel {

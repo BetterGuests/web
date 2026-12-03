@@ -6,6 +6,7 @@
 	import GuestRating from '#lib/components/GuestRating.svelte';
 	import ReportButton from '#lib/components/ReportButton.svelte';
 	import ReviewSummary from '#lib/components/ReviewSummary.svelte';
+	import { givenDiscount, tierName } from '#lib/stays/guestDiscount.ts';
 	import { MAX_DECLINE_REASON, verdictFor, type Verdict } from '#lib/trips/swipe.ts';
 
 	interface Props {
@@ -35,6 +36,8 @@
 		leaving ?? (dragging ? verdictFor(offset, card?.offsetWidth ?? 0) : null)
 	);
 	const written = $derived(reason.trim());
+	const tier = $derived(tierName(request.guestTier ?? ''));
+	const given = $derived(givenDiscount(request, (cents) => formatMoney(cents, request.currency)));
 
 	function press(event: PointerEvent) {
 		const target = event.target;
@@ -104,6 +107,7 @@
 	<h2 class="name">
 		{request.guestName}
 		{#if request.guestVerified}<span class="badge">Verified guest</span>{/if}
+		{#if tier}<span class="badge">{tier}</span>{/if}
 	</h2>
 	<GuestRating bookingId={request.id} guestName={request.guestName} />
 	<ReviewSummary source="guest" id={request.id} />
@@ -116,6 +120,7 @@
 			request.currency
 		)}
 	</p>
+	{#if given}<p class="meta">{given}</p>{/if}
 	{#if request.cleaningFeeCents > 0}
 		<p class="meta">
 			Includes a {formatMoney(request.cleaningFeeCents, request.currency)} cleaning fee, refunded for

@@ -22,6 +22,7 @@
 	import { earnableBack, offeredBack } from '#lib/cashback/constants.ts';
 	import { nightlyPrice } from '#lib/stays/stayPricing.ts';
 	import { loadQuote } from '#lib/api/pricing.ts';
+	import { discountRow } from '#lib/stays/guestDiscount.ts';
 	import { samePriceEachNight, tooShortFor, type Quote } from '#lib/stays/quote.ts';
 	import { describeApiError, describeCardError, formatCents } from '#lib/checkout/errors.ts';
 	import { basicsPath } from '#lib/trust/status.ts';
@@ -120,17 +121,20 @@
 			cleaningFee
 		)
 	);
-	const nightsTotal = $derived(
-		hold ? formatCents(hold.amount_cents - hold.cleaning_fee_cents, hold.currency) : ''
+	const discount = $derived(
+		hold && quote
+			? discountRow(quote, (cents) => formatCents(cents, hold?.currency ?? 'USD'))
+			: null
 	);
+	const nightsBeforeCents = $derived(
+		discount && quote
+			? quote.stayBeforeDiscountCents
+			: (hold?.amount_cents ?? 0) - (hold?.cleaning_fee_cents ?? 0)
+	);
+	const nightsTotal = $derived(hold ? formatCents(nightsBeforeCents, hold.currency) : '');
 	const total = $derived(hold ? formatCents(hold.amount_cents, hold.currency) : '');
 	const perNight = $derived(
-		hold && nights > 0
-			? formatCents(
-					Math.round((hold.amount_cents - hold.cleaning_fee_cents) / nights),
-					hold.currency
-				)
-			: ''
+		hold && nights > 0 ? formatCents(Math.round(nightsBeforeCents / nights), hold.currency) : ''
 	);
 
 	function parseHold(json: unknown): Hold {
@@ -676,6 +680,12 @@
 									</dt>
 									<dd>{nightsTotal}</dd>
 								</div>
+								{#if discount}
+									<div>
+										<dt>{discount.label}</dt>
+										<dd>{discount.amount}</dd>
+									</div>
+								{/if}
 								{#if hold.cleaning_fee_cents > 0}
 									<div>
 										<dt>Cleaning fee</dt>

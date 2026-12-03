@@ -1,8 +1,12 @@
-import { readArray, readNumber, readString } from '../api/json.ts';
+import { readArray, readNumber, readOptionalString, readString } from '../api/json.ts';
 
 export interface Quote {
 	readonly nightlyCents: readonly number[];
 	readonly stayCents: number;
+	readonly stayBeforeDiscountCents: number;
+	readonly guestTier?: string;
+	readonly discountPercent: number;
+	readonly discountCents: number;
 	readonly cleaningFeeCents: number;
 	readonly totalCents: number;
 	readonly minimumNights: number;
@@ -13,6 +17,14 @@ export function parseQuote(raw: unknown): Quote {
 	return {
 		nightlyCents: readArray(raw, 'nights').map((night) => readNumber(night, 'price_cents')),
 		stayCents: readNumber(raw, 'stay_cents'),
+		stayBeforeDiscountCents: readNumber(
+			raw,
+			'stay_before_discount_cents',
+			readNumber(raw, 'stay_cents')
+		),
+		guestTier: readOptionalString(raw, 'guest_tier'),
+		discountPercent: readNumber(raw, 'discount_percent'),
+		discountCents: readNumber(raw, 'discount_cents'),
 		cleaningFeeCents: readNumber(raw, 'cleaning_fee_cents'),
 		totalCents: readNumber(raw, 'total_cents'),
 		minimumNights: readNumber(raw, 'minimum_nights', 1),
@@ -42,7 +54,7 @@ export function quotedLine(quote: Quote, money: (cents: number) => string): stri
 	const nights = quote.nightlyCents.length;
 	const [first = 0] = quote.nightlyCents;
 	return samePriceEachNight(quote)
-		? stayLine(first, quote.stayCents, nights, money)
+		? stayLine(first, quote.stayBeforeDiscountCents, nights, money)
 		: nightsCount(nights);
 }
 

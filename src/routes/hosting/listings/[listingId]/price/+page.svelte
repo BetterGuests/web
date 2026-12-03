@@ -198,6 +198,11 @@
 					missing or rejected within 72 hours, minus our fee. Refunded if cancelled.
 				</p>
 				<ErrorToast message={feeMessage} />
+				{#if sheet}
+					<Button variant="secondary" size="md" href={resolve('/hosting/discounts')}>
+						Guest discounts
+					</Button>
+				{/if}
 			</form>
 		{/if}
 	</main>

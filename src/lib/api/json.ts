@@ -23,6 +23,11 @@ export function readNumber(value: unknown, key: string, fallback = 0): number {
 	return typeof field === 'number' ? field : fallback;
 }
 
+export function readOptionalNumber(value: unknown, key: string): number | undefined {
+	const field = readField(value, key);
+	return typeof field === 'number' ? field : undefined;
+}
+
 export function readBoolean(value: unknown, key: string): boolean {
 	return Boolean(readField(value, key));
 }

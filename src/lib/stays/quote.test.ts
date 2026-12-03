@@ -28,3 +28,26 @@ void test('a date with a longer minimum stay is explained', () => {
 	assert.equal(tooShortFor(quote([20000, 20000, 20000], 3), 3), '');
 	assert.equal(tooShortFor(null, 2), '');
 });
+
+void test('a discounted quote keeps the before-discount nights for the stay line', () => {
+	const discounted = parseQuote({
+		nights: [{ price_cents: 20000 }, { price_cents: 20000 }],
+		stay_cents: 36000,
+		stay_before_discount_cents: 40000,
+		guest_tier: 'great',
+		discount_percent: 10,
+		discount_cents: 4000,
+		total_cents: 36000
+	});
+	assert.equal(quotedLine(discounted, dollars), '$200 × 2 nights');
+	assert.equal(discounted.stayBeforeDiscountCents, 40000);
+	assert.equal(discounted.guestTier, 'great');
+	assert.equal(discounted.discountCents, 4000);
+});
+
+void test('a quote without discount fields falls back to the stay total', () => {
+	const plain = quote([20000, 20000]);
+	assert.equal(plain.stayBeforeDiscountCents, 40000);
+	assert.equal(plain.discountPercent, 0);
+	assert.equal(plain.guestTier, undefined);
+});
