@@ -39,12 +39,48 @@
 		prime();
 		index = Math.min(Math.max(current + step, 0), last);
 	}
+
+	const DOT_WINDOW = 5;
+	const SWIPE_DISTANCE = 40;
+	const windowStart = $derived(
+		Math.min(
+			Math.max(current - Math.floor(DOT_WINDOW / 2), 0),
+			Math.max(photos.length - DOT_WINDOW, 0)
+		)
+	);
+	const dots = $derived(
+		Array.from({ length: Math.min(photos.length, DOT_WINDOW) }, (_, i) => {
+			const photo = windowStart + i;
+			const edge = (i === 0 && windowStart > 0) || (i === DOT_WINDOW - 1 && photo < last);
+			return { photo, active: photo === current, edge };
+		})
+	);
+
+	let swipeStart: number | null = null;
+	function startSwipe(event: PointerEvent) {
+		prime();
+		swipeStart = event.pointerType === 'mouse' ? null : event.clientX;
+	}
+	function endSwipe(event: PointerEvent) {
+		if (swipeStart === null) return;
+		const distance = event.clientX - swipeStart;
+		swipeStart = null;
+		if (Math.abs(distance) >= SWIPE_DISTANCE) go(distance < 0 ? 1 : -1);
+	}
 </script>
 
 {#if photos.length === 0}
 	<div class="placeholder" aria-hidden="true"></div>
 {:else}
-	<div class="track" role="presentation" style:--index={current} onpointerenter={prime}>
+	<div
+		class="track"
+		role="presentation"
+		style:--index={current}
+		onpointerenter={prime}
+		onpointerdown={startSwipe}
+		onpointerup={endSwipe}
+		onpointercancel={() => (swipeStart = null)}
+	>
 		{#each photos as url, i (i)}
 			<div class="slide" class:ready={loaded.includes(url)}>
 				<div class="shimmer" aria-hidden="true"></div>
@@ -96,6 +132,11 @@
 				><path d="M9 5l7 7-7 7" /></svg
 			>
 		</button>
+		<div class="dots" aria-hidden="true">
+			{#each dots as dot (dot.photo)}
+				<span class="dot" class:active={dot.active} class:edge={dot.edge}></span>
+			{/each}
+		</div>
 	{/if}
 {/if}
 
@@ -104,8 +145,36 @@
 		--rest-scale: 1.02;
 		--hover-scale: 1.05;
 	}
+	.dots {
+		position: absolute;
+		z-index: 1;
+		bottom: 12px;
+		left: 50%;
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		height: 6px;
+		translate: -50% 0;
+		pointer-events: none;
+	}
+	.dot {
+		width: 6px;
+		height: 6px;
+		border-radius: var(--bg-radius-pill);
+		background: rgba(255, 255, 255, 0.6);
+		box-shadow: 0 0 4px rgba(0, 0, 0, 0.25);
+	}
+	.dot.edge {
+		width: 4px;
+		height: 4px;
+	}
+	.dot.active {
+		width: 18px;
+		background: #fff;
+	}
 	.track {
 		display: flex;
+		touch-action: pan-y;
 		width: 100%;
 		height: 100%;
 		transform: translateX(calc(var(--index) * -100%));
@@ -261,6 +330,11 @@
 			transition:
 				transform var(--bg-card-time) var(--bg-card-ease),
 				scale var(--bg-card-time) var(--bg-card-ease);
+		}
+		.dot {
+			transition:
+				width var(--bg-card-time) var(--bg-card-ease),
+				background-color var(--bg-card-time) var(--bg-card-ease);
 		}
 	}
 	@media (hover: hover) and (prefers-reduced-motion: no-preference) {

@@ -1833,22 +1833,45 @@
 		}
 	}
 	@media (max-width: 599px) {
+		.page .tray .results {
+			padding-inline: 24px;
+		}
 		.page .result :global(.bg-listing-card) {
-			padding: 8px 8px 12px;
-			border-radius: var(--bg-radius-card);
+			gap: 12px;
+			padding: 8px 8px 16px;
+			border-radius: 28px;
 			background: var(--bg-card);
 			box-shadow: var(--bg-shadow-lift);
 		}
 		.page .result :global(.bg-listing-card .body) {
-			padding: 0 8px;
+			gap: 0;
+			padding: 0 12px;
+			line-height: 20px;
+		}
+		.page .result :global(.bg-listing-card .title),
+		.page .result :global(.bg-listing-card .rating),
+		.page .result :global(.bg-listing-card .meta),
+		.page .result :global(.bg-listing-card .price) {
+			font-size: 14px;
+			line-height: 20px;
+		}
+		.page .result :global(.bg-listing-card .price) {
+			margin-top: 4px;
 		}
 		.page .result :global(.bg-listing-card .media),
 		.page .result :global(.bg-listing-card .link::after) {
-			border-radius: 8px;
+			border-radius: 20px;
+		}
+		.page .result :global(.bg-listing-card .media) {
+			aspect-ratio: 4 / 3;
 		}
 		.results :global(.bg-listing-card .favorite) {
-			top: 16px;
-			right: 16px;
+			top: 18px;
+			right: 18px;
+		}
+		.results :global(.bg-listing-card .media .chip) {
+			top: 12px;
+			left: 12px;
 		}
 	}
 	@media (min-width: 600px) and (max-width: 899px) {
