@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Button } from '#lib/brand/index.ts';
+	import PmsAgentPrompt from '#lib/components/PmsAgentPrompt.svelte';
 	import PmsImportOverlay from '#lib/components/PmsImportOverlay.svelte';
 	import { canConnect, PMS_PROVIDERS, type PmsProvider } from '#lib/content/pmsProviders.ts';
 	import { loadPmsSignIns, pmsSignIns } from '#lib/stays/pmsSignIns.svelte.ts';
@@ -47,6 +48,7 @@
 			</li>
 		{/each}
 	</ul>
+	<PmsAgentPrompt />
 </section>
 
 <PmsImportOverlay bind:open start={startWith} {onimported} />

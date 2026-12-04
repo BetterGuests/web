@@ -7,6 +7,7 @@
 	import { Button, Skeleton } from '#lib/brand/index.ts';
 	import Logo from '#lib/components/Logo.svelte';
 	import OnboardingStepper from '#lib/components/OnboardingStepper.svelte';
+	import PmsAgentPrompt from '#lib/components/PmsAgentPrompt.svelte';
 	import PmsImportOverlay from '#lib/components/PmsImportOverlay.svelte';
 	import PmsPrompt from '#lib/components/PmsPrompt.svelte';
 	import RetryCard from '#lib/components/RetryCard.svelte';
@@ -70,9 +71,10 @@
 		{:else}
 			<h1>Connect your property system</h1>
 			<p class="intro">
-				Hosts list through a property system. Your system collects guest payments, not us.
+				A property system is required to list. Your system collects guest payments, not us.
 			</p>
 			<PmsPrompt framed headed={false} onimported={refreshConnected} />
+			<PmsAgentPrompt />
 			<div class="actions">
 				<Button href={resolve(NEXT_PATH as '/')} disabled={!connected}>Continue</Button>
 			</div>

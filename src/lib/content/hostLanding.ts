@@ -44,7 +44,7 @@ export const STEPS: readonly Step[] = [
 	{
 		art: '/icons/house.webp',
 		title: 'List for free',
-		text: 'Add your places or import them from your PMS.'
+		text: 'Connect your PMS and import your places.'
 	},
 	{
 		art: '/icons/document.webp',
@@ -83,7 +83,13 @@ export const FAQ: readonly FaqItem[] = [
 	},
 	{
 		question: 'Which PMS can I connect?',
-		answer: 'Hostaway, Lodgify, Hospitable and OwnerRez. No PMS? Add your places by hand.'
+		answer:
+			'Hostaway, Guesty, Lodgify, Hospitable and OwnerRez. Hosts list through a PMS, and your PMS collects guest payments.'
+	},
+	{
+		question: 'Can my AI agent connect it for me?',
+		answer:
+			'Yes. Copy the setup prompt from the connect step and paste it into your agent. It finds your keys and imports your places. You sign in and approve.'
 	},
 	{
 		question: 'Can I also list on Airbnb or Vrbo?',

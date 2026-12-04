@@ -31,7 +31,16 @@ export const PMS_PROVIDERS: readonly PmsProvider[] = [
 		id: 'guesty',
 		name: 'Guesty',
 		art: '/icons/app-guesty.png',
-		fill: '#ffffff'
+		fill: '#ffffff',
+		connection: {
+			accountLabel: 'Client ID',
+			secretLabel: 'Client secret',
+			steps: [
+				'In Guesty, open Integrations, then API & Webhooks.',
+				'Under Open API, choose Create new client.',
+				'Copy the client ID and client secret. The secret is shown once.'
+			]
+		}
 	},
 	{
 		id: 'lodgify',

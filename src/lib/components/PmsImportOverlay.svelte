@@ -11,6 +11,7 @@
 	import { getVerificationStatus } from '#lib/api/verificationStatus.ts';
 	import { BrandLoader, Button, Checkbox, TextField } from '#lib/brand/index.ts';
 	import Modal from '#lib/components/Modal.svelte';
+	import PmsAgentPrompt from '#lib/components/PmsAgentPrompt.svelte';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import { CONTACT_SUPPORT } from '#lib/content/contacts.ts';
 	import { canConnect, PMS_PROVIDERS, type PmsProvider } from '#lib/content/pmsProviders.ts';
@@ -343,6 +344,7 @@
 				<ErrorToast {message} />
 				<Button type="submit" variant="dark" fullWidth loading={busy}>Find my places</Button>
 			</form>
+			<PmsAgentPrompt {provider} />
 		{:else if step === 'connect' && provider && canConnect(provider, pmsSignIns.ready)}
 			<p class="lede">
 				Sign in on {provider.name} to let Better Guests read your places.
@@ -352,6 +354,7 @@
 			<Button variant="dark" fullWidth loading={busy} onclick={signIn}>
 				Continue to {provider.name}
 			</Button>
+			<PmsAgentPrompt {provider} />
 		{:else if step === 'connect' && provider}
 			<p class="lede">
 				{provider.name} has not approved Better Guests yet.

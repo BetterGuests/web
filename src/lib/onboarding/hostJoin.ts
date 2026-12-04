@@ -30,13 +30,11 @@ export const PROPERTY_COUNTS = [
 	{ value: '500+', label: 'More than 500' }
 ] as const;
 
-export const PMS_NONE = 'none';
 export const PMS_OTHER = 'other';
 
 export const PMS_CHOICES = [
 	...PMS_PROVIDERS.map(({ id, name }) => ({ value: id, label: name })),
-	{ value: PMS_OTHER, label: 'Other' },
-	{ value: PMS_NONE, label: 'I do not use one' }
+	{ value: PMS_OTHER, label: 'Other' }
 ] as const;
 
 export const BUSINESS_COUNTRIES = [
