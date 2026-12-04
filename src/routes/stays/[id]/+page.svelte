@@ -16,6 +16,7 @@
 	import { resolve } from '$app/paths';
 	import { Avatar, Button, VerifiedBadge } from '#lib/brand/index.ts';
 	import Stamp from '#lib/components/Stamp.svelte';
+	import Logo from '#lib/components/Logo.svelte';
 	import AirbnbLogo from '#lib/components/AirbnbLogo.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
@@ -55,7 +56,8 @@
 		exactNightly,
 		formatDollars,
 		formatUsd,
-		airbnbEstimate,
+		airbnbLink,
+		airbnbTotal as airbnbTotalFor,
 		nightlyPrice,
 		nightlyWas,
 		savingLabel,
@@ -305,7 +307,16 @@
 			: `${formatDollars(exactNightly(stay))} × ${nightsCount(nights)}`
 	);
 	const tooShort = $derived(tooShortFor(quote, nights));
-	const airbnbTotal = $derived(airbnbEstimate(charge));
+	const airbnbTotal = $derived(airbnbTotalFor(stay, charge, nights));
+	const airbnbHref = $derived(
+		start && end
+			? airbnbLink(stay, {
+					start: isoDay(start),
+					end: isoDay(end),
+					guests: guests.adults + guests.children
+				})
+			: ''
+	);
 	const airbnbExtra = $derived(Math.max(0, airbnbTotal - Math.round(charge)));
 	const memberSavings = $derived(was > 0 ? (was - nightly) * nights : 0);
 	const listingTrip = useListingTrip(
@@ -887,15 +898,23 @@
 								</p>
 								<div class="compare-body">
 									<div class="compare-col">
-										<span class="compare-name serif">BetterGuests</span>
+										<Logo linked={false} size={22} />
 										<span class="compare-price">{formatUsd(charge)}</span>
 										<span class="compare-pill best">Best price</span>
 									</div>
-									<div class="compare-col">
+									<!-- eslint-disable svelte/no-navigation-without-resolve -->
+									<a
+										class="compare-col compare-link"
+										href={airbnbHref}
+										target="_blank"
+										rel="noopener noreferrer"
+										aria-label="View this stay on Airbnb, {formatUsd(airbnbTotal)}"
+									>
 										<AirbnbLogo size={22} />
 										<span class="compare-price">{formatUsd(airbnbTotal)}</span>
 										<span class="compare-pill more">{formatUsd(airbnbExtra)} more</span>
-									</div>
+									</a>
+									<!-- eslint-enable svelte/no-navigation-without-resolve -->
 								</div>
 							</div>
 						{/if}
@@ -1823,10 +1842,16 @@
 	.compare-col + .compare-col {
 		border-left: 1px solid var(--bg-hairline);
 	}
-	.compare-name {
-		color: var(--bg-primary);
-		font-size: 22px;
-		line-height: 1;
+	.compare-link {
+		color: inherit;
+		text-decoration: none;
+	}
+	.compare-link:hover {
+		background: color-mix(in srgb, var(--bg-ink) 5%, transparent);
+	}
+	.compare-link:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: -2px;
 	}
 	.compare-price {
 		font-size: 22px;

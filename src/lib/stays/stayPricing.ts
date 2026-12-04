@@ -90,3 +90,25 @@ const AIRBNB_MARKUP = 1.2;
 export function airbnbEstimate(charge: number): number {
 	return charge > 0 ? Math.round(charge * AIRBNB_MARKUP) : 0;
 }
+
+interface AirbnbTrip {
+	start: string;
+	end: string;
+	guests: number;
+}
+
+export function airbnbTotal(stay: Stay, charge: number, nights: number): number {
+	return stay.airbnbNightly && nights > 0
+		? Math.round(stay.airbnbNightly * nights)
+		: airbnbEstimate(charge);
+}
+
+export function airbnbLink(stay: Stay, trip: AirbnbTrip): string {
+	if (stay.airbnbUrl) return stay.airbnbUrl;
+	const params = new URLSearchParams({
+		checkin: trip.start,
+		checkout: trip.end,
+		adults: String(Math.max(1, trip.guests))
+	});
+	return `https://www.airbnb.com/s/${encodeURIComponent(stay.location)}/homes?${params}`;
+}

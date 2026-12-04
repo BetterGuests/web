@@ -4,15 +4,23 @@
 
 	interface Props {
 		hideOnMobile?: boolean;
+		linked?: boolean;
+		size?: number;
 	}
 
-	let { hideOnMobile = false }: Props = $props();
+	let { hideOnMobile = false, linked = true, size = 26 }: Props = $props();
 </script>
 
-<a class="brand" class:hide-mobile={hideOnMobile} href={resolve('/')}>
-	<Stamp size={30} color="var(--bg-accent)" />
+<svelte:element
+	this={linked ? 'a' : 'span'}
+	class="brand"
+	class:hide-mobile={hideOnMobile}
+	href={linked ? resolve('/') : undefined}
+	style:--logo-size="{size}px"
+>
+	<Stamp size={Math.round(size * 1.15)} color="var(--bg-accent)" />
 	<span class="wordmark">better-guests</span>
-</a>
+</svelte:element>
 
 <style>
 	.brand {
@@ -29,7 +37,7 @@
 		letter-spacing: -0.04em;
 		text-transform: lowercase;
 		color: var(--bg-accent);
-		font-size: 26px;
+		font-size: var(--logo-size);
 	}
 	.brand:focus-visible {
 		outline: 2px solid var(--bg-focus);
