@@ -84,3 +84,9 @@ export function tileFields(stay: Stay): StayTileFields {
 		badge: stayBadge(stay)
 	};
 }
+
+const AIRBNB_MARKUP = 1.2;
+
+export function airbnbEstimate(charge: number): number {
+	return charge > 0 ? Math.round(charge * AIRBNB_MARKUP) : 0;
+}

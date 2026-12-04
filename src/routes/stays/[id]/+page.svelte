@@ -16,6 +16,7 @@
 	import { resolve } from '$app/paths';
 	import { Avatar, Button, VerifiedBadge } from '#lib/brand/index.ts';
 	import Stamp from '#lib/components/Stamp.svelte';
+	import AirbnbLogo from '#lib/components/AirbnbLogo.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import Laurel from '#lib/components/Laurel.svelte';
@@ -54,6 +55,7 @@
 		exactNightly,
 		formatDollars,
 		formatUsd,
+		airbnbEstimate,
 		nightlyPrice,
 		nightlyWas,
 		savingLabel,
@@ -303,6 +305,8 @@
 			: `${formatDollars(exactNightly(stay))} × ${nightsCount(nights)}`
 	);
 	const tooShort = $derived(tooShortFor(quote, nights));
+	const airbnbTotal = $derived(airbnbEstimate(charge));
+	const airbnbExtra = $derived(Math.max(0, airbnbTotal - Math.round(charge)));
 	const memberSavings = $derived(was > 0 ? (was - nightly) * nights : 0);
 	const listingTrip = useListingTrip(
 		() => stay.id,
@@ -875,6 +879,26 @@
 							>
 							<ErrorToast message={reserveHint || tooShort} />
 						</form>
+
+						{#if nights && airbnbExtra > 0}
+							<div class="compare" aria-label="Price compared with Airbnb">
+								<p class="compare-head">
+									You'll save <strong>{formatUsd(airbnbExtra)}</strong> by booking with BetterGuests
+								</p>
+								<div class="compare-body">
+									<div class="compare-col">
+										<span class="compare-name serif">BetterGuests</span>
+										<span class="compare-price">{formatUsd(charge)}</span>
+										<span class="compare-pill best">Best price</span>
+									</div>
+									<div class="compare-col">
+										<AirbnbLogo size={22} />
+										<span class="compare-price">{formatUsd(airbnbTotal)}</span>
+										<span class="compare-pill more">{formatUsd(airbnbExtra)} more</span>
+									</div>
+								</div>
+							</div>
+						{/if}
 
 						{#if nights}
 							<dl class="breakdown">
@@ -1762,6 +1786,65 @@
 		padding-top: 14px;
 		border-top: 1px solid var(--bg-hairline);
 		font-weight: 600;
+	}
+	.compare {
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+		border: 1px solid var(--bg-hairline);
+		border-radius: var(--bg-radius-card);
+	}
+	.compare-head {
+		margin: 0;
+		padding: 12px 16px;
+		background: color-mix(in srgb, var(--bg-accent) 16%, var(--bg-card));
+		color: var(--bg-ink-2);
+		font-size: 15px;
+		line-height: 1.3;
+		text-align: center;
+	}
+	.compare-head strong {
+		color: inherit;
+	}
+	.compare-body {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		height: fit-content;
+	}
+	.compare-col {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+		min-width: 0;
+		padding: 16px 8px;
+	}
+	.compare-col + .compare-col {
+		border-left: 1px solid var(--bg-hairline);
+	}
+	.compare-name {
+		color: var(--bg-primary);
+		font-size: 22px;
+		line-height: 1;
+	}
+	.compare-price {
+		font-size: 22px;
+		line-height: 1;
+	}
+	.compare-pill {
+		padding: 4px 14px;
+		border-radius: 999px;
+		font-size: 14px;
+		font-weight: 500;
+	}
+	.compare-pill.best {
+		background: var(--bg-verified-bg);
+		color: var(--bg-verified-ink);
+	}
+	.compare-pill.more {
+		background: color-mix(in srgb, #dc2626 14%, var(--bg-card));
+		color: #dc2626;
 	}
 	.assurance {
 		display: flex;
