@@ -21,6 +21,7 @@ declare global {
 
 	interface Window {
 		visitors?: { track: (event: string) => void };
+		posthog?: { capture: (event: string, properties?: Record<string, unknown>) => void };
 	}
 }
 
