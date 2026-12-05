@@ -7,6 +7,7 @@
 	import type { PageProps } from './$types';
 	import { useClerkContext } from 'svelte-clerk';
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import { shareInterest } from '#lib/api/emailPreferences.ts';
 	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
 	import { openConversation } from '#lib/api/messages.ts';
@@ -429,6 +430,7 @@
 <svelte:head>
 	<title>{stay.title} · {stay.location} · Better Guests</title>
 	<meta name="description" content={stay.quickTake} />
+	<link rel="canonical" href={`${page.url.origin}${page.url.pathname}`} />
 </svelte:head>
 
 <svelte:window onscroll={trackScroll} />
