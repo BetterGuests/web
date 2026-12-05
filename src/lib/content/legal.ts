@@ -8,7 +8,7 @@ import {
 import type { FooterLink, LegalPage } from '#lib/content/types.ts';
 
 export const UPDATED = 'November 22, 2026';
-const DOCUMENT_POLICY_UPDATED = 'November 29, 2026';
+const DOCUMENT_POLICY_UPDATED = 'December 5, 2026';
 const ANALYTICS_UPDATED = 'November 27, 2026';
 const PICKS_UPDATED = 'November 29, 2026';
 const BOOKING_PAYMENT_UPDATED = 'December 3, 2026';
@@ -306,7 +306,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 			{
 				heading: 'How it is checked',
 				body: [
-					'Our own server reads the barcode or the passport’s machine-readable lines, then a member of our team looks at the photos. We don’t read the barcode if you ask us not to, or for a license from a state that limits barcode reading (Texas, Virginia, Oregon and Nebraska); New Hampshire and Rhode Island licenses can’t be used, so we ask for a passport instead. We do not ask for a selfie and we do not scan or measure your face: the optional selfie check is not offered in any state right now. We do not send your ID or selfie to another verification company or to AI services. The optional selfie is covered by our biometric data policy at better-guests.com/biometric-policy.'
+					'Our own server reads the barcode or the passport’s machine-readable lines, then a member of our team looks at the photos. We don’t read the barcode if you ask us not to, or for a license from a state that limits barcode reading (Texas, Virginia, Oregon and Nebraska); New Hampshire and Rhode Island licenses can’t be uploaded, so we ask for a passport instead. If you don’t have one, you can ask for a short live video call where a team member looks at your license on camera. We don’t record the call or keep any details from the license, only that you were verified, when and by whom. We do not ask for a selfie and we do not scan or measure your face: the optional selfie check is not offered in any state right now. We do not send your ID or selfie to another verification company or to AI services. The optional selfie is covered by our biometric data policy at better-guests.com/biometric-policy.'
 				]
 			},
 			{

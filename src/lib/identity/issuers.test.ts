@@ -52,3 +52,11 @@ void test('the ID notice explains the barcode choice and the state rules', async
 	const { pages } = await import('#lib/content/legal.ts');
 	assert.ok(pages['consumer-health-data']?.legal);
 });
+
+void test('New Hampshire and Rhode Island guests are told about the live video check', async () => {
+	const { pages } = await import('#lib/content/legal.ts');
+	const notice = JSON.stringify(pages['identity-verification']);
+	assert.match(notice, /live video call/);
+	assert.match(notice, /don’t record the call/);
+	assert.ok(passportOnly('NH') && passportOnly('RI') && !passportOnly('TX'));
+});
