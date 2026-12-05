@@ -9,7 +9,7 @@ import type { FooterLink, LegalPage } from '#lib/content/types.ts';
 
 export const UPDATED = 'November 22, 2026';
 const DOCUMENT_POLICY_UPDATED = 'November 29, 2026';
-const ANALYTICS_UPDATED = 'November 27, 2026';
+const ANALYTICS_UPDATED = 'December 5, 2026';
 const PICKS_UPDATED = 'November 29, 2026';
 const BOOKING_PAYMENT_UPDATED = 'December 3, 2026';
 const HEALTH_DATA_UPDATED = 'November 30, 2026';
@@ -33,7 +33,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 					'Calendar links: if you connect another site’s calendar, we save the link, read it about every 15 minutes and keep only the blocked dates. The calendar link we give you shows your booked dates, without guest names, to anyone who has it.',
 					'Hosting documents: proof that you control a home you list, such as a utility bill, deed, lease or property tax bill. See the identity verification notice for who holds it and for how long.',
 					'Property system imports: if you import places from Guesty, Hostaway or Lodgify, you give us a key from that system. We send it back to that system to read your places, and do not store it. With Hospitable or OwnerRez you sign in on their site instead, and we receive a temporary access pass that we do not store; your browser holds a locked copy for up to an hour while you choose. Guesty answers with a temporary access pass, which stays in our server’s memory for up to a day. We save the places you import as drafts, with their details, address, photos and any price we can use. Your browser loads preview photos straight from that system or its photo host.',
-					'Device and usage data: collected on every visit by our analytics provider, Visitors. It covers the pages you open, including their full web address, the site that sent you, links you follow to other sites, time on a page, page speed, device and connection details, your approximate location, and whether you started signing up, joined the waitlist, requested a booking or published a listing. It sets no cookie that identifies you. See the cookie policy for how to opt out.',
+					'Device and usage data: collected on every visit by our analytics providers, Visitors and PostHog. It covers the pages you open, including their full web address, the site that sent you, links you follow to other sites, time on a page, page speed, device and connection details, your approximate location, and whether you started signing up, joined the waitlist, requested a booking or published a listing. It sets no cookie that identifies you. See the cookie policy for how to opt out.',
 					'Error records: errors on our servers, so we can fix them.'
 				]
 			},
@@ -66,7 +66,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 			{
 				heading: 'Who we share it with',
 				body: [
-					'We share only what is needed with hosts, our billing provider (Stripe), the AI provider that screens listing photos and reads what you type in search, our sign in provider (Clerk), our hosting and email providers, our analytics provider (Visitors), our live chat provider (tawk.to) if you start a chat, and authorities when the law requires it. We do not sell your personal information.'
+					'We share only what is needed with hosts, our billing provider (Stripe), the AI provider that screens listing photos and reads what you type in search, our sign in provider (Clerk), our hosting and email providers, our analytics providers (Visitors and PostHog), our live chat provider (tawk.to) if you start a chat, and authorities when the law requires it. We do not sell your personal information.'
 				]
 			},
 			{
@@ -214,6 +214,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				body: [
 					'On for every visit, without a cookie that identifies you. Our analytics provider, Visitors, briefly sets and removes a test cookie that holds no ID. Choosing Decline in the cookie banner does not turn analytics off.',
 					'Visitors receives your IP address and browser details. It says it uses them to work out your approximate location and to count visits with a scrambled code that changes daily, then discards the address, apart from temporary records used to block excessive traffic.',
+					'PostHog also receives the pages you open, their full web address, the site that sent you, your browser and device details and your IP address, which it uses to work out your approximate location. It keeps its visit code in the page’s memory only, so it stores nothing in your browser and a new visit starts a new code. It does not record your screen or what you type.',
 					'Your browser stores a note that your waitlist signup was counted, so it is counted once. If you turn analytics off, it also stores that choice.'
 				]
 			},
@@ -227,7 +228,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				heading: 'Your choices',
 				list: [
 					'Change your advertising choice any time from the cookie settings link in the footer.',
-					'Turn analytics off in this browser by adding ?visitors=false to the end of a page address and opening it. Use ?visitors=true to turn it back on.',
+					'Turn analytics off in this browser by adding ?visitors=false to the end of a page address and opening it. This turns off both Visitors and PostHog. Use ?visitors=true to turn them back on.',
 					'Clear cookies in your browser settings.',
 					'Use a browser or extension that sends a Global Privacy Control or Do Not Track signal. Our analytics then records nothing, and we honor Global Privacy Control for advertising.'
 				]

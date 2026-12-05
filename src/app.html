@@ -65,6 +65,86 @@
 				analytics.src = 'https://cdn.visitors.now/v.js';
 				analytics.setAttribute('data-token', '282780c9-d38f-400a-b154-ef1306622246');
 				document.head.appendChild(analytics);
+
+				// PostHog product analytics: page views and the conversions in
+				// #lib/analytics. Kept in memory only (no cookie, nothing stored),
+				// no autocapture, no session replay; errors stay in Sentry.
+				// It follows the same off switches as Visitors (see /cookies):
+				// ?visitors=false, Do Not Track and Global Privacy Control.
+				var OFF_KEY = 'bg.analytics.off';
+				try {
+					var choice = new URL(location.href).searchParams.get('visitors');
+					if (choice === 'false') localStorage.setItem(OFF_KEY, '1');
+					if (choice === 'true') localStorage.removeItem(OFF_KEY);
+					if (localStorage.getItem(OFF_KEY) === '1') return;
+				} catch (e) {}
+				if (navigator.globalPrivacyControl === true) return;
+				if (navigator.doNotTrack === '1' || window.doNotTrack === '1') return;
+				!(function (t, e) {
+					var o, n, p, r;
+					e.__SV ||
+						((window.posthog = e),
+						(e._i = []),
+						(e.init = function (i, s, a) {
+							function g(t, e) {
+								var o = e.split('.');
+								(2 == o.length && ((t = t[o[0]]), (e = o[1])),
+									(t[e] = function () {
+										t.push([e].concat(Array.prototype.slice.call(arguments, 0)));
+									}));
+							}
+							(((p = t.createElement('script')).type = 'text/javascript'),
+								(p.crossOrigin = 'anonymous'),
+								(p.async = !0),
+								(p.src =
+									s.api_host.replace('.i.posthog.com', '-assets.i.posthog.com') +
+									'/static/array.js'),
+								(r = t.getElementsByTagName('script')[0]).parentNode.insertBefore(p, r));
+							var u = e;
+							for (
+								void 0 !== a ? (u = e[a] = []) : (a = 'posthog'),
+									u.people = u.people || [],
+									u.toString = function (t) {
+										var e = 'posthog';
+										return ('posthog' !== a && (e += '.' + a), t || (e += ' (stub)'), e);
+									},
+									u.people.toString = function () {
+										return u.toString(1) + '.people (stub)';
+									},
+									o =
+										'init capture register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset identify get_distinct_id'.split(
+											' '
+										),
+									n = 0;
+								n < o.length;
+								n++
+							)
+								g(u, o[n]);
+							e._i.push([i, s, a]);
+						}),
+						(e.__SV = 1));
+				})(document, window.posthog || []);
+				window.posthog.init('phc_Ddd5S9P7JJyrCXfg3ez5Qysyyn3ejqbr8thGMGFbpERX', {
+					api_host: 'https://us.i.posthog.com',
+					defaults: '2025-05-24',
+					persistence: 'memory',
+					person_profiles: 'identified_only',
+					autocapture: false,
+					capture_dead_clicks: false,
+					enable_heatmaps: false,
+					capture_pageview: 'history_change',
+					capture_pageleave: true,
+					disable_session_recording: true,
+					capture_exceptions: false,
+					disable_surveys: true,
+					before_send: function (event) {
+						var at = location.pathname;
+						for (var j = 0; j < idPages.length; j++) {
+							if (at === idPages[j] || at.indexOf(idPages[j] + '/') === 0) return null;
+						}
+						return event;
+					}
+				});
 			})();
 		</script>
 		%sveltekit.head%
