@@ -34,6 +34,7 @@
 			title: 'Guests',
 			links: [
 				{ path: '/map', href: resolve('/map'), label: 'Stays' },
+				legalSlugLink({ href: '/ai', label: 'Browse with AI' }),
 				{ path: '/trips', href: tripsHref(), label: 'Trips' },
 				{ path: '/messages', href: resolve('/messages'), label: 'Messages' },
 				{ path: '/account', href: resolve('/account'), label: 'Account' }

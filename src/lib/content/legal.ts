@@ -509,6 +509,34 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				]
 			}
 		]
+	},
+	ai: {
+		title: 'Browse with AI',
+		lead: 'Ask Claude, ChatGPT or another AI assistant to find you a Better Guests stay.',
+		sections: [
+			{
+				heading: 'What your assistant can do',
+				list: [
+					'Search stays by place, dates and guests',
+					'Read a stay’s rooms, amenities, house rules and reviews',
+					'Check if your dates are free and the exact price',
+					'Explain how booking, payment and cancelling work'
+				]
+			},
+			{
+				heading: 'Connect it',
+				body: [
+					'Add Better Guests as a custom connector (MCP server) in your assistant’s settings, with this address: https://better-guests.com/api/mcp',
+					'In Claude: Settings, Connectors, Add custom connector. In ChatGPT: Settings, Apps and Connectors, Create (developer mode). No sign-in is needed.'
+				]
+			},
+			{
+				heading: 'What it cannot do',
+				body: [
+					'Your assistant can look, not book. It sends you the stay’s link, and you request it here, signed in. It never sees your account, messages, ID or trips.'
+				]
+			}
+		]
 	}
 };
 

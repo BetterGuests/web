@@ -116,6 +116,7 @@
 		title: string;
 		guide?: GuideId;
 		action?: string;
+		href?: string;
 	}
 
 	const trustCards: readonly TrustCard[] = [
@@ -127,7 +128,13 @@
 		},
 		{ art: '/icons/deal-tag.webp', title: 'Better guests pay less' },
 		{ art: '/icons/money-bag.webp', title: 'Guests pay no service fee' },
-		{ art: '/icons/document.webp', title: 'House rules up front, before you book' }
+		{ art: '/icons/document.webp', title: 'House rules up front, before you book' },
+		{
+			art: '/icons/binoculars.png',
+			title: 'Browse stays with your AI',
+			action: 'Set up',
+			href: '/ai'
+		}
 	];
 </script>
 
@@ -248,7 +255,9 @@
 									<div class="trust-text">
 										<h2 class="trust-title">{card.title}</h2>
 									</div>
-									{#if card.action}
+									{#if card.action && card.href}
+										<Button variant="secondary" size="sm" href={card.href}>{card.action}</Button>
+									{:else if card.action}
 										<Button
 											variant="secondary"
 											size="sm"
