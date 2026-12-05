@@ -68,7 +68,7 @@
 			<RetryCard message="We could not load this step." busy={false} onretry={load} />
 		{:else}
 			<h1>Add a card</h1>
-			<p class="intro">We charge 8% + 30¢ to this card when a booking confirms.</p>
+			<p class="intro">We charge 10% + 30¢ to this card when a booking confirms.</p>
 			<section class="card">
 				{#if billing?.hasCard && billing.card && !changing}
 					<div class="saved">

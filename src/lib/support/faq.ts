@@ -79,7 +79,7 @@ export const FAQ_TOPICS: readonly FaqTopic[] = [
 		questions: [
 			{
 				question: 'What does hosting cost?',
-				answer: 'Listing is free. You pay 8% of each confirmed booking, billed to you.'
+				answer: 'Listing is free. You pay 10% of each confirmed booking plus 30¢, billed to you.'
 			},
 			{
 				question: 'What happens if I cancel a booking?',
