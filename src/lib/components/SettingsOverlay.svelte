@@ -583,7 +583,7 @@
 />
 
 <style>
-	:global(body:has(dialog.overlay[open])) {
+	:global(html:has(dialog.overlay[open])) {
 		overflow: hidden;
 	}
 	.overlay {
@@ -667,7 +667,7 @@
 		min-width: 0;
 		padding: 32px 40px 40px;
 		overflow-y: auto;
-		overscroll-behavior: contain;
+		overscroll-behavior: none;
 	}
 	.title {
 		margin: 0;

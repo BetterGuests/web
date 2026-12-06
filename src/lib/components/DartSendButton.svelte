@@ -48,6 +48,8 @@
 		sentLabel?: string;
 		/** How long "Sent" holds before the button drops back, in ms. */
 		holdMs?: number;
+		/** Off when the form gives way to a confirmation: "Sent" stays and the button never drops back. */
+		reseat?: boolean;
 		type?: 'submit' | 'button';
 		disabled?: boolean;
 		/** Waiting on the send: the button dims and can't be pressed again. */
@@ -55,7 +57,7 @@
 		onclick?: (event: MouseEvent) => void;
 		/**
 		 * Bind this to get the throw: call it once the send has really worked.
-		 * It resolves when the button is back in its seat.
+		 * It resolves when the button is back in its seat, or after "Sent" without reseat.
 		 */
 		fly?: () => Promise<void>;
 	}
@@ -64,6 +66,7 @@
 		ariaLabel,
 		sentLabel = 'Sent',
 		holdMs = 900,
+		reseat = true,
 		type = 'submit',
 		disabled = false,
 		busy = false,
@@ -130,6 +133,11 @@
 	function finish(): void {
 		flying = false;
 		raf = 0;
+		if (!reseat) {
+			landed?.();
+			landed = undefined;
+			return;
+		}
 		for (const k of ['--word', '--tick', '--verdict', '--air', '--drop', '--btn-in'])
 			root.style.removeProperty(k);
 		state = 'idle';
@@ -163,11 +171,15 @@
 		const t0 = performance.now();
 		paint(0);
 		const tick = (now: number): void => {
-			const t = now - t0;
+			const t = reseat ? now - t0 : Math.min(now - t0, backAt);
 			paint(t);
 			if (t >= T_SENT && state === 'folding') {
 				state = 'sent';
 				announce = sentLabel;
+			}
+			if (t >= backAt && !reseat) {
+				finish();
+				return;
 			}
 			if (t >= backAt && state === 'sent') state = 'resetting';
 			if (t >= backAt + BACK_LEN) {
@@ -205,7 +217,7 @@
 			<span class="dt-label">{label}</span>
 		</button>
 
-		<svg class="dt-air" viewBox="-1.5 -1.9 4.2 2.9" aria-hidden="true" focusable="false">
+		<svg class="dt-air" viewBox="-0.5 -0.2006 1 0.4012" aria-hidden="true" focusable="false">
 			<g class="dt-wake">
 				<path bind:this={wakeA} />
 				<path bind:this={wakeB} />
@@ -351,12 +363,12 @@
 		transition: none;
 	}
 
+	/* The box is only the seat; the plane paints outside it, so it never adds scrollable width. */
 	.dt-air {
 		position: absolute;
-		left: calc(50% - 1.5 * var(--w));
-		top: calc(50% - 1.9 * var(--w));
-		width: calc(4.2 * var(--w));
-		height: calc(2.9 * var(--w));
+		inset: 0;
+		width: 100%;
+		height: 100%;
 		overflow: visible;
 		pointer-events: none;
 		opacity: 0;

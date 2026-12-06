@@ -75,5 +75,6 @@
 		margin: 0;
 		line-height: 1.4;
 		white-space: pre-line;
+		overflow-wrap: anywhere;
 	}
 </style>

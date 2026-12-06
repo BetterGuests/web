@@ -316,6 +316,7 @@
 	.body {
 		display: -webkit-box;
 		overflow: hidden;
+		overflow-wrap: anywhere;
 		color: var(--bg-ink-2);
 		font-size: 13px;
 		line-height: 1.35;
