@@ -140,12 +140,7 @@
 		--bg-ink-2: rgba(255, 255, 255, 0.84);
 		--bg-focus: #ffffff;
 		--bg-hairline: rgba(255, 255, 255, 0.28);
-		background: radial-gradient(
-			120% 160% at 30% 0%,
-			#f0701f 0%,
-			var(--bg-accent) 55%,
-			#c74a08 100%
-		);
+		background: #5a2a1a url('/footer-leather.jpg') center / cover no-repeat;
 		border-radius: 24px;
 		color: #ffffff;
 		font-family: var(--bg-sans);
@@ -156,10 +151,8 @@
 		position: absolute;
 		inset: 0;
 		border-radius: inherit;
-		background-image: url('/leather-grain.jpg');
-		background-size: 220px 220px;
-		mix-blend-mode: overlay;
-		opacity: 0.22;
+		/* soft vignette so the white text reads on the lighter patches of leather */
+		background: radial-gradient(130% 120% at 50% 40%, transparent 40%, rgba(20, 8, 4, 0.38) 100%);
 		pointer-events: none;
 	}
 	.footer::after {
