@@ -190,8 +190,9 @@
 						<h2>{active.label}</h2>
 					{/if}
 					<CloseButton
-						label="Close search"
+						label="Clear and close search"
 						onclick={() => {
+							search.clearAll();
 							search.closePanel();
 						}}
 					/>

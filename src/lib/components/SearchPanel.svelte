@@ -387,7 +387,14 @@
 								}}
 								{@attach selectOnOpen}
 							/>
-							<CloseButton size="sm" label="Close search" onclick={search.closePanel} />
+							<CloseButton
+								size="sm"
+								label="Clear and close search"
+								onclick={() => {
+									search.clearAll();
+									search.closePanel();
+								}}
+							/>
 						</div>
 					{/if}
 					{@render body()}
