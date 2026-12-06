@@ -1,4 +1,6 @@
 <script lang="ts">
+	import DartSendButton from '#lib/components/DartSendButton.svelte';
+	import { sendThenFly } from '#lib/ui/dartSend.ts';
 	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { resolve } from '$app/paths';
@@ -108,13 +110,20 @@
 		screenshot = null;
 	}
 
+	let flyDart: (() => Promise<void>) | undefined = $state();
+
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		if (busy || !canSendFeedback(draft)) return;
 		busy = true;
 		problem = '';
 		try {
-			await sendFeedback(draft);
+			// Throw the paper plane only once it has really gone through.
+			await sendThenFly(
+				() => sendFeedback(draft),
+				flyDart,
+				() => (busy = false)
+			);
 			sent = true;
 		} catch (error) {
 			problem = toastMessage(error);
@@ -182,9 +191,12 @@
 				{/if}
 			</div>
 			<ErrorToast message={problem} />
-			<Button type="submit" fullWidth loading={busy} disabled={!canSendFeedback(draft)}>
-				Send feedback
-			</Button>
+			<DartSendButton
+				bind:fly={flyDart}
+				label="Send feedback"
+				{busy}
+				disabled={!canSendFeedback(draft)}
+			/>
 			{#if adminState.admin}
 				<a class="team" href={resolve('/admin/feedback')} onclick={close}> Team feedback </a>
 			{/if}
