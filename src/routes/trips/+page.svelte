@@ -71,7 +71,7 @@
 	const dockClearance = $derived(phone.current ? DOCK_CLEARANCE : 0);
 	const mapInsetBottom = $derived.by(() => {
 		if (!narrow.current || !sheetTops) return 0;
-		return viewportHeight - sheetTops[sheetStage === 'full' ? 'half' : sheetStage];
+		return viewportHeight - sheetTops.half;
 	});
 	const sheetTitle = $derived.by(() => {
 		if (phase !== 'ready') return 'Trips';
