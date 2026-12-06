@@ -1,4 +1,5 @@
 <script lang="ts">
+	import DartSendButton from '#lib/components/DartSendButton.svelte';
 	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { sendReport } from '#lib/api/userReports.ts';
 	import { failureOf } from '#lib/api/api.ts';
@@ -66,6 +67,8 @@
 		details = '';
 	}
 
+	let flyDart: (() => Promise<void>) | undefined = $state();
+
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		if (busy || !canSendReport(draft)) return;
@@ -73,6 +76,9 @@
 		problem = '';
 		try {
 			await sendReport(draft);
+			busy = false;
+			// It really went through: throw the paper plane, then show the sent screen.
+			await flyDart?.();
 			sent = true;
 		} catch (error) {
 			const { status, message } = failureOf(error);
@@ -127,9 +133,12 @@
 			</label>
 			<p class="note">If anyone is in danger, call local emergency services first.</p>
 			<ErrorToast message={problem} />
-			<Button type="submit" fullWidth loading={busy} disabled={!canSendReport(draft)}>
-				Send report
-			</Button>
+			<DartSendButton
+				bind:fly={flyDart}
+				label="Send report"
+				{busy}
+				disabled={!canSendReport(draft)}
+			/>
 		</form>
 	{/if}
 </Modal>
