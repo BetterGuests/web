@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import type { ResolvedPathname } from '$app/types';
+	import BorderBeam from '#lib/components/BorderBeam.svelte';
 	import Stamp from '#lib/components/Stamp.svelte';
 	import Wordmark from '#lib/components/Wordmark.svelte';
 	import { legalFooterLinks } from '#lib/content/legal.ts';
@@ -71,12 +72,15 @@
 </script>
 
 <footer class="footer">
+	<div class="footer-beam">
+		<BorderBeam borderWidth={2} colorFrom="#ffb45c" colorTo="#fff1d6" />
+	</div>
 	<div class="footer-top">
 		<a
 			class="footer-logo"
 			class:flipping
 			href={resolve('/')}
-			aria-label="Better Guests"
+			aria-label="better-guests"
 			onpointerenter={() => {
 				flipping = true;
 			}}
@@ -96,7 +100,7 @@
 		</a>
 		<div class="footer-columns">
 			{#each offeredColumns as column (column.title)}
-				<nav class="footer-column" aria-label={column.title}>
+				<nav class="footer-column" class:split={column.title === 'Legal'} aria-label={column.title}>
 					<h2>{column.title}</h2>
 					{#each column.links as link (link.href)}
 						<a href={link.href}>{link.label}</a>
@@ -124,15 +128,13 @@
 	</div>
 	<div class="footer-bottom">
 		<div class="footer-meta">
-			<span>© {copyrightYear} Better Guests</span>
+			<span>© {copyrightYear} better-guests</span>
 		</div>
 	</div>
 </footer>
 
 <style>
 	.footer {
-		--stitch-inset: 12px;
-		--stitch-bottom: var(--stitch-inset);
 		position: relative;
 		box-sizing: border-box;
 		width: 100%;
@@ -140,38 +142,25 @@
 		--bg-ink-2: rgba(255, 255, 255, 0.84);
 		--bg-focus: #ffffff;
 		--bg-hairline: rgba(255, 255, 255, 0.28);
-		background: #5a2a1a url('/footer-leather.jpg') center / cover no-repeat;
-		border-radius: 24px;
+		background: #b8480e;
+		border-radius: 18px;
+		border-image: url('/footer/leather-wide.webp') 40 fill / 40px / 0 stretch;
 		color: #ffffff;
 		font-family: var(--bg-sans);
-		font-size: 17px;
+		font-size: 15px;
 	}
-	.footer::before {
-		content: '';
+	.footer-beam {
 		position: absolute;
-		inset: 0;
-		border-radius: inherit;
-		/* soft vignette so the white text reads on the lighter patches of leather */
-		background: radial-gradient(130% 120% at 50% 40%, transparent 40%, rgba(20, 8, 4, 0.38) 100%);
-		pointer-events: none;
-	}
-	.footer::after {
-		content: '';
-		position: absolute;
-		top: var(--stitch-inset);
-		right: var(--stitch-inset);
-		bottom: var(--stitch-bottom);
-		left: var(--stitch-inset);
-		border: 2px dashed color-mix(in srgb, var(--bg-ink) 28%, transparent);
-		border-radius: 14px;
+		inset: 6px;
+		border-radius: 12px;
 		pointer-events: none;
 	}
 	.footer-top {
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: space-between;
-		gap: 40px 64px;
-		padding: 64px clamp(24px, 5vw, 70px) 120px;
+		gap: 36px 40px;
+		padding: 52px clamp(24px, 5vw, 64px) 32px;
 	}
 	.footer-logo {
 		display: inline-flex;
@@ -190,18 +179,28 @@
 		display: flex;
 		flex-wrap: wrap;
 		user-select: none;
-		gap: 32px clamp(32px, 4.5vw, 64px);
+		gap: 32px clamp(28px, 3vw, 56px);
 	}
 	.footer-column {
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
-		gap: 16px;
+		gap: 12px;
+	}
+	.footer-column.split {
+		display: grid;
+		grid-template-columns: auto auto;
+		align-content: start;
+		justify-items: start;
+		column-gap: 32px;
+	}
+	.split h2 {
+		grid-column: 1 / -1;
 	}
 	.footer-column h2 {
-		margin: 0 0 8px;
+		margin: 0 0 4px;
 		font-family: var(--bg-sans);
-		font-size: 17px;
+		font-size: 15px;
 		font-weight: 500;
 		color: var(--bg-ink);
 	}
@@ -210,7 +209,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 16px;
-		padding: 40px clamp(24px, 5vw, 70px) 64px;
+		padding: 0 clamp(24px, 5vw, 64px) 44px;
 		color: var(--bg-ink-2);
 	}
 	.footer-meta {
@@ -284,27 +283,55 @@
 		}
 	}
 
-	@media (max-width: 720px) {
-		.footer::after {
-			border-width: 1px;
+	@media (max-width: 1240px) {
+		.footer {
+			border-image-source: url('/footer/leather-mid.webp');
 		}
+	}
+
+	@media (min-width: 721px) and (max-width: 900px) {
+		.footer-columns {
+			display: grid;
+			grid-template-columns: repeat(4, auto);
+			width: 100%;
+			column-gap: 16px;
+		}
+		.footer-column.split {
+			grid-column: 1 / -1;
+			grid-template-columns: subgrid;
+			column-gap: normal;
+		}
+	}
+
+	@media (max-width: 720px) {
 		:global(body:has(.dock):has(.footer)) {
 			padding-bottom: 0;
 		}
 		.footer {
 			width: calc(100% + 2 * var(--footer-bleed, 0px));
 			margin: 0 calc(var(--footer-bleed, 0px) * -1) var(--footer-bleed-bottom, 0px);
-			--stitch-bottom: calc(92px + env(safe-area-inset-bottom) + 12px);
 			padding-bottom: calc(92px + env(safe-area-inset-bottom));
-			border-radius: 28px 28px 0 0;
+			border-radius: 12px 12px 0 0;
+			border-image-source: url('/footer/leather-phone.webp');
+			border-image-slice: 40 40 0 fill;
+			border-image-width: 26px 26px 0;
+		}
+		.footer-beam {
+			inset: 3px 3px 0;
+			border-radius: 9px 9px 0 0;
 		}
 		.footer-top {
 			flex-direction: column;
-			gap: 40px;
-			padding: 40px 24px 56px;
+			gap: 28px;
+			padding: 36px 24px 28px;
 		}
 		.footer-columns {
-			gap: 32px 24px;
+			gap: 28px 24px;
+		}
+		.footer-column.split {
+			flex-basis: 100%;
+			grid-template-columns: 1fr 1fr;
+			column-gap: 24px;
 		}
 		.footer-column {
 			flex: 1 1 calc(50% - 12px);
@@ -317,7 +344,7 @@
 			font-size: 15px;
 		}
 		.footer-bottom {
-			padding: 32px 24px;
+			padding: 20px 24px;
 			border-top: 1px solid var(--bg-hairline);
 		}
 	}
