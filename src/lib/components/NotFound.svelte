@@ -6,7 +6,7 @@
 
 <section class="not-found" aria-labelledby="not-found-title">
 	<div class="art">
-		<AsciiVoxel src="/photos/hero.jpg" />
+		<AsciiVoxel src="/icons/trail-sign.webp" background="#dd6431" mono fit="contain" />
 	</div>
 	<div class="copy">
 		<p class="code" aria-hidden="true">404</p>
@@ -24,73 +24,69 @@
 
 <style>
 	.not-found {
+		--nf-orange: #dd6431;
+		--nf-ink: #16120f;
 		position: relative;
 		display: grid;
 		flex: 1;
 		min-height: 100dvh;
 		overflow: hidden;
-		background: rgb(10 11 16);
-		color: #fff;
+		background: var(--nf-orange);
+		color: var(--nf-ink);
 	}
 	.art {
 		position: absolute;
 		inset: 0;
-	}
-	/* A dark wash behind the words so they stay readable over the picture. */
-	.art::after {
-		content: '';
-		position: absolute;
-		inset: 0;
-		background: radial-gradient(
-			ellipse at 50% 55%,
-			rgb(10 11 16 / 0.82) 0%,
-			rgb(10 11 16 / 0.55) 38%,
-			transparent 72%
-		);
-		pointer-events: none;
 	}
 	.copy {
 		position: relative;
 		z-index: 1;
 		display: flex;
 		flex-direction: column;
-		align-items: center;
+		align-items: flex-start;
 		justify-content: center;
 		gap: 14px;
-		max-width: 520px;
-		margin: auto;
-		padding: 48px var(--bg-page-x, 24px);
-		text-align: center;
+		width: min(46%, 520px);
+		padding: 48px 0 48px clamp(24px, 7vw, 112px);
+		text-align: left;
 	}
 	.code {
 		margin: 0;
 		font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-		font-size: clamp(64px, 14vw, 132px);
-		font-weight: 600;
-		line-height: 1;
-		letter-spacing: 0.04em;
-		color: rgb(255 255 255 / 0.92);
-		text-shadow:
-			0 0 18px rgb(120 180 255 / 0.45),
-			2px 0 0 rgb(255 80 60 / 0.35),
-			-2px 0 0 rgb(60 160 255 / 0.35);
+		font-size: clamp(72px, 12vw, 148px);
+		font-weight: 700;
+		line-height: 0.9;
+		letter-spacing: 0.02em;
+		color: var(--nf-ink);
 	}
 	h1 {
 		margin: 0;
-		font-size: clamp(24px, 4vw, 34px);
-		line-height: 1.15;
+		font-size: clamp(26px, 3.4vw, 38px);
+		line-height: 1.12;
 	}
 	.message {
 		margin: 0;
-		font-size: 16px;
+		font-size: 17px;
 		line-height: 1.5;
-		color: rgb(255 255 255 / 0.78);
+		color: rgb(22 18 15 / 0.82);
 	}
 	.actions {
 		display: flex;
 		flex-wrap: wrap;
-		justify-content: center;
 		gap: 10px;
 		margin-top: 10px;
+	}
+	/* Narrow screens: the sign on top, the words underneath. */
+	@media (max-aspect-ratio: 11 / 10) {
+		.copy {
+			align-items: center;
+			justify-content: flex-end;
+			width: auto;
+			padding: 52dvh var(--bg-page-x, 24px) max(120px, env(safe-area-inset-bottom));
+			text-align: center;
+		}
+		.actions {
+			justify-content: center;
+		}
 	}
 </style>

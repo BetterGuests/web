@@ -11,8 +11,24 @@
 	interface Props {
 		src: string;
 		alt?: string;
+		/** A solid color behind a cut-out picture, as "#rrggbb". */
+		background?: string;
+		/** Draw the picture in grays only. */
+		mono?: boolean;
+		/**
+		 * "cover" fills the canvas with the picture. "contain" fits a cut-out
+		 * picture to the right half on wide screens and the top on narrow ones.
+		 */
+		fit?: 'cover' | 'contain';
 	}
-	let { src, alt = '' }: Props = $props();
+	let { src, alt = '', background, mono = false, fit = 'cover' }: Props = $props();
+
+	function hex(color: string | undefined): [number, number, number] | undefined {
+		const m = color ? /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color) : null;
+		return m
+			? [parseInt(m[1] ?? '0', 16), parseInt(m[2] ?? '0', 16), parseInt(m[3] ?? '0', 16)]
+			: undefined;
+	}
 
 	// The recipe's settings.
 	const CELL = 4;
@@ -44,6 +60,8 @@
 		const ctx = canvas.getContext('2d', { alpha: false });
 		if (!ctx) return;
 		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		// A cut-out on a solid color: keep it bright and clean, like a print.
+		const soft = background !== undefined;
 		const photo = new Image();
 		photo.decoding = 'async';
 		photo.src = src;
@@ -81,10 +99,24 @@
 			small.height = rows;
 			const s = small.getContext('2d', { willReadFrequently: true });
 			if (!s || !photo.naturalWidth) return;
-			const scale = Math.max(cols / photo.naturalWidth, rows / photo.naturalHeight);
-			const w = photo.naturalWidth * scale;
-			const h = photo.naturalHeight * scale;
-			s.drawImage(photo, (cols - w) / 2, (rows - h) / 2, w, h);
+			if (mono) s.filter = 'grayscale(1)';
+			if (fit === 'contain') {
+				// Wide: the right half. Narrow: the top half. Either way, a little margin.
+				const wide = cols > rows * 1.1;
+				const box = wide
+					? { x: cols * 0.5, y: rows * 0.08, w: cols * 0.46, h: rows * 0.84 }
+					: { x: cols * 0.08, y: rows * 0.04, w: cols * 0.84, h: rows * 0.46 };
+				const scale = Math.min(box.w / photo.naturalWidth, box.h / photo.naturalHeight);
+				const w = photo.naturalWidth * scale;
+				const h = photo.naturalHeight * scale;
+				s.drawImage(photo, box.x + (box.w - w) / 2, box.y + (box.h - h) / 2, w, h);
+			} else {
+				const scale = Math.max(cols / photo.naturalWidth, rows / photo.naturalHeight);
+				const w = photo.naturalWidth * scale;
+				const h = photo.naturalHeight * scale;
+				s.drawImage(photo, (cols - w) / 2, (rows - h) / 2, w, h);
+			}
+			const fill = hex(background);
 			const data = s.getImageData(0, 0, cols, rows).data;
 
 			lum = new Float32Array(cols * rows);
@@ -97,6 +129,13 @@
 				r = (r + BRIGHTNESS * 2.55 - 128) * CONTRAST + 128;
 				g = (g + BRIGHTNESS * 2.55 - 128) * CONTRAST + 128;
 				b = (b + BRIGHTNESS * 2.55 - 128) * CONTRAST + 128;
+				// A cut-out picture sits on the solid color.
+				if (fill) {
+					const a = (data[i * 4 + 3] ?? 255) / 255;
+					r = fill[0] * (1 - a) + Math.min(255, Math.max(0, r)) * a;
+					g = fill[1] * (1 - a) + Math.min(255, Math.max(0, g)) * a;
+					b = fill[2] * (1 - a) + Math.min(255, Math.max(0, b)) * a;
+				}
 				rgb[i * 3] = r;
 				rgb[i * 3 + 1] = g;
 				rgb[i * 3 + 2] = b;
@@ -119,7 +158,8 @@
 			frame = new ImageData(cols, rows);
 
 			// The voxel faces, drawn once: lit top and left, shaded right and bottom, a dark seam.
-			const [br, bgc, bb] = BACKGROUND;
+			// On a solid color the seams are a light neutral shadow, so the picture keeps its own color.
+			const [br, bgc, bb] = fill ? [0, 0, 0] : BACKGROUND;
 			const tile = document.createElement('canvas');
 			tile.width = CELL;
 			tile.height = CELL;
@@ -129,13 +169,13 @@
 			faces.height = height;
 			const fc = faces.getContext('2d');
 			if (tc && fc) {
-				tc.fillStyle = 'rgba(255,255,255,0.28)';
+				tc.fillStyle = `rgba(255,255,255,${fill ? 0.16 : 0.28})`;
 				tc.fillRect(0, 0, CELL - 1, 1);
 				tc.fillRect(0, 1, 1, CELL - 2);
-				tc.fillStyle = 'rgba(0,0,0,0.38)';
+				tc.fillStyle = `rgba(0,0,0,${fill ? 0.12 : 0.38})`;
 				tc.fillRect(CELL - 2, 1, 1, CELL - 2);
 				tc.fillRect(1, CELL - 2, CELL - 3, 1);
-				tc.fillStyle = `rgba(${br},${bgc},${bb},${BG_OPACITY})`;
+				tc.fillStyle = `rgba(${br},${bgc},${bb},${fill ? 0.22 : BG_OPACITY})`;
 				tc.fillRect(CELL - 1, 0, 1, CELL);
 				tc.fillRect(0, CELL - 1, CELL, 1);
 				const pattern = fc.createPattern(tile, 'repeat');
@@ -176,11 +216,11 @@
 					const shimmer = 1 + SHIMMER_STRENGTH * Math.pow(Math.max(0, band), 6);
 					const base = lum[i] ?? 0;
 					const e = edge[i] ?? 0;
-					const l = Math.min(1, base + e * EDGE * 0.6) * shimmer;
+					const l = Math.min(1, base + e * EDGE * (soft ? 0 : 0.6)) * shimmer;
 					const k = base > 0 ? l / base : 0;
-					const r = Math.min(255, rgb[i * 3] * k + edge[i] * EDGE * 60 * shimmer);
-					const g = Math.min(255, rgb[i * 3 + 1] * k + edge[i] * EDGE * 60 * shimmer);
-					const b = Math.min(255, rgb[i * 3 + 2] * k + edge[i] * EDGE * 70 * shimmer);
+					const r = Math.min(255, rgb[i * 3] * k + edge[i] * EDGE * (soft ? 0 : 60) * shimmer);
+					const g = Math.min(255, rgb[i * 3 + 1] * k + edge[i] * EDGE * (soft ? 0 : 60) * shimmer);
+					const b = Math.min(255, rgb[i * 3 + 2] * k + edge[i] * EDGE * (soft ? 0 : 60) * shimmer);
 					const o = i * 4;
 					px[o] = r;
 					px[o + 1] = g;
@@ -218,7 +258,7 @@
 					gl.drawImage(canvas, 0, 0, glow.width, glow.height);
 					ctx.save();
 					ctx.globalCompositeOperation = 'lighter';
-					ctx.globalAlpha = BLOOM * 0.6;
+					ctx.globalAlpha = BLOOM * (soft ? 0 : 0.6);
 					ctx.imageSmoothingEnabled = true;
 					ctx.drawImage(glow, 0, 0, width, height);
 					ctx.restore();
@@ -226,7 +266,7 @@
 			}
 
 			// Scan lines.
-			ctx.fillStyle = `rgba(0,0,0,${SCAN_LINES * 0.35})`;
+			ctx.fillStyle = `rgba(0,0,0,${SCAN_LINES * (soft ? 0.12 : 0.35)})`;
 			for (let y = 0; y < height; y += 3) ctx.fillRect(0, y, width, 1);
 
 			// Film grain.
@@ -251,7 +291,7 @@
 				Math.hypot(width, height) / 2
 			);
 			v.addColorStop(0, 'rgba(0,0,0,0)');
-			v.addColorStop(1, `rgba(0,0,0,${VIGNETTE * 1.6})`);
+			v.addColorStop(1, `rgba(0,0,0,${VIGNETTE * (soft ? 0.7 : 1.6)})`);
 			ctx.fillStyle = v;
 			ctx.fillRect(0, 0, width, height);
 		}
