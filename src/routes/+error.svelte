@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import NotFound from '#lib/components/NotFound.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { problemFor } from '#lib/content/errorKinds.ts';
 
@@ -12,7 +13,11 @@
 </svelte:head>
 
 <main>
-	<ProblemScreen error={{ status }} />
+	{#if status === 404}
+		<NotFound />
+	{:else}
+		<ProblemScreen error={{ status }} />
+	{/if}
 </main>
 
 <style>
