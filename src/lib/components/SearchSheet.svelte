@@ -133,7 +133,6 @@
 
 		<div
 			class="tabs"
-			data-theme="light"
 			role="tablist"
 			aria-label="Search sections"
 			in:fade|global={{ delay: motionMs(SETTLE_DELAY_MS), duration: motionMs(SETTLE_MS) }}
@@ -167,7 +166,6 @@
 
 		<section
 			class="card morph"
-			data-theme="light"
 			aria-label={active.label}
 			transition:morph|global={{ from, radius: CARD_RADIUS_PX }}
 			onoutroend={onclosed}
