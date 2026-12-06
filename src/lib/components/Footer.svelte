@@ -2,7 +2,6 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import type { ResolvedPathname } from '$app/types';
-	import BorderBeam from '#lib/components/BorderBeam.svelte';
 	import Stamp from '#lib/components/Stamp.svelte';
 	import Wordmark from '#lib/components/Wordmark.svelte';
 	import { legalFooterLinks } from '#lib/content/legal.ts';
@@ -72,9 +71,6 @@
 </script>
 
 <footer class="footer">
-	<div class="footer-beam">
-		<BorderBeam borderWidth={2} colorFrom="#ffb45c" colorTo="#fff1d6" />
-	</div>
 	<div class="footer-top">
 		<a
 			class="footer-logo"
@@ -135,6 +131,8 @@
 
 <style>
 	.footer {
+		--stitch-inset: 12px;
+		--stitch-bottom: var(--stitch-inset);
 		position: relative;
 		box-sizing: border-box;
 		width: 100%;
@@ -142,17 +140,37 @@
 		--bg-ink-2: rgba(255, 255, 255, 0.84);
 		--bg-focus: #ffffff;
 		--bg-hairline: rgba(255, 255, 255, 0.28);
-		background: #b8480e;
-		border-radius: 18px;
-		border-image: url('/footer/leather-wide.webp') 40 fill / 40px / 0 stretch;
+		background: radial-gradient(
+			120% 160% at 30% 0%,
+			#f0701f 0%,
+			var(--bg-accent) 55%,
+			#c74a08 100%
+		);
+		border-radius: 24px;
 		color: #ffffff;
 		font-family: var(--bg-sans);
 		font-size: 15px;
 	}
-	.footer-beam {
+	.footer::before {
+		content: '';
 		position: absolute;
-		inset: 6px;
-		border-radius: 12px;
+		inset: 0;
+		border-radius: inherit;
+		background-image: url('/leather-grain.jpg');
+		background-size: 220px 220px;
+		mix-blend-mode: overlay;
+		opacity: 0.22;
+		pointer-events: none;
+	}
+	.footer::after {
+		content: '';
+		position: absolute;
+		top: var(--stitch-inset);
+		right: var(--stitch-inset);
+		bottom: var(--stitch-bottom);
+		left: var(--stitch-inset);
+		border: 2px dashed color-mix(in srgb, var(--bg-ink) 28%, transparent);
+		border-radius: 14px;
 		pointer-events: none;
 	}
 	.footer-top {
@@ -283,12 +301,6 @@
 		}
 	}
 
-	@media (max-width: 1240px) {
-		.footer {
-			border-image-source: url('/footer/leather-mid.webp');
-		}
-	}
-
 	@media (min-width: 721px) and (max-width: 900px) {
 		.footer-columns {
 			display: grid;
@@ -304,21 +316,18 @@
 	}
 
 	@media (max-width: 720px) {
+		.footer::after {
+			border-width: 1px;
+		}
 		:global(body:has(.dock):has(.footer)) {
 			padding-bottom: 0;
 		}
 		.footer {
 			width: calc(100% + 2 * var(--footer-bleed, 0px));
 			margin: 0 calc(var(--footer-bleed, 0px) * -1) var(--footer-bleed-bottom, 0px);
+			--stitch-bottom: calc(92px + env(safe-area-inset-bottom) + 12px);
 			padding-bottom: calc(92px + env(safe-area-inset-bottom));
-			border-radius: 12px 12px 0 0;
-			border-image-source: url('/footer/leather-phone.webp');
-			border-image-slice: 40 40 0 fill;
-			border-image-width: 26px 26px 0;
-		}
-		.footer-beam {
-			inset: 3px 3px 0;
-			border-radius: 9px 9px 0 0;
+			border-radius: 28px 28px 0 0;
 		}
 		.footer-top {
 			flex-direction: column;
