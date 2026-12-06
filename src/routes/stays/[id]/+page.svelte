@@ -1473,9 +1473,10 @@
 		display: flex;
 		gap: 12px;
 		--shadow-room: 40px;
-		margin: calc(-1 * var(--shadow-room));
-		padding: var(--shadow-room);
-		scroll-padding-inline: var(--shadow-room);
+		--shadow-side: min(var(--shadow-room), var(--bg-page-x));
+		margin: calc(-1 * var(--shadow-room)) calc(-1 * var(--shadow-side));
+		padding: var(--shadow-room) var(--shadow-side);
+		scroll-padding-inline: var(--shadow-side);
 		overflow-x: auto;
 		list-style: none;
 		overscroll-behavior-x: contain;

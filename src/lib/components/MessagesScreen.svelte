@@ -137,6 +137,7 @@
 		flex-direction: column;
 		box-sizing: border-box;
 		flex: 0 0 380px;
+		min-width: 0;
 		overflow-y: auto;
 		overscroll-behavior: contain;
 		margin-left: -6px;

@@ -1,6 +1,8 @@
 <script lang="ts">
 	import DartSendButton from '#lib/components/DartSendButton.svelte';
 	import { sendThenFly } from '#lib/ui/dartSend.ts';
+	import { tick } from 'svelte';
+	import { cssMs } from '#lib/ui/motion.ts';
 	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { resolve } from '$app/paths';
@@ -35,6 +37,7 @@
 	let screenshot = $state<Blob | null>(null);
 	let preview = $state('');
 	let busy = $state(false);
+	let leaving = $state(false);
 	let sent = $state(false);
 	let problem = $state('');
 
@@ -101,6 +104,18 @@
 		feedbackOverlay.asking = false;
 	}
 
+	// The page is locked while this is open, but iOS can still nudge it for the keyboard.
+	let pageTop = 0;
+	$effect(() => {
+		if (feedbackOverlay.open) pageTop = window.scrollY;
+	});
+
+	function handleClose() {
+		if (page.url.pathname === feedbackOverlay.page && window.scrollY !== pageTop)
+			window.scrollTo({ top: pageTop, behavior: 'instant' });
+		forgetSentFeedback();
+	}
+
 	function forgetSentFeedback() {
 		problem = '';
 		if (!sent) return;
@@ -124,11 +139,16 @@
 				flyDart,
 				() => (busy = false)
 			);
+			leaving = true;
+			await new Promise((resolve) => setTimeout(resolve, cssMs('--motion-fast', 140)));
 			sent = true;
+			await tick();
+			if (!feedbackOverlay.open) forgetSentFeedback();
 		} catch (error) {
 			problem = toastMessage(error);
 		} finally {
 			busy = false;
+			leaving = false;
 		}
 	}
 </script>
@@ -139,10 +159,11 @@
 	bind:open={feedbackOverlay.open}
 	{title}
 	narrow={!phone.current}
-	onclose={forgetSentFeedback}
+	hug={sent}
+	onclose={handleClose}
 >
 	{#if sent}
-		<div class="sheet" role="status">
+		<div class="sheet sent" role="status">
 			<p class="lead">Feedback sent</p>
 			<p>Only the Better Guests team can see it.</p>
 			<Button fullWidth onclick={close}>Done</Button>
@@ -153,7 +174,7 @@
 			<Button variant="ghost" fullWidth onclick={close}>Not now</Button>
 		</div>
 	{:else}
-		<form class="sheet" onsubmit={submit}>
+		<form class="sheet" class:leaving onsubmit={submit}>
 			<fieldset>
 				<legend>Step</legend>
 				<div class="steps">
@@ -194,6 +215,7 @@
 			<DartSendButton
 				bind:fly={flyDart}
 				label="Send feedback"
+				reseat={false}
 				{busy}
 				disabled={!canSendFeedback(draft)}
 			/>
@@ -210,6 +232,15 @@
 		flex-direction: column;
 		gap: 16px;
 		text-align: left;
+	}
+	form {
+		transition: opacity var(--motion-fast) var(--ease-in);
+	}
+	.leaving {
+		opacity: 0;
+	}
+	.sent {
+		animation: bg-fade-in var(--motion-base) var(--ease-out);
 	}
 	p {
 		margin: 0;
@@ -245,6 +276,12 @@
 	.drop input {
 		position: absolute;
 		opacity: 0;
+	}
+	.drop input {
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		cursor: pointer;
 	}
 	.step span {
 		display: flex;
