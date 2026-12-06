@@ -1,7 +1,7 @@
 <script lang="ts">
 	/**
-	 * A band of colour that travels along the bottom edge of its parent.
-	 * Ported to Svelte from border-beam 1.4.1 (the "line" size, colorful, light theme)
+	 * A band of bright orange that travels along the bottom edge of its parent.
+	 * Ported to Svelte from border-beam 1.4.1 (the "line" size), recoloured
 	 * by Jakub Antalik, MIT licence: https://github.com/Jakubantalik/Libraries.dev
 	 * Layer opacities are raised from the original so it shows on our search pill.
 	 *
@@ -56,18 +56,18 @@
 
 	.beam {
 		--beam-strength: 1;
-		--beam-core: 0 0 0;
-		--beam-stroke: 0.45;
-		--beam-inner: 0.54;
-		--beam-bloom: 0.48;
+		--beam-core: 255 106 0;
+		--beam-stroke: 1;
+		--beam-inner: 1;
+		--beam-bloom: 0.6;
 		position: absolute;
 		inset: -1px;
 		overflow: hidden;
 		border-radius: inherit;
 		pointer-events: none;
 		animation:
-			beam-travel 2.4s linear infinite,
-			beam-edge-fade 2.4s linear infinite,
+			beam-travel 2.7s linear infinite,
+			beam-edge-fade 2.7s linear infinite,
 			beam-breathe 4s ease-in-out infinite,
 			beam-spike 4.1s ease-in-out infinite,
 			beam-spike2 5.3s ease-in-out infinite,
@@ -75,16 +75,16 @@
 	}
 	@media (prefers-color-scheme: dark) {
 		:global(:root:not([data-theme='light'])) .beam {
-			--beam-core: 255 255 255;
+			--beam-core: 255 170 80;
 			--beam-stroke: 1;
-			--beam-inner: 0.8;
+			--beam-inner: 1;
 			--beam-bloom: 0.85;
 		}
 	}
 	:global(:root[data-theme='dark']) .beam {
-		--beam-core: 255 255 255;
+		--beam-core: 255 170 80;
 		--beam-stroke: 1;
-		--beam-inner: 0.8;
+		--beam-inner: 1;
 		--beam-bloom: 0.85;
 	}
 	.beam::after {
@@ -104,55 +104,55 @@
 			radial-gradient(
 				ellipse calc(45px * var(--beam-w)) calc(36px * var(--beam-h)) at calc(var(--beam-x) * 100%)
 					calc(100% + 2px),
-				rgb(255, 50, 100),
+				rgb(255, 106, 0),
 				transparent
 			),
 			radial-gradient(
 				ellipse calc(35px * var(--beam-w)) calc(32px * var(--beam-h)) at
 					calc(var(--beam-x) * 100% + 65px) calc(100%),
-				rgb(40, 140, 255),
+				rgb(255, 138, 20),
 				transparent
 			),
 			radial-gradient(
 				ellipse calc(40px * var(--beam-w)) calc(28px * var(--beam-h)) at
 					calc(var(--beam-x) * 100% - 60px) calc(100% + 2px),
-				rgb(50, 200, 80),
+				rgb(255, 92, 0),
 				transparent
 			),
 			radial-gradient(
 				ellipse calc(35px * var(--beam-w)) calc(34px * var(--beam-h)) at
 					calc(var(--beam-x) * 100% - 90px) calc(100%),
-				rgb(180, 40, 240),
+				rgb(255, 106, 0),
 				transparent
 			),
 			radial-gradient(
 				ellipse calc(38px * var(--beam-w)) calc(30px * var(--beam-h)) at
 					calc(var(--beam-x) * 100% + 85px) calc(100% - 1px),
-				rgb(30, 185, 170),
+				rgb(255, 138, 20),
 				transparent
 			),
 			radial-gradient(
 				ellipse calc(50px * var(--beam-w)) calc(24px * var(--beam-h)) at
 					calc(var(--beam-x) * 100% + 35px) calc(100% + 1px),
-				rgb(100, 70, 255),
+				rgb(255, 92, 0),
 				transparent
 			),
 			radial-gradient(
 				ellipse calc(40px * var(--beam-w)) calc(22px * var(--beam-h)) at
 					calc(var(--beam-x) * 100% - 35px) calc(100%),
-				rgb(40, 140, 255),
+				rgb(255, 138, 20),
 				transparent
 			),
 			radial-gradient(
 				ellipse calc(35px * var(--beam-w)) calc(28px * var(--beam-h)) at
 					calc(var(--beam-x) * 100% + 110px) calc(100% + 1px),
-				rgb(255, 120, 40),
+				rgb(255, 106, 0),
 				transparent
 			),
 			radial-gradient(
 				ellipse calc(30px * var(--beam-w)) calc(30px * var(--beam-h)) at
 					calc(var(--beam-x) * 100% - 110px) calc(100% - 1px),
-				rgb(240, 50, 180),
+				rgb(255, 138, 20),
 				transparent
 			);
 		-webkit-mask:
@@ -182,7 +182,6 @@
 		opacity: calc(
 			var(--beam-opacity) * var(--beam-edge) * var(--beam-stroke) * var(--beam-strength)
 		);
-		animation: beam-hue-shift 12s ease-in-out infinite;
 	}
 	.beam::before {
 		content: '';
@@ -193,55 +192,55 @@
 			radial-gradient(
 				ellipse calc(33px * var(--beam-w)) calc(30px * var(--beam-h)) at calc(var(--beam-x) * 100%)
 					calc(100%),
-				rgba(255, 50, 100, 0.48),
+				rgba(255, 106, 0, 0.48),
 				transparent
 			),
 			radial-gradient(
 				ellipse calc(24px * var(--beam-w)) calc(26px * var(--beam-h)) at
 					calc(var(--beam-x) * 100% + 39px) calc(100% - 3px),
-				rgba(40, 180, 220, 0.42),
+				rgba(255, 92, 0, 0.42),
 				transparent
 			),
 			radial-gradient(
 				ellipse calc(27px * var(--beam-w)) calc(24px * var(--beam-h)) at
 					calc(var(--beam-x) * 100% - 36px) calc(100%),
-				rgba(50, 200, 80, 0.48),
+				rgba(255, 92, 0, 0.48),
 				transparent
 			),
 			radial-gradient(
 				ellipse calc(23px * var(--beam-w)) calc(28px * var(--beam-h)) at
 					calc(var(--beam-x) * 100% - 54px) calc(100% - 2px),
-				rgba(180, 40, 240, 0.42),
+				rgba(255, 106, 0, 0.42),
 				transparent
 			),
 			radial-gradient(
 				ellipse calc(24px * var(--beam-w)) calc(24px * var(--beam-h)) at
 					calc(var(--beam-x) * 100% + 51px) calc(100% - 1px),
-				rgba(255, 160, 30, 0.5),
+				rgba(255, 106, 0, 0.5),
 				transparent
 			),
 			radial-gradient(
 				ellipse calc(30px * var(--beam-w)) calc(20px * var(--beam-h)) at
 					calc(var(--beam-x) * 100% + 21px) calc(100%),
-				rgba(100, 70, 255, 0.45),
+				rgba(255, 92, 0, 0.45),
 				transparent
 			),
 			radial-gradient(
 				ellipse calc(25px * var(--beam-w)) calc(18px * var(--beam-h)) at
 					calc(var(--beam-x) * 100% - 21px) calc(100% - 2px),
-				rgba(40, 140, 255, 0.4),
+				rgba(255, 138, 20, 0.4),
 				transparent
 			),
 			radial-gradient(
 				ellipse calc(21px * var(--beam-w)) calc(24px * var(--beam-h)) at
 					calc(var(--beam-x) * 100% + 66px) calc(100%),
-				rgba(240, 50, 180, 0.45),
+				rgba(255, 138, 20, 0.45),
 				transparent
 			),
 			radial-gradient(
 				ellipse calc(18px * var(--beam-w)) calc(26px * var(--beam-h)) at
 					calc(var(--beam-x) * 100% - 66px) calc(100% - 1px),
-				rgba(30, 185, 170, 0.52),
+				rgba(255, 138, 20, 0.52),
 				transparent
 			);
 		box-shadow: inset 0 0 9px 1px rgb(var(--beam-core) / 0.14);
@@ -272,7 +271,6 @@
 		opacity: calc(
 			var(--beam-opacity) * var(--beam-edge) * var(--beam-inner) * var(--beam-strength)
 		);
-		animation: beam-hue-shift 12s ease-in-out infinite;
 	}
 	.bloom {
 		position: absolute;
@@ -298,47 +296,47 @@
 		background:
 			radial-gradient(
 				ellipse calc(0.8px * var(--beam-spike)) calc(92px * var(--beam-h)) at 8% calc(100% - 2px),
-				rgb(200, 30, 60),
-				rgba(200, 30, 60, 0.85) 30%,
+				rgb(255, 138, 20),
+				rgba(255, 138, 20, 0.85) 30%,
 				transparent 88%
 			),
 			radial-gradient(
 				ellipse calc(10px * var(--beam-spike2)) calc(35px * var(--beam-h)) at 22% calc(100% - 4px),
-				rgb(20, 150, 140),
-				rgba(20, 150, 140, 0.7) 50%,
+				rgb(255, 92, 0),
+				rgba(255, 92, 0, 0.7) 50%,
 				transparent 95%
 			),
 			radial-gradient(
 				ellipse calc(2px * (2 - var(--beam-spike))) calc(72px * var(--beam-h)) at 36%
 					calc(100% - 3px),
-				rgb(80, 50, 200),
-				rgba(80, 50, 200, 0.8) 40%,
+				rgb(255, 106, 0),
+				rgba(255, 106, 0, 0.8) 40%,
 				transparent 90%
 			),
 			radial-gradient(
 				ellipse calc(14px * var(--beam-spike2)) calc(28px * var(--beam-h)) at 50% calc(100% - 2px),
-				rgba(210, 130, 0, 0.7),
-				rgba(210, 130, 0, 0.46) 55%,
+				rgba(255, 138, 20, 0.7),
+				rgba(255, 138, 20, 0.46) 55%,
 				transparent 96%
 			),
 			radial-gradient(
 				ellipse calc(1.2px * (2 - var(--beam-spike2))) calc(85px * var(--beam-h)) at 64%
 					calc(100% - 4px),
-				rgb(30, 160, 70),
-				rgba(30, 160, 70, 0.82) 35%,
+				rgb(255, 92, 0),
+				rgba(255, 92, 0, 0.82) 35%,
 				transparent 89%
 			),
 			radial-gradient(
 				ellipse calc(7px * var(--beam-spike)) calc(45px * var(--beam-h)) at 78% calc(100% - 2px),
-				rgb(160, 30, 190),
-				rgba(160, 30, 190, 0.7) 48%,
+				rgb(255, 106, 0),
+				rgba(255, 106, 0, 0.7) 48%,
 				transparent 94%
 			),
 			radial-gradient(
 				ellipse calc(1px * (2 - var(--beam-spike))) calc(60px * var(--beam-h)) at 92%
 					calc(100% - 3px),
-				rgb(30, 100, 200),
-				rgba(30, 100, 200, 0.78) 42%,
+				rgb(255, 138, 20),
+				rgba(255, 138, 20, 0.78) 42%,
 				transparent 91%
 			),
 			radial-gradient(
@@ -356,7 +354,7 @@
 		opacity: calc(
 			var(--beam-opacity) * var(--beam-edge) * var(--beam-bloom) * var(--beam-strength)
 		);
-		animation: beam-hue-shift-bloom 8s ease-in-out infinite;
+		filter: blur(8px);
 	}
 	@keyframes beam-travel {
 		0% {
@@ -476,28 +474,6 @@
 	@keyframes beam-fade-in {
 		to {
 			--beam-opacity: 1;
-		}
-	}
-	@keyframes beam-hue-shift {
-		0% {
-			filter: hue-rotate(-13deg) brightness(1.3) saturate(1.95);
-		}
-		50% {
-			filter: hue-rotate(13deg) brightness(1.3) saturate(1.95);
-		}
-		100% {
-			filter: hue-rotate(-13deg) brightness(1.3) saturate(1.95);
-		}
-	}
-	@keyframes beam-hue-shift-bloom {
-		0% {
-			filter: blur(8px) hue-rotate(-23deg) brightness(1.3) saturate(1.95);
-		}
-		50% {
-			filter: blur(8px) hue-rotate(23deg) brightness(1.3) saturate(1.95);
-		}
-		100% {
-			filter: blur(8px) hue-rotate(-23deg) brightness(1.3) saturate(1.95);
 		}
 	}
 
