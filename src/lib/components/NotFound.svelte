@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
-	import { Button } from '#lib/brand/index.ts';
 	import AsciiVoxel from '#lib/components/AsciiVoxel.svelte';
 </script>
 
@@ -15,10 +13,6 @@
 			The page you're looking for doesn't exist. The link may be broken or mistyped, or the page may
 			have been moved or removed.
 		</p>
-		<div class="actions">
-			<Button href={resolve('/')} variant="primary">Go home</Button>
-			<Button href={resolve('/help')} variant="secondary">Get help</Button>
-		</div>
 	</div>
 </section>
 
@@ -71,12 +65,6 @@
 		line-height: 1.5;
 		color: rgb(255 255 255 / 0.86);
 	}
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 10px;
-		margin-top: 10px;
-	}
 	/* Narrow screens: the sign on top, the words underneath. */
 	@media (max-aspect-ratio: 11 / 10) {
 		.copy {
@@ -86,9 +74,6 @@
 			margin-left: 0;
 			padding: 52dvh var(--bg-page-x, 24px) max(120px, env(safe-area-inset-bottom));
 			text-align: center;
-		}
-		.actions {
-			justify-content: center;
 		}
 	}
 </style>
