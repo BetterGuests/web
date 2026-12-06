@@ -43,8 +43,11 @@
 
 <main>
 	{#if invalid}
-		<h1>This link isn't valid</h1>
-		<p>Go back to the app and try connecting your BetterGuests account again.</p>
+		<h1>This link has expired or isn't valid</h1>
+		<p>
+			Go back to the app and choose to connect (or reconnect) your BetterGuests account again. That
+			gives you a fresh link.
+		</p>
 	{:else if client}
 		<h1>Connect {client.name} to BetterGuests?</h1>
 		<p>If you allow this, {client.name} can, on your behalf:</p>
@@ -55,8 +58,9 @@
 		</ul>
 		<p class="fine">
 			It can't see your messages or payment details, cancel stays, or change your account. Hosts
-			still approve every request. You'll be sent back to {client.redirectHost}. You can stop
-			sharing any time by deleting the connection in {client.name}.
+			still approve every request. You'll be sent back to {client.redirectHost}. Already connected?
+			Allowing again just renews it. You can stop sharing any time in Settings, under Connected
+			apps.
 		</p>
 		<div class="actions">
 			<button class="deny" disabled={busy} onclick={() => answer(false)}>Not now</button>

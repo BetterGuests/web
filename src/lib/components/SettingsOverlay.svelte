@@ -36,6 +36,7 @@
 	} from '#lib/auth/verificationState.svelte.ts';
 	import { keepsAnotherWayIn } from '#lib/auth/signInMethods.ts';
 	import AddEmailModal from '#lib/components/AddEmailModal.svelte';
+	import ConnectedApps from '#lib/components/ConnectedApps.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import { passesGuard } from '#lib/ui/typedGuard.ts';
@@ -75,6 +76,7 @@
 		{ tab: 'verification', label: 'ID verification', icon: 'idscan' },
 		{ tab: 'account', label: 'Account details', icon: 'gear' },
 		{ tab: 'integrations', label: 'PMS integrations', icon: 'grid' },
+		{ tab: 'apps', label: 'Connected apps', icon: 'grid' },
 		{ tab: 'notifications', label: 'Notifications', icon: 'bell' }
 	];
 
@@ -533,6 +535,10 @@
 				{:else if settingsOverlay.tab === 'integrations'}
 					<div class="stack">
 						<PmsPlatforms onimported={notePmsImport} />
+					</div>
+				{:else if settingsOverlay.tab === 'apps'}
+					<div class="stack">
+						<ConnectedApps />
 					</div>
 				{:else}
 					<div class="stack">
