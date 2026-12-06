@@ -1,17 +1,15 @@
 <script lang="ts">
 	/**
-	 * A band of colour that travels along the bottom edge of its parent, and faintly along the top.
+	 * A band of colour that travels along the bottom edge of its parent.
 	 * Ported to Svelte from border-beam 1.4.1 (the "line" size, colorful, light theme)
 	 * by Jakub Antalik, MIT licence: https://github.com/Jakubantalik/Libraries.dev
-	 * Layer opacities are raised from the original so it shows on our search pill. A fainter
-	 * copy runs back along the top edge, half a lap behind.
+	 * Layer opacities are raised from the original so it shows on our search pill.
 	 *
 	 * The parent needs `position: relative`, a 1px border and its own border radius.
 	 */
 </script>
 
 <span class="beam" aria-hidden="true"><span class="bloom"></span></span>
-<span class="beam top" aria-hidden="true"><span class="bloom"></span></span>
 
 <style>
 	@property --beam-x {
@@ -68,23 +66,12 @@
 		border-radius: inherit;
 		pointer-events: none;
 		animation:
-			beam-travel 3.1s linear infinite,
-			beam-edge-fade 3.1s linear infinite,
+			beam-travel 2.4s linear infinite,
+			beam-edge-fade 2.4s linear infinite,
 			beam-breathe 4s ease-in-out infinite,
 			beam-spike 4.1s ease-in-out infinite,
 			beam-spike2 5.3s ease-in-out infinite,
 			beam-fade-in 0.6s ease forwards;
-	}
-	.beam.top {
-		--beam-strength: 0.45;
-		rotate: 180deg;
-		animation-delay:
-			-1.55s,
-			-1.55s,
-			0s,
-			0s,
-			0s,
-			0s;
 	}
 	@media (prefers-color-scheme: dark) {
 		:global(:root:not([data-theme='light'])) .beam {
