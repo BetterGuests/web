@@ -1,5 +1,6 @@
 <script lang="ts">
 	import DartSendButton from '#lib/components/DartSendButton.svelte';
+	import { sendThenFly } from '#lib/ui/dartSend.ts';
 	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { sendReport } from '#lib/api/userReports.ts';
 	import { failureOf } from '#lib/api/api.ts';
@@ -75,10 +76,12 @@
 		busy = true;
 		problem = '';
 		try {
-			await sendReport(draft);
-			busy = false;
-			// It really went through: throw the paper plane, then show the sent screen.
-			await flyDart?.();
+			// Throw the paper plane only once it has really gone through.
+			await sendThenFly(
+				() => sendReport(draft),
+				flyDart,
+				() => (busy = false)
+			);
 			sent = true;
 		} catch (error) {
 			const { status, message } = failureOf(error);

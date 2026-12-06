@@ -1,6 +1,9 @@
 <script lang="ts">
 	// Dev-only example: the feedback form as guests see it, with a pretend send.
+	import { page } from '$app/state';
 	import DartSendButton from '#lib/components/DartSendButton.svelte';
+	import { openFeedback } from '#lib/feedback/feedbackOverlay.svelte.ts';
+	import { sendThenFly } from '#lib/ui/dartSend.ts';
 
 	let message = $state('');
 	let sending = $state(false);
@@ -11,13 +14,11 @@
 		event.preventDefault();
 		if (sending || message.trim() === '') return;
 		sending = true;
-		// Stand-in for the real request.
-		setTimeout(() => {
-			sending = false;
-			void flyDart?.().then(() => {
-				sent = true;
-			});
-		}, 600);
+		// A stand-in for the real request, then the same step the real dialogs use.
+		const pretend = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 600));
+		void sendThenFly(pretend, flyDart, () => (sending = false)).then(() => {
+			sent = true;
+		});
 	}
 
 	function again() {
@@ -59,12 +60,19 @@
 			</form>
 		{/if}
 	</section>
+	<p class="real">
+		<button type="button" class="again" onclick={() => { openFeedback(page.url.pathname); }}>
+			Open the site's real feedback dialog
+		</button>
+		<span>It sends to the API, so here it only flies when a test stands in for the server.</span>
+	</p>
 </main>
 
 <style>
 	main {
 		display: grid;
 		place-items: center;
+		align-content: center;
 		min-height: 100dvh;
 		padding: 260px 24px 80px;
 		box-sizing: border-box;
@@ -106,6 +114,16 @@
 		resize: vertical;
 		background: transparent;
 		color: inherit;
+	}
+	.real {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 8px;
+		margin: 28px 0 0;
+		font-size: 14px;
+		opacity: 0.85;
+		text-align: center;
 	}
 	.again {
 		align-self: flex-start;

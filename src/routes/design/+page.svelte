@@ -381,7 +381,12 @@
 				</Button>
 			</div>
 			<div class="narrow"><Button fullWidth>Continue</Button></div>
-			<form id="send-button" class="narrow dart-demo" onsubmit={fakeSend} aria-label="Paper-plane send demo">
+			<form
+				id="send-button"
+				class="narrow dart-demo"
+				onsubmit={fakeSend}
+				aria-label="Paper-plane send demo"
+			>
 				<p>Send buttons (feedback, reports) fold into a paper plane once the send works:</p>
 				<DartSendButton bind:fly={flyDart} label="Send feedback" busy={sending} />
 			</form>
