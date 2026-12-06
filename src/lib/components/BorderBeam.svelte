@@ -64,6 +64,9 @@
 		inset: -1px;
 		overflow: hidden;
 		border-radius: inherit;
+		/* keep the colour to the bottom of the pill */
+		-webkit-mask-image: linear-gradient(to top, #000 25%, transparent 55%);
+		mask-image: linear-gradient(to top, #000 25%, transparent 55%);
 		pointer-events: none;
 		animation:
 			beam-travel 2.7s linear infinite,
