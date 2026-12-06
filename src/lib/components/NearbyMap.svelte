@@ -453,7 +453,7 @@
 			</div>
 		{:else}
 			<form class="query" role="search" onsubmit={submitSearch}>
-				<label class="field">
+				<label class="field" data-theme="light">
 					<Icon name="search" size={18} />
 					<input
 						bind:this={inputEl}
@@ -629,6 +629,20 @@
 	.field:focus-within {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
+	}
+	@media (prefers-color-scheme: dark) {
+		:global(:root:not([data-theme='light'])) .field {
+			background: var(--bg-card);
+		}
+		:global(:root:not([data-theme='light'])) .field:focus-within {
+			outline-color: #f2ede4;
+		}
+	}
+	:global(:root[data-theme='dark']) .field {
+		background: var(--bg-card);
+	}
+	:global(:root[data-theme='dark']) .field:focus-within {
+		outline-color: #f2ede4;
 	}
 	.field input {
 		flex: 1;
