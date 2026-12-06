@@ -6,14 +6,14 @@
 
 <section class="not-found" aria-labelledby="not-found-title">
 	<div class="art">
-		<AsciiVoxel src="/icons/trail-sign.webp" background="#dd6431" mono fit="contain" />
+		<AsciiVoxel src="/photos/not-found.png" background="#8a4020" fit="contain" side="left" />
 	</div>
 	<div class="copy">
 		<p class="code" aria-hidden="true">404</p>
-		<h1 id="not-found-title">This stay checked out</h1>
+		<h1 id="not-found-title">We can't find that page</h1>
 		<p class="message">
-			We couldn't find the page you're looking for. The link may be old, mistyped, or the page may
-			have moved.
+			The page you're looking for doesn't exist. The link may be broken or mistyped, or the page may
+			have been moved or removed.
 		</p>
 		<div class="actions">
 			<Button href={resolve('/')} variant="primary">Go home</Button>
@@ -24,8 +24,8 @@
 
 <style>
 	.not-found {
-		--nf-orange: #dd6431;
-		--nf-ink: #16120f;
+		--nf-orange: #8a4020;
+		--nf-ink: #ffffff;
 		position: relative;
 		display: grid;
 		flex: 1;
@@ -47,7 +47,8 @@
 		justify-content: center;
 		gap: 14px;
 		width: min(46%, 520px);
-		padding: 48px 0 48px clamp(24px, 7vw, 112px);
+		margin-left: auto;
+		padding: 48px clamp(24px, 7vw, 112px) 48px 0;
 		text-align: left;
 	}
 	.code {
@@ -68,7 +69,7 @@
 		margin: 0;
 		font-size: 17px;
 		line-height: 1.5;
-		color: rgb(22 18 15 / 0.82);
+		color: rgb(255 255 255 / 0.86);
 	}
 	.actions {
 		display: flex;
@@ -82,6 +83,7 @@
 			align-items: center;
 			justify-content: flex-end;
 			width: auto;
+			margin-left: 0;
 			padding: 52dvh var(--bg-page-x, 24px) max(120px, env(safe-area-inset-bottom));
 			text-align: center;
 		}

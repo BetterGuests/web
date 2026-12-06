@@ -20,8 +20,10 @@
 		 * picture to the right half on wide screens and the top on narrow ones.
 		 */
 		fit?: 'cover' | 'contain';
+		/** With "contain" on wide screens, which half the picture sits in. */
+		side?: 'left' | 'right';
 	}
-	let { src, alt = '', background, mono = false, fit = 'cover' }: Props = $props();
+	let { src, alt = '', background, mono = false, fit = 'cover', side = 'right' }: Props = $props();
 
 	function hex(color: string | undefined): [number, number, number] | undefined {
 		const m = color ? /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color) : null;
@@ -101,10 +103,15 @@
 			if (!s || !photo.naturalWidth) return;
 			if (mono) s.filter = 'grayscale(1)';
 			if (fit === 'contain') {
-				// Wide: the right half. Narrow: the top half. Either way, a little margin.
+				// Wide: one half (see side). Narrow: the top half. Either way, a little margin.
 				const wide = cols > rows * 1.1;
 				const box = wide
-					? { x: cols * 0.5, y: rows * 0.08, w: cols * 0.46, h: rows * 0.84 }
+					? {
+							x: side === 'left' ? cols * 0.04 : cols * 0.5,
+							y: rows * 0.08,
+							w: cols * 0.46,
+							h: rows * 0.84
+						}
 					: { x: cols * 0.08, y: rows * 0.04, w: cols * 0.84, h: rows * 0.46 };
 				const scale = Math.min(box.w / photo.naturalWidth, box.h / photo.naturalHeight);
 				const w = photo.naturalWidth * scale;
@@ -125,10 +132,12 @@
 				let r = data[i * 4] ?? 0;
 				let g = data[i * 4 + 1] ?? 0;
 				let b = data[i * 4 + 2] ?? 0;
-				// brightness, then contrast
-				r = (r + BRIGHTNESS * 2.55 - 128) * CONTRAST + 128;
-				g = (g + BRIGHTNESS * 2.55 - 128) * CONTRAST + 128;
-				b = (b + BRIGHTNESS * 2.55 - 128) * CONTRAST + 128;
+				// brightness, then contrast (a picture on a solid color is used as it is)
+				if (!fill) {
+					r = (r + BRIGHTNESS * 2.55 - 128) * CONTRAST + 128;
+					g = (g + BRIGHTNESS * 2.55 - 128) * CONTRAST + 128;
+					b = (b + BRIGHTNESS * 2.55 - 128) * CONTRAST + 128;
+				}
 				// A cut-out picture sits on the solid color.
 				if (fill) {
 					const a = (data[i * 4 + 3] ?? 255) / 255;
