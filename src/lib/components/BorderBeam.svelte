@@ -66,8 +66,8 @@
 		border-radius: inherit;
 		pointer-events: none;
 		animation:
-			beam-travel 2.4s linear infinite,
-			beam-edge-fade 2.4s linear infinite,
+			beam-travel 2.7s linear infinite,
+			beam-edge-fade 2.7s linear infinite,
 			beam-breathe 4s ease-in-out infinite,
 			beam-spike 4.1s ease-in-out infinite,
 			beam-spike2 5.3s ease-in-out infinite,
