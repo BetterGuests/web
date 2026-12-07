@@ -642,12 +642,6 @@
 							</span>
 						</li>
 					{/each}
-					<li>
-						<span class="hl-icon"><Stamp size={26} color="var(--bg-trust)" /></span>
-						<span class="hl-text">
-							<strong>Verified host</strong>
-						</span>
-					</li>
 					{#if stay.host.replies}
 						<li>
 							<span class="hl-icon"><Icon name="chat" size={26} /></span>
@@ -670,7 +664,12 @@
 				<hr />
 
 				<a class="host" href={hostHref} aria-label={profileLabel}>
-					<Avatar name={stay.host.name} src={hostPhoto} />
+					<span class="host-avatar">
+						<Avatar name={stay.host.name} src={hostPhoto} />
+						<span class="host-stamp" role="img" aria-label="Verified host">
+							<Stamp size={22} color="var(--bg-trust)" />
+						</span>
+					</span>
 					<span class="host-text">
 						<span class="host-name">Hosted by {hostName}</span>
 						<span class="muted-line">Hosting since {stay.host.since}</span>
@@ -1380,6 +1379,22 @@
 		.host-id:hover :global(.bg-avatar) {
 			box-shadow: 0 0 0 2px var(--bg-ink);
 		}
+	}
+	.host-avatar {
+		position: relative;
+		display: flex;
+		flex: 0 0 auto;
+	}
+	.host-stamp {
+		position: absolute;
+		right: -4px;
+		bottom: -4px;
+		display: grid;
+		place-items: center;
+		width: 26px;
+		height: 26px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-ground);
 	}
 	.host-text {
 		display: flex;
