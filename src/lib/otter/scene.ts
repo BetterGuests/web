@@ -1,4 +1,4 @@
-export type OtterMove = 'yank' | 'tease' | 'scurry' | 'laugh';
+export type OtterMove = 'yank' | 'tease' | 'scurry' | 'crawl' | 'laugh';
 
 export interface SceneFrame {
 	move: OtterMove;
@@ -12,12 +12,12 @@ export interface SceneFrame {
 export interface SceneEdges {
 	left: number;
 	right: number;
+	pull: number;
+	taunt: number;
 }
 
 type Mark = number | keyof SceneEdges;
 
-const SCREEN_AT = 0.25;
-const RIGHT_END = 0.8;
 const DROP_MS = 160;
 
 interface Beat {
@@ -29,13 +29,13 @@ interface Beat {
 }
 
 const BEATS: Beat[] = [
-	{ move: 'scurry', ms: 1100, from: 'left', to: SCREEN_AT, loop: 300 },
-	{ move: 'yank', ms: 1600, from: SCREEN_AT, to: SCREEN_AT, loop: 1600 },
-	{ move: 'yank', ms: 700, from: SCREEN_AT, to: SCREEN_AT, loop: 700 },
-	{ move: 'scurry', ms: 800, from: SCREEN_AT, to: RIGHT_END, loop: 260 },
-	{ move: 'tease', ms: 3000, from: RIGHT_END, to: RIGHT_END, loop: 3000 },
-	{ move: 'laugh', ms: 3000, from: RIGHT_END, to: RIGHT_END, loop: 3000 },
-	{ move: 'scurry', ms: 1000, from: RIGHT_END, to: 'right', loop: 280 }
+	{ move: 'crawl', ms: 1900, from: 'left', to: 'pull', loop: 560 },
+	{ move: 'yank', ms: 1600, from: 'pull', to: 'pull', loop: 1600 },
+	{ move: 'yank', ms: 700, from: 'pull', to: 'pull', loop: 700 },
+	{ move: 'crawl', ms: 1500, from: 'pull', to: 'taunt', loop: 560 },
+	{ move: 'tease', ms: 3000, from: 'taunt', to: 'taunt', loop: 3000 },
+	{ move: 'laugh', ms: 3000, from: 'taunt', to: 'taunt', loop: 3000 },
+	{ move: 'crawl', ms: 1500, from: 'taunt', to: 'right', loop: 560 }
 ];
 
 const PULL_BEAT = 1;
@@ -69,7 +69,7 @@ export function sceneAt(elapsed: number, edges: SceneEdges): SceneFrame {
 		}
 		start += beat.ms;
 	}
-	return { move: 'scurry', cycle: 0, at: edges.right, pulling: false, drop: 1, done: true };
+	return { move: 'crawl', cycle: 0, at: edges.right, pulling: false, drop: 1, done: true };
 }
 
 interface TriggerView {

@@ -351,6 +351,36 @@ function scurry(P, t) {
 	P.tailSwish = 22 * step;
 	P.tailLift = 18 * hop;
 }
+function crawl(P, t) {
+	let q = t * TAU,
+		step = sin(q),
+		bob = Math.abs(cos(q));
+	P.hip = [-48 + 5 * step, 376 - 6 * bob];
+	P.lean = 108;
+	P.rise = 52 - 4 * bob;
+	P.headX = 52 + 4 * step;
+	P.headY = 62 + 5 * bob;
+	P.yaw = 0.62;
+	P.pitch = 0.12;
+	P.tilt = 0.1 + 0.03 * step;
+	P.sy = 1 + 0.015 * bob;
+	P.stride = [-26 - 34 * step, -26 + 34 * step];
+	P.lift = [30 * Math.max(0, -cos(q)), 30 * Math.max(0, cos(q))];
+	[-1, 1].forEach((s, i) => {
+		let phase = s < 0 ? step : -step,
+			swing = Math.max(0, s < 0 ? cos(q) : -cos(q));
+		P.arms[i] = {
+			wrist: [34 + 30 * phase, 94 - 24 * swing],
+			bend: s * 12,
+			angle: 0.2,
+			front: false,
+			hand: 'rest'
+		};
+	});
+	P.mouth = 0.5;
+	P.tailSwish = 18 * step;
+	P.tailLift = -6;
+}
 function yank(P, t) {
 	let tug = spline(t, 0, 0, 0.16, 0, 0.36, 0.4, 0.48, 0.34, 0.68, 0.76, 0.78, 0.7, 1, 1);
 	let strain = pulse(t, 0.16, 0.2) + pulse(t, 0.48, 0.2) + pulse(t, 0.78, 0.22);
@@ -361,20 +391,23 @@ function yank(P, t) {
 	P.gaze = [0, -1 + 1.6 * tug];
 	[-1, 1].forEach((s, i) => {
 		P.arms[i] = {
-			wrist: [s * lerp(34, 44, tug), lerp(-132, 30, tug)],
-			bend: s * lerp(14, 34, tug),
-			angle: s * lerp(2.9, 1.5, tug),
+			wrist: [s < 0 ? 66 : 84, lerp(s < 0 ? -72 : -108, 34, tug)],
+			bend: s < 0 ? 24 : 14,
+			angle: lerp(2.3, 1.5, tug),
 			front: true,
-			overHead: tug < 0.7,
+			overHead: false,
 			hand: 'grip'
 		};
 	});
+	P.yaw = 0.55;
+	P.headX += 10;
+	P.lean += 8;
 	P.browTilt = -0.35;
 	P.brow = [-2, -2];
 	P.mouth = 0.45 * strain;
 	P.tailSwish = 16 * strain;
 }
-const motions = { idle, laugh, yank, tease, scurry };
+const motions = { idle, laugh, yank, tease, scurry, crawl };
 function pose(m, t) {
 	let P = basePose(t),
 		K = (...k) => spline(t, ...k);

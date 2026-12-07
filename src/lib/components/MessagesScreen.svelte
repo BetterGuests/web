@@ -86,7 +86,7 @@
 
 <div class="screen" class:reading={activeId}>
 	<SiteBar hideOnMobile={Boolean(activeId)} />
-	<OtterPullToRefresh onrefresh={pullToReload} disabled={Boolean(activeId)}>
+	<OtterPullToRefresh onrefresh={pullToReload}>
 		<div class="panes">
 			<aside class="inbox" aria-labelledby="inbox-heading">
 				<h2 id="inbox-heading">Messages</h2>
