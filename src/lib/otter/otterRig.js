@@ -355,12 +355,12 @@ function crawl(P, t) {
 	let q = t * TAU,
 		step = sin(q),
 		bob = Math.abs(cos(q));
-	P.hip = [-48 + 5 * step, 376 - 6 * bob];
+	P.hip = [-48 + 5 * step, 382 - 6 * bob];
 	P.lean = 108;
-	P.rise = 52 - 4 * bob;
+	P.rise = 74 - 4 * bob;
 	P.headX = 52 + 4 * step;
 	P.headY = 62 + 5 * bob;
-	P.yaw = 0.62;
+	P.yaw = 0.95;
 	P.pitch = 0.12;
 	P.tilt = 0.1 + 0.03 * step;
 	P.sy = 1 + 0.015 * bob;
@@ -370,7 +370,7 @@ function crawl(P, t) {
 		let phase = s < 0 ? step : -step,
 			swing = Math.max(0, s < 0 ? cos(q) : -cos(q));
 		P.arms[i] = {
-			wrist: [34 + 30 * phase, 94 - 24 * swing],
+			wrist: [34 + 30 * phase, 76 - 24 * swing],
 			bend: s * 12,
 			angle: 0.2,
 			front: false,
@@ -1501,7 +1501,7 @@ export function drawOtter(context, m, t) {
 			);
 		path(body, fur, outer ? ink : null);
 	}
-	drawBelly(S);
+	if (m !== 'crawl') drawBelly(S);
 	for (let L of feet) drawFoot(L, S);
 	let arms = (G) => {
 		drawArm(G);
