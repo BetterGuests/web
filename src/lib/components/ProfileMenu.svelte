@@ -210,6 +210,7 @@
 						<Icon name="gear" size={18} />
 					</button>
 					{@render destination(NAV.help)}
+					{@render destination(NAV.play)}
 					<button
 						class="item"
 						type="button"

@@ -100,6 +100,14 @@
 			{ t: 'path', d: 'M12 15V4.5M7.5 9L12 4.5 16.5 9', m: true },
 			{ t: 'path', d: 'M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3' }
 		],
+		gamepad: [
+			{
+				t: 'path',
+				d: 'M7.5 7h9a4.5 4.5 0 0 1 4.4 3.6l1 4.8a2.3 2.3 0 0 1-4 2L15.5 15h-7L6.1 17.4a2.3 2.3 0 0 1-4-2l1-4.8A4.5 4.5 0 0 1 7.5 7z'
+			},
+			{ t: 'path', d: 'M8 9.2v3.6M6.2 11h3.6', m: true },
+			{ t: 'circle', cx: 16, cy: 11, r: 1.1, fill: true }
+		],
 		play: [{ t: 'path', d: 'M8 5.5v13l10-6.5z', m: true }],
 		close: [
 			{ t: 'path', d: 'M6 6l12 12', m: true },

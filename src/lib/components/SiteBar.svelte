@@ -149,7 +149,7 @@
 		navAlerts(notificationState.items, notificationState.messages, notificationState.unread)
 	);
 	const signedInSections = $derived(
-		[{ title: 'Account', links: [NAV.notifications, NAV.help] }].filter(
+		[{ title: 'Account', links: [NAV.notifications, NAV.help, NAV.play] }].filter(
 			(section) => section.links.length > 0
 		)
 	);
