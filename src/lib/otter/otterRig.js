@@ -353,35 +353,52 @@ function scurry(P, t) {
 }
 function crawl(P, t) {
 	let q = t * TAU,
-		step = sin(q),
-		bob = Math.abs(cos(q)),
-		hipX = -44;
-	P.hip = [hipX, 378 - 3 * bob];
-	P.lean = 114;
-	P.rise = 96;
-	P.headX = 46;
-	P.headY = 58 + 2 * bob;
+		ext = pulse(t, 0.18, 0.72),
+		land = pulse(t, 0, 0.16),
+		arch = spline(t, 0, 0.55, 0.1, 1, 0.26, 0.15, 0.5, -0.12, 0.8, 0, 0.92, 0.35, 1, 0.55),
+		height = spline(t, 0, 0, 0.12, -3, 0.3, 10, 0.52, 46, 0.74, 30, 0.9, 6, 1, 0),
+		nose = spline(t, 0, -6, 0.12, -10, 0.3, 6, 0.5, 14, 0.72, 2, 0.9, -12, 1, -6),
+		reach = spline(t, 0, 60, 0.14, 24, 0.24, -8, 0.4, 44, 0.62, 70, 0.82, 74, 1, 60),
+		airArm = spline(t, 0, 0, 0.16, 0, 0.34, 1, 0.8, 1, 1, 0),
+		hindX = spline(t, 0, 22, 0.1, 14, 0.28, -56, 0.4, -66, 0.55, -58, 0.8, -8, 1, 22),
+		hindUp = spline(t, 0, 22, 0.1, 0, 0.28, 0, 0.4, 26, 0.55, 30, 0.8, 34, 1, 22),
+		trail = pulse(t, 0.24, 0.62),
+		hipX = -52;
+	P.hip = [hipX, 378 - height];
+	P.lean = 112 + 20 * ext - 14 * arch;
+	P.rise = 96 + nose;
+	P.arch = 8 + 34 * arch;
+	P.headX = 40 + 8 * ext;
+	P.headY = 56 + 5 * arch - 4 * ext;
 	P.side = true;
 	P.yaw = 1;
-	P.pitch = 0.06;
-	P.tilt = 0.04;
-	P.sy = 1;
-	let gait = [step, -step];
-	P.stride = [-1, 1].map((s, i) => hipX - s * 39 + 22 * gait[i]);
-	P.lift = gait.map((g, i) => 22 * Math.max(0, i ? -cos(q) : cos(q)));
+	P.pitch = 0.06 - 0.06 * ext;
+	P.tilt = spline(t, 0, 0.1, 0.2, -0.14, 0.45, -0.04, 0.65, 0.14, 0.85, 0.16, 1, 0.1);
+	P.sy = 1 - 0.05 * land + 0.03 * ext;
+	P.hop = height / 46;
+	let chestX = hipX + P.lean,
+		chestY = P.hip[1] - 115 + P.rise;
+	P.stride = [-1, 1].map((s, i) => hipX + hindX + (i ? 7 : -7) - s * 39);
+	P.lift = [-1, 1].map((s, i) => hindUp + (i ? 0 : 4) + height);
+	P.footAngle = [1.05 * trail, 1.05 * trail];
+	P.tuck = 0.4 * arch;
 	[-1, 1].forEach((s, i) => {
-		let g = -gait[i];
+		let ground = 404,
+			flight = chestY + 54 + (i ? 0 : 6),
+			wy = ground + (flight - ground) * airArm;
 		P.arms[i] = {
-			wrist: [-s * 31 + 22 * g, 46 - 22 * Math.max(0, i ? cos(q) : -cos(q))],
+			world: true,
+			wrist: [chestX + reach + (i ? 9 : -9), wy],
 			bend: 0,
-			angle: 0.1,
+			angle: lerp(0.2, 1.3, airArm),
 			front: false,
 			hand: 'rest'
 		};
 	});
-	P.mouth = 0.3;
-	P.tailSwish = 8 * step;
-	P.tailLift = 125;
+	P.mouth = 0.3 + 0.35 * ext;
+	P.tailUp = 0.16 + 0.34 * arch - 0.12 * ext;
+	P.tailWave = 0.5;
+	P.tailPhase = q;
 }
 function yank(P, t) {
 	let tug = spline(t, 0, 0, 0.16, 0, 0.36, 0.4, 0.48, 0.34, 0.68, 0.76, 0.78, 0.7, 1, 1);
@@ -1108,7 +1125,44 @@ function slamState(t, slams) {
 	return { lift, hit, age };
 }
 
+function drawSideTail(S, sway) {
+	const N = 18,
+		length = 118;
+	let [x, y] = S.hip,
+		px = x - 26,
+		py = y - 22,
+		a = 0,
+		spine = [[px, py, 0]],
+		seg = length / N;
+	for (let i = 1; i <= N; i++) {
+		let u = i / N;
+		a = S.tailUp + S.tailWave * u ** 1.2 * sin(S.tailPhase - 4.4 * u) - 0.011 * sway.tail * u;
+		px -= seg * cos(a);
+		py -= seg * sin(a);
+		spine.push([px, py, a]);
+	}
+	let top = [],
+		low = [];
+	spine.forEach(([sx, sy, ang], i) => {
+		let u = i / N,
+			half = lerp(23, 7, u ** 0.85),
+			nx = -sin(ang),
+			ny = cos(ang);
+		top.push([sx + nx * half, sy + ny * half]);
+		low.push([sx - nx * half, sy - ny * half]);
+	});
+	let [tx, ty, ta] = spine[N],
+		cap = [];
+	for (let j = 1; j < 6; j++) {
+		let f = ta + pi / 2 + (pi * j) / 6;
+		cap.push([tx - 7 * sin(f), ty + 7 * cos(f)]);
+	}
+	path('M' + top.join(' L') + ' L' + cap.join(' L') + ' L' + low.reverse().join(' L') + 'Z', fur);
+	return spine;
+}
+
 function drawTail(t, S, sway) {
+	if (S.side) return drawSideTail(S, sway);
 	let [x, y] = S.hip,
 		q = t * TAU,
 		slam = slamState(t, S.slams),
@@ -1214,7 +1268,7 @@ function legs(S) {
 }
 
 function drawFoot(L, S) {
-	at(L.ankle, -L.s * S.spread * 0.8, () => {
+	at(L.ankle, -L.s * S.spread * 0.8 + (S.footAngle ? S.footAngle[L.s < 0 ? 0 : 1] : 0), () => {
 		c.scale(L.s, 1);
 		path('M-17 -7 Q-20 11 -13 15 Q9 20 42 13 C54 12 40 -7 16 -7 Q0 -13 -17 -7Z', paw, ink, 3);
 		path('M25 13 Q24 6 18 4 M35 13 Q34 7 28 5', null, ink, 1.8);
@@ -1292,10 +1346,50 @@ function taperedEdges(a, b, d, half, from) {
 function sideTorso(S) {
 	let [x, y] = S.hip,
 		[a, h] = S.chest,
-		r = 42,
 		y0 = y - 28,
-		y1 = h - 12;
-	return `M${x} ${y0 - r} L${a} ${y1 - r} A${r} ${r} 0 0 1 ${a} ${y1 + r} L${x} ${y0 + r} A${r} ${r} 0 0 1 ${x} ${y0 - r}Z`;
+		y1 = h - 12,
+		lift = 1.33 * (S.arch || 0),
+		spine = [],
+		N = 20;
+	const P = [
+		[x, y0],
+		[x + 0.3 * (a - x), y0 + 0.3 * (y1 - y0) - lift],
+		[x + 0.7 * (a - x), y0 + 0.7 * (y1 - y0) - 0.8 * lift],
+		[a, y1]
+	];
+	for (let i = 0; i <= N; i++) {
+		let u = i / N,
+			v = 1 - u,
+			w = [v ** 3, 3 * u * v * v, 3 * u * u * v, u ** 3],
+			d = [
+				3 * v * v * (P[1][0] - P[0][0]) + 6 * u * v * (P[2][0] - P[1][0]) + 3 * u * u * (P[3][0] - P[2][0]),
+				3 * v * v * (P[1][1] - P[0][1]) + 6 * u * v * (P[2][1] - P[1][1]) + 3 * u * u * (P[3][1] - P[2][1])
+			],
+			m = Math.hypot(d[0], d[1]) || 1,
+			ang = Math.atan2(d[1], d[0]);
+		spine.push({
+			p: [0, 1].map((k) => w[0] * P[0][k] + w[1] * P[1][k] + w[2] * P[2][k] + w[3] * P[3][k]),
+			n: [d[1] / m, -d[0] / m],
+			r: lerp(43, 40, u),
+			ang
+		});
+	}
+	let out = spine.map(({ p, n, r }) => [p[0] + n[0] * r, p[1] + n[1] * r]);
+	let end = spine[N];
+	for (let j = 1; j < 8; j++) {
+		let f = end.ang - pi / 2 + (pi * j) / 8;
+		out.push([end.p[0] + end.r * cos(f), end.p[1] + end.r * sin(f)]);
+	}
+	for (let i = N; i >= 0; i--) {
+		let { p, n, r } = spine[i];
+		out.push([p[0] - n[0] * r, p[1] - n[1] * r]);
+	}
+	let start = spine[0];
+	for (let j = 1; j < 8; j++) {
+		let f = start.ang + pi / 2 + (pi * j) / 8;
+		out.push([start.p[0] + start.r * cos(f), start.p[1] + start.r * sin(f)]);
+	}
+	return 'M' + out.join(' L') + 'Z';
 }
 
 function torsoPath(S) {
@@ -1483,9 +1577,14 @@ export function drawOtter(context, m, t) {
 	let slam = slamState(t, S.slams),
 		jolt = slam.hit ** 3 * 5 * sin(slam.age * 34);
 	c.translate(0, jolt);
-	oval(-4, FLOOR + 3, 108, 9, '#35171014');
+	oval(-4, FLOOR + 3, 108 * (1 - 0.3 * (S.hop || 0)), 9, '#35171014');
 	slamEffects(S, slam);
 	c.save();
+	if (m === 'crawl') {
+		c.translate(-10, FLOOR);
+		c.scale(0.9, 0.9);
+		c.translate(10, -FLOOR);
+	}
 	let sy = S.sy * S.sx ** -0.5,
 		sx = S.sx * S.sy ** -0.62;
 	c.translate(S.shake, FLOOR);

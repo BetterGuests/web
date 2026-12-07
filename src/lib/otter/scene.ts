@@ -29,13 +29,13 @@ interface Beat {
 }
 
 const BEATS: Beat[] = [
-	{ move: 'crawl', ms: 1900, from: 'left', to: 'pull', loop: 560 },
+	{ move: 'crawl', ms: 1900, from: 'left', to: 'pull', loop: 620 },
 	{ move: 'yank', ms: 1600, from: 'pull', to: 'pull', loop: 1600 },
 	{ move: 'yank', ms: 700, from: 'pull', to: 'pull', loop: 700 },
-	{ move: 'crawl', ms: 1500, from: 'pull', to: 'taunt', loop: 560 },
+	{ move: 'crawl', ms: 1500, from: 'pull', to: 'taunt', loop: 620 },
 	{ move: 'tease', ms: 3000, from: 'taunt', to: 'taunt', loop: 3000 },
 	{ move: 'laugh', ms: 3000, from: 'taunt', to: 'taunt', loop: 3000 },
-	{ move: 'crawl', ms: 1500, from: 'taunt', to: 'right', loop: 560 }
+	{ move: 'crawl', ms: 1500, from: 'taunt', to: 'right', loop: 620 }
 ];
 
 const PULL_BEAT = 1;
