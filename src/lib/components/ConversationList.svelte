@@ -153,7 +153,7 @@
 
 {#snippet row(conversation: Conversation, grouped: boolean)}
 	{@const unread = conversation.unreadCount > 0 && conversation.id !== activeId}
-	<li class="item" class:deletable={conversation.canDelete}>
+	<li class="item" class:grouped class:deletable={conversation.canDelete}>
 		<a
 			class="row"
 			class:unread
@@ -194,15 +194,17 @@
 					<span class="stay">{conversation.listingTitle}</span>
 				{/if}
 				<span class="stay">{stayLine(conversation.stay)}</span>
-				<span class="preview">
-					{conversation.lastMessagePreview || 'No messages yet'}
+				<span class="latest">
+					<span class="preview">
+						{conversation.lastMessagePreview || 'No messages yet'}
+					</span>
+					{#if unread}
+						<span class="badge" aria-label="{conversation.unreadCount} unread">
+							{conversation.unreadCount}
+						</span>
+					{/if}
 				</span>
 			</span>
-			{#if unread}
-				<span class="badge" aria-label="{conversation.unreadCount} unread">
-					{conversation.unreadCount}
-				</span>
-			{/if}
 		</a>
 		{#if conversation.canDelete}
 			<button
@@ -255,13 +257,13 @@
 <div class="lists">
 	{#if pinned.length > 0 || current.length > 0}
 		<div class="groups">
-			{#if pinned.length > 0}
-				{@render rows(pinned)}
-			{/if}
-			{#if !phone.current && !flat}
+			{#if phone.current || flat}
+				{@render rows([...pinned, ...current])}
+			{:else}
+				{#if pinned.length > 0}
+					{@render rows(pinned)}
+				{/if}
 				{@render listings(current)}
-			{:else if current.length > 0}
-				{@render rows(current)}
 			{/if}
 		</div>
 	{:else if empty}
@@ -350,22 +352,32 @@
 	.list {
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
-		margin: 0;
+		margin: 0 -6px;
 		padding: 0;
 		list-style: none;
 	}
 	.item {
+		--face-width: 60px;
 		position: relative;
+	}
+	.item.grouped {
+		--face-width: 56px;
+	}
+	.item::after {
+		content: '';
+		position: absolute;
+		right: 6px;
+		bottom: 0;
+		left: calc(var(--face-width) + 20px);
+		border-bottom: 1px solid var(--bg-hairline);
 	}
 	.row {
 		display: flex;
 		align-items: center;
 		gap: 14px;
-		padding: 12px 14px;
-		border-radius: calc(var(--bg-radius-chip) + 2px);
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-raised);
+		padding: 8px 6px;
+		border-radius: 14px;
+		--row-surface: var(--bg-ground);
 		color: inherit;
 		text-decoration: none;
 		-webkit-user-select: none;
@@ -379,13 +391,13 @@
 	}
 	.row:focus-visible {
 		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
+		outline-offset: -2px;
 	}
 	.text {
 		display: flex;
 		flex: 1;
 		flex-direction: column;
-		gap: 2px;
+		gap: 1px;
 		min-width: 0;
 	}
 	.top {
@@ -418,7 +430,14 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
+	.latest {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+	}
 	.preview {
+		min-width: 0;
 		color: var(--bg-ink-2);
 		font-size: 15px;
 	}
@@ -429,6 +448,7 @@
 	}
 	.badge {
 		display: inline-flex;
+		flex: none;
 		align-items: center;
 		justify-content: center;
 		min-width: 22px;
@@ -569,11 +589,6 @@
 		color: var(--bg-ink-2);
 		font-size: 13px;
 		font-weight: 400;
-	}
-	@media (max-width: 720px) {
-		.row {
-			border-radius: calc(var(--bg-radius-chip) + 2px);
-		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.chevron {
