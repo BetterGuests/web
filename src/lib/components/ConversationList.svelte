@@ -9,6 +9,7 @@
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import ConversationMenu from '#lib/components/ConversationMenu.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import { Skeleton } from '#lib/brand/index.ts';
 	import StayFace from '#lib/components/StayFace.svelte';
 	import { stayLine } from '#lib/messages/stayLine.ts';
 	import { prefersReducedMotion } from '#lib/ui/motion.ts';
@@ -20,11 +21,12 @@
 	interface Props {
 		conversations: readonly Conversation[];
 		activeId?: string;
+		loading?: boolean;
 		empty?: Snippet;
 		onchange?: () => void | Promise<void>;
 	}
 
-	let { conversations, activeId, empty, onchange }: Props = $props();
+	let { conversations, activeId, loading = false, empty, onchange }: Props = $props();
 
 	interface OpenMenu {
 		readonly conversation: Conversation;
@@ -216,7 +218,29 @@
 {/snippet}
 
 <div class="lists">
-	{#if pinned.length > 0 || current.length > 0}
+	{#if loading}
+		<div class="group" aria-busy="true" aria-label="Loading conversations">
+			<ul class="list">
+				{#each [1, 2, 3, 4] as placeholder (placeholder)}
+					<li class="row">
+						<span class="art">
+							<span class="art-cover">
+								<Skeleton width="44px" height="44px" radius="10px" />
+							</span>
+							<span class="art-face">
+								<Skeleton width="28px" height="28px" radius="50%" />
+							</span>
+						</span>
+						<span class="text">
+							<span class="name bar"><Skeleton width="35%" height="0.75em" /></span>
+							<span class="preview bar"><Skeleton width="90%" height="0.75em" /></span>
+							<span class="stay bar"><Skeleton width="65%" height="0.75em" /></span>
+						</span>
+					</li>
+				{/each}
+			</ul>
+		</div>
+	{:else if pinned.length > 0 || current.length > 0}
 		<div class="group">
 			{@render rows([...pinned, ...current])}
 		</div>
@@ -383,6 +407,28 @@
 	.unread .when {
 		color: var(--bg-ink);
 		font-weight: 600;
+	}
+	.bar {
+		display: flex;
+		align-items: center;
+		height: 1lh;
+	}
+	.art {
+		position: relative;
+		flex: none;
+		width: 52px;
+		height: 52px;
+	}
+	.art-cover {
+		display: flex;
+	}
+	.art-face {
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		display: flex;
+		border-radius: 50%;
+		box-shadow: 0 0 0 2px var(--bg-ground);
 	}
 	.badge {
 		display: inline-flex;

@@ -4,8 +4,9 @@
 	import { page } from '$app/state';
 	import { listConversations, type Conversation } from '#lib/api/messages.ts';
 	import { subscribeRealtime } from '#lib/api/realtime.svelte.ts';
-	import { OtterPullToRefresh, Skeleton } from '#lib/brand/index.ts';
+	import { OtterPullToRefresh } from '#lib/brand/index.ts';
 	import ConversationList from '#lib/components/ConversationList.svelte';
+	import ConversationListing from '#lib/components/ConversationListing.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
 	import AutomaticMessagesButton from '#lib/components/AutomaticMessagesButton.svelte';
@@ -94,11 +95,7 @@
 					<div class="automatic"><AutomaticMessagesButton /></div>
 				{/if}
 				{#if phase === 'loading'}
-					<div class="bg-state-fill placeholders" aria-busy="true">
-						{#each [1, 2, 3] as placeholder (placeholder)}
-							<Skeleton height="72px" radius="var(--bg-radius-chip)" />
-						{/each}
-					</div>
+					<ConversationList conversations={[]} loading />
 				{:else if phase === 'error'}
 					<ProblemScreen error={failure} onretry={load} />
 				{:else if conversations.length === 0}
@@ -115,6 +112,11 @@
 			<main class="chat">
 				{@render children()}
 			</main>
+			{#if activeId && phase !== 'error'}
+				<ConversationListing
+					conversation={conversations.find((conversation) => conversation.id === activeId)}
+				/>
+			{/if}
 		</div>
 	</OtterPullToRefresh>
 </div>
@@ -128,6 +130,7 @@
 		-webkit-font-smoothing: antialiased;
 	}
 	.screen {
+		--messages-head-height: 76px;
 		--otter-pull-grow: 1;
 		display: flex;
 		flex-direction: column;
@@ -179,17 +182,21 @@
 		min-width: 0;
 		margin-bottom: 16px;
 	}
-	.placeholders {
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-	}
 	.chat {
 		display: flex;
 		flex: 1;
 		flex-direction: column;
 		min-width: 0;
 		min-height: 0;
+	}
+	@media (min-width: 961px) {
+		.panes {
+			padding-inline: 0;
+		}
+		.inbox {
+			margin-left: 0;
+			padding: 20px 20px 24px;
+		}
 	}
 	@media (max-width: 960px) {
 		.inbox {
