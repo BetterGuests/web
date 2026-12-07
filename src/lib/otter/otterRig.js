@@ -1374,6 +1374,7 @@ function sideTorso(S) {
 			ang
 		});
 	}
+	S.spine = spine;
 	let out = spine.map(({ p, n, r }) => [p[0] + n[0] * r, p[1] + n[1] * r]);
 	let end = spine[N];
 	for (let j = 1; j < 8; j++) {
@@ -1423,6 +1424,22 @@ function torsoPath(S) {
 		[u + 41, top] +
 		'Z'
 	);
+}
+
+function drawSideBelly(S, body) {
+	let N = S.spine.length - 1,
+		edge = (k) =>
+			S.spine.map(({ p, n, r }, i) => {
+				let f = k(i / N);
+				return [p[0] - n[0] * r * f, p[1] - n[1] * r * f];
+			});
+	let inner = edge((u) => 1 - 0.46 * sin(u * pi) ** 0.6),
+		outer = edge(() => 1.3);
+	c.save();
+	c.clip(new Path2D(body));
+	path('M' + inner.join(' L') + ' L' + outer.reverse().join(' L') + 'Z', cream, null);
+	c.restore();
+	path(body, null, ink);
 }
 
 function drawBelly(S) {
@@ -1612,7 +1629,8 @@ export function drawOtter(context, m, t) {
 			);
 		path(body, fur, outer ? ink : null);
 	}
-	if (m !== 'crawl') drawBelly(S);
+	if (m === 'crawl') drawSideBelly(S, body);
+	else drawBelly(S);
 	for (let L of feet) drawFoot(L, S);
 	let arms = (G) => {
 		drawArm(G);
