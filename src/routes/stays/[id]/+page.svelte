@@ -17,8 +17,7 @@
 	import { resolve } from '$app/paths';
 	import { Avatar, Button, VerifiedBadge } from '#lib/brand/index.ts';
 	import Stamp from '#lib/components/Stamp.svelte';
-	import Logo from '#lib/components/Logo.svelte';
-	import AirbnbLogo from '#lib/components/AirbnbLogo.svelte';
+	import PriceCompare from '#lib/components/PriceCompare.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import Laurel from '#lib/components/Laurel.svelte';
@@ -679,6 +678,11 @@
 				</a>
 				<hr />
 
+				{#if !myTrip && nights && airbnbExtra > 0}
+					<div class="phone-only">{@render priceCompare()}</div>
+					<hr class="phone-only" />
+				{/if}
+
 				<section class="priority" aria-label="House rules">
 					<div class="phone-rules">{@render houseRulesCard()}</div>
 				</section>
@@ -893,33 +897,7 @@
 							<ErrorToast message={reserveHint || tooShort} />
 						</form>
 
-						{#if nights && airbnbExtra > 0}
-							<div class="compare" aria-label="Price compared with Airbnb">
-								<p class="compare-head">
-									You'll save <strong>{formatUsd(airbnbExtra)}</strong> by booking with BetterGuests
-								</p>
-								<div class="compare-body">
-									<div class="compare-col">
-										<Logo linked={false} size={22} />
-										<span class="compare-price">{formatUsd(charge)}</span>
-										<span class="compare-pill best">Best price</span>
-									</div>
-									<!-- eslint-disable svelte/no-navigation-without-resolve -->
-									<a
-										class="compare-col compare-link"
-										href={airbnbHref}
-										target="_blank"
-										rel="noopener noreferrer"
-										aria-label="View this stay on Airbnb, {formatUsd(airbnbTotal)}"
-									>
-										<AirbnbLogo size={22} />
-										<span class="compare-price">{formatUsd(airbnbTotal)}</span>
-										<span class="compare-pill more">{formatUsd(airbnbExtra)} more</span>
-									</a>
-									<!-- eslint-enable svelte/no-navigation-without-resolve -->
-								</div>
-							</div>
-						{/if}
+						{@render priceCompare()}
 
 						{#if nights}
 							<dl class="breakdown">
@@ -998,6 +976,12 @@
 		{/if}
 	</div>
 </div>
+
+{#snippet priceCompare()}
+	{#if nights && airbnbExtra > 0}
+		<PriceCompare {charge} {airbnbTotal} extra={airbnbExtra} href={airbnbHref} />
+	{/if}
+{/snippet}
 
 {#snippet rareFindCard()}
 	{#if rareFind && !myTrip}
@@ -1808,71 +1792,6 @@
 		padding-top: 14px;
 		border-top: 1px solid var(--bg-hairline);
 		font-weight: 600;
-	}
-	.compare {
-		display: flex;
-		flex-direction: column;
-		overflow: hidden;
-		border: 1px solid var(--bg-hairline);
-		border-radius: var(--bg-radius-card);
-	}
-	.compare-head {
-		margin: 0;
-		padding: 12px 16px;
-		background: color-mix(in srgb, var(--bg-accent) 16%, var(--bg-card));
-		color: var(--bg-ink-2);
-		font-size: 15px;
-		line-height: 1.3;
-		text-align: center;
-	}
-	.compare-head strong {
-		color: inherit;
-	}
-	.compare-body {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		height: fit-content;
-	}
-	.compare-col {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: space-between;
-		gap: 10px;
-		min-width: 0;
-		padding: 16px 8px;
-	}
-	.compare-col + .compare-col {
-		border-left: 1px solid var(--bg-hairline);
-	}
-	.compare-link {
-		color: inherit;
-		text-decoration: none;
-	}
-	.compare-link:hover {
-		background: color-mix(in srgb, var(--bg-ink) 5%, transparent);
-	}
-	.compare-link:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: -2px;
-	}
-	.compare-price {
-		font-size: 22px;
-		line-height: 1;
-	}
-	.compare-pill {
-		padding: 4px 14px;
-		border-radius: 999px;
-		font-size: 14px;
-		font-weight: 500;
-	}
-	.compare-pill.best {
-		background: var(--bg-verified-bg);
-		color: var(--bg-verified-ink);
-	}
-	.compare-pill.more {
-		background: color-mix(in srgb, #dc2626 14%, var(--bg-card));
-		color: #dc2626;
 	}
 	.assurance {
 		display: flex;
