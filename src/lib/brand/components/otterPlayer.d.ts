@@ -1,5 +1,5 @@
 export function playOtter(
 	canvas: HTMLCanvasElement,
-	motion: 'surf' | 'uncleSam' | 'wave',
+	motion: 'jump' | 'point' | 'surf' | 'uncleSam' | 'wave',
 	options?: { playing?: boolean }
 ): () => void;

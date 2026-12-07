@@ -26,7 +26,7 @@
 
 	const UNAUTHORIZED = 401;
 	const JOIN_PATH = '/onboarding/step-1-join';
-	const CARD_PATH = '/onboarding/step-3-subscribe';
+	const CARD_PATH = '/onboarding/step-4-card';
 	const DEFAULT_TIER = 'featured';
 
 	let loading = $state(true);

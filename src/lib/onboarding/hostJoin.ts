@@ -2,14 +2,15 @@ import { normalizeEmail } from '#lib/auth/contact.ts';
 import { PMS_PROVIDERS } from '#lib/content/pmsProviders.ts';
 
 export interface OnboardingStep {
-	id: 'join' | 'import' | 'subscribe';
+	id: 'join' | 'import' | 'list' | 'card';
 	label: string;
 }
 
 export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
 	{ id: 'join', label: 'Join' },
 	{ id: 'import', label: 'Import' },
-	{ id: 'subscribe', label: 'Card' }
+	{ id: 'list', label: 'List' },
+	{ id: 'card', label: 'Card' }
 ];
 
 export const PHONE_COUNTRIES = [

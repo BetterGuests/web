@@ -55,7 +55,7 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<OnboardingShell current="subscribe">
+<OnboardingShell current="card">
 	{#if loading}
 		<Skeleton height="220px" radius="var(--bg-radius-card)" />
 	{:else if failed}

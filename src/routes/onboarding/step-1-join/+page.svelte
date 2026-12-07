@@ -184,7 +184,7 @@
 		}}
 	/>
 {:else if stage === 'form' || stage === 'code'}
-	<OnboardingShell current="join" align="center">
+	<OnboardingShell current="join">
 		<h1>Become a Better Guests host</h1>
 		<p class="intro">Create your account and start listing properties.</p>
 		<p class="login">
@@ -434,14 +434,12 @@
 	}
 	h1 {
 		margin: 0 0 -20px;
-		align-self: flex-start;
 		font-size: clamp(32px, 6vw, 48px);
 		font-weight: 600;
 		line-height: 1.05;
 		letter-spacing: -0.04em;
 	}
 	.intro {
-		align-self: flex-start;
 		margin: 12px 0 -20px;
 		color: var(--bg-ink-2);
 		font-size: 16px;
@@ -469,8 +467,12 @@
 		box-sizing: border-box;
 	}
 	.card :global(.trigger) {
-		min-height: 48px;
-		box-sizing: border-box;
+		min-height: 62px;
+		padding-inline: 16px;
+		border-radius: var(--bg-radius-input);
+		corner-shape: var(--bg-corner);
+		background: var(--bg-sunken);
+		font-size: 16px;
 	}
 	.group {
 		display: flex;

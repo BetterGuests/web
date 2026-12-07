@@ -15,7 +15,7 @@
 
 	const UNAUTHORIZED = 401;
 	const JOIN_PATH = '/onboarding/step-1-join';
-	const NEXT_PATH = '/onboarding/step-3-subscribe';
+	const NEXT_PATH = '/onboarding/step-3-list';
 
 	const signedIn = takePmsPass();
 

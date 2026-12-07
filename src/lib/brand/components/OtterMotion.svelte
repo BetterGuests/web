@@ -1,6 +1,6 @@
 <script lang="ts">
 	interface Props {
-		motion: 'surf' | 'uncleSam' | 'wave';
+		motion: 'jump' | 'point' | 'surf' | 'uncleSam' | 'wave';
 		label?: string;
 		size?: string;
 	}

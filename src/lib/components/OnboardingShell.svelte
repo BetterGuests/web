@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import OtterMotion from '#lib/brand/components/OtterMotion.svelte';
 	import type { OnboardingStep } from '#lib/onboarding/hostJoin.ts';
 	import Logo from '#lib/components/Logo.svelte';
 	import OnboardingSprites from '#lib/components/OnboardingSprites.svelte';
@@ -7,11 +8,12 @@
 
 	interface Props {
 		current: OnboardingStep['id'];
-		align?: 'stretch' | 'center';
 		children: Snippet;
 	}
 
-	let { current, align = 'stretch', children }: Props = $props();
+	let { current, children }: Props = $props();
+
+	const OTTERS = { join: 'wave', import: 'surf', list: 'jump', card: 'point' } as const;
 </script>
 
 <div class="page">
@@ -20,7 +22,8 @@
 	<div class="stage">
 		<div class="column">
 			<div class="steps"><OnboardingStepper {current} /></div>
-			<main class="main" style:align-items={align}>
+			<main class="main">
+				<div class="otter"><OtterMotion motion={OTTERS[current]} size="128px" /></div>
 				{@render children()}
 			</main>
 		</div>
@@ -70,6 +73,10 @@
 		gap: 20px;
 		max-width: 560px;
 		margin: 32px auto 0;
+	}
+	.otter {
+		align-self: flex-start;
+		margin-bottom: -12px;
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.main > :global(:not(dialog)) {

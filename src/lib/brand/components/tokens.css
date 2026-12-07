@@ -2,6 +2,7 @@
    Fonts: load Newsreader and Geist once (see README). */
 :root,
 [data-theme='light'] {
+	--bg-field-line: color-mix(in srgb, var(--bg-ink) 24%, transparent);
 	--bg-ground: #faf8f3;
 	--bg-card: #ffffff;
 	--bg-bubble-received: #f2ede4;
