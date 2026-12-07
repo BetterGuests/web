@@ -28,7 +28,8 @@ export const POST: RequestHandler = async ({ params, request, getClientAddress }
 	const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
 	if (isDescription(body?.offer)) {
 		const joined = rooms.join(params.code, body.offer);
-		return Response.json({}, { status: { ok: 200, missing: NOT_FOUND, full: CONFLICT }[joined] });
+		if (typeof joined === 'object') return Response.json(joined);
+		return Response.json({}, { status: joined === 'full' ? CONFLICT : NOT_FOUND });
 	}
 	if (isDescription(body?.answer)) {
 		const key = request.headers.get('x-room-key') ?? '';

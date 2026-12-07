@@ -117,6 +117,10 @@ export function createRollback(options: {
 	const prints = new Map<number, number>();
 	let broken = false;
 	let rewinds = 0;
+	/** How many ticks the match lasted, once the knockout is certain. */
+	let length: number | null = null;
+	/** How far the last rewind moved each fighter, so drawing can ease over it. */
+	let nudges: readonly { x: number; y: number }[] = [];
 
 	const lastReal = () => theirs.length - 1;
 
@@ -150,9 +154,14 @@ export function createRollback(options: {
 			return [];
 		}
 		rewinds++;
+		const before = fight.fighters;
 		fight = copyFight(start);
 		const events: FightEvent[] = [];
 		for (let at = from; at < tick; at++) events.push(...run(at));
+		nudges = fight.fighters.map((f, i) => ({
+			x: (before[i]?.x ?? f.x) - f.x,
+			y: (before[i]?.y ?? f.y) - f.y
+		}));
 		return events;
 	}
 
@@ -163,6 +172,7 @@ export function createRollback(options: {
 		const settled = settledTick();
 		for (const at of saved.keys()) {
 			if (at >= settled) continue;
+			if (length === null && saved.get(at)?.winner != null) length = at;
 			if (at % CHECK_EVERY === 0 && at > check[0]) {
 				const state = saved.get(at);
 				if (state) {
@@ -192,7 +202,8 @@ export function createRollback(options: {
 
 	return {
 		/** Runs one tick, or waits if the friend is too far behind. */
-		advance(pad: Pad): { events: FightEvent[]; waiting: boolean } {
+		advance(pad: Pad): { events: FightEvent[]; waiting: boolean; ran: boolean } {
+			nudges = [];
 			const events = rewind();
 			tidy();
 			const tooFar = tick - lastReal() > MAX_GUESS;
@@ -200,13 +211,14 @@ export function createRollback(options: {
 			const ahead = (tick - friendTick - friendLead) / 2;
 			const pace = ahead >= 1.5 && tick - lastPace >= PACE_EVERY;
 			if (pace) lastPace = tick;
-			if (!tooFar && !pace && !broken) {
+			const ran = !tooFar && !pace && !broken;
+			if (ran) {
 				mine[tick + INPUT_DELAY] = packPad(pad);
 				events.push(...run(tick));
 				tick++;
 			}
 			send();
-			return { events, waiting: tooFar };
+			return { events, waiting: tooFar, ran };
 		},
 		receive(packet: Packet): void {
 			if (packet.match !== options.match || packet.from > theirs.length) return;
@@ -231,6 +243,16 @@ export function createRollback(options: {
 		get winner(): number | null {
 			if (wrongFrom !== Infinity) return null;
 			return (settledTick() === tick ? fight : saved.get(settledTick()))?.winner ?? null;
+		},
+		get nudges(): readonly { x: number; y: number }[] {
+			return nudges;
+		},
+		/** Both players' buttons for the whole match, first fighter first. */
+		get recording(): [number[], number[]] | null {
+			if (length === null) return null;
+			const own = mine.slice(0, length);
+			const other = theirs.slice(0, length);
+			return options.me === 0 ? [own, other] : [other, own];
 		},
 		/** True if the two games stopped agreeing. */
 		get broken(): boolean {

@@ -27,6 +27,7 @@ void test('locked visitors reach only sign up, the sign in return, the app conse
 		'/play',
 		'/play/rooms',
 		'/play/rooms/AB23CD',
+		'/play/rooms/AB23CD/result',
 		'/privacy',
 		'/terms'
 	]) {

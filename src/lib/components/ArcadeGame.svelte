@@ -4,8 +4,16 @@
 	import type { Game } from '#lib/arcade/game.ts';
 	import type { Pad } from '#lib/arcade/rules.ts';
 
-	/** lost: this is the 404 page, so the error comes first. */
-	let { lost = false }: { lost?: boolean } = $props();
+	interface Props {
+		/** Starts inside the 404 page's arcade cabinet, which moves this layer around. */
+		docked?: boolean;
+		/** Taking up the whole window. */
+		full?: boolean;
+		onloaded?: (ok: boolean) => void;
+		onexit?: () => void;
+	}
+
+	let { docked = false, full = true, onloaded, onexit }: Props = $props();
 
 	/** How far from the middle of the pad a thumb must be, as a share of its size. */
 	const DEAD_ZONE = 0.14;
@@ -24,6 +32,7 @@
 		{ key: 'jump', label: 'Jump' }
 	] as const;
 
+	let section: HTMLElement;
 	let canvas: HTMLCanvasElement;
 	let game: Game | undefined;
 	let ready = $state(false);
@@ -39,8 +48,9 @@
 			// Only people who land here download the game.
 			const { startGame } = await import('#lib/arcade/game.ts');
 			const started = await startGame(canvas, {
-				lost,
-				join: lost ? null : inviteCode(),
+				docked,
+				join: docked ? null : inviteCode(),
+				onExit: onexit,
 				touch: matchMedia('(pointer: coarse)').matches,
 				calm: matchMedia('(prefers-reduced-motion: reduce)').matches,
 				onScreen: (screen) => {
@@ -55,10 +65,12 @@
 			game = started;
 			watcher.observe(canvas);
 			ready = true;
+			onloaded?.(true);
 		}
 
 		load().catch(() => {
 			// Without the game, the plain message stays on screen.
+			onloaded?.(false);
 		});
 		return () => {
 			leaving.abort();
@@ -66,6 +78,20 @@
 			game?.destroy();
 		};
 	});
+
+	export const layer = () => section;
+	export const canvasSize = () => ({ w: canvas.offsetWidth, h: canvas.offsetHeight });
+	export const frame = (wide: number, tall: number) => game?.frame(wide, tall);
+
+	export function enter() {
+		game?.resize();
+		game?.enter();
+		section.focus({ preventScroll: true });
+	}
+
+	export function leave() {
+		game?.leave();
+	}
 
 	function inviteCode(): string | null {
 		const code = new URLSearchParams(location.search).get('join')?.toUpperCase() ?? '';
@@ -99,20 +125,32 @@
 	}
 </script>
 
-<section class="arcade" class:ready aria-labelledby="game-title">
+<section
+	bind:this={section}
+	class="arcade"
+	class:ready
+	class:full
+	class:docked
+	inert={!full}
+	tabindex="-1"
+	aria-label="Lost & Pound"
+>
 	<div class="copy">
-		{#if lost}
-			<p class="code">404</p>
-			<h1 id="game-title">We can't find that page</h1>
-			<p>The link may be broken, or the page may have moved. Here's a game to play instead.</p>
-		{:else}
-			<h1 id="game-title">Lost &amp; Pound</h1>
+		{#if !docked}
+			<h1>Lost &amp; Pound</h1>
 		{/if}
-		<p class="keys">Press Enter to start. Arrow keys move, Z hits and X is your special move.</p>
+		<p class="keys">
+			Arrow keys choose your opponent and Enter starts. In a fight, arrow keys move, Z hits and X is
+			your special move.
+		</p>
 	</div>
 	<canvas bind:this={canvas} aria-hidden="true"></canvas>
 	<div class="corner">
-		<a href={resolve('/')}>Home</a>
+		{#if onexit}
+			<button type="button" onclick={onexit}>Exit game</button>
+		{:else}
+			<a href={resolve('/')}>Home</a>
+		{/if}
 		{#if ready}
 			<button type="button" onclick={toggleSound}>{muted ? 'Sound off' : 'Sound on'}</button>
 		{/if}
@@ -157,6 +195,9 @@
 			{/each}
 		</div>
 	</div>
+	{#if docked}
+		<div class="glass"></div>
+	{/if}
 </section>
 
 <style>
@@ -171,21 +212,66 @@
 		background: #2a1a4f;
 		color: #ffffff;
 		font-family: var(--mono);
+		outline: none;
 		touch-action: none;
 		-webkit-user-select: none;
 		user-select: none;
 		-webkit-touch-callout: none;
 	}
+	.docked {
+		inset: 0 auto auto 0;
+		z-index: 1;
+		transform-origin: 0 0;
+		pointer-events: none;
+	}
+	.docked.full {
+		right: 0;
+		bottom: 0;
+		z-index: 1000;
+		pointer-events: auto;
+	}
+	/* Nothing to show through the cabinet's screen until the game has loaded. */
+	.docked:not(.ready) {
+		visibility: hidden;
+	}
+	.docked .corner {
+		transition: opacity 300ms ease-out;
+	}
+	.docked:not(.full) .corner {
+		opacity: 0;
+	}
+	/* The curve of the old tube, which clears as you pass through it. */
+	.glass {
+		position: absolute;
+		inset: 0;
+		background: radial-gradient(closest-side, transparent 55%, rgb(12 8 6 / 0.5));
+		opacity: 0;
+		transition: opacity 700ms ease-out;
+		pointer-events: none;
+	}
+	.docked:not(.full) .glass {
+		opacity: 1;
+	}
+	:global(html:has(.arcade.full)) {
+		scrollbar-gutter: auto;
+	}
 	/* The tab bar would sit on top of the game's buttons. */
-	:global(body:has(.arcade) .dock) {
+	:global(body:has(.arcade.full) .dock) {
 		display: none;
 	}
+	:global(.toast[aria-label='Cookie choices']) {
+		transition: opacity 200ms ease-out;
+	}
+	:global(body:has(.docked.full) .toast[aria-label='Cookie choices']) {
+		opacity: 0;
+		pointer-events: none;
+	}
 	/* Keep the cookie notice off the title and the scores. */
-	:global(body:has(.arcade) .toast[aria-label='Cookie choices']) {
+	:global(body:has(.arcade.full:not(.docked)) .toast[aria-label='Cookie choices']) {
 		bottom: calc(16px + env(safe-area-inset-bottom));
 	}
 	@media (orientation: landscape) {
-		:global(body:has(.arcade) .toast[aria-label='Cookie choices']) {
+		:global(body:has(.arcade.full:not(.docked)) .toast[aria-label='Cookie choices']) {
 			top: 6px;
 			bottom: auto;
 			max-width: calc(100% - 260px);
@@ -226,12 +312,6 @@
 	h1,
 	p {
 		margin: 0;
-	}
-	.code {
-		color: #ff8a3c;
-		font-size: 96px;
-		font-weight: 700;
-		line-height: 1;
 	}
 	h1 {
 		font-size: 28px;

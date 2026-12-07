@@ -9,7 +9,7 @@ export const PLAY_PATH = '/play';
 
 /** The game page, and the rooms where two online players find each other. */
 export function isPlayPath(pathname: string): boolean {
-	return pathname === PLAY_PATH || /^\/play\/rooms(?:\/[A-Z0-9]+)?$/.test(pathname);
+	return pathname === PLAY_PATH || /^\/play\/rooms(?:\/[A-Z0-9]+(?:\/result)?)?$/.test(pathname);
 }
 
 const OPEN_SETTING = 'off';
