@@ -147,6 +147,7 @@
 	:global(html),
 	:global(body) {
 		overflow-x: clip;
+		overscroll-behavior-y: none;
 	}
 	:global(html) {
 		scrollbar-gutter: stable;

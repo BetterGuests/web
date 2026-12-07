@@ -4,13 +4,14 @@
 	import { page } from '$app/state';
 	import { listConversations, type Conversation } from '#lib/api/messages.ts';
 	import { subscribeRealtime } from '#lib/api/realtime.svelte.ts';
-	import { Skeleton } from '#lib/brand/index.ts';
+	import { OtterPullToRefresh, Skeleton } from '#lib/brand/index.ts';
 	import ConversationList from '#lib/components/ConversationList.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
 	import AutomaticMessagesButton from '#lib/components/AutomaticMessagesButton.svelte';
 	import { setInbox } from '#lib/messages/inbox.ts';
 	import { hostState } from '#lib/stays/hostState.svelte.ts';
+	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
 
 	type Phase = 'loading' | 'ready' | 'error';
 
@@ -34,12 +35,25 @@
 		}
 	}
 
+	async function reload() {
+		conversations = await listConversations();
+		phase = 'ready';
+	}
+
 	async function refresh() {
 		try {
-			conversations = await listConversations();
-			phase = 'ready';
+			await reload();
 		} catch {
 			return;
+		}
+	}
+
+	async function pullToReload() {
+		try {
+			await reload();
+		} catch (error) {
+			showToast(toastMessage(error));
+			throw error;
 		}
 	}
 
@@ -72,30 +86,37 @@
 
 <div class="screen" class:reading={activeId}>
 	<SiteBar hideOnMobile={Boolean(activeId)} />
-	<div class="panes">
-		<aside class="inbox" aria-labelledby="inbox-heading">
-			<h2 id="inbox-heading">Messages</h2>
-			{#if hostState.hosting}
-				<div class="automatic"><AutomaticMessagesButton /></div>
-			{/if}
-			{#if phase === 'loading'}
-				<div class="bg-state-fill placeholders" aria-busy="true">
-					{#each [1, 2, 3] as placeholder (placeholder)}
-						<Skeleton height="72px" radius="var(--bg-radius-chip)" />
-					{/each}
-				</div>
-			{:else if phase === 'error'}
-				<ProblemScreen error={failure} onretry={load} />
-			{:else if conversations.length === 0}
-				{@render emptyInbox('No messages yet')}
-			{:else}
-				<ConversationList {conversations} {activeId} empty={noCurrentMessages} onchange={refresh} />
-			{/if}
-		</aside>
-		<main class="chat">
-			{@render children()}
-		</main>
-	</div>
+	<OtterPullToRefresh onrefresh={pullToReload} disabled={Boolean(activeId)}>
+		<div class="panes">
+			<aside class="inbox" aria-labelledby="inbox-heading">
+				<h2 id="inbox-heading">Messages</h2>
+				{#if hostState.hosting}
+					<div class="automatic"><AutomaticMessagesButton /></div>
+				{/if}
+				{#if phase === 'loading'}
+					<div class="bg-state-fill placeholders" aria-busy="true">
+						{#each [1, 2, 3] as placeholder (placeholder)}
+							<Skeleton height="72px" radius="var(--bg-radius-chip)" />
+						{/each}
+					</div>
+				{:else if phase === 'error'}
+					<ProblemScreen error={failure} onretry={load} />
+				{:else if conversations.length === 0}
+					{@render emptyInbox('No messages yet')}
+				{:else}
+					<ConversationList
+						{conversations}
+						{activeId}
+						empty={noCurrentMessages}
+						onchange={refresh}
+					/>
+				{/if}
+			</aside>
+			<main class="chat">
+				{@render children()}
+			</main>
+		</div>
+	</OtterPullToRefresh>
 </div>
 
 <style>
@@ -107,6 +128,7 @@
 		-webkit-font-smoothing: antialiased;
 	}
 	.screen {
+		--otter-pull-grow: 1;
 		display: flex;
 		flex-direction: column;
 		height: 100dvh;

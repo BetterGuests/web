@@ -35,6 +35,10 @@
 		phase = 'ready';
 	}
 
+	export function refresh() {
+		return fetchInbox();
+	}
+
 	async function load() {
 		phase = 'loading';
 		try {

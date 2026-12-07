@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import type { Stay, Wishlist } from '#lib/stays/types.ts';
 	import { Button, TextField } from '#lib/brand/index.ts';
@@ -29,9 +30,10 @@
 	interface Props {
 		stays: readonly Stay[];
 		loading?: boolean;
+		heading: Snippet;
 	}
 
-	let { stays, loading = false }: Props = $props();
+	let { stays, loading = false, heading }: Props = $props();
 
 	const photosByStay = $derived(
 		Object.fromEntries(stays.map((stay) => [stay.id, stay.cardPhotos[0]]))
@@ -119,6 +121,21 @@
 </script>
 
 <section id="wishlists-list" class="wishlists" aria-label="Wishlists">
+	<header class="head">
+		{@render heading()}
+		{#if !busy && wishlists.items.length > 0}
+			<SelectionControls
+				active={selecting}
+				count={selected.length}
+				total={wishlists.items.length}
+				ontoggle={toggleSelecting}
+				onall={() => (selected = toggleAll(selected, ids))}
+				ondelete={() => {
+					ask([...selected]);
+				}}
+			/>
+		{/if}
+	</header>
 	{#if wishlists.failure && !wishlists.loaded}
 		<ProblemScreen error={wishlists.failure} onretry={refreshWishlists} />
 	{:else if busy}
@@ -135,16 +152,6 @@
 			href="/"
 		/>
 	{:else}
-		<SelectionControls
-			active={selecting}
-			count={selected.length}
-			total={wishlists.items.length}
-			ontoggle={toggleSelecting}
-			onall={() => (selected = toggleAll(selected, ids))}
-			ondelete={() => {
-				ask([...selected]);
-			}}
-		/>
 		<ul class="grid">
 			{#each wishlists.items as list (list.id)}
 				{@const cover = coverOf(list)}
@@ -231,7 +238,15 @@
 	.wishlists {
 		display: flex;
 		flex-direction: column;
-		gap: 20px;
+		gap: 16px;
+	}
+	.head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		min-height: 36px;
 	}
 	.grid {
 		display: grid;

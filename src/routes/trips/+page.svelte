@@ -228,7 +228,7 @@
 			>
 				{@render list(true)}
 			</BottomSheet>
-			{#if sheetStage === 'full' && phase === 'ready'}
+			{#if sheetStage === 'full' && phase === 'ready' && shownTrips.length > 0}
 				<div class="map-pill" style:--dock-clearance="{dockClearance}px">
 					<Button
 						variant="dark"

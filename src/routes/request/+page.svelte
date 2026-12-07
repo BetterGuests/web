@@ -24,6 +24,7 @@
 	import { findOverlapping, findSameStay, isConfirmedTrip } from '#lib/requests/otherTrip.ts';
 	import { datesProblem, isoDay, requestQuery } from '#lib/requests/tripChange.ts';
 	import { keepTrip } from '#lib/requests/tripMemory.ts';
+	import { otterSendOff } from '#lib/otter/sendOff.ts';
 	import type { ErrorMessage } from '#lib/requests/types.ts';
 	import { useListingReturn } from '#lib/stays/listingReturn.ts';
 	import { discountRow } from '#lib/stays/guestDiscount.ts';
@@ -181,6 +182,7 @@
 			});
 			trackConversion('booking_requested');
 			showToast(REQUEST_SENT, { tone: 'info' });
+			otterSendOff();
 			await goto(resolve(tripCardPath({ id: readString(booking, 'id') }) as '/'), {
 				replace: true
 			});

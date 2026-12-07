@@ -7,8 +7,8 @@
 	import { navAlerts, tabBarNav } from '#lib/content/navigation.ts';
 	import { notificationState } from '#lib/notifications/notificationState.svelte.ts';
 
-	const ICON_SIZE = 24;
-	const PHOTO_SIZE = 26;
+	const ICON_SIZE = 22;
+	const PHOTO_SIZE = 22;
 	const HIDDEN_PREFIXES = [
 		'/stays/',
 		'/sign-in',
@@ -65,6 +65,7 @@
 					{:else}
 						<Icon name={tab.icon} size={ICON_SIZE} />
 					{/if}
+					<span class="label">{tab.label}</span>
 					<span class="corner"><NotificationBadge count={alerts[tab.key] ?? 0} /></span>
 				</a>
 			{/each}
@@ -138,10 +139,13 @@
 		cursor: pointer;
 		position: relative;
 		display: flex;
+		flex-direction: column;
 		align-items: center;
 		justify-content: center;
+		gap: 2px;
 		box-sizing: border-box;
-		height: 48px;
+		min-width: 0;
+		height: 52px;
 		padding: 0 2px;
 		border-radius: var(--dock-radius);
 		color: var(--bg-ink);
@@ -151,6 +155,14 @@
 		transition:
 			color var(--motion-base) var(--ease-out),
 			background-color var(--motion-fast) var(--ease-out);
+	}
+	.label {
+		max-width: 100%;
+		overflow: hidden;
+		font-size: 11px;
+		font-weight: 500;
+		line-height: 14px;
+		text-overflow: ellipsis;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.pill {
