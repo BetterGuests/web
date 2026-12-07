@@ -347,6 +347,7 @@
 				<button
 					type="button"
 					class="start-search"
+					data-theme="light"
 					class:returning
 					bind:this={startButton}
 					onclick={startSearch}
@@ -385,6 +386,7 @@
 			{#if expanded}
 				<div
 					class="search-drop morph"
+					data-theme="light"
 					role="presentation"
 					data-search-host
 					onsubmit={submitSearch}
