@@ -5,8 +5,7 @@
 	import { useClerkContext } from 'svelte-clerk';
 	import AgeGate from '#lib/components/AgeGate.svelte';
 	import Dropdown from '#lib/components/Dropdown.svelte';
-	import Logo from '#lib/components/Logo.svelte';
-	import OnboardingStepper from '#lib/components/OnboardingStepper.svelte';
+	import OnboardingShell from '#lib/components/OnboardingShell.svelte';
 	import { Button, OtpInput, TextField } from '#lib/brand/index.ts';
 	import { readAgeGate } from '#lib/auth/age.ts';
 	import {
@@ -185,250 +184,244 @@
 		}}
 	/>
 {:else if stage === 'form' || stage === 'code'}
-	<div class="page">
-		<header class="top"><Logo /></header>
-		<div class="steps"><OnboardingStepper current="join" /></div>
+	<OnboardingShell current="join" align="center">
+		<h1>Become a Better Guests host</h1>
+		<p class="intro">Create your account and start listing properties.</p>
+		<p class="login">
+			Already have an account?
+			<a href={resolve('/sign-in/[...rest]', { rest: '' })}>Log in</a>
+		</p>
 
-		<main class="main">
-			<h1>Become a Better Guests host</h1>
-			<p class="intro">Create your account and start listing properties.</p>
-			<p class="login">
-				Already have an account?
-				<a href={resolve('/sign-in/[...rest]', { rest: '' })}>Log in</a>
-			</p>
-
-			{#if stage === 'form'}
-				<form
-					class="card"
-					bind:this={formElement}
-					onsubmit={(event) => {
-						void createAccount(event);
-					}}
-					novalidate
-				>
-					<section class="group">
-						<h2>Your login and contact information</h2>
-						<p class="hint">
-							Enter the primary contact for your account. We only use this for account updates and
-							support, and it is never shared with travelers.
-						</p>
-						<div class="pair">
-							<TextField
-								label="First name"
-								name="firstName"
-								autocomplete="given-name"
-								error={errors.firstName}
-								bind:value={form.firstName}
-								oninput={() => {
-									clearError('firstName');
-								}}
-							/>
-							<TextField
-								label="Last name"
-								name="lastName"
-								autocomplete="family-name"
-								error={errors.lastName}
-								bind:value={form.lastName}
-								oninput={() => {
-									clearError('lastName');
-								}}
-							/>
-						</div>
-						<TextField
-							label="Email"
-							name="email"
-							type="email"
-							inputmode="email"
-							autocomplete="email"
-							autocapitalize="off"
-							spellcheck="false"
-							error={errors.email}
-							bind:value={form.email}
-							oninput={() => {
-								clearError('email');
-							}}
-						/>
-						<div class="phone">
-							<Dropdown
-								label="Phone country"
-								options={PHONE_COUNTRIES}
-								value={form.phoneCountry}
-								onchange={onPhoneCountry}
-							/>
-							<TextField
-								label={dial ? `Phone number (${dial})` : 'Phone number'}
-								name="phone"
-								type="tel"
-								inputmode="tel"
-								autocomplete="tel-national"
-								error={errors.phone}
-								bind:value={form.phone}
-								oninput={() => {
-									clearError('phone');
-								}}
-							/>
-						</div>
-					</section>
-
-					<section class="group">
-						<h2>Business details</h2>
-						<TextField
-							label="Company name"
-							name="companyName"
-							autocomplete="organization"
-							error={errors.companyName}
-							bind:value={form.companyName}
-							oninput={() => {
-								clearError('companyName');
-							}}
-						/>
-						<div class="select" data-error={errors.propertyCount ? '' : undefined}>
-							<Dropdown
-								label="Number of properties"
-								placeholder="Number of properties"
-								options={PROPERTY_COUNTS}
-								bind:value={form.propertyCount}
-								onchange={() => {
-									clearError('propertyCount');
-								}}
-							/>
-							{#if errors.propertyCount}<p class="error" role="alert">
-									{errors.propertyCount}
-								</p>{/if}
-						</div>
-						<div class="select" data-error={errors.pms ? '' : undefined}>
-							<Dropdown
-								label="Property system"
-								placeholder="PMS software"
-								options={PMS_CHOICES}
-								bind:value={form.pms}
-								onchange={() => {
-									clearError('pms');
-								}}
-							/>
-							{#if errors.pms}<p class="error" role="alert">{errors.pms}</p>{/if}
-						</div>
-						<TextField
-							label="Company website (optional)"
-							name="website"
-							type="url"
-							inputmode="url"
-							autocomplete="url"
-							autocapitalize="off"
-							spellcheck="false"
-							error={errors.website}
-							bind:value={form.website}
-							oninput={() => {
-								clearError('website');
-							}}
-						/>
-					</section>
-
-					<section class="group">
-						<h2>Business address</h2>
-						<TextField
-							label="Street address"
-							name="line1"
-							autocomplete="address-line1"
-							error={errors.line1}
-							bind:value={form.line1}
-							oninput={() => {
-								clearError('line1');
-							}}
-						/>
-						<TextField
-							label="Apt, suite, etc. (optional)"
-							name="line2"
-							autocomplete="address-line2"
-							bind:value={form.line2}
-						/>
-						<div class="pair">
-							<TextField
-								label="City"
-								name="city"
-								autocomplete="address-level2"
-								error={errors.city}
-								bind:value={form.city}
-								oninput={() => {
-									clearError('city');
-								}}
-							/>
-							<TextField
-								label="State"
-								name="region"
-								autocomplete="address-level1"
-								error={errors.region}
-								bind:value={form.region}
-								oninput={() => {
-									clearError('region');
-								}}
-							/>
-						</div>
-						<div class="pair">
-							<TextField
-								label="Zip or postal code"
-								name="postalCode"
-								autocomplete="postal-code"
-								error={errors.postalCode}
-								bind:value={form.postalCode}
-								oninput={() => {
-									clearError('postalCode');
-								}}
-							/>
-							<Dropdown label="Country" options={BUSINESS_COUNTRIES} bind:value={form.country} />
-						</div>
-					</section>
-
-					<p class="legal">
-						By continuing, you agree to the
-						<a href={resolve('/[slug]', { slug: 'terms' })}>Terms and Conditions</a>
-						and acknowledge the
-						<a href={resolve('/[slug]', { slug: 'privacy' })}>Privacy Policy</a>.
-					</p>
-					<Button type="submit" fullWidth loading={busy === 'create' || !ready}>
-						Create account and continue
-					</Button>
-				</form>
-			{:else}
-				<div class="card code">
-					<h2>Confirm your email</h2>
+		{#if stage === 'form'}
+			<form
+				class="card"
+				bind:this={formElement}
+				onsubmit={(event) => {
+					void createAccount(event);
+				}}
+				novalidate
+			>
+				<section class="group">
+					<h2>Your login and contact information</h2>
 					<p class="hint">
-						Code sent to <strong>{maskEmail(form.email.trim().toLowerCase())}</strong>. It expires
-						in
-						{CODE_LIFETIME_MINUTES} minutes.
+						Enter the primary contact for your account. We only use this for account updates and
+						support, and it is never shared with travelers.
 					</p>
-					{#key codeAttempt}
-						<OtpInput
-							autofocus
-							length={CODE_LENGTH}
-							label="Verification code"
-							invalid={wrongCode}
-							disabled={working}
-							bind:value={code}
-							onchange={() => (wrongCode = false)}
-							onComplete={(entered: string) => {
-								void verify(entered);
+					<div class="pair">
+						<TextField
+							label="First name"
+							name="firstName"
+							autocomplete="given-name"
+							error={errors.firstName}
+							bind:value={form.firstName}
+							oninput={() => {
+								clearError('firstName');
 							}}
 						/>
-					{/key}
-					<div class="actions">
-						<Button variant="ghost" size="md" disabled={working} onclick={backToForm}>Back</Button>
-						<Button
-							variant="ghost"
-							size="md"
-							loading={busy === 'resend'}
-							disabled={secondsLeft > 0 || (working && busy !== 'resend')}
-							onclick={() => {
-								void resend();
+						<TextField
+							label="Last name"
+							name="lastName"
+							autocomplete="family-name"
+							error={errors.lastName}
+							bind:value={form.lastName}
+							oninput={() => {
+								clearError('lastName');
 							}}
-						>
-							{secondsLeft > 0 ? `Resend code in ${secondsLeft}s` : 'Resend code'}
-						</Button>
+						/>
 					</div>
+					<TextField
+						label="Email"
+						name="email"
+						type="email"
+						inputmode="email"
+						autocomplete="email"
+						autocapitalize="off"
+						spellcheck="false"
+						error={errors.email}
+						bind:value={form.email}
+						oninput={() => {
+							clearError('email');
+						}}
+					/>
+					<div class="phone">
+						<Dropdown
+							label="Phone country"
+							options={PHONE_COUNTRIES}
+							value={form.phoneCountry}
+							onchange={onPhoneCountry}
+						/>
+						<TextField
+							label={dial ? `Phone number (${dial})` : 'Phone number'}
+							name="phone"
+							type="tel"
+							inputmode="tel"
+							autocomplete="tel-national"
+							error={errors.phone}
+							bind:value={form.phone}
+							oninput={() => {
+								clearError('phone');
+							}}
+						/>
+					</div>
+				</section>
+
+				<section class="group">
+					<h2>Business details</h2>
+					<TextField
+						label="Company name"
+						name="companyName"
+						autocomplete="organization"
+						error={errors.companyName}
+						bind:value={form.companyName}
+						oninput={() => {
+							clearError('companyName');
+						}}
+					/>
+					<div class="select" data-error={errors.propertyCount ? '' : undefined}>
+						<Dropdown
+							label="Number of properties"
+							placeholder="Number of properties"
+							options={PROPERTY_COUNTS}
+							bind:value={form.propertyCount}
+							onchange={() => {
+								clearError('propertyCount');
+							}}
+						/>
+						{#if errors.propertyCount}<p class="error" role="alert">
+								{errors.propertyCount}
+							</p>{/if}
+					</div>
+					<div class="select" data-error={errors.pms ? '' : undefined}>
+						<Dropdown
+							label="Property system"
+							placeholder="PMS software"
+							options={PMS_CHOICES}
+							bind:value={form.pms}
+							onchange={() => {
+								clearError('pms');
+							}}
+						/>
+						{#if errors.pms}<p class="error" role="alert">{errors.pms}</p>{/if}
+					</div>
+					<TextField
+						label="Company website (optional)"
+						name="website"
+						type="url"
+						inputmode="url"
+						autocomplete="url"
+						autocapitalize="off"
+						spellcheck="false"
+						error={errors.website}
+						bind:value={form.website}
+						oninput={() => {
+							clearError('website');
+						}}
+					/>
+				</section>
+
+				<section class="group">
+					<h2>Business address</h2>
+					<TextField
+						label="Street address"
+						name="line1"
+						autocomplete="address-line1"
+						error={errors.line1}
+						bind:value={form.line1}
+						oninput={() => {
+							clearError('line1');
+						}}
+					/>
+					<TextField
+						label="Apt, suite, etc. (optional)"
+						name="line2"
+						autocomplete="address-line2"
+						bind:value={form.line2}
+					/>
+					<div class="pair">
+						<TextField
+							label="City"
+							name="city"
+							autocomplete="address-level2"
+							error={errors.city}
+							bind:value={form.city}
+							oninput={() => {
+								clearError('city');
+							}}
+						/>
+						<TextField
+							label="State"
+							name="region"
+							autocomplete="address-level1"
+							error={errors.region}
+							bind:value={form.region}
+							oninput={() => {
+								clearError('region');
+							}}
+						/>
+					</div>
+					<div class="pair">
+						<TextField
+							label="Zip or postal code"
+							name="postalCode"
+							autocomplete="postal-code"
+							error={errors.postalCode}
+							bind:value={form.postalCode}
+							oninput={() => {
+								clearError('postalCode');
+							}}
+						/>
+						<Dropdown label="Country" options={BUSINESS_COUNTRIES} bind:value={form.country} />
+					</div>
+				</section>
+
+				<p class="legal">
+					By continuing, you agree to the
+					<a href={resolve('/[slug]', { slug: 'terms' })}>Terms and Conditions</a>
+					and acknowledge the
+					<a href={resolve('/[slug]', { slug: 'privacy' })}>Privacy Policy</a>.
+				</p>
+				<Button type="submit" fullWidth loading={busy === 'create' || !ready}>
+					Create account and continue
+				</Button>
+			</form>
+		{:else}
+			<div class="card code">
+				<h2>Confirm your email</h2>
+				<p class="hint">
+					Code sent to <strong>{maskEmail(form.email.trim().toLowerCase())}</strong>. It expires in
+					{CODE_LIFETIME_MINUTES} minutes.
+				</p>
+				{#key codeAttempt}
+					<OtpInput
+						autofocus
+						length={CODE_LENGTH}
+						label="Verification code"
+						invalid={wrongCode}
+						disabled={working}
+						bind:value={code}
+						onchange={() => (wrongCode = false)}
+						onComplete={(entered: string) => {
+							void verify(entered);
+						}}
+					/>
+				{/key}
+				<div class="actions">
+					<Button variant="ghost" size="md" disabled={working} onclick={backToForm}>Back</Button>
+					<Button
+						variant="ghost"
+						size="md"
+						loading={busy === 'resend'}
+						disabled={secondsLeft > 0 || (working && busy !== 'resend')}
+						onclick={() => {
+							void resend();
+						}}
+					>
+						{secondsLeft > 0 ? `Resend code in ${secondsLeft}s` : 'Resend code'}
+					</Button>
 				</div>
-			{/if}
-		</main>
-	</div>
+			</div>
+		{/if}
+	</OnboardingShell>
 {/if}
 
 <style>
@@ -439,28 +432,8 @@
 		font-family: var(--bg-sans);
 		-webkit-font-smoothing: antialiased;
 	}
-	.page {
-		min-height: 100dvh;
-		padding: 0 var(--bg-page-x) 128px;
-	}
-	.top {
-		display: flex;
-		align-items: center;
-		height: 72px;
-	}
-	.steps {
-		max-width: 720px;
-		margin: 8px auto 0;
-	}
-	.main {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		max-width: 560px;
-		margin: 32px auto 0;
-	}
 	h1 {
-		margin: 0;
+		margin: 0 0 -20px;
 		align-self: flex-start;
 		font-size: clamp(32px, 6vw, 48px);
 		font-weight: 600;
@@ -469,13 +442,13 @@
 	}
 	.intro {
 		align-self: flex-start;
-		margin: 12px 0 0;
+		margin: 12px 0 -20px;
 		color: var(--bg-ink-2);
 		font-size: 16px;
 		line-height: 1.45;
 	}
 	.login {
-		margin: 20px 0 16px;
+		margin: 20px 0 -4px;
 		font-size: 14px;
 	}
 	.login a,

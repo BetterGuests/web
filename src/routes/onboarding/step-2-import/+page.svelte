@@ -5,8 +5,7 @@
 	import { failureOf } from '#lib/api/api.ts';
 	import { isPmsConnected } from '#lib/api/hostBilling.ts';
 	import { Button, Skeleton } from '#lib/brand/index.ts';
-	import Logo from '#lib/components/Logo.svelte';
-	import OnboardingStepper from '#lib/components/OnboardingStepper.svelte';
+	import OnboardingShell from '#lib/components/OnboardingShell.svelte';
 	import PmsAgentPrompt from '#lib/components/PmsAgentPrompt.svelte';
 	import PmsImportOverlay from '#lib/components/PmsImportOverlay.svelte';
 	import PmsPrompt from '#lib/components/PmsPrompt.svelte';
@@ -59,28 +58,23 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<div class="page">
-	<header class="top"><Logo /></header>
-	<div class="steps"><OnboardingStepper current="import" /></div>
-
-	<main class="main">
-		{#if loading}
-			<Skeleton height="220px" radius="var(--bg-radius-card)" />
-		{:else if failed}
-			<RetryCard message="We could not load this step." busy={false} onretry={load} />
-		{:else}
-			<h1>Connect your property system</h1>
-			<p class="intro">Import your places, or skip this and add them yourself.</p>
-			<PmsPrompt framed headed={false} onimported={refreshConnected} />
-			<PmsAgentPrompt />
-			<div class="actions">
-				<Button variant={connected ? 'primary' : 'secondary'} href={resolve(NEXT_PATH as '/')}>
-					{connected ? 'Continue' : 'Skip for now'}
-				</Button>
-			</div>
-		{/if}
-	</main>
-</div>
+<OnboardingShell current="import">
+	{#if loading}
+		<Skeleton height="220px" radius="var(--bg-radius-card)" />
+	{:else if failed}
+		<RetryCard message="We could not load this step." busy={false} onretry={load} />
+	{:else}
+		<h1>Connect your property system</h1>
+		<p class="intro">Import your places, or skip this and add them yourself.</p>
+		<PmsPrompt framed headed={false} onimported={refreshConnected} />
+		<PmsAgentPrompt />
+		<div class="actions">
+			<Button variant={connected ? 'primary' : 'secondary'} href={resolve(NEXT_PATH as '/')}>
+				{connected ? 'Continue' : 'Skip for now'}
+			</Button>
+		</div>
+	{/if}
+</OnboardingShell>
 
 {#if signedIn}
 	<PmsImportOverlay
@@ -98,26 +92,6 @@
 		color: var(--bg-ink);
 		font-family: var(--bg-sans);
 		-webkit-font-smoothing: antialiased;
-	}
-	.page {
-		min-height: 100dvh;
-		padding: 0 var(--bg-page-x) 128px;
-	}
-	.top {
-		display: flex;
-		align-items: center;
-		height: 72px;
-	}
-	.steps {
-		max-width: 720px;
-		margin: 8px auto 0;
-	}
-	.main {
-		display: flex;
-		flex-direction: column;
-		gap: 20px;
-		max-width: 560px;
-		margin: 32px auto 0;
 	}
 	h1 {
 		margin: 0;

@@ -7,9 +7,9 @@
 	import { cardExpiry, cardLabel } from '#lib/billing/card.ts';
 	import { Button, Skeleton } from '#lib/brand/index.ts';
 	import CardSetupForm from '#lib/components/CardSetupForm.svelte';
-	import Logo from '#lib/components/Logo.svelte';
-	import OnboardingStepper from '#lib/components/OnboardingStepper.svelte';
+	import OnboardingShell from '#lib/components/OnboardingShell.svelte';
 	import RetryCard from '#lib/components/RetryCard.svelte';
+	import SparkBurst from '#lib/components/SparkBurst.svelte';
 
 	const UNAUTHORIZED = 401;
 	const JOIN_PATH = '/onboarding/step-1-join';
@@ -18,6 +18,7 @@
 	let failed = $state(false);
 	let billing = $state<HostBilling | null>(null);
 	let changing = $state(false);
+	let celebrating = $state(false);
 	let donePath = $state('/messages');
 
 	async function load() {
@@ -41,6 +42,7 @@
 	function cardSaved(saved: HostBilling) {
 		billing = saved;
 		changing = false;
+		celebrating = true;
 	}
 
 	onMount(() => {
@@ -53,43 +55,43 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<div class="page">
-	<header class="top"><Logo /></header>
-	<div class="steps"><OnboardingStepper current="subscribe" /></div>
-
-	<main class="main">
-		{#if loading}
-			<Skeleton height="220px" radius="var(--bg-radius-card)" />
-		{:else if failed}
-			<RetryCard message="We could not load this step." busy={false} onretry={load} />
-		{:else}
-			<h1>Add a card</h1>
-			<p class="intro">We charge 10% + 30¢ to this card when a booking confirms.</p>
-			<section class="card">
-				{#if billing?.hasCard && billing.card && !changing}
-					<div class="saved">
-						<strong>{cardLabel(billing.card)}</strong>
-						<span>Expires {cardExpiry(billing.card)}</span>
-					</div>
-					{#if billing.onHold}
-						<p class="error" role="alert">
-							A booking fee did not go through. New bookings are paused until you update your card.
-						</p>
-					{/if}
-					<div class="actions">
-						<Button variant="ghost" onclick={() => (changing = true)}>Change card</Button>
-						<Button href={resolve(donePath as '/')}>Finish</Button>
-					</div>
-				{:else}
-					<CardSetupForm onsaved={cardSaved} />
-					{#if changing}
-						<Button variant="ghost" onclick={() => (changing = false)}>Back</Button>
-					{/if}
+<OnboardingShell current="subscribe">
+	{#if loading}
+		<Skeleton height="220px" radius="var(--bg-radius-card)" />
+	{:else if failed}
+		<RetryCard message="We could not load this step." busy={false} onretry={load} />
+	{:else}
+		<h1>Add a card</h1>
+		<p class="intro">We charge 10% + 30¢ to this card when a booking confirms.</p>
+		<section class="card">
+			{#if billing?.hasCard && billing.card && !changing}
+				<div class="saved">
+					{#if celebrating}<SparkBurst />{/if}
+					<svg class="tick" class:draw={celebrating} viewBox="0 0 48 48" aria-hidden="true">
+						<circle cx="24" cy="24" r="21" />
+						<path d="m15 25 6 6 12-13" pathLength="1" />
+					</svg>
+					<strong>{cardLabel(billing.card)}</strong>
+					<span>Expires {cardExpiry(billing.card)}</span>
+				</div>
+				{#if billing.onHold}
+					<p class="error" role="alert">
+						A booking fee did not go through. New bookings are paused until you update your card.
+					</p>
 				{/if}
-			</section>
-		{/if}
-	</main>
-</div>
+				<div class="actions">
+					<Button variant="ghost" onclick={() => (changing = true)}>Change card</Button>
+					<Button href={resolve(donePath as '/')}>Finish</Button>
+				</div>
+			{:else}
+				<CardSetupForm onsaved={cardSaved} />
+				{#if changing}
+					<Button variant="ghost" onclick={() => (changing = false)}>Back</Button>
+				{/if}
+			{/if}
+		</section>
+	{/if}
+</OnboardingShell>
 
 <style>
 	:global(body) {
@@ -98,26 +100,6 @@
 		color: var(--bg-ink);
 		font-family: var(--bg-sans);
 		-webkit-font-smoothing: antialiased;
-	}
-	.page {
-		min-height: 100dvh;
-		padding: 0 var(--bg-page-x) 128px;
-	}
-	.top {
-		display: flex;
-		align-items: center;
-		height: 72px;
-	}
-	.steps {
-		max-width: 720px;
-		margin: 8px auto 0;
-	}
-	.main {
-		display: flex;
-		flex-direction: column;
-		gap: 20px;
-		max-width: 560px;
-		margin: 32px auto 0;
 	}
 	h1 {
 		margin: 0;
@@ -143,9 +125,33 @@
 		background: var(--bg-card);
 	}
 	.saved {
+		position: relative;
 		display: flex;
 		flex-direction: column;
+		align-items: center;
 		gap: 4px;
+		text-align: center;
+	}
+	.tick {
+		width: 56px;
+		height: 56px;
+		margin-bottom: 8px;
+		fill: none;
+		stroke: var(--bg-accent);
+		stroke-width: 3;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.draw path {
+			stroke-dasharray: 1;
+			animation: draw 420ms 160ms ease-out backwards;
+		}
+	}
+	@keyframes draw {
+		from {
+			stroke-dashoffset: 1;
+		}
 	}
 	.saved span {
 		color: var(--bg-ink-2);
