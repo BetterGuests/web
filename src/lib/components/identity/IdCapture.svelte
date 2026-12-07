@@ -497,7 +497,7 @@
 		background: var(--bg-card);
 		color: var(--bg-ink);
 	}
-	:global(body:has(dialog.camera[open])) {
+	:global(html:has(dialog.camera[open])) {
 		overflow: hidden;
 	}
 	.sr-only {

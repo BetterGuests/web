@@ -740,11 +740,11 @@
 	});
 
 	function mapPadding() {
-		const sheetStage = trayStage === 'full' ? 'half' : trayStage;
+		// Fixed at the half stage: the sheet slides over the globe instead of resizing it.
 		return {
 			left: 0,
 			top: narrow ? barHeight : 0,
-			bottom: narrow ? Math.max(0, viewportHeight - stageTops[sheetStage]) : 0
+			bottom: narrow ? Math.max(0, viewportHeight - stageTops.half) : 0
 		};
 	}
 

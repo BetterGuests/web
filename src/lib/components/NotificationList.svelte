@@ -127,6 +127,7 @@
 		color: var(--bg-ink);
 		font: inherit;
 		text-align: left;
+		overflow-wrap: anywhere;
 		cursor: pointer;
 	}
 	button.unread::after {

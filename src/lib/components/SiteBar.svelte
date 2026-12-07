@@ -21,6 +21,7 @@
 	import ProfileMenu from '#lib/components/ProfileMenu.svelte';
 	import { notificationState } from '#lib/notifications/notificationState.svelte.ts';
 	import NotificationBadge from '#lib/components/NotificationBadge.svelte';
+	import BorderBeam from '#lib/components/BorderBeam.svelte';
 	import SearchBar from '#lib/components/SearchBar.svelte';
 	import SearchGoo from '#lib/components/SearchGoo.svelte';
 	import SearchSheet from '#lib/components/SearchSheet.svelte';
@@ -364,6 +365,7 @@
 						<Icon name="search" size="lh" />
 						<span>{startLabel}</span>
 					{/if}
+					{#if !expanded && !(searchHidden && !mobile)}<BorderBeam />{/if}
 				</button>
 				{#if (onfilters !== undefined || (onclear && hasSearch)) && !expanded}
 					<div class="search-extras">
@@ -841,6 +843,7 @@
 		translate: 0 -12px;
 	}
 	.start-search {
+		position: relative;
 		display: flex;
 		align-items: center;
 		justify-content: center;

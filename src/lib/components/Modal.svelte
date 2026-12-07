@@ -2,7 +2,8 @@
 	import { watchKeyboardInset } from '#lib/ui/keyboardInset.ts';
 	import { showDialog } from '#lib/ui/showDialog.ts';
 	import CloseButton from '#lib/brand/components/CloseButton.svelte';
-	import type { Snippet } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
+	import { cssMs, prefersReducedMotion } from '#lib/ui/motion.ts';
 	import Icon from '#lib/components/Icon.svelte';
 
 	interface Props {
@@ -15,6 +16,8 @@
 		compact?: boolean;
 		confirm?: boolean;
 		even?: boolean;
+		/** Size the phone sheet to its content. Changing it while open glides to the new height. */
+		hug?: boolean;
 		backReplacesClose?: boolean;
 		children: Snippet;
 		footer?: Snippet;
@@ -33,6 +36,7 @@
 		compact = false,
 		confirm = false,
 		even = false,
+		hug = false,
 		backReplacesClose = false,
 		children,
 		footer,
@@ -60,6 +64,24 @@
 			target.style.removeProperty('--keyboard-inset');
 		};
 	});
+
+	let wasHugging: boolean | undefined;
+
+	$effect.pre(() => {
+		const changed = wasHugging !== undefined && wasHugging !== hug;
+		wasHugging = hug;
+		if (changed && dialog?.open) void glideFrom(dialog, dialog.offsetHeight);
+	});
+
+	async function glideFrom(target: HTMLDialogElement, from: number) {
+		await tick();
+		const to = target.offsetHeight;
+		if (!target.open || from === to || prefersReducedMotion()) return;
+		target.animate([{ height: `${from}px` }, { height: `${to}px` }], {
+			duration: cssMs('--spring-sheet-time', 400),
+			easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)'
+		});
+	}
 
 	const PULL_TO_CLOSE = 96;
 	let pullStart: number | null = null;
@@ -139,6 +161,7 @@
 	class:compact
 	class:confirm
 	class:even
+	class:hug
 	class:grab={!narrow}
 	class:solo-back={backReplacesClose && !!onback}
 	aria-label={title}
@@ -180,7 +203,8 @@
 </dialog>
 
 <style>
-	:global(body:has(dialog.modal[open])) {
+	/* On html, not body: html has its own overflow-x, so a lock on body never reaches the page. */
+	:global(html:has(dialog.modal[open])) {
 		overflow: hidden;
 	}
 
@@ -293,8 +317,8 @@
 	.body {
 		flex: 1 1 auto;
 		padding: 24px 28px 32px;
-		overflow-y: auto;
-		overscroll-behavior: contain;
+		overflow: hidden auto;
+		overscroll-behavior: none;
 	}
 	.foot {
 		flex: 0 0 auto;
@@ -435,6 +459,10 @@
 			max-height: none;
 			margin: auto 0 0;
 			border-radius: var(--bg-radius-sheet) var(--bg-radius-sheet) 0 0;
+		}
+		.modal.hug:not(.narrow) {
+			height: fit-content;
+			max-height: 94dvh;
 		}
 		.modal.narrow {
 			width: min(568px, calc(100% - 32px));

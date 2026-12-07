@@ -231,6 +231,11 @@
 		display: flex;
 		width: 100%;
 	}
+	.full .label {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
 
 	@media (hover: hover) {
 		.secondary:not(:disabled):not([aria-disabled]):hover {
