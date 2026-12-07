@@ -19,13 +19,14 @@
 	const OTTER_MAX = 190;
 	const OTTER_SHARE = 0.54;
 	const OTTER_SINK = 0.08;
+	const GRIP_PHASE = 0;
 	const OTTER_MARGIN = 0.26;
 	const DUST = [-1, -0.7, -0.42, -0.18, 0.2, 0.45, 0.72, 1];
 
 	let phase = $state<'idle' | 'waiting' | 'playing' | 'done'>('idle');
-	let screen = $state(0);
-	let pullAt = $state(0);
-	let thud = $state(false);
+	let pull = $state(0);
+	let landed = $state(false);
+	let headHeight = $state(0);
 	const staged = $derived(phase === 'waiting' || phase === 'playing');
 
 	function pinnedInPlace(node: HTMLElement): boolean {
@@ -39,10 +40,9 @@
 	}
 
 	function otterShow(stage: HTMLElement) {
-		const body = stage.querySelector<HTMLElement>('.compare-body');
 		const canvas = document.createElement('canvas');
 		const context = canvas.getContext('2d');
-		if (!body || !context || prefersReducedMotion()) return;
+		if (!context || prefersReducedMotion()) return;
 		canvas.setAttribute('aria-hidden', 'true');
 		canvas.style.cssText = 'position:fixed;top:0;left:0;z-index:70;pointer-events:none';
 		phase = 'waiting';
@@ -60,7 +60,7 @@
 			canvas.width = canvas.height = Math.round(size * window.devicePixelRatio);
 			document.body.append(canvas);
 			let started: number | undefined;
-			let held = 0;
+			const reach = (drawOtter(context, 'drag', GRIP_PHASE) - 0.5) * size;
 			const tick = (now: number) => {
 				started ??= now;
 				const box = stage.getBoundingClientRect();
@@ -68,11 +68,11 @@
 				const keep = size * OTTER_MARGIN;
 				const beside = (edge: number) =>
 					(Math.min(Math.max(edge, keep), viewportWidth - keep) - box.left) / box.width;
-				pullAt = beside(box.left);
 				const scene = sceneAt(now - started, {
 					left: (-size / 2 - box.left) / box.width,
 					right: (viewportWidth + size / 2 - box.left) / box.width,
-					pull: pullAt,
+					grab: reach / box.width,
+					release: 0.5 + reach / box.width,
 					taunt: beside(box.right)
 				});
 				if (scene.done) {
@@ -82,14 +82,11 @@
 				}
 				const top = box.bottom - size * (1 - OTTER_SINK);
 				const left = box.left + scene.at * box.width - size / 2;
-				canvas.style.transform = `translate(${left}px, ${top}px)`;
-				const hands = top + drawOtter(context, scene.move, scene.cycle) * size;
-				const sheet = body.getBoundingClientRect();
-				if (scene.pulling) {
-					held = Math.max(held, Math.min(sheet.height, hands - sheet.top));
-				}
-				screen = held + (sheet.height - held) * scene.drop;
-				thud = scene.drop === 1;
+				const flip = scene.mirrored ? ' scaleX(-1)' : '';
+				canvas.style.transform = `translate(${left}px, ${top}px)${flip}`;
+				drawOtter(context, scene.move, scene.cycle);
+				pull = scene.pull;
+				landed = scene.landed;
 				frame = requestAnimationFrame(tick);
 			};
 			frame = requestAnimationFrame(tick);
@@ -123,15 +120,22 @@
 </script>
 
 <div class="stage" {@attach otterShow}>
-	<div class="compare" class:thud aria-label="Price compared with Airbnb">
-		<p class="compare-head" class:unlit={staged} class:lit={phase === 'done'}>
+	<div class="compare" class:thud={landed} aria-label="Price compared with Airbnb">
+		<p
+			bind:offsetHeight={headHeight}
+			class="compare-head"
+			class:unlit={staged && !landed}
+			class:lit={landed}
+		>
 			<span>You'll save <strong>{formatUsd(extra)}</strong> by booking with BetterGuests</span>
 		</p>
-		<div class="compare-body" class:staged style:--screen="{screen}px">
+		<div class="compare-body" class:staged style:--pull={pull} style:--head="{headHeight}px">
 			<div class="compare-col ours">
-				<Logo linked={false} size={18} />
-				<span class="compare-price">{formatUsd(charge)}</span>
-				<span class="compare-pill best">Best price</span>
+				<div class="ours-content">
+					<Logo linked={false} size={18} />
+					<span class="compare-price">{formatUsd(charge)}</span>
+					<span class="compare-pill best">Best price</span>
+				</div>
 			</div>
 			<!-- eslint-disable svelte/no-navigation-without-resolve -->
 			<a
@@ -148,8 +152,8 @@
 			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		</div>
 	</div>
-	{#if thud && phase === 'playing'}
-		<div class="dust" aria-hidden="true" style:left="{pullAt * 100}%">
+	{#if landed && phase === 'playing'}
+		<div class="dust" aria-hidden="true">
 			{#each DUST as spread (spread)}
 				<span style:--spread={spread}></span>
 			{/each}
@@ -181,11 +185,11 @@
 		overflow: hidden;
 	}
 	.compare-head.unlit {
-		background: transparent;
-		color: var(--bg-ink-2);
+		opacity: 0;
+		pointer-events: none;
 	}
 	.compare-head.lit {
-		animation: light-up 600ms ease-out;
+		animation: fade-in 600ms ease-out;
 	}
 	.compare-head.lit::after {
 		content: '';
@@ -201,10 +205,9 @@
 		animation: shine 1100ms ease-in-out 600ms forwards;
 		pointer-events: none;
 	}
-	@keyframes light-up {
+	@keyframes fade-in {
 		from {
-			background: transparent;
-			color: var(--bg-ink-2);
+			opacity: 0;
 		}
 	}
 	@keyframes shine {
@@ -220,7 +223,14 @@
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		height: fit-content;
 	}
-	.compare-col {
+	.compare-head.unlit + .compare-body {
+		translate: 0 calc(var(--head) / -2);
+	}
+	.thud .compare-body {
+		transition: translate 600ms ease-out;
+	}
+	.compare-col,
+	.ours-content {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
@@ -229,6 +239,16 @@
 		height: 100%;
 		box-sizing: border-box;
 		min-width: 0;
+		padding: 16px 8px;
+		container-type: inline-size;
+	}
+	.compare-col.ours {
+		padding: 0;
+		overflow: hidden;
+		container-type: normal;
+	}
+	.ours-content {
+		width: 100%;
 		padding: 16px 8px;
 		container-type: inline-size;
 	}
@@ -244,20 +264,29 @@
 		white-space: nowrap;
 	}
 	.staged {
-		overflow: hidden;
+		container-type: inline-size;
+		grid-template-columns: calc(var(--pull) * 50%) minmax(0, 1fr);
 	}
 	.staged .ours {
 		position: relative;
+		align-items: flex-end;
 		background: var(--bg-card);
-		transform: translateY(calc(var(--screen) - 100%));
+	}
+	.staged .ours-content {
+		flex: none;
+		width: 50cqi;
 	}
 	.staged .ours::after {
 		content: '';
 		position: absolute;
-		inset: auto 0 0;
-		height: 5px;
+		inset: 0 0 0 auto;
+		width: 5px;
 		border-radius: 999px;
 		background: var(--bg-ink-2);
+		opacity: min(1, var(--pull) * 20);
+	}
+	.thud .staged .ours::after {
+		display: none;
 	}
 	.compare.thud {
 		animation: thud 280ms ease-out;
@@ -276,6 +305,7 @@
 	.dust {
 		position: absolute;
 		bottom: 0;
+		left: 50%;
 		pointer-events: none;
 	}
 	.dust span {

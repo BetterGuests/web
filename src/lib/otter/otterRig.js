@@ -400,34 +400,36 @@ function crawl(P, t) {
 	P.tailWave = 0.5;
 	P.tailPhase = q;
 }
-function yank(P, t) {
-	let tug = spline(t, 0, 0, 0.16, 0, 0.36, 0.4, 0.48, 0.34, 0.68, 0.76, 0.78, 0.7, 1, 1);
-	let strain = pulse(t, 0.16, 0.2) + pulse(t, 0.48, 0.2) + pulse(t, 0.78, 0.22);
-	P.hip[1] += 22 * tug;
-	P.rise += 14 * tug;
-	P.sy = 1 + 0.05 * (1 - tug) - 0.03 * strain;
-	P.pitch = -0.14 * (1 - tug) + 0.12 * tug;
-	P.gaze = [0, -1 + 1.6 * tug];
+function drag(P, t) {
+	let q = t * TAU,
+		step = sin(q),
+		strain = Math.abs(cos(q));
+	P.hip[1] += 12 + 5 * strain;
+	P.rise += 8;
+	P.lean -= 14;
+	P.headX -= 4;
+	P.yaw = 0.55;
+	P.pitch = 0.06;
+	P.gaze = [0.6, 0];
+	P.stride = [20 * step, -20 * step];
+	P.lift = [14 * Math.max(0, cos(q)), 14 * Math.max(0, -cos(q))];
 	[-1, 1].forEach((s, i) => {
 		P.arms[i] = {
-			wrist: [s < 0 ? 66 : 84, lerp(s < 0 ? -72 : -108, 34, tug)],
+			wrist: [s < 0 ? 74 : 96, s < 0 ? -14 : -34],
 			bend: s < 0 ? 24 : 14,
-			angle: lerp(2.3, 1.5, tug),
+			angle: 1.8,
 			front: true,
 			overHead: false,
 			rooted: true,
 			hand: 'grip'
 		};
 	});
-	P.yaw = 0.55;
-	P.headX += 10;
-	P.lean += 8;
 	P.browTilt = -0.35;
 	P.brow = [-2, -2];
-	P.mouth = 0.45 * strain;
-	P.tailSwish = 16 * strain;
+	P.mouth = 0.35 * strain;
+	P.tailSwish = 16 * step;
 }
-const motions = { idle, laugh, yank, tease, scurry, crawl };
+const motions = { idle, laugh, drag, tease, scurry, crawl };
 function pose(m, t) {
 	let P = basePose(t),
 		K = (...k) => spline(t, ...k);
@@ -1645,5 +1647,5 @@ export function drawOtter(context, m, t) {
 	S.hands = geo.map((G) => G.wrist);
 	effects(m, t, S);
 	c.restore();
-	return ((S.hands[0][1] + S.hands[1][1]) / 2 - VIEW.y) / VIEW.size;
+	return ((S.hands[0][0] + S.hands[1][0]) / 2 - VIEW.x) / VIEW.size;
 }
