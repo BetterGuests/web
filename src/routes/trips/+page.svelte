@@ -341,6 +341,9 @@
 		flex-direction: column;
 		gap: 20px;
 		min-width: 0;
+		/* Room inside the scroller so card shadows are not clipped at its edges. */
+		padding: 8px 12px 28px;
+		margin: -8px -12px 0;
 	}
 	.nudges {
 		display: grid;

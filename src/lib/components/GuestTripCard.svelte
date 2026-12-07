@@ -8,6 +8,7 @@
 	import ReportButton from '#lib/components/ReportButton.svelte';
 	import StayCancellation from '#lib/components/StayCancellation.svelte';
 	import TripCard from '#lib/components/TripCard.svelte';
+	import TripTimeline from '#lib/components/TripTimeline.svelte';
 	import { CHECKED_IN, REQUEST_CANCELLED } from '#lib/trips/notices.ts';
 	import { tripCard } from '#lib/trips/tripCard.ts';
 	import { useTripDetails } from '#lib/trips/tripDetails.svelte.ts';
@@ -77,7 +78,14 @@
 			messaging = false;
 		}
 	}
+	const showTimeline = $derived(
+		details.stay !== null &&
+			details.stay.phase !== 'awaiting_confirmation' &&
+			details.stay.phase !== 'cancelled'
+	);
 </script>
+
+{#if showTimeline && details.stay}<TripTimeline stay={details.stay} />{/if}
 
 <TripCard
 	{booking}
