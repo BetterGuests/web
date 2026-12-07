@@ -415,6 +415,7 @@ function yank(P, t) {
 			angle: lerp(2.3, 1.5, tug),
 			front: true,
 			overHead: false,
+			rooted: true,
 			hand: 'grip'
 		};
 	});
@@ -1105,7 +1106,8 @@ function drawPoint(G) {
 function drawArm(G) {
 	if (G.A.front) {
 		taperedEdges(G.shoulder, G.control, G.wrist, 12.5, 0.26);
-		limb(quadPoints(G.shoulder, G.control, G.wrist, 0.12, 1), fur, 25);
+		if (G.A.rooted) path(quadPoints(G.shoulder, G.control, G.wrist, 0, 1), null, fur, 25);
+		else limb(quadPoints(G.shoulder, G.control, G.wrist, 0.12, 1), fur, 25);
 	}
 }
 
@@ -1636,7 +1638,8 @@ export function drawOtter(context, m, t) {
 		drawArm(G);
 		drawHand(G, S);
 	};
-	geo.filter((G) => !G.A.overHead).forEach(arms);
+	let farArmFirst = geo.every((G) => G.A.rooted) ? [...geo].reverse() : geo;
+	farArmFirst.filter((G) => !G.A.overHead).forEach(arms);
 	at(S.head, S.tilt, () => drawFace(S, sway));
 	geo.filter((G) => G.A.overHead).forEach(arms);
 	S.hands = geo.map((G) => G.wrist);
