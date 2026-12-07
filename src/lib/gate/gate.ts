@@ -4,6 +4,9 @@ import { SSO_CALLBACK_PATH } from '#lib/auth/paths.ts';
 export const EARLY_ACCESS_PATH = '/early-access';
 export const OAUTH_CONSENT_PATH = '/oauth/consent';
 
+/** The game is open to everyone, so people can play while they wait for launch. */
+export const PLAY_PATH = '/play';
+
 const OPEN_SETTING = 'off';
 const LISTING_PATH = /^\/stays\/[^/]+$/;
 
@@ -17,6 +20,7 @@ export function isOpenWhileLocked(pathname: string): boolean {
 		pathname === EARLY_ACCESS_PATH ||
 		pathname === SSO_CALLBACK_PATH ||
 		pathname === OAUTH_CONSENT_PATH ||
+		pathname === PLAY_PATH ||
 		pages[pathname.slice(1)]?.legal === true
 	);
 }

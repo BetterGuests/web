@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import NotFound from '#lib/components/NotFound.svelte';
+	import ArcadeGame from '#lib/components/ArcadeGame.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { problemFor } from '#lib/content/errorKinds.ts';
 
@@ -14,7 +14,7 @@
 
 <main>
 	{#if status === 404}
-		<NotFound />
+		<ArcadeGame lost />
 	{:else}
 		<ProblemScreen error={{ status }} />
 	{/if}
