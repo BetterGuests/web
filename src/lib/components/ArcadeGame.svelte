@@ -40,6 +40,7 @@
 			const { startGame } = await import('#lib/arcade/game.ts');
 			const started = await startGame(canvas, {
 				lost,
+				join: lost ? null : inviteCode(),
 				touch: matchMedia('(pointer: coarse)').matches,
 				calm: matchMedia('(prefers-reduced-motion: reduce)').matches,
 				onScreen: (screen) => {
@@ -65,6 +66,11 @@
 			game?.destroy();
 		};
 	});
+
+	function inviteCode(): string | null {
+		const code = new URLSearchParams(location.search).get('join')?.toUpperCase() ?? '';
+		return /^[A-Z0-9]{6}$/.test(code) ? code : null;
+	}
 
 	function send(next: Partial<Pad>) {
 		held = { ...held, ...next };

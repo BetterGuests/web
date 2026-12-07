@@ -7,6 +7,11 @@ export const OAUTH_CONSENT_PATH = '/oauth/consent';
 /** The game is open to everyone, so people can play while they wait for launch. */
 export const PLAY_PATH = '/play';
 
+/** The game page, and the rooms where two online players find each other. */
+export function isPlayPath(pathname: string): boolean {
+	return pathname === PLAY_PATH || /^\/play\/rooms(?:\/[A-Z0-9]+)?$/.test(pathname);
+}
+
 const OPEN_SETTING = 'off';
 const LISTING_PATH = /^\/stays\/[^/]+$/;
 
@@ -20,7 +25,7 @@ export function isOpenWhileLocked(pathname: string): boolean {
 		pathname === EARLY_ACCESS_PATH ||
 		pathname === SSO_CALLBACK_PATH ||
 		pathname === OAUTH_CONSENT_PATH ||
-		pathname === PLAY_PATH ||
+		isPlayPath(pathname) ||
 		pages[pathname.slice(1)]?.legal === true
 	);
 }

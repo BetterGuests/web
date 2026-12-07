@@ -1,12 +1,19 @@
-import { emptyPad, ISLAND_HALF, type Fight, type Pad } from './rules.ts';
+import { emptyPad, ISLAND_HALF, type Fight, type Fighter, type Pad } from './rules.ts';
 
-export function createCpu(index: 0 | 1, skill: number, random: () => number = Math.random) {
+/** The nearest rival still in the fight. */
+function pickFoe(fight: Fight, me: Fighter): Fighter | undefined {
+	const gap = (f: Fighter) => Math.abs(f.x - me.x) + Math.abs(f.y - me.y) + (f.out > 0 ? 1000 : 0);
+	return fight.fighters.filter((f) => f !== me && f.lives > 0).sort((a, b) => gap(a) - gap(b))[0];
+}
+
+export function createCpu(index: number, skill: number, random: () => number = Math.random) {
 	let held = emptyPad();
 	let wait = 0;
 
 	return (fight: Fight): Pad => {
 		const me = fight.fighters[index];
-		const foe = fight.fighters[index === 0 ? 1 : 0];
+		if (!me) return held;
+		const foe = pickFoe(fight, me);
 		held.jump = held.attack = held.special = false;
 
 		const offStage = Math.abs(me.x) > ISLAND_HALF;
@@ -28,7 +35,7 @@ export function createCpu(index: 0 | 1, skill: number, random: () => number = Ma
 		if (wait-- > 0) return held;
 		wait = Math.round((1 - skill) * 22 + 5 + random() * 8);
 		held = emptyPad();
-		if (foe.out > 0 || foe.lives <= 0) {
+		if (!foe || foe.out > 0) {
 			if (Math.abs(me.x) > 30) held[me.x > 0 ? 'left' : 'right'] = true;
 			return held;
 		}
