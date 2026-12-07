@@ -4,6 +4,7 @@ import { ORIGIN_X, ORIGIN_Y, SIZE, drawPuppet, pictureCanvas } from './puppet.ts
 import {
 	EDGE,
 	LIVES,
+	ORB_RADIUS,
 	emptyPad,
 	newFight,
 	stepFight,
@@ -20,13 +21,12 @@ export type Screen = 'title' | 'pick' | 'ready' | 'fight' | 'paused' | 'over';
 
 const CAST: readonly FighterId[] = ['otter', 'beaver', 'raccoon', 'flamingo'];
 const BLURBS: Readonly<Record<FighterId, string>> = {
-	otter: 'UNFAIRLY STRONG',
+	otter: 'SPEEDY ALL-ROUNDER',
 	beaver: 'TOUGH AND HEAVY',
 	raccoon: 'QUICK AND SNEAKY',
 	flamingo: 'HIGH JUMPS, LONG REACH'
 };
 const SKILLS = [0.12, 0.35, 0.55];
-/** The boss otter hits so hard that it has to think slowly to be beatable. */
 const BOSS_SKILL = 0.15;
 const TICK_MS = 1000 / 60;
 const READY_TICKS = 100;
@@ -131,7 +131,6 @@ type Brain = ReturnType<typeof createCpu> | null;
 
 export interface Game {
 	resize: () => void;
-	/** Replaces everything held on the on-screen buttons. */
 	touch: (pad: Pad) => void;
 	setMuted: (muted: boolean) => void;
 	destroy: () => void;
@@ -216,7 +215,6 @@ export async function startGame(
 		ending = 0;
 	}
 
-	/** Two computer players fight for the trailer. */
 	function attract(): void {
 		fight = newFight('otter', castAt(1 + Math.floor(Math.random() * 3)));
 		shadows = [false, false];
@@ -250,11 +248,13 @@ export async function startGame(
 		startRound();
 	}
 
+	const isBossRound = () => players === 1 && round === ladder.length - 1;
+
 	function startRound(): void {
 		const mine = castAt(picks[0]);
 		const rival = players === 2 ? castAt(picks[1]) : (ladder[round] ?? 'otter');
-		const skill = rival === 'otter' ? BOSS_SKILL : (SKILLS[round] ?? 0.55);
-		fight = newFight(mine, rival);
+		const skill = isBossRound() ? BOSS_SKILL : (SKILLS[round] ?? 0.55);
+		fight = newFight(mine, rival, isBossRound());
 		shadows = [false, mine === rival];
 		brains = [null, players === 2 ? null : createCpu(1, skill)];
 		clearEffects();
@@ -299,7 +299,6 @@ export async function startGame(
 	}
 
 	function react(): void {
-		// The title fight is silent.
 		const loud = screen === 'fight';
 		for (const event of fight.events) {
 			const { x, y } = event;
@@ -320,6 +319,15 @@ export async function startGame(
 			} else if (event.kind === 'land' || event.kind === 'jump') {
 				burst(x, y - 1, 4, 0.8, ['#fff3d6', '#d9b48c']);
 				if (loud && event.kind === 'jump') sound.play('jump');
+			} else if (event.kind === 'pound') {
+				burst(x - 14, y - 2, 10, 2, ['#fff3d6', '#d9b48c']);
+				burst(x + 14, y - 2, 10, 2, ['#fff3d6', '#d9b48c']);
+				if (!options.calm) shake = Math.max(shake, 7);
+				if (loud) sound.play('pound');
+			} else if (event.kind === 'orb' || event.kind === 'crack' || event.kind === 'power') {
+				const count = event.kind === 'power' ? 32 : 10;
+				burst(x, y, count, 2, ['#ffffff', '#7ff6ff', '#ff7ad9', '#ffe066']);
+				if (loud) sound.play(event.kind);
 			} else if (event.kind === 'block') {
 				burst(x, y, 6, 1.6, ['#bff4ff', '#ffffff']);
 				if (loud) sound.play('block');
@@ -364,7 +372,6 @@ export async function startGame(
 		}
 		if (screen === 'pick' || (screen === 'title' && options.calm)) return;
 		if (screen === 'fight' && tick % MUSIC_TICKS === 0) sound.music();
-		// The last knockout plays in slow motion.
 		const slow = ending > 0 && ending < 50 && tick % 3 !== 0;
 		if (!slow) {
 			const idle = ending > 0 || screen === 'over';
@@ -396,6 +403,33 @@ export async function startGame(
 		}
 	}
 
+	function drawDisc(x: number, y: number, r: number, color: string): void {
+		ctx.fillStyle = color;
+		for (let row = -r; row <= r; row++) {
+			const half = Math.round(Math.sqrt(r * r - row * row));
+			ctx.fillRect(Math.round(x) - half, Math.round(y) + row, half * 2 + 1, 1);
+		}
+	}
+
+	function drawOrb(): void {
+		const orb = fight.orb;
+		if (!orb) return;
+		const hues = ['#7ff6ff', '#ff7ad9', '#ffe066'];
+		const hue = hues[options.calm ? 0 : Math.floor(tick / 8) % hues.length] ?? '#7ff6ff';
+		drawDisc(orb.x, orb.y, ORB_RADIUS + 2, '#1c1226');
+		drawDisc(orb.x, orb.y, ORB_RADIUS, hue);
+		drawDisc(orb.x - 3, orb.y - 3, 3, '#ffffff');
+	}
+
+	function drawAura(x: number, y: number): void {
+		const colors = ['#7ff6ff', '#ff7ad9', '#ffe066'];
+		for (let i = 0; i < 12; i++) {
+			const rise = (tick * 1.4 + i * 17) % 46;
+			ctx.fillStyle = colors[i % colors.length] ?? '#ffffff';
+			ctx.fillRect(Math.round(x - 15 + ((i * 11) % 31)), Math.round(y - rise), 2, 3);
+		}
+	}
+
 	function drawFighter(index: 0 | 1): void {
 		const f = fight.fighters[index];
 		if (f.lives <= 0 || f.out > 0) return;
@@ -413,7 +447,6 @@ export async function startGame(
 		ctx.translate(x, y);
 		const spin = f.move === 'rise' && Math.floor(f.moveTick / 3) % 2 === 1 ? -1 : 1;
 		ctx.scale(f.face * spin, 1);
-		// Hard launches tumble in quarter turns, which keeps the pixels square.
 		if (f.stun > 18 && !f.grounded && f.freeze === 0) {
 			ctx.translate(0, -20);
 			ctx.rotate((-Math.PI / 2) * (Math.floor(f.stun / 5) % 4));
@@ -423,6 +456,7 @@ export async function startGame(
 		ctx.restore();
 
 		if (f.guarding) drawGuard(f.x, f.y - 20, f.guard);
+		if (f.powered > 0) drawAura(f.x, f.y);
 		if (screen === 'title') return;
 		if (players === 2) {
 			const color = index === 0 ? '#ffb066' : '#8fd6ff';
@@ -449,7 +483,6 @@ export async function startGame(
 		ctx.restore();
 	}
 
-	/** Points to a fighter who has been knocked out of view. */
 	function drawFinder(index: 0 | 1, baseX: number, baseY: number): void {
 		const f = fight.fighters[index];
 		if (f.out > 0 || f.lives <= 0) return;
@@ -476,12 +509,12 @@ export async function startGame(
 		beams.forEach(drawBeam);
 		drawFighter(1);
 		drawFighter(0);
+		drawOrb();
 		for (const shot of fight.shots) {
 			const art = shots.get(shot.id);
 			if (!art) continue;
 			ctx.save();
 			ctx.translate(Math.round(shot.x), Math.round(shot.y));
-			// The badge stays upright so its check mark reads.
 			if (shot.id !== 'otter') {
 				ctx.rotate((Math.PI / 2) * (Math.floor(shot.age / 5) % 4) * Math.sign(shot.vx));
 			}
@@ -556,7 +589,6 @@ export async function startGame(
 		write(ctx, text, wide / 2, y, { ...style, align: 'center' });
 	}
 
-	/** The arcade screen. Must run while the live fight is still on the canvas. */
 	function filmTrailer(w: number, h: number): void {
 		if (tube.width !== w || tube.height !== h) {
 			tube.width = w;
@@ -596,7 +628,6 @@ export async function startGame(
 		ctx.fillStyle = '#1c1226';
 		ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
 		ctx.drawImage(tube, x, y);
-		// Scan lines and rounded corners, like an old tube screen.
 		ctx.fillStyle = 'rgb(28 18 38 / 0.16)';
 		for (let row = 0; row < h; row += 2) ctx.fillRect(x, y + row, w, 1);
 		ctx.fillStyle = '#1c1226';
@@ -607,7 +638,6 @@ export async function startGame(
 		regions.push({ x: x - 8, y: y - 8, w: w + 16, h: h + 16, act });
 	}
 
-	/** An error page first: what went wrong, then the invitation to play. */
 	function drawTitle(): void {
 		const beside = wide > tall;
 		const w = beside ? clamp(Math.floor(wide / 2) - 20, 132, 190) : Math.min(220, wide - 60);
@@ -634,7 +664,7 @@ export async function startGame(
 			say('LOST &', top + 4, { ...GOLD, scale: 3 });
 			say('POUND', top + 36, { ...ORANGE, scale: 3 });
 			say('FOUR FIGHTERS.', top + 76, SOFT);
-			say('ONE UNFAIR OTTER.', top + 88, SOFT);
+			say('ONE UNFAIR BOSS.', top + 88, SOFT);
 		}
 
 		const tubeX = beside ? left + textWide + gap : Math.round((wide - w) / 2);
@@ -676,7 +706,6 @@ export async function startGame(
 			flash: false
 		});
 		puppetContext.putImageData(puppetImage, 0, 0);
-		// Twice life size, with the feet tucked behind the name.
 		ctx.save();
 		ctx.beginPath();
 		ctx.rect(x, y, w, 72);
@@ -707,9 +736,9 @@ export async function startGame(
 			drawCard(i, left + i * (w + gap), top + 20, w);
 		});
 		const chosen = castAt(picks[picking]);
-		center(BLURBS[chosen], top + 121, chosen === 'otter' ? ORANGE : WHITE);
+		center(BLURBS[chosen], top + 121, WHITE);
 		if (options.touch) {
-			center('DOWN BLOCKS ON THE GROUND', top + 140, SOFT);
+			center('DOWN BLOCKS. AIR DOWN+HIT POUNDS', top + 140, SOFT);
 			center('FALLING? HOLD UP AND TAP SPECIAL', top + 154, SOFT);
 			return;
 		}
@@ -727,7 +756,10 @@ export async function startGame(
 			{ text: 'BLOCK ' },
 			{ key: up },
 			{ key: special },
-			{ text: 'SAVE YOURSELF' }
+			{ text: 'SAVE ' },
+			{ key: down },
+			{ key: hit },
+			{ text: 'AIR POUND' }
 		]);
 	}
 
@@ -752,7 +784,6 @@ export async function startGame(
 		});
 	}
 
-	/** A centred line that mixes keyboard keys and words. */
 	function drawHelp(y: number, parts: readonly ({ key: string } | { text: string })[]): void {
 		const size = (part: (typeof parts)[number]) =>
 			'key' in part ? KEY + 1 : part.text.length * 8 + 4;
@@ -764,7 +795,6 @@ export async function startGame(
 		}
 	}
 
-	/** Keyboard keys beside the island, which light up as they are pressed. */
 	function drawKeys(): void {
 		for (const player of [0, 1] as const) {
 			if (player === 1 && players === 1) break;
@@ -814,7 +844,7 @@ export async function startGame(
 	}
 
 	function drawReady(mid: number): void {
-		const boss = players === 1 && ladder[round] === 'otter';
+		const boss = isBossRound();
 		let label = `FIGHT ${round + 1} OF ${ladder.length}`;
 		if (players === 2) label = 'FIRST TO 3 KNOCKOUTS';
 		else if (boss) label = 'FINAL BOSS';
@@ -857,7 +887,6 @@ export async function startGame(
 		if (screen === 'fight' && ending === 0) go('paused');
 	}
 
-	/** Returns true when the key did something, so the page doesn't also scroll. */
 	function menuKey(code: string): boolean {
 		const accept = ACCEPT_KEYS.has(code) || (code === 'KeyK' && picking === 1);
 		const back = code === 'Escape' || code === 'Backspace';
@@ -879,7 +908,6 @@ export async function startGame(
 			if (accept || back || code === 'KeyP') resume();
 			else return false;
 		} else if (accept) {
-			// A short wait stops a last-second attack press from skipping the result.
 			if (wait > 30) nextRound();
 		} else if (back) toPick(players);
 		else return false;
@@ -942,10 +970,6 @@ export async function startGame(
 		if (document.hidden) onLeave();
 	}
 
-	/**
-	 * Every game pixel covers a whole number of screen pixels, so nothing looks uneven. Phone
-	 * pixels are too small for that to show, so there the game fills the width instead.
-	 */
 	function resize(): void {
 		const density = window.devicePixelRatio || 1;
 		const fullWide = Math.max(1, Math.round(canvas.clientWidth * density));

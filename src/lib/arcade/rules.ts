@@ -1,7 +1,5 @@
-/** The fight itself: movement, hits, knockback and lives. No drawing, so it can be tested alone. */
-
 export type FighterId = 'otter' | 'beaver' | 'raccoon' | 'flamingo';
-export type MoveName = 'jab' | 'side' | 'up' | 'air' | 'dive' | 'shot' | 'rise';
+export type MoveName = 'jab' | 'side' | 'up' | 'air' | 'pound' | 'quake' | 'shot' | 'rise';
 
 export interface Pad {
 	left: boolean;
@@ -16,7 +14,6 @@ export interface Pad {
 interface Stats {
 	speed: number;
 	jump: number;
-	/** Above 1 is harder to launch. */
 	weight: number;
 	power: number;
 	reach: number;
@@ -24,22 +21,21 @@ interface Stats {
 	shotLift: number;
 }
 
-/** The otter is the mascot, so it is far stronger than everyone else on purpose. */
 export const STATS: Readonly<Record<FighterId, Stats>> = {
 	otter: {
-		speed: 2.7,
-		jump: 5.9,
-		weight: 1.6,
-		power: 1.7,
-		reach: 1.25,
-		shotSpeed: 5,
-		shotLift: -0.6
+		speed: 2.2,
+		jump: 5.5,
+		weight: 1,
+		power: 1,
+		reach: 1.05,
+		shotSpeed: 3.4,
+		shotLift: -1
 	},
 	beaver: {
 		speed: 1.75,
 		jump: 5,
-		weight: 1.08,
-		power: 1.02,
+		weight: 1,
+		power: 1,
 		reach: 1.05,
 		shotSpeed: 3.4,
 		shotLift: -1
@@ -47,7 +43,7 @@ export const STATS: Readonly<Record<FighterId, Stats>> = {
 	raccoon: {
 		speed: 2.3,
 		jump: 5.5,
-		weight: 0.95,
+		weight: 1,
 		power: 1,
 		reach: 1,
 		shotSpeed: 2.8,
@@ -56,12 +52,22 @@ export const STATS: Readonly<Record<FighterId, Stats>> = {
 	flamingo: {
 		speed: 1.95,
 		jump: 5.7,
-		weight: 0.9,
+		weight: 1,
 		power: 1,
 		reach: 1.1,
 		shotSpeed: 2.4,
 		shotLift: -2.8
 	}
+};
+
+export const BOSS_STATS: Readonly<Stats> = {
+	speed: 2.7,
+	jump: 5.9,
+	weight: 1.6,
+	power: 1.7,
+	reach: 1.25,
+	shotSpeed: 5,
+	shotLift: -0.6
 };
 
 interface Move {
@@ -71,9 +77,7 @@ interface Move {
 	damage: number;
 	base: number;
 	growth: number;
-	/** Degrees above the horizon; negative sends the target down. */
 	angle: number;
-	/** Hit circle, measured from the feet, facing right. */
 	x: number;
 	y: number;
 	r: number;
@@ -128,17 +132,29 @@ export const MOVES: Readonly<Record<MoveName, Move>> = {
 		y: -16,
 		r: 13
 	},
-	dive: {
-		total: 30,
-		from: 9,
-		to: 16,
-		damage: 11,
-		base: 2.2,
-		growth: 3.2,
+	pound: {
+		total: 600,
+		from: 12,
+		to: 599,
+		damage: 12,
+		base: 2.4,
+		growth: 3.4,
 		angle: -78,
-		x: 3,
-		y: 1,
-		r: 12
+		x: 0,
+		y: 0,
+		r: 13
+	},
+	quake: {
+		total: 22,
+		from: 1,
+		to: 5,
+		damage: 8,
+		base: 2.8,
+		growth: 2.6,
+		angle: 68,
+		x: 0,
+		y: -6,
+		r: 30
 	},
 	shot: {
 		total: 26,
@@ -172,7 +188,6 @@ export interface Ledge {
 	half: number;
 }
 
-/** The island top is at y = 0 and y grows downwards. */
 export const ISLAND_HALF = 112;
 export const PERCHES: readonly Ledge[] = [
 	{ x: -66, y: -43, half: 27 },
@@ -189,9 +204,19 @@ const SHOT_WAIT = 55;
 const GUARD_MAX = 100;
 const RESPAWN_TICKS = 60;
 const LEDGE_TICKS = 150;
+const POUND_SPEED = 8;
+export const ORB_FIRST = 480;
+export const ORB_WAIT = 900;
+export const ORB_LIFE = 900;
+export const ORB_HITS = 3;
+export const ORB_RADIUS = 9;
+export const POWERED_TICKS = 480;
+const POWERED_BOOST = 1.5;
 
 export interface Fighter {
 	id: FighterId;
+	boss: boolean;
+	powered: number;
 	x: number;
 	y: number;
 	vx: number;
@@ -202,7 +227,6 @@ export interface Fighter {
 	grounded: boolean;
 	airJump: boolean;
 	canRise: boolean;
-	/** After a rise the fighter can only drift until landing. */
 	spent: boolean;
 	move: MoveName | null;
 	moveTick: number;
@@ -224,6 +248,7 @@ export interface Fighter {
 export interface Shot {
 	owner: number;
 	id: FighterId;
+	power: number;
 	x: number;
 	y: number;
 	vx: number;
@@ -234,9 +259,19 @@ export interface Shot {
 export type FightEvent =
 	| { kind: 'hit'; x: number; y: number; force: number; target: number }
 	| { kind: 'block' | 'jump' | 'land' | 'throw' | 'rise' | 'swing' | 'ledge'; x: number; y: number }
+	| { kind: 'pound' | 'orb' | 'crack' | 'power'; x: number; y: number }
 	| { kind: 'out'; x: number; y: number; target: number };
 
+export interface Orb {
+	x: number;
+	y: number;
+	hits: number;
+	age: number;
+}
+
 export interface Fight {
+	orb: Orb | null;
+	orbWait: number;
 	fighters: [Fighter, Fighter];
 	shots: Shot[];
 	events: FightEvent[];
@@ -256,9 +291,19 @@ export function emptyPad(): Pad {
 	};
 }
 
-function newFighter(id: FighterId, x: number): Fighter {
+export function statsFor(f: Pick<Fighter, 'id' | 'boss'>): Stats {
+	return f.boss ? BOSS_STATS : STATS[f.id];
+}
+
+function powerOf(f: Fighter): number {
+	return statsFor(f).power * (f.powered > 0 ? POWERED_BOOST : 1);
+}
+
+function newFighter(id: FighterId, x: number, boss = false): Fighter {
 	return {
 		id,
+		boss,
+		powered: 0,
 		x,
 		y: 0,
 		vx: 0,
@@ -288,9 +333,11 @@ function newFighter(id: FighterId, x: number): Fighter {
 	};
 }
 
-export function newFight(a: FighterId, b: FighterId): Fight {
+export function newFight(a: FighterId, b: FighterId, bossSecond = false): Fight {
 	return {
-		fighters: [newFighter(a, -62), newFighter(b, 62)],
+		orb: null,
+		orbWait: ORB_FIRST,
+		fighters: [newFighter(a, -62), newFighter(b, 62, bossSecond)],
 		shots: [],
 		events: [],
 		tick: 0,
@@ -303,13 +350,56 @@ export function stepFight(fight: Fight, pads: readonly [Pad, Pad]): void {
 	fight.tick++;
 	stepFighter(fight, 0, pads[0]);
 	stepFighter(fight, 1, pads[1]);
-	// Find both hits before applying either, so trades are fair to both players.
 	const firstLands = strikes(fight.fighters[0], fight.fighters[1]);
 	const secondLands = strikes(fight.fighters[1], fight.fighters[0]);
 	const moves = [fight.fighters[0].move, fight.fighters[1].move] as const;
 	if (firstLands && moves[0]) applyStrike(fight, 0, moves[0]);
 	if (secondLands && moves[1]) applyStrike(fight, 1, moves[1]);
+	stepOrb(fight);
 	stepShots(fight);
+}
+
+function stepOrb(fight: Fight): void {
+	const orb = fight.orb;
+	if (!orb) {
+		if (--fight.orbWait > 0) return;
+		fight.orb = { x: 0, y: -62, hits: ORB_HITS, age: 0 };
+		fight.events.push({ kind: 'orb', x: 0, y: -62 });
+		return;
+	}
+	orb.age++;
+	orb.x = Math.sin(orb.age / 80) * 84;
+	orb.y = -62 + Math.sin(orb.age / 34) * 30;
+	for (const f of fight.fighters) {
+		if (!f.move || f.move === 'shot' || f.landedHit || !isStriking(f)) continue;
+		const move = MOVES[f.move];
+		const reach = statsFor(f).reach;
+		const dx = f.x + move.x * reach * f.face - orb.x;
+		const dy = f.y + move.y - orb.y;
+		if (Math.hypot(dx, dy) > move.r * reach + ORB_RADIUS) continue;
+		f.landedHit = true;
+		if (crackOrb(fight, f)) return;
+	}
+	if (orb.age >= ORB_LIFE) removeOrb(fight);
+}
+
+function crackOrb(fight: Fight, by: Fighter): boolean {
+	const orb = fight.orb;
+	if (!orb) return true;
+	orb.hits--;
+	if (orb.hits > 0) {
+		fight.events.push({ kind: 'crack', x: orb.x, y: orb.y });
+		return false;
+	}
+	by.powered = POWERED_TICKS;
+	fight.events.push({ kind: 'power', x: orb.x, y: orb.y });
+	removeOrb(fight);
+	return true;
+}
+
+function removeOrb(fight: Fight): void {
+	fight.orb = null;
+	fight.orbWait = ORB_WAIT;
 }
 
 function stepFighter(fight: Fight, index: 0 | 1, pad: Pad): void {
@@ -321,7 +411,6 @@ function stepFighter(fight: Fight, index: 0 | 1, pad: Pad): void {
 		f.before = { ...pad };
 		return;
 	}
-	// Presses made during the short hit pause still count on the next free tick.
 	if (f.freeze > 0) {
 		f.freeze--;
 		return;
@@ -335,6 +424,7 @@ function stepFighter(fight: Fight, index: 0 | 1, pad: Pad): void {
 	};
 	f.before = { ...pad };
 	if (f.safe > 0) f.safe--;
+	if (f.powered > 0) f.powered--;
 	if (f.shotWait > 0) f.shotWait--;
 	if (f.drop > 0) f.drop--;
 	if (f.ledgeWait > 0) f.ledgeWait--;
@@ -344,7 +434,7 @@ function stepFighter(fight: Fight, index: 0 | 1, pad: Pad): void {
 		return;
 	}
 
-	const stats = STATS[f.id];
+	const stats = statsFor(f);
 	const way = (pad.right ? 1 : 0) - (pad.left ? 1 : 0);
 
 	if (f.stun > 0) {
@@ -406,7 +496,8 @@ function startAttack(fight: Fight, f: Fighter, pad: Pad, way: number): void {
 		if (way !== 0) f.vx = way * 2.4;
 	} else {
 		if (way !== 0) f.face = way > 0 ? 1 : -1;
-		begin(f, pad.down ? 'dive' : 'air');
+		begin(f, pad.down ? 'pound' : 'air');
+		if (pad.down) f.airJump = false;
 	}
 	fight.events.push({ kind: 'swing', x: f.x, y: f.y });
 }
@@ -430,11 +521,17 @@ function startSpecial(fight: Fight, f: Fighter, pad: Pad, way: number): void {
 function runMove(fight: Fight, f: Fighter, index: number, name: MoveName): void {
 	f.moveTick++;
 	const move = MOVES[name];
+	if (name === 'pound') {
+		f.vx = 0;
+		if (f.moveTick < move.from) f.vy = -GRAVITY;
+		else if (f.moveTick === move.from) f.vy = POUND_SPEED;
+	}
 	if (name === 'shot' && f.moveTick === move.from) {
-		const stats = STATS[f.id];
+		const stats = statsFor(f);
 		const shot = {
 			owner: index,
 			id: f.id,
+			power: powerOf(f),
 			x: f.x + move.x * f.face,
 			y: f.y + move.y,
 			vx: stats.shotSpeed * f.face,
@@ -460,7 +557,6 @@ function travel(fight: Fight, f: Fighter, pad: Pad): void {
 	f.vy = Math.min(f.vy + GRAVITY, Math.max(f.vy, MAX_FALL));
 	f.y += f.vy;
 
-	// The sides of the island are solid.
 	if (f.y > 3 && f.y < 60 && Math.abs(f.x) < ISLAND_HALF) {
 		if (Math.abs(oldX) >= ISLAND_HALF || oldY > 3) {
 			f.x = ISLAND_HALF * (oldX < 0 ? -1 : 1);
@@ -489,14 +585,14 @@ function floorCrossed(f: Fighter, oldY: number): number | null {
 
 function land(fight: Fight, f: Fighter, y: number): void {
 	f.y = y;
-	// Hard launches into the floor bounce instead of stopping dead.
 	if (f.stun > 8 && f.vy > 3) {
 		f.vy *= -0.65;
 	} else {
 		f.vy = 0;
 		f.grounded = true;
 		f.stun = Math.min(f.stun, 8);
-		if (f.move && f.move !== 'shot') f.move = null;
+		if (f.move === 'pound') quake(fight, f);
+		else if (f.move && f.move !== 'shot') f.move = null;
 	}
 	f.airJump = true;
 	f.canRise = true;
@@ -504,9 +600,16 @@ function land(fight: Fight, f: Fighter, y: number): void {
 	fight.events.push({ kind: 'land', x: f.x, y });
 }
 
+function quake(fight: Fight, f: Fighter): void {
+	const alreadyHit = f.landedHit;
+	begin(f, 'quake');
+	f.landedHit = alreadyHit;
+	fight.events.push({ kind: 'pound', x: f.x, y: f.y });
+}
+
 function grabLedge(fight: Fight, f: Fighter): void {
 	const past = Math.abs(f.x) - ISLAND_HALF;
-	if (past < 0 || past > 11 || f.y < 4 || f.y > 42) return;
+	if (f.move === 'pound' || past < 0 || past > 11 || f.y < 4 || f.y > 42) return;
 	const side = f.x < 0 ? -1 : 1;
 	f.x = side * (ISLAND_HALF + 5);
 	f.y = 30;
@@ -537,18 +640,22 @@ function hang(fight: Fight, f: Fighter, pad: Pad, up: boolean, down: boolean): v
 }
 
 function strikes(a: Fighter, b: Fighter): boolean {
-	if (!a.move || a.move === 'shot' || a.landedHit || a.freeze > 0 || !canBeHit(b)) return false;
+	if (!a.move || a.move === 'shot' || a.landedHit || !isStriking(a) || !canBeHit(b)) return false;
 	const move = MOVES[a.move];
-	if (a.moveTick < move.from || a.moveTick > move.to) return false;
-	const reach = STATS[a.id].reach;
+	const reach = statsFor(a).reach;
 	return touches(b, a.x + move.x * reach * a.face, a.y + move.y, move.r * reach);
+}
+
+function isStriking(f: Fighter): boolean {
+	if (!f.move || f.freeze > 0) return false;
+	const { from, to } = MOVES[f.move];
+	return f.moveTick >= from && f.moveTick <= to;
 }
 
 function canBeHit(f: Fighter): boolean {
 	return f.lives > 0 && f.out === 0 && f.safe === 0;
 }
 
-/** A fighter's body is a box 14 wide and 36 tall. */
 function touches(f: Fighter, x: number, y: number, r: number): boolean {
 	const dx = x - Math.max(f.x - 7, Math.min(f.x + 7, x));
 	const dy = y - Math.max(f.y - 36, Math.min(f.y, y));
@@ -558,20 +665,21 @@ function touches(f: Fighter, x: number, y: number, r: number): boolean {
 function applyStrike(fight: Fight, from: 0 | 1, name: MoveName): void {
 	const a = fight.fighters[from];
 	a.landedHit = true;
-	hurt(fight, from === 0 ? 1 : 0, name, a.id, a.face, a);
+	const target = from === 0 ? 1 : 0;
+	const away = fight.fighters[target].x < a.x ? -1 : 1;
+	hurt(fight, target, name, powerOf(a), name === 'quake' ? away : a.face, a);
 }
 
 function hurt(
 	fight: Fight,
 	target: 0 | 1,
 	name: MoveName,
-	by: FighterId,
+	power: number,
 	way: number,
 	attacker: Fighter | null
 ): void {
 	const b = fight.fighters[target];
 	const move = MOVES[name];
-	const power = STATS[by].power;
 	if (b.guarding) {
 		b.guard -= move.damage * 2.6;
 		b.vx = way * 1.6;
@@ -581,7 +689,7 @@ function hurt(
 		return;
 	}
 	b.damage = Math.min(999, b.damage + move.damage * power);
-	const force = ((move.base + (move.growth * b.damage) / 100) * power) / STATS[b.id].weight;
+	const force = ((move.base + (move.growth * b.damage) / 100) * power) / statsFor(b).weight;
 	const angle = (move.angle * Math.PI) / 180;
 	b.vx = Math.cos(angle) * force * way;
 	b.vy = -Math.sin(angle) * force;
@@ -615,10 +723,16 @@ function stepShots(fight: Fight): void {
 			shot.y = -4;
 			shot.vy *= -0.75;
 		}
+		const orb = fight.orb;
+		if (orb && Math.hypot(shot.x - orb.x, shot.y - orb.y) <= MOVES.shot.r + ORB_RADIUS) {
+			const owner = fight.fighters[shot.owner === 0 ? 0 : 1];
+			crackOrb(fight, owner);
+			return false;
+		}
 		const target = shot.owner === 0 ? 1 : 0;
 		const f = fight.fighters[target];
 		if (canBeHit(f) && touches(f, shot.x, shot.y, MOVES.shot.r)) {
-			hurt(fight, target, 'shot', shot.id, shot.vx > 0 ? 1 : -1, null);
+			hurt(fight, target, 'shot', shot.power, shot.vx > 0 ? 1 : -1, null);
 			return false;
 		}
 		return shot.age < 95 && shot.y < EDGE.bottom;
@@ -634,8 +748,8 @@ function knockOut(fight: Fight, index: 0 | 1): void {
 }
 
 function comeBack(f: Fighter, index: 0 | 1): void {
-	const { id, lives } = f;
-	Object.assign(f, newFighter(id, index === 0 ? -30 : 30), { lives });
+	const { id, boss, lives } = f;
+	Object.assign(f, newFighter(id, index === 0 ? -30 : 30, boss), { lives });
 	f.y = -120;
 	f.grounded = false;
 	f.safe = 130;

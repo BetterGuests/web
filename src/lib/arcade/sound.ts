@@ -1,9 +1,22 @@
 import type * as Zzfx from 'zzfx';
 
 export type SoundName =
-	'pick' | 'move' | 'jump' | 'swing' | 'throw' | 'rise' | 'hit' | 'smash' | 'block' | 'out' | 'win';
+	| 'pick'
+	| 'move'
+	| 'jump'
+	| 'swing'
+	| 'throw'
+	| 'rise'
+	| 'hit'
+	| 'smash'
+	| 'block'
+	| 'out'
+	| 'win'
+	| 'pound'
+	| 'orb'
+	| 'crack'
+	| 'power';
 
-/** ZzFX settings: volume, randomness, pitch, attack, sustain, release, shape, curve, slide… */
 const SOUNDS: Readonly<Record<SoundName, (number | undefined)[]>> = {
 	move: [0.5, 0, 440, 0, 0.02, 0.03, 1],
 	pick: [0.8, 0, 523, 0, 0.06, 0.12, 1, 1, 0, 0, 262, 0.06],
@@ -13,12 +26,15 @@ const SOUNDS: Readonly<Record<SoundName, (number | undefined)[]>> = {
 	rise: [0.6, 0.05, 180, 0.01, 0.12, 0.16, 2, 1, 8],
 	hit: [1, 0.1, 190, 0, 0.02, 0.1, 4, 1.5, -4, 0, 0, 0, 0, 0.6],
 	smash: [1.6, 0.1, 110, 0, 0.06, 0.28, 4, 2, -1.5, 0, 0, 0, 0, 1.2, 0, 0.2],
+	pound: [1.8, 0.05, 90, 0, 0.05, 0.3, 4, 2, -3, 0, 0, 0, 0, 1],
+	orb: [0.7, 0, 660, 0.05, 0.15, 0.3, 0, 1, 0, 0, 330, 0.08],
+	crack: [0.8, 0.1, 780, 0, 0.02, 0.1, 1, 1, -10],
+	power: [1.4, 0, 330, 0.02, 0.25, 0.4, 1, 1, 4, 0, 165, 0.08],
 	block: [0.6, 0.05, 900, 0, 0.01, 0.06, 1, 1, -20],
 	out: [2, 0.05, 70, 0.01, 0.2, 0.6, 4, 2, -0.5, 0, 0, 0, 0, 1.5, 0, 0.4],
 	win: [1, 0, 392, 0.01, 0.2, 0.4, 1, 1, 0, 0, 196, 0.1, 0.1]
 };
 
-/** An original loop: one entry per eighth note, as semitones from A. null is a rest. */
 const BASS = [0, 0, 12, 0, 0, 12, 0, 10, -4, -4, 8, -4, -2, -2, 10, -2];
 const LEAD_A = [12, null, 15, 12, null, 19, 17, 15, 12, null, 15, 20, 19, null, 17, 14];
 const LEAD_B = [24, 22, 19, null, 15, 17, 19, null, 20, 19, 15, null, 14, 17, 22, null];
@@ -26,7 +42,6 @@ const LEAD_B = [24, 22, 19, null, 15, 17, 19, null, 20, 19, 15, null, 14, 17, 22
 const A2 = 110;
 const pitch = (semitones: number) => A2 * 2 ** (semitones / 12);
 
-/** Nothing is downloaded or played until the visitor starts a game. */
 export function createSound() {
 	let library: typeof Zzfx | null = null;
 	let loading = false;
@@ -51,7 +66,6 @@ export function createSound() {
 	const ready = () => !muted && library?.ZZFX.audioContext.state === 'running';
 
 	return {
-		/** Call from a key press or tap: browsers only allow sound after one. */
 		async wake(): Promise<void> {
 			if (library) {
 				if (library.ZZFX.audioContext.state !== 'running') await library.ZZFX.audioContext.resume();
@@ -66,14 +80,12 @@ export function createSound() {
 				library.ZZFX.volume = 0.16;
 				await library.ZZFX.audioContext.resume();
 			} catch {
-				// The game plays fine without sound.
 				loading = false;
 			}
 		},
 		play(name: SoundName): void {
 			if (ready()) library?.zzfx(...SOUNDS[name]);
 		},
-		/** Plays the next eighth note of the tune. */
 		music(): void {
 			const step = beat % 16;
 			const lead = (Math.floor(beat / 32) % 2 === 0 ? LEAD_A : LEAD_B)[step];

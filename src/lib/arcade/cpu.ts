@@ -1,6 +1,5 @@
 import { emptyPad, ISLAND_HALF, type Fight, type Pad } from './rules.ts';
 
-/** The computer player. Skill runs from 0 (first-timer) to 1 (tough). */
 export function createCpu(index: 0 | 1, skill: number, random: () => number = Math.random) {
 	let held = emptyPad();
 	let wait = 0;
@@ -8,7 +7,6 @@ export function createCpu(index: 0 | 1, skill: number, random: () => number = Ma
 	return (fight: Fight): Pad => {
 		const me = fight.fighters[index];
 		const foe = fight.fighters[index === 0 ? 1 : 0];
-		// Buttons are tapped for a single tick; directions are held until the next decision.
 		held.jump = held.attack = held.special = false;
 
 		const offStage = Math.abs(me.x) > ISLAND_HALF;
@@ -35,8 +33,11 @@ export function createCpu(index: 0 | 1, skill: number, random: () => number = Ma
 			return held;
 		}
 
-		const dx = foe.x - me.x;
-		const dy = foe.y - me.y;
+		const orb = fight.orb;
+		const chase = orb && Math.abs(foe.x - me.x) > 40;
+		const goal = chase ? { x: orb.x, y: orb.y + 20 } : foe;
+		const dx = goal.x - me.x;
+		const dy = goal.y - me.y;
 		const toward = dx > 0 ? 'right' : 'left';
 		const far = Math.abs(dx);
 		const bold = random() < 0.35 + skill * 0.6;
@@ -68,7 +69,7 @@ export function createCpu(index: 0 | 1, skill: number, random: () => number = Ma
 			held.special = true;
 		} else {
 			const edgeAhead = Math.abs(me.x + (dx > 0 ? 34 : -34)) > ISLAND_HALF;
-			if (!edgeAhead || Math.abs(foe.x) < ISLAND_HALF) held[toward] = true;
+			if (!edgeAhead || Math.abs(goal.x) < ISLAND_HALF) held[toward] = true;
 			held.jump = dy < -24 || random() < 0.12;
 		}
 		return held;
