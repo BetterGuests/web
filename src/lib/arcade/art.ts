@@ -20,7 +20,7 @@ export interface Look {
 	girth: number;
 	limb: number;
 	neck: number;
-	tail: 'otter' | 'paddle' | 'rings' | 'plume';
+	tail: 'otter' | 'paddle' | 'rings' | 'plume' | 'nub' | 'none';
 }
 
 export const LOOKS: Readonly<Record<FighterId, Look>> = {
@@ -292,6 +292,221 @@ export const LOOKS: Readonly<Record<FighterId, Look>> = {
 		limb: 1.5,
 		neck: 7,
 		tail: 'plume'
+	},
+	bear: {
+		name: 'BEAR',
+		head: {
+			rows: [
+				'.DDD........DDD...',
+				'DBRBDbbbBBBDBRBD..',
+				'DBBbbBBBBBBBBBBD..',
+				'.BBBBBBBBBBBBBB...',
+				'.BBBBWKBBBBWKBB...',
+				'.BBBBKKBBBBKKBB...',
+				'DBBBBBLLLLLLBBBB..',
+				'DBBBBLLNNNNLLBBB..',
+				'DBBBBLLNNNNLLBBB..',
+				'.DBBBLLLNNLLLBB...',
+				'.DDBBLMLMMLMLBB...',
+				'..DDBLLMMMMLLB....',
+				'...DDDLLLLLLB.....'
+			],
+			colors: {
+				B: '#c98f4e',
+				b: '#e6b477',
+				D: '#8a5a30',
+				R: '#e08a70',
+				L: '#f2dcae',
+				N: '#2c1c2c',
+				K: '#1c1226',
+				W: '#ffffff',
+				M: '#54243a'
+			}
+		},
+		weapon: {
+			rows: [
+				'WW...........SSSSS..',
+				'WWW...SSSSSSSSSSSSS.',
+				'.WWWSSSSsSSsSSSSKSSS',
+				'.WWPPPPPPPPPPPPPPPPP',
+				'WWW..PPPPPPPPPPPPPP.',
+				'WW......ppppppp.....'
+			],
+			colors: { W: '#c9566a', S: '#8fb3cf', s: '#6b8cab', P: '#ff9c8a', p: '#d96f6a', K: '#1c1226' }
+		},
+		shot: {
+			rows: ['.YYYYY.', 'bbbbbbb', 'OYOOOOO', 'OYOWWOO', 'OOOWWOO', 'OOOOOOo', '.ooooo.'],
+			colors: { Y: '#ffe68a', b: '#8f4f2c', O: '#ffb52e', o: '#d98a12', W: '#ffffff' }
+		},
+		fur: '#c98f4e',
+		shade: '#8a5a30',
+		belly: '#f2dcae',
+		bellyShade: '#d6b27e',
+		paw: '#5c3a26',
+		girth: 8,
+		limb: 2.9,
+		neck: 0,
+		tail: 'nub'
+	},
+	frog: {
+		name: 'FROG',
+		head: {
+			rows: [
+				'..GGGG.....GGGG..',
+				'.GWWWWG...GWWWWG.',
+				'.GWKKWGGGGGWKKWG.',
+				'.GWKKWGGGGGWKKWG.',
+				'.GGWWGGGGGGGWWGG.',
+				'gGGGGGGGGGGGGGGGG',
+				'GGGGGGGdGGdGGGGGG',
+				'GMGGGGGGGGGGGGGMG',
+				'GLMMMMMMMMMMMMMLG',
+				'.LLLLLLLLLLLLLLL.',
+				'..dLLLLLLLLLLLd..',
+				'....ddddddddd....'
+			],
+			colors: {
+				G: '#5cc04a',
+				g: '#8fe070',
+				d: '#2f8040',
+				W: '#ffffff',
+				K: '#1c1226',
+				M: '#1f4d33',
+				L: '#e4f5a6'
+			}
+		},
+		weapon: {
+			rows: [
+				'.........YYYYYYYYY.',
+				'wwwwwwwwYYYYYYYYYYY',
+				'bbbbbbbbOOOOOOOOOOO',
+				'.........OOOOOOOOO.'
+			],
+			colors: { Y: '#ffd23e', O: '#d98a12', w: '#c98a52', b: '#8a5530' }
+		},
+		shot: {
+			rows: ['..CCC..', '.CWCCC.', 'CWWCCCC', 'CWCCCCc', 'CCCCCcc', '.CCccc.', '..ccc..'],
+			colors: { C: '#7fd6ff', c: '#3d8bd9', W: '#ffffff' }
+		},
+		fur: '#5cc04a',
+		shade: '#2f8040',
+		belly: '#e4f5a6',
+		bellyShade: '#b4d978',
+		paw: '#2f8040',
+		girth: 6.2,
+		limb: 2,
+		neck: 0,
+		tail: 'none'
+	},
+	goose: {
+		name: 'GOOSE',
+		head: {
+			rows: [
+				'...WWWWWW.........',
+				'..WWWWWWWWW.......',
+				'.WWWWWWWWWWW......',
+				'.WWWKKWWWWKK......',
+				'.wWWWKKWWKKWO.....',
+				'.wWWWKKWWKKOOOO...',
+				'.wWWWWWWWWOOOOOOO.',
+				'..wWWWWWWWoooooo..',
+				'..wwWWWWWW.RRR....',
+				'...wwwWWW..ooooo..',
+				'....www...........'
+			],
+			colors: { W: '#ffffff', w: '#b9c3d6', K: '#1c1226', O: '#ff9a2e', o: '#d96f12', R: '#c9304a' }
+		},
+		weapon: {
+			rows: [
+				'.....OOOOOOOOOOOO',
+				'.bbbOOoOOOOOOOoOO',
+				'.b..OOoOOOOOOOoOO',
+				'bb..OOoOOyyOOOoOO',
+				'bb..OOoOOyyOOOoOO',
+				'.b..OOoOOOOOOOoOO',
+				'.bbbOOoOOOOOOOoOO',
+				'.....dddddddddddd'
+			],
+			colors: { O: '#3d7cb8', o: '#f2d19c', d: '#24507d', b: '#d8c9b0', y: '#ffd23e' }
+		},
+		shot: {
+			rows: ['..WWW..', '.WWWWW.', '.WWWWW.', 'WWWWWWw', 'WWWWWww', '.WWwww.', '..www..'],
+			colors: { W: '#fff8e6', w: '#d9c49c' }
+		},
+		fur: '#f4f4fa',
+		shade: '#a9b4cc',
+		belly: '#ffffff',
+		bellyShade: '#d5dcea',
+		paw: '#ff8a1f',
+		girth: 6.8,
+		limb: 1.6,
+		neck: 8,
+		tail: 'plume'
+	},
+	moose: {
+		name: 'MOOSE',
+		head: {
+			rows: [
+				'AA.A.A..............A.A.AA',
+				'AAAAAA..............AAAAAA',
+				'aAAAAAA............AAAAAAa',
+				'.aAAAAAA..........AAAAAAa.',
+				'..aaAAAAA.bbBBBB.AAAAAaa..',
+				'.....aaAAbBBBBBBBAAaa.....',
+				'....DDD.BBBBBBBBBB.DDD....',
+				'.....DDBBWKBBBBWKBBDD.....',
+				'.......BBKKBBBBKKBB.......',
+				'.......BBBBBBBBBBBB.......',
+				'......BBLLLLLLLLLLBB......',
+				'......BLLLLLLLLLLLLB......',
+				'......LLLNNLLLLNNLLL......',
+				'......LLLNNLLLLNNLLL......',
+				'......lLLLLLLLLLLLLl......',
+				'.......lLMMMMMMMMLl.......',
+				'........llllllllll........'
+			],
+			colors: {
+				A: '#f0cf96',
+				a: '#b98a52',
+				B: '#6a4a52',
+				b: '#8c6a70',
+				D: '#45303c',
+				W: '#ffffff',
+				K: '#1c1226',
+				L: '#b08a84',
+				l: '#86625f',
+				N: '#33202c',
+				M: '#45203a'
+			}
+		},
+		weapon: {
+			rows: [
+				'.......RRRRR..',
+				'......RRRRRRR.',
+				'.....RRRRRRRRR',
+				'.....RRRRRRRRR',
+				'sssssRWWWWWWWR',
+				'SSSSSRWWWWWWWR',
+				'.....RRRRRRRRR',
+				'.....RRRRRRRRR',
+				'......rrrrrrr.',
+				'.......rrrrr..'
+			],
+			colors: { R: '#e23d4f', r: '#9c2140', W: '#ffffff', s: '#dfe6f2', S: '#8893ab' }
+		},
+		shot: {
+			rows: ['..bBb..', '.BbBbB.', 'bBbBbBb', 'BbBbBbB', 'bBbBbBb', '.BbBbB.', '..bBb..'],
+			colors: { B: '#b9814e', b: '#6e4028' }
+		},
+		fur: '#6a4a52',
+		shade: '#45303c',
+		belly: '#8c6a70',
+		bellyShade: '#775660',
+		paw: '#2c1c28',
+		girth: 7.2,
+		limb: 2.3,
+		neck: 0,
+		tail: 'nub'
 	}
 };
 
