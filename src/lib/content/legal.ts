@@ -14,13 +14,14 @@ const PICKS_UPDATED = 'November 29, 2026';
 const BOOKING_PAYMENT_UPDATED = 'December 3, 2026';
 const HEALTH_DATA_UPDATED = 'November 30, 2026';
 const BIOMETRIC_POLICY_UPDATED = 'December 3, 2026';
+const AI_ASSISTANT_UPDATED = 'December 6, 2026';
 
 export const pages: Readonly<Record<string, LegalPage>> = {
 	privacy: {
 		title: 'Privacy policy',
 		lead: 'What we collect, why we collect it, who sees it, and the choices you have.',
 		legal: true,
-		updated: BOOKING_PAYMENT_UPDATED,
+		updated: AI_ASSISTANT_UPDATED,
 		sections: [
 			{
 				heading: 'What we collect',
@@ -52,6 +53,19 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				]
 			},
 			{
+				heading: 'Connecting an AI assistant',
+				body: [
+					'You can connect an AI assistant, such as Claude or ChatGPT, to your Better Guests account. You sign in with us and choose whether to allow it.'
+				],
+				list: [
+					'It can search stays, get prices, send booking requests and read your bookings. It is told to show you the price and ask you before it sends a request.',
+					'It cannot read your messages or ID documents, cancel bookings or change your account.',
+					'What it reads from us goes to the company that runs the assistant, which handles it under its own privacy policy.',
+					'We keep the app’s name and web addresses for signing in, a scrambled form of its sign in passes, and when they were last used.',
+					'To disconnect an app, open Settings and choose Connected apps. Deleting your account disconnects every app.'
+				]
+			},
+			{
 				heading: 'How we use it',
 				list: [
 					'To run bookings and hosting.',
@@ -66,7 +80,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 			{
 				heading: 'Who we share it with',
 				body: [
-					'We share only what is needed with hosts, our billing provider (Stripe), the AI provider that screens listing photos and reads what you type in search, our sign in provider (Clerk), our hosting and email providers, our analytics providers (Visitors and PostHog), our live chat provider (tawk.to) if you start a chat, and authorities when the law requires it. We do not sell your personal information.'
+					'We share only what is needed with hosts, our billing provider (Stripe), the AI provider that screens listing photos and reads what you type in search, our sign in provider (Clerk), our hosting and email providers, the company that runs an AI assistant you connect, our analytics providers (Visitors and PostHog), our live chat provider (tawk.to) if you start a chat, and authorities when the law requires it. We do not sell your personal information.'
 				]
 			},
 			{
@@ -511,29 +525,37 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 		]
 	},
 	ai: {
-		title: 'Browse with AI',
-		lead: 'Ask Claude, ChatGPT or another AI assistant to find you a Better Guests stay.',
+		title: 'Book with AI',
+		lead: 'Ask Claude, ChatGPT or another AI assistant to find and request a Better Guests stay.',
 		sections: [
 			{
 				heading: 'What your assistant can do',
 				list: [
 					'Search stays by place, dates and guests',
-					'Read a stay’s rooms, amenities, house rules and reviews',
-					'Check if your dates are free and the exact price',
-					'Explain how booking, payment and cancelling work'
+					'Read a stay’s details',
+					'Get the exact price for your dates',
+					'Send a booking request, which the host approves or declines',
+					'Check your bookings'
 				]
 			},
 			{
 				heading: 'Connect it',
 				body: [
-					'Add Better Guests as a custom connector (MCP server) in your assistant’s settings, with this address: https://better-guests.com/api/mcp',
-					'In Claude: Settings, Connectors, Add custom connector. In ChatGPT: Settings, Apps and Connectors, Create (developer mode). No sign-in is needed.'
+					'Add Better Guests as a custom connector (MCP server) in your assistant’s settings, with this address: https://api.better-guests.com/mcp',
+					'In Claude: Settings, Connectors, Add custom connector. In ChatGPT: Settings, Apps and Connectors, Create (developer mode).',
+					'You can search without signing in. To book or see your bookings, sign in to Better Guests when your assistant asks, then choose Allow.'
+				]
+			},
+			{
+				heading: 'Before it books',
+				body: [
+					'Your assistant is told to show you the total and ask before it sends a request. Read the total and dates before you say yes. You pay the host directly after they confirm; your assistant cannot pay anyone.'
 				]
 			},
 			{
 				heading: 'What it cannot do',
 				body: [
-					'Your assistant can look, not book. It sends you the stay’s link, and you request it here, signed in. It never sees your account, messages, ID or trips.'
+					'It cannot read your messages or ID documents, cancel bookings or change your account. Disconnect it at any time in Settings, Connected apps.'
 				]
 			}
 		]
