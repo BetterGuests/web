@@ -44,7 +44,7 @@
 		const context = canvas.getContext('2d');
 		if (!context || prefersReducedMotion()) return;
 		canvas.setAttribute('aria-hidden', 'true');
-		canvas.style.cssText = 'position:fixed;top:0;left:0;z-index:70;pointer-events:none';
+		canvas.style.cssText = 'position:absolute;top:0;left:0;z-index:70;pointer-events:none';
 		phase = 'waiting';
 		let frame = 0;
 
@@ -58,7 +58,7 @@
 			const size = Math.min(OTTER_MAX, stage.clientWidth * OTTER_SHARE);
 			canvas.style.width = canvas.style.height = `${size}px`;
 			canvas.width = canvas.height = Math.round(size * window.devicePixelRatio);
-			document.body.append(canvas);
+			stage.append(canvas);
 			let started: number | undefined;
 			const reach = (drawOtter(context, 'drag', GRIP_PHASE) - 0.5) * size;
 			const tick = (now: number) => {
@@ -80,8 +80,8 @@
 					phase = 'done';
 					return;
 				}
-				const top = box.bottom - size * (1 - OTTER_SINK);
-				const left = box.left + scene.at * box.width - size / 2;
+				const top = stage.offsetHeight - size * (1 - OTTER_SINK);
+				const left = scene.at * box.width - size / 2;
 				const flip = scene.mirrored ? ' scaleX(-1)' : '';
 				canvas.style.transform = `translate(${left}px, ${top}px)${flip}`;
 				drawOtter(context, scene.move, scene.cycle);
@@ -120,16 +120,21 @@
 </script>
 
 <div class="stage" {@attach otterShow}>
-	<div class="compare" class:thud={landed} aria-label="Price compared with Airbnb">
-		<p
-			bind:offsetHeight={headHeight}
-			class="compare-head"
-			class:unlit={staged && !landed}
-			class:lit={landed}
-		>
-			<span>You'll save <strong>{formatUsd(extra)}</strong> by booking with BetterGuests</span>
-		</p>
-		<div class="compare-body" class:staged style:--pull={pull} style:--head="{headHeight}px">
+	<div
+		class="compare"
+		class:short={staged && !landed}
+		class:thud={landed}
+		style:--head="{headHeight}px"
+		aria-label="Price compared with Airbnb"
+	>
+		<div class="compare-banner">
+			<div class="compare-clip">
+				<p bind:offsetHeight={headHeight} class="compare-head" class:lit={landed}>
+					<span>You'll save <strong>{formatUsd(extra)}</strong> by booking with BetterGuests</span>
+				</p>
+			</div>
+		</div>
+		<div class="compare-body" class:staged style:--pull={pull}>
 			<div class="compare-col ours">
 				<div class="ours-content">
 					<Logo linked={false} size={18} />
@@ -164,6 +169,7 @@
 <style>
 	.stage {
 		position: relative;
+		display: flow-root;
 	}
 	.compare {
 		display: flex;
@@ -173,7 +179,28 @@
 		border-radius: var(--bg-radius-card);
 		corner-shape: var(--bg-corner);
 	}
+	.compare.short {
+		margin-top: var(--head);
+	}
+	.compare-banner {
+		display: grid;
+		grid-template-rows: 1fr;
+	}
+	.short .compare-banner {
+		grid-template-rows: 0fr;
+	}
+	.compare-clip {
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+		min-height: 0;
+		overflow: hidden;
+	}
+	.thud .compare-banner {
+		transition: grid-template-rows 500ms var(--bg-card-ease);
+	}
 	.compare-head {
+		flex-shrink: 0;
 		margin: 0;
 		padding: 12px 16px;
 		background: var(--bg-accent);
@@ -183,10 +210,6 @@
 		text-align: center;
 		position: relative;
 		overflow: hidden;
-	}
-	.compare-head.unlit {
-		opacity: 0;
-		pointer-events: none;
 	}
 	.compare-head.lit {
 		animation: fade-in 600ms ease-out;
@@ -222,12 +245,6 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		height: fit-content;
-	}
-	.compare-head.unlit + .compare-body {
-		translate: 0 calc(var(--head) / -2);
-	}
-	.thud .compare-body {
-		transition: translate 600ms ease-out;
 	}
 	.compare-col,
 	.ours-content {
@@ -290,6 +307,7 @@
 	}
 	.compare.thud {
 		animation: thud 280ms ease-out;
+		transition: margin-top 500ms var(--bg-card-ease);
 	}
 	@keyframes thud {
 		25% {
