@@ -1,14 +1,19 @@
 import { LOOKS } from './art.ts';
 import { createCpu } from './cpu.ts';
+import { goOnline, type Online, type OnlineProblem } from './online.ts';
 import { ORIGIN_X, ORIGIN_Y, SIZE, drawPuppet, pictureCanvas } from './puppet.ts';
+import { createRollback, type Rollback } from './rollback.ts';
 import {
 	EDGE,
 	LIVES,
 	ORB_RADIUS,
+	STATS,
 	emptyPad,
+	newBossFight,
 	newFight,
 	stepFight,
 	type Fight,
+	type FightEvent,
 	type FighterId,
 	type Pad
 } from './rules.ts';
@@ -17,17 +22,51 @@ import { createSound } from './sound.ts';
 import { loadFont, write, type TextStyle } from './text.ts';
 import { STILL_FRAME, drawTrailer } from './trailer.ts';
 
-export type Screen = 'title' | 'pick' | 'ready' | 'fight' | 'paused' | 'over';
+export type Screen = 'title' | 'pick' | 'bots' | 'lobby' | 'ready' | 'fight' | 'paused' | 'over';
 
-const CAST: readonly FighterId[] = ['otter', 'beaver', 'raccoon', 'flamingo'];
+/** How the fight is played: against bots, two people on one keyboard, or a friend online. */
+type Mode = 'solo' | 'duo' | 'online';
+
+const CAST: readonly FighterId[] = [
+	'otter',
+	'beaver',
+	'raccoon',
+	'flamingo',
+	'bear',
+	'frog',
+	'goose',
+	'moose'
+];
+const isFighter = (value: unknown): value is FighterId => CAST.some((id) => id === value);
 const BLURBS: Readonly<Record<FighterId, string>> = {
 	otter: 'SPEEDY ALL-ROUNDER',
-	beaver: 'TOUGH AND HEAVY',
+	beaver: 'STEADY, SWINGS A LOG',
 	raccoon: 'QUICK AND SNEAKY',
-	flamingo: 'HIGH JUMPS, LONG REACH'
+	flamingo: 'FLOATY, LONG REACH',
+	bear: 'LONG REACH WITH A FISH',
+	frog: 'JUMPS THE HIGHEST',
+	goose: 'FAST AND FURIOUS',
+	moose: 'LONG REACH WITH A SIGN'
 };
-const SKILLS = [0.12, 0.35, 0.55];
+const PROBLEMS: Readonly<Record<OnlineProblem, readonly [string, string]>> = {
+	missing: ['THIS INVITE HAS ENDED.', 'ASK FOR A NEW LINK.'],
+	full: ['SOMEONE ELSE ALREADY', 'USED THIS INVITE.'],
+	blocked: ['YOUR NETWORKS WOULD NOT', 'CONNECT. TRY OTHER WI-FI.'],
+	left: ['YOUR FRIEND LEFT', 'OR LOST CONNECTION.'],
+	version: ['ONE OF YOU HAS AN OLD', 'VERSION. BOTH REFRESH.'],
+	server: ['COULD NOT CONNECT.', 'TRY AGAIN IN A MINUTE.']
+};
+const BOT_CHOICES: Readonly<Record<'solo' | 'duo', readonly string[]>> = {
+	solo: ['1 BOT AT A TIME', '2 BOTS AT ONCE', '3 BOTS AT ONCE'],
+	duo: ['NO BOTS', '1 BOT', '2 BOTS']
+};
+const COLORS = ['#f55d0a', '#3d8bd9', '#3aa65e', '#d9a521'];
+const SKILLS = [0.12, 0.3, 0.5];
+const BRAWL_SKILL = 0.3;
+/** The boss otter hits so hard that it has to think slowly to be beatable. */
 const BOSS_SKILL = 0.15;
+/** Ten seconds without a word from the friend means they are gone. */
+const QUIET_TICKS = 600;
 const TICK_MS = 1000 / 60;
 const READY_TICKS = 100;
 const ENDING_TICKS = 110;
@@ -129,8 +168,16 @@ interface Region {
 
 type Brain = ReturnType<typeof createCpu> | null;
 
+function shuffled<T>(items: readonly T[]): T[] {
+	return items
+		.map((item) => ({ item, order: Math.random() }))
+		.sort((a, b) => a.order - b.order)
+		.map(({ item }) => item);
+}
+
 export interface Game {
 	resize: () => void;
+	/** Replaces everything held on the on-screen buttons. */
 	touch: (pad: Pad) => void;
 	setMuted: (muted: boolean) => void;
 	destroy: () => void;
@@ -146,7 +193,14 @@ const clamp = (value: number, low: number, high: number) => Math.max(low, Math.m
 
 export async function startGame(
 	canvas: HTMLCanvasElement,
-	options: { lost: boolean; touch: boolean; calm: boolean; onScreen: (screen: Screen) => void }
+	options: {
+		lost: boolean;
+		touch: boolean;
+		calm: boolean;
+		/** The code from an invite link, to go straight to a friend's game. */
+		join: string | null;
+		onScreen: (screen: Screen) => void;
+	}
 ): Promise<Game> {
 	await loadFont();
 	const ctx = context2d(canvas);
@@ -176,20 +230,38 @@ export async function startGame(
 	let screen: Screen = 'title';
 	let tick = 0;
 	let wait = 0;
-	let players: 1 | 2 = 1;
+	let mode: Mode = 'solo';
+	let menuAt = 0;
+	let botsAt = 0;
 	const picks: [number, number] = [0, 1];
 	let picking: 0 | 1 = 0;
 	let round = 0;
 	let ladder: FighterId[] = [];
 	let fight: Fight = newFight('otter', 'raccoon');
-	let shadows: [boolean, boolean] = [false, false];
-	let brains: [Brain, Brain] = [null, null];
+	let brains: Brain[] = [];
+
+	let net: Online | null = null;
+	let netplay: Rollback | null = null;
+	/** Which fighter is ours online. */
+	let me: 0 | 1 = 0;
+	let invite = '';
+	let copied = false;
+	let joinCode = options.join;
+	let problem: OnlineProblem | null = null;
+	let friend: FighterId | null = null;
+	let linked = false;
+	const pageTitle = document.title;
+	let match = 0;
+	let friendReadyFor = 0;
+	let readyFor = 0;
+	let quiet = 0;
+	let stalled = 0;
 	let ending = 0;
 	let shake = 0;
 	let sparks: Spark[] = [];
 	let beams: Beam[] = [];
-	let flash: [number, number] = [0, 0];
-	let bump: [number, number] = [0, 0];
+	const flash = [0, 0, 0, 0];
+	const bump = [0, 0, 0, 0];
 	const camera = { x: 0, y: 0 };
 	let regions: Region[] = [];
 
@@ -197,8 +269,14 @@ export async function startGame(
 	let touchPad = emptyPad();
 
 	const castAt = (index: number): FighterId => CAST[index] ?? 'otter';
-	const headOf = (index: 0 | 1) =>
-		heads.get(shadows[index] ? `${fight.fighters[index].id}-shadow` : fight.fighters[index].id);
+	/** The second of two matching fighters gets the shadow colours. */
+	const inShadow = (index: number) =>
+		fight.fighters.findIndex((f) => f.id === fight.fighters[index]?.id) !== index;
+	const headOf = (index: number) => {
+		const id = fight.fighters[index]?.id ?? 'otter';
+		return heads.get(inShadow(index) ? `${id}-shadow` : id);
+	};
+	const mine = () => (mode === 'online' ? me : 0);
 
 	function go(next: Screen): void {
 		screen = next;
@@ -209,26 +287,35 @@ export async function startGame(
 	function clearEffects(): void {
 		sparks = [];
 		beams = [];
-		flash = [0, 0];
-		bump = [0, 0];
+		flash.fill(0);
+		bump.fill(0);
 		shake = 0;
 		ending = 0;
 	}
 
+	/** Two computer players fight for the trailer. */
 	function attract(): void {
-		fight = newFight('otter', castAt(1 + Math.floor(Math.random() * 3)));
-		shadows = [false, false];
+		fight = newFight('otter', castAt(1 + Math.floor(Math.random() * (CAST.length - 1))));
 		brains = [createCpu(0, 0.5), createCpu(1, 0.6)];
 		clearEffects();
 	}
 
+	function hangUp(): void {
+		net?.close();
+		net = null;
+		netplay = null;
+	}
+
 	function toTitle(): void {
+		hangUp();
+		joinCode = null;
 		attract();
 		go('title');
 	}
 
-	function toPick(count: 1 | 2): void {
-		players = count;
+	function toPick(next: Mode): void {
+		hangUp();
+		mode = next;
 		picking = 0;
 		sound.play('pick');
 		go('pick');
@@ -237,47 +324,133 @@ export async function startGame(
 	function choose(index: number): void {
 		picks[picking] = index;
 		sound.play('pick');
-		if (players === 2 && picking === 0) {
-			picking = 1;
-			return;
-		}
-		const rivals: FighterId[] = ['raccoon', 'flamingo', 'beaver'];
+		if (mode === 'duo' && picking === 0) picking = 1;
+		else if (mode === 'online') toLobby();
+		else go('bots');
+	}
+
+	function chooseBots(index: number): void {
+		botsAt = index;
+		sound.play('pick');
 		round = 0;
-		ladder = rivals.filter((id) => id !== castAt(picks[0]));
-		ladder.push('otter');
+		const rivals = CAST.filter((id) => id !== 'otter' && id !== castAt(picks[0]));
+		ladder = [...shuffled(rivals).slice(0, SKILLS.length), 'otter'];
 		startRound();
 	}
 
-	const isBossRound = () => players === 1 && round === ladder.length - 1;
+	const onLadder = () => mode === 'solo' && botsAt === 0;
+	const isBossRound = () => onLadder() && round === ladder.length - 1;
 
 	function startRound(): void {
-		const mine = castAt(picks[0]);
-		const rival = players === 2 ? castAt(picks[1]) : (ladder[round] ?? 'otter');
-		const skill = isBossRound() ? BOSS_SKILL : (SKILLS[round] ?? 0.55);
-		fight = newFight(mine, rival, isBossRound());
-		shadows = [false, mine === rival];
-		brains = [null, players === 2 ? null : createCpu(1, skill)];
+		const people = mode === 'duo' ? [castAt(picks[0]), castAt(picks[1])] : [castAt(picks[0])];
+		const count = mode === 'duo' ? botsAt : botsAt + 1;
+		const bots = onLadder()
+			? [ladder[round] ?? 'otter']
+			: shuffled(CAST.filter((id) => !people.includes(id))).slice(0, count);
+		const ladderSkill = isBossRound() ? BOSS_SKILL : (SKILLS[round] ?? 0.5);
+		const skill = onLadder() ? ladderSkill : BRAWL_SKILL;
+		fight = isBossRound() ? newBossFight(castAt(picks[0])) : newFight(...people, ...bots);
+		brains = [
+			...people.map(() => null),
+			...bots.map((_, i) => createCpu(people.length + i, skill))
+		];
 		clearEffects();
 		go('ready');
 	}
 
-	const beatRival = () => players === 1 && fight.winner === 0;
-	const champion = () => beatRival() && round === ladder.length - 1;
+	function toLobby(): void {
+		hangUp();
+		invite = '';
+		copied = false;
+		problem = null;
+		friend = null;
+		linked = false;
+		match = 0;
+		friendReadyFor = 0;
+		readyFor = 0;
+		net = goOnline(joinCode, castAt(picks[0]), isFighter, {
+			onInvite: (link) => {
+				invite = link;
+			},
+			onOpen: (seat) => {
+				me = seat;
+				linked = true;
+				// The host is often in another tab, sending the link.
+				sound.play('win');
+				if (document.hidden) document.title = 'Your friend is here!';
+			},
+			onHello: (fighter) => {
+				// Only the first hello counts, so a fighter can't change mid-match.
+				if (friend) return;
+				friend = fighter;
+				startOnline(1);
+			},
+			onAgain: (next) => {
+				friendReadyFor = next;
+				rematchIfReady();
+			},
+			onPacket: (packet) => {
+				quiet = 0;
+				netplay?.receive(packet);
+			},
+			onProblem: trouble
+		});
+		go('lobby');
+	}
+
+	function trouble(what: OnlineProblem): void {
+		hangUp();
+		joinCode = null;
+		problem = what;
+		go('lobby');
+	}
+
+	function startOnline(next: number): void {
+		match = next;
+		const own = castAt(picks[0]);
+		const other = friend ?? 'otter';
+		fight = me === 0 ? newFight(own, other) : newFight(other, own);
+		brains = [];
+		netplay = createRollback({ fight, match, me, send: (packet) => net?.send(packet) });
+		quiet = 0;
+		stalled = 0;
+		clearEffects();
+		go('ready');
+	}
+
+	function rematchIfReady(): void {
+		if (readyFor === match + 1 && friendReadyFor === match + 1) startOnline(match + 1);
+	}
+
+	/** null while the fight is on. Alone against several bots, losing your last life ends it. */
+	function result(): number | null {
+		if (mode === 'online' && netplay) return netplay.winner;
+		if (fight.winner !== null) return fight.winner;
+		if (screen === 'title' || mode !== 'solo') return null;
+		return (fight.fighters[0]?.lives ?? 0) > 0 ? null : 1;
+	}
+
+	const champion = () => isBossRound() && result() === 0;
 
 	function nextRound(): void {
 		sound.play('pick');
+		if (mode === 'online') {
+			readyFor = match + 1;
+			net?.again(readyFor);
+			rematchIfReady();
+			return;
+		}
 		if (champion()) {
 			toTitle();
 			return;
 		}
-		if (beatRival()) round++;
+		if (result() === 0) round++;
 		startRound();
 	}
 
 	function padFor(player: 0 | 1): Pad {
 		const pad = player === 0 ? { ...touchPad } : emptyPad();
-		if (players === 1 && player === 1) return pad;
-		const keys = players === 1 ? SOLO_KEYS : DUEL_KEYS[player];
+		const keys = mode === 'duo' ? DUEL_KEYS[player] : SOLO_KEYS;
 		for (const code of held) for (const key of keys[code] ?? []) pad[key] = true;
 		return pad;
 	}
@@ -298,13 +471,14 @@ export async function startGame(
 		}
 	}
 
-	function react(): void {
+	function react(events: readonly FightEvent[]): void {
+		// The title fight is silent.
 		const loud = screen === 'fight';
-		for (const event of fight.events) {
+		for (const event of events) {
 			const { x, y } = event;
 			if (event.kind === 'hit') {
 				const big = event.force > 5;
-				const target = event.target === 0 ? 0 : 1;
+				const { target } = event;
 				flash[target] = big ? 5 : 3;
 				bump[target] = 10;
 				burst(x, y, big ? 18 : 8, 1.5 + event.force * 0.35, ['#ffffff', '#ffe066', '#ff8a1f']);
@@ -350,9 +524,10 @@ export async function startGame(
 		});
 		beams = beams.filter((b) => --b.life > 0);
 		shake = shake < 0.5 ? 0 : shake * 0.86;
-		for (const i of [0, 1] as const) {
-			if (flash[i] > 0) flash[i]--;
-			if (bump[i] > 0) bump[i]--;
+		for (const timers of [flash, bump]) {
+			timers.forEach((left, i) => {
+				timers[i] = Math.max(0, left - 1);
+			});
 		}
 		const live = fight.fighters.filter((f) => f.lives > 0 && f.out === 0);
 		const x = live.reduce((sum, f) => sum + f.x, 0) / (live.length || 1);
@@ -370,25 +545,39 @@ export async function startGame(
 			if (wait >= READY_TICKS) go('fight');
 			return;
 		}
-		if (screen === 'pick' || (screen === 'title' && options.calm)) return;
+		if (screen === 'pick' || screen === 'bots' || screen === 'lobby') return;
+		if (screen === 'title' && options.calm) return;
 		if (screen === 'fight' && tick % MUSIC_TICKS === 0) sound.music();
+		const idle = ending > 0 || screen === 'over';
+		// The last knockout plays in slow motion, except online where both games must keep pace.
 		const slow = ending > 0 && ending < 50 && tick % 3 !== 0;
-		if (!slow) {
-			const idle = ending > 0 || screen === 'over';
+		if (mode === 'online' && netplay) {
+			const { events, waiting } = netplay.advance(idle ? emptyPad() : padFor(0));
+			fight = netplay.fight;
+			react(events);
+			stalled = waiting ? stalled + 1 : 0;
+			quiet++;
+			if (netplay.broken || quiet > QUIET_TICKS) {
+				trouble(netplay.broken ? 'server' : 'left');
+				return;
+			}
+		} else if (!slow) {
 			stepFight(
 				fight,
-				idle
-					? [emptyPad(), emptyPad()]
-					: [brains[0]?.(fight) ?? padFor(0), brains[1]?.(fight) ?? padFor(1)]
+				fight.fighters.map((_, i) => {
+					if (idle) return emptyPad();
+					return brains[i]?.(fight) ?? (i < 2 ? padFor(i === 0 ? 0 : 1) : emptyPad());
+				})
 			);
-			react();
+			react(fight.events);
 		}
-		if (fight.winner === null || screen === 'over') return;
+		const winner = result();
+		if (winner === null || screen === 'over') return;
 		ending++;
 		if (ending < ENDING_TICKS) return;
 		if (screen === 'title') attract();
 		else {
-			sound.play(players === 1 && fight.winner === 1 ? 'block' : 'win');
+			sound.play(mode !== 'duo' && winner !== mine() ? 'block' : 'win');
 			go('over');
 		}
 	}
@@ -430,14 +619,14 @@ export async function startGame(
 		}
 	}
 
-	function drawFighter(index: 0 | 1): void {
+	function drawFighter(index: number): void {
 		const f = fight.fighters[index];
-		if (f.lives <= 0 || f.out > 0) return;
+		if (!f || f.lives <= 0 || f.out > 0) return;
 		if (f.safe > 0 && f.ledge === 0 && Math.floor(f.safe / 4) % 2 === 0) return;
 		drawPuppet(puppetPixels, f, tick, {
-			shadow: shadows[index],
+			shadow: inShadow(index),
 			cheering: fight.winner === index && (ending > 60 || screen === 'over'),
-			flash: flash[index] > 0
+			flash: (flash[index] ?? 0) > 0
 		});
 		puppetContext.putImageData(puppetImage, 0, 0);
 		const jitter = f.freeze > 0 && f.stun > 0 ? (tick % 4 < 2 ? 1 : -1) : 0;
@@ -447,6 +636,7 @@ export async function startGame(
 		ctx.translate(x, y);
 		const spin = f.move === 'rise' && Math.floor(f.moveTick / 3) % 2 === 1 ? -1 : 1;
 		ctx.scale(f.face * spin, 1);
+		// Hard launches tumble in quarter turns, which keeps the pixels square.
 		if (f.stun > 18 && !f.grounded && f.freeze === 0) {
 			ctx.translate(0, -20);
 			ctx.rotate((-Math.PI / 2) * (Math.floor(f.stun / 5) % 4));
@@ -458,10 +648,10 @@ export async function startGame(
 		if (f.guarding) drawGuard(f.x, f.y - 20, f.guard);
 		if (f.powered > 0) drawAura(f.x, f.y);
 		if (screen === 'title') return;
-		if (players === 2) {
+		if (mode === 'duo' && index < 2) {
 			const color = index === 0 ? '#ffb066' : '#8fd6ff';
 			write(ctx, index === 0 ? 'P1' : 'P2', x, y - 62, { color, align: 'center' });
-		} else if (index === 0) {
+		} else if (mode !== 'duo' && index === mine()) {
 			ctx.fillStyle = '#1c1226';
 			ctx.fillRect(x - 5, y - 60, 11, 6);
 			ctx.fillStyle = '#ffd166';
@@ -483,21 +673,24 @@ export async function startGame(
 		ctx.restore();
 	}
 
-	function drawFinder(index: 0 | 1, baseX: number, baseY: number): void {
+	/** Points to a fighter who has been knocked out of view. */
+	function drawFinder(index: number, baseX: number, baseY: number): void {
 		const f = fight.fighters[index];
-		if (f.out > 0 || f.lives <= 0) return;
+		if (!f || f.out > 0 || f.lives <= 0) return;
 		const x = baseX + f.x;
 		const y = baseY + f.y - 18;
 		if (x > -6 && x < wide + 6 && y > -14 && y < tall + 10) return;
 		const px = Math.round(clamp(x, 16, wide - 16));
 		const py = Math.round(clamp(y, 44, tall - 60));
-		ctx.fillStyle = index === 0 ? '#f55d0a' : '#3d8bd9';
+		ctx.fillStyle = COLORS[index] ?? '#ffffff';
 		ctx.fillRect(px - 13, py - 12, 26, 24);
 		ctx.fillStyle = '#4a2268';
 		ctx.fillRect(px - 12, py - 11, 24, 22);
 		const head = headOf(index);
 		if (head) ctx.drawImage(head, px - head.width / 2, py - Math.floor(head.height / 2));
 	}
+
+	const inFight = () => ['ready', 'fight', 'paused', 'over'].includes(screen);
 
 	function drawWorld(): void {
 		scene.back(ctx, tick, camera.x);
@@ -507,14 +700,14 @@ export async function startGame(
 		ctx.translate(baseX, baseY);
 		scene.stage(ctx);
 		beams.forEach(drawBeam);
-		drawFighter(1);
-		drawFighter(0);
+		for (let i = fight.fighters.length - 1; i >= 0; i--) drawFighter(i);
 		drawOrb();
 		for (const shot of fight.shots) {
 			const art = shots.get(shot.id);
 			if (!art) continue;
 			ctx.save();
 			ctx.translate(Math.round(shot.x), Math.round(shot.y));
+			// The badge stays upright so its check mark reads.
 			if (shot.id !== 'otter') {
 				ctx.rotate((Math.PI / 2) * (Math.floor(shot.age / 5) % 4) * Math.sign(shot.vx));
 			}
@@ -527,9 +720,10 @@ export async function startGame(
 			ctx.fillRect(Math.round(s.x), Math.round(s.y), size, size);
 		}
 		ctx.restore();
-		if (screen === 'title' || screen === 'pick') return;
-		drawFinder(0, baseX, baseY);
-		drawFinder(1, baseX, baseY);
+		if (!inFight()) return;
+		fight.fighters.forEach((_, i) => {
+			drawFinder(i, baseX, baseY);
+		});
 	}
 
 	function heat(damage: number): { color: string; lower: string } {
@@ -539,25 +733,42 @@ export async function startGame(
 		return { color: '#ff8a7a', lower: '#e0213c' };
 	}
 
-	function drawScore(i: 0 | 1): void {
-		const f = fight.fighters[i];
-		const x = Math.round(wide / 2 + (i === 0 ? -142 : 12));
-		const y = tall - 42;
-		ctx.fillStyle = '#1c1226';
-		ctx.fillRect(x, y, 130, 36);
-		ctx.fillStyle = i === 0 ? '#f55d0a' : '#3d8bd9';
-		ctx.fillRect(x + 1, y + 1, 128, 2);
-		ctx.fillStyle = '#4a2268';
-		ctx.fillRect(x + 1, y + 4, 30, 31);
-		const head = headOf(i);
-		if (head) ctx.drawImage(head, x + 16 - head.width / 2, y + 34 - head.height);
-		const jump = bump[i] > 0 ? (tick % 4 < 2 ? -2 : 1) : 0;
-		const damage = Math.floor(f.damage);
-		write(ctx, `${damage}%`, x + 35, y + 5 + jump, { ...heat(damage), scale: 2 });
+	function drawLives(lives: number, x: number, y: number): void {
 		for (let life = 0; life < LIVES; life++) {
-			ctx.fillStyle = life < f.lives ? '#ffb066' : '#43324f';
-			ctx.fillRect(x + 37 + life * 8, y + 28, 5, 5);
+			ctx.fillStyle = life < lives ? '#ffb066' : '#43324f';
+			ctx.fillRect(x + life * 8, y, 5, 5);
 		}
+	}
+
+	function drawScore(i: number): void {
+		const f = fight.fighters[i];
+		if (!f) return;
+		const count = fight.fighters.length;
+		const small = count > 2;
+		const w = small ? 72 : 130;
+		const h = small ? 28 : 36;
+		const gap = small ? 3 : 24;
+		const x = Math.round(wide / 2 - (count * (w + gap) - gap) / 2 + i * (w + gap));
+		const y = tall - h - 6;
+		ctx.fillStyle = '#1c1226';
+		ctx.fillRect(x, y, w, h);
+		ctx.fillStyle = COLORS[i] ?? '#ffffff';
+		ctx.fillRect(x + 1, y + 1, w - 2, 2);
+		ctx.fillStyle = '#4a2268';
+		ctx.fillRect(x + 1, y + 4, 30, h - 5);
+		const head = headOf(i);
+		if (head) ctx.drawImage(head, x + 16 - head.width / 2, y + h - 2 - head.height);
+		const jump = (bump[i] ?? 0) > 0 ? (tick % 4 < 2 ? -2 : 1) : 0;
+		const damage = Math.floor(f.damage);
+		const style = f.lives > 0 ? heat(damage) : { color: '#7d6a8c' };
+		const text = f.lives > 0 ? `${damage}%` : 'OUT';
+		if (small) {
+			write(ctx, text, x + 34, y + 5 + jump, style);
+			drawLives(f.lives, x + 36, y + 19);
+			return;
+		}
+		write(ctx, text, x + 35, y + 5 + jump, { ...style, scale: 2 });
+		drawLives(f.lives, x + 37, y + 28);
 		write(ctx, LOOKS[f.id].name, x + 128, y + 24, { ...WHITE, align: 'right' });
 	}
 
@@ -589,6 +800,7 @@ export async function startGame(
 		write(ctx, text, wide / 2, y, { ...style, align: 'center' });
 	}
 
+	/** The arcade screen. Must run while the live fight is still on the canvas. */
 	function filmTrailer(w: number, h: number): void {
 		if (tube.width !== w || tube.height !== h) {
 			tube.width = w;
@@ -628,16 +840,18 @@ export async function startGame(
 		ctx.fillStyle = '#1c1226';
 		ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
 		ctx.drawImage(tube, x, y);
+		// Scan lines and rounded corners, like an old tube screen.
 		ctx.fillStyle = 'rgb(28 18 38 / 0.16)';
 		for (let row = 0; row < h; row += 2) ctx.fillRect(x, y + row, w, 1);
 		ctx.fillStyle = '#1c1226';
 		for (const cx of [x, x + w - 2]) for (const cy of [y, y + h - 2]) ctx.fillRect(cx, cy, 2, 2);
 		const act = () => {
-			toPick(1);
+			toPick('solo');
 		};
 		regions.push({ x: x - 8, y: y - 8, w: w + 16, h: h + 16, act });
 	}
 
+	/** An error page first: what went wrong, then the invitation to play. */
 	function drawTitle(): void {
 		const beside = wide > tall;
 		const w = beside ? clamp(Math.floor(wide / 2) - 20, 132, 190) : Math.min(220, wide - 60);
@@ -650,8 +864,8 @@ export async function startGame(
 		const gap = beside ? Math.min(34, Math.floor((wide - textWide - w) / 3)) : 0;
 		const left = Math.round((wide - textWide - gap - w) / 2);
 		const middle = beside ? left + textWide / 2 : wide / 2;
-		const textTall = options.touch ? 130 : 158;
-		const top = Math.round(beside ? (tall - textTall) / 2 + 4 : (tall - 148 - h - 44) / 2 + 12);
+		const textTall = 158;
+		const top = Math.round(beside ? (tall - textTall) / 2 + 4 : (tall - 175 - h - 44) / 2 + 12);
 		const say = (text: string, y: number, style: TextStyle) => {
 			write(ctx, text, middle, y, { ...style, align: 'center' });
 		};
@@ -663,7 +877,7 @@ export async function startGame(
 		} else {
 			say('LOST &', top + 4, { ...GOLD, scale: 3 });
 			say('POUND', top + 36, { ...ORANGE, scale: 3 });
-			say('FOUR FIGHTERS.', top + 76, SOFT);
+			say('EIGHT FIGHTERS.', top + 76, SOFT);
 			say('ONE UNFAIR BOSS.', top + 88, SOFT);
 		}
 
@@ -672,78 +886,108 @@ export async function startGame(
 		drawTube(tubeX, tubeY, w, h);
 		const y = beside ? top + 114 : tubeY + h + 24;
 		const glow = options.calm || Math.floor(tick / 30) % 2 === 0;
-		option(
-			glow ? '> PLAY <' : '  PLAY  ',
-			y,
-			players === 1,
-			() => {
-				toPick(1);
-			},
-			middle
-		);
-		if (options.touch) return;
-		option(
-			'2 PLAYERS',
-			y + 27,
-			players === 2,
-			() => {
-				toPick(2);
-			},
-			middle
-		);
+		option(glow ? '> PLAY <' : '  PLAY  ', y, menuAt === 0, menu[0], middle);
+		option('ONLINE', y + 27, menuAt === 1, menu[1], options.touch ? middle : middle - 22);
+		if (!options.touch) option('2P', y + 27, menuAt === 2, menu[2], middle + 38);
 	}
 
-	function drawCard(index: number, x: number, y: number, w: number): void {
+	const menu = (['solo', 'online', 'duo'] as const).map((next) => () => {
+		toPick(next);
+	}) as [() => void, () => void, () => void];
+
+	const PICK_WIDE = 293;
+
+	function drawBar(label: string, level: number, x: number, y: number): void {
+		write(ctx, label, x, y, SOFT);
+		for (let i = 0; i < 5; i++) {
+			ctx.fillStyle = i < level ? (level > 4 ? '#f55d0a' : '#ffd166') : '#4a3260';
+			ctx.fillRect(x + 44 + i * 8, y + 2, 6, 6);
+		}
+	}
+
+	function drawChoice(x: number, y: number): void {
+		const index = picks[picking];
 		const id = castAt(index);
-		const active = picks[picking] === index;
-		ctx.fillStyle = active ? (picking === 0 ? '#ff8a1f' : '#5fb4ff') : '#1c1226';
-		ctx.fillRect(x - 2, y - 2, w + 4, 96);
-		ctx.fillStyle = active ? '#7d2d78' : '#3a2160';
-		ctx.fillRect(x, y, w, 92);
-		drawPuppet(puppetPixels, newFight(id, id).fighters[0], active ? tick : 0, {
-			shadow: false,
-			cheering: active && !options.calm,
-			flash: false
-		});
-		puppetContext.putImageData(puppetImage, 0, 0);
-		ctx.save();
-		ctx.beginPath();
-		ctx.rect(x, y, w, 72);
-		ctx.clip();
-		ctx.drawImage(puppet, x + w / 2 - ORIGIN_X * 2 - 4, y + 102 - ORIGIN_Y * 2, SIZE * 2, SIZE * 2);
-		ctx.restore();
-		ctx.fillStyle = active ? '#a33468' : '#4a2a70';
-		ctx.fillRect(x, y + 72, w, 20);
-		write(ctx, LOOKS[id].name, x + w / 2, y + 78, { ...WHITE, align: 'center' });
-		const act = () => {
-			choose(index);
-		};
-		regions.push({ x, y, w, h: 92, act });
+		const accent = picking === 0 ? '#ff8a1f' : '#5fb4ff';
+		ctx.fillStyle = accent;
+		ctx.fillRect(x - 2, y - 2, PICK_WIDE + 4, 82);
+		ctx.fillStyle = '#3a2160';
+		ctx.fillRect(x, y, PICK_WIDE, 78);
+		ctx.fillStyle = '#7d2d78';
+		ctx.fillRect(x, y, 92, 78);
+		const model = newFight(id).fighters[0];
+		if (model) {
+			drawPuppet(puppetPixels, model, tick, {
+				shadow: false,
+				cheering: !options.calm,
+				flash: false
+			});
+			puppetContext.putImageData(puppetImage, 0, 0);
+			// Twice life size, cut off at the waist.
+			ctx.save();
+			ctx.beginPath();
+			ctx.rect(x, y, 92, 78);
+			ctx.clip();
+			ctx.drawImage(puppet, x + 43 - ORIGIN_X * 2, y + 98 - ORIGIN_Y * 2, SIZE * 2, SIZE * 2);
+			ctx.restore();
+		}
+		const { speed, jump } = STATS[id];
+		write(ctx, LOOKS[id].name, x + 99, y + 4, { ...GOLD, scale: 2 });
+		write(ctx, BLURBS[id], x + 99, y + 26, WHITE);
+		drawBar('SPEED', clamp(Math.round((speed - 1.6) / 0.14), 1, 5), x + 99, y + 40);
+		drawBar('JUMP', clamp(Math.round((jump - 4.7) / 0.3), 1, 5), x + 195, y + 40);
+		option(
+			'CHOOSE',
+			y + 60,
+			true,
+			() => {
+				choose(index);
+			},
+			x + 192
+		);
 	}
 
 	function drawPick(): void {
 		dim(0.72);
-		const top = Math.max(24, Math.round(tall / 2 - 84));
-		center(
-			players === 2 ? `PLAYER ${picking + 1}, PICK A FIGHTER` : 'PICK YOUR FIGHTER',
-			top,
-			GOLD
-		);
-		const w = 70;
-		const gap = 6;
-		const left = Math.round(wide / 2 - (w * 4 + gap * 3) / 2);
-		CAST.forEach((_, i) => {
-			drawCard(i, left + i * (w + gap), top + 20, w);
+		const top = Math.max(14, Math.round((tall - 166) / 2));
+		let heading = 'PICK YOUR FIGHTER';
+		if (mode === 'duo') heading = `PLAYER ${picking + 1}, PICK A FIGHTER`;
+		else if (joinCode) heading = 'A FRIEND WANTS TO FIGHT';
+		center(heading, top, GOLD);
+		const left = Math.round((wide - PICK_WIDE) / 2);
+		drawChoice(left, top + 16);
+		CAST.forEach((id, i) => {
+			const x = left + i * 37;
+			const y = top + 101;
+			const active = picks[picking] === i;
+			ctx.fillStyle = active ? (picking === 0 ? '#ff8a1f' : '#5fb4ff') : '#1c1226';
+			ctx.fillRect(x - 1, y - 1, 36, 28);
+			ctx.fillStyle = active ? '#7d2d78' : '#3a2160';
+			ctx.fillRect(x, y, 34, 26);
+			const head = heads.get(id);
+			if (head) {
+				ctx.drawImage(
+					head,
+					x + 17 - Math.floor(head.width / 2),
+					y + 13 - Math.floor(head.height / 2)
+				);
+			}
+			const act = () => {
+				if (picks[picking] === i) choose(i);
+				else {
+					picks[picking] = i;
+					sound.play('move');
+				}
+			};
+			regions.push({ x, y, w: 36, h: 28, act });
 		});
-		const chosen = castAt(picks[picking]);
-		center(BLURBS[chosen], top + 121, WHITE);
 		if (options.touch) {
-			center('DOWN BLOCKS. AIR DOWN+HIT POUNDS', top + 140, SOFT);
-			center('FALLING? HOLD UP AND TAP SPECIAL', top + 154, SOFT);
+			center('DOWN BLOCKS. AIR DOWN+HIT POUNDS', top + 137, SOFT);
+			center('FALLING? HOLD UP AND TAP SPECIAL', top + 152, SOFT);
 			return;
 		}
 		const { up, left: west, down, right, hit, special } = labels(picking);
-		drawHelp(top + 137, [
+		drawHelp(top + 135, [
 			...[up, west, down, right].map((key) => ({ key })),
 			{ text: 'MOVE ' },
 			{ key: hit },
@@ -751,7 +995,7 @@ export async function startGame(
 			{ key: special },
 			{ text: 'SPECIAL' }
 		]);
-		drawHelp(top + 154, [
+		drawHelp(top + 152, [
 			{ key: down },
 			{ text: 'BLOCK ' },
 			{ key: up },
@@ -764,7 +1008,7 @@ export async function startGame(
 	}
 
 	const labels = (player: 0 | 1) => {
-		if (players === 1) return KEY_LABELS.solo;
+		if (mode !== 'duo') return KEY_LABELS.solo;
 		return player === 0 ? KEY_LABELS.first : KEY_LABELS.second;
 	};
 
@@ -784,6 +1028,7 @@ export async function startGame(
 		});
 	}
 
+	/** A centred line that mixes keyboard keys and words. */
 	function drawHelp(y: number, parts: readonly ({ key: string } | { text: string })[]): void {
 		const size = (part: (typeof parts)[number]) =>
 			'key' in part ? KEY + 1 : part.text.length * 8 + 4;
@@ -795,9 +1040,10 @@ export async function startGame(
 		}
 	}
 
+	/** Keyboard keys beside the island, which light up as they are pressed. */
 	function drawKeys(): void {
 		for (const player of [0, 1] as const) {
-			if (player === 1 && players === 1) break;
+			if (player === 1 && mode !== 'duo') break;
 			const pad = padFor(player);
 			const keys = labels(player);
 			const x = player === 0 ? 6 : wide - KEY * 3 - 8;
@@ -806,7 +1052,7 @@ export async function startGame(
 			drawKey(keys.left, x, y + KEY + 1, pad.left);
 			drawKey(keys.down, x + KEY + 1, y + KEY + 1, pad.down);
 			drawKey(keys.right, x + KEY * 2 + 2, y + KEY + 1, pad.right);
-			if (players === 2) {
+			if (mode === 'duo') {
 				const above = y - KEY - 4;
 				drawKey(keys.hit, x + 6, above, pad.attack);
 				drawKey(keys.special, x + KEY + 8, above, pad.special);
@@ -820,34 +1066,91 @@ export async function startGame(
 		}
 	}
 
+	function drawBots(): void {
+		dim(0.72);
+		const top = Math.round(tall / 2 - 62);
+		center('HOW MANY BOTS?', top, { ...GOLD, scale: 2 });
+		BOT_CHOICES[mode === 'duo' ? 'duo' : 'solo'].forEach((label, i) => {
+			option(label, top + 40 + i * 28, botsAt === i, () => {
+				chooseBots(i);
+			});
+		});
+	}
+
+	async function share(): Promise<void> {
+		try {
+			if (options.touch && 'share' in navigator) {
+				await navigator.share({ title: 'Lost & Pound', text: 'Fight me', url: invite });
+			} else await navigator.clipboard.writeText(invite);
+			copied = true;
+		} catch (error) {
+			// Closing the share sheet is not a problem; a blocked clipboard is.
+			if (!(error instanceof DOMException && error.name === 'AbortError')) {
+				window.prompt('Copy this link and send it to a friend', invite);
+			}
+		}
+	}
+
+	function drawLobby(): void {
+		dim(0.72);
+		const top = Math.round(tall / 2 - 62);
+		center('PLAY ONLINE', top, { ...GOLD, scale: 2 });
+		const dots = '.'.repeat(1 + (Math.floor(tick / 30) % 3)).padEnd(3);
+		if (problem) {
+			center(PROBLEMS[problem][0], top + 34, WHITE);
+			center(PROBLEMS[problem][1], top + 48, WHITE);
+			option('INVITE A FRIEND', top + 80, true, toLobby);
+		} else if (linked) center(`WAITING FOR YOUR FRIEND${dots}`, top + 42, WHITE);
+		else if (joinCode) center(`CONNECTING${dots}`, top + 42, WHITE);
+		else if (invite === '') center(`MAKING YOUR LINK${dots}`, top + 42, WHITE);
+		else {
+			center('SEND THE LINK TO A FRIEND.', top + 28, WHITE);
+			center('KEEP THIS PAGE OPEN.', top + 42, SOFT);
+			option(
+				copied && !options.touch ? 'LINK COPIED' : options.touch ? 'SEND LINK' : 'COPY LINK',
+				top + 66,
+				true,
+				() => {
+					void share();
+				}
+			);
+			center(`WAITING FOR THEM${dots}`, top + 90, SOFT);
+		}
+		option('BACK', top + 112, false, toTitle);
+	}
+
 	function drawResult(mid: number): void {
 		dim(0.45);
-		const lost = players === 1 && fight.winner === 1;
-		let heading = 'YOU WIN!';
-		let next = 'NEXT FIGHT';
-		if (players === 2) {
-			heading = `PLAYER ${(fight.winner ?? 0) + 1} WINS`;
+		const winner = result() ?? 0;
+		const won = mode === 'duo' ? winner < 2 : winner === mine();
+		let heading = won ? 'YOU WIN!' : 'KNOCKED OUT';
+		let next = won && onLadder() ? 'NEXT FIGHT' : won ? 'PLAY AGAIN' : 'TRY AGAIN';
+		if (mode === 'duo') {
+			heading = won ? `PLAYER ${winner + 1} WINS` : 'THE BOTS WIN';
 			next = 'REMATCH';
-		} else if (lost) {
-			heading = 'KNOCKED OUT';
-			next = 'TRY AGAIN';
+		} else if (mode === 'online') {
+			next = readyFor > match ? 'WAITING FOR FRIEND' : 'REMATCH';
+			if (friendReadyFor > match && readyFor <= match) center('YOUR FRIEND WANTS MORE', mid, WHITE);
 		} else if (champion()) {
 			heading = 'CHAMPION!';
 			next = 'DONE';
-			center('YOU BEAT EVERYONE', mid, WHITE);
+			center('YOU BEAT THE OTTER', mid, WHITE);
 		}
-		center(heading, mid - 34, { ...(lost ? WHITE : GOLD), scale: 3 });
+		center(heading, mid - 34, { ...(won ? GOLD : WHITE), scale: 3 });
 		option(next, mid + 26, true, nextRound);
-		option('PICK ANOTHER FIGHTER', mid + 54, false, () => {
-			toPick(players);
-		});
+		if (mode === 'online') option('LEAVE', mid + 54, false, toTitle);
+		else {
+			option('PICK ANOTHER FIGHTER', mid + 54, false, () => {
+				toPick(mode);
+			});
+		}
 	}
 
 	function drawReady(mid: number): void {
 		const boss = isBossRound();
-		let label = `FIGHT ${round + 1} OF ${ladder.length}`;
-		if (players === 2) label = 'FIRST TO 3 KNOCKOUTS';
-		else if (boss) label = 'FINAL BOSS';
+		let label = 'LAST ONE STANDING WINS';
+		if (boss) label = 'FINAL BOSS';
+		else if (onLadder()) label = `FIGHT ${round + 1} OF ${ladder.length}`;
 		center(label, mid - 26, boss ? ORANGE : WHITE);
 		const started = wait >= 62;
 		center(started ? 'FIGHT!' : 'READY?', mid - 8, { ...(started ? ORANGE : GOLD), scale: 3 });
@@ -864,8 +1167,17 @@ export async function startGame(
 			drawPick();
 			return;
 		}
-		drawScore(0);
-		drawScore(1);
+		if (screen === 'bots') {
+			drawBots();
+			return;
+		}
+		if (screen === 'lobby') {
+			drawLobby();
+			return;
+		}
+		fight.fighters.forEach((_, i) => {
+			drawScore(i);
+		});
 		if (!options.touch && (screen === 'fight' || screen === 'ready')) drawKeys();
 		const mid = Math.round(tall * 0.36);
 		if (screen === 'ready') drawReady(mid);
@@ -876,6 +1188,7 @@ export async function startGame(
 			option('KEEP PLAYING', mid + 26, true, resume);
 			option('QUIT', mid + 54, false, toTitle);
 		} else if (ending > 0) center('K.O.!', mid - 10, { ...ORANGE, scale: 5 });
+		else if (stalled > 20) center('WAITING FOR YOUR FRIEND', mid, WHITE);
 	}
 
 	function resume(): void {
@@ -884,33 +1197,48 @@ export async function startGame(
 	}
 
 	function pause(): void {
-		if (screen === 'fight' && ending === 0) go('paused');
+		if (mode !== 'online' && screen === 'fight' && ending === 0) go('paused');
 	}
 
+	/** Returns true when the key did something, so the page doesn't also scroll. */
 	function menuKey(code: string): boolean {
 		const accept = ACCEPT_KEYS.has(code) || (code === 'KeyK' && picking === 1);
 		const back = code === 'Escape' || code === 'Backspace';
+		const forward = ['ArrowRight', 'KeyD', 'ArrowDown', 'KeyS'].includes(code);
+		const turn = forward ? 1 : ['ArrowLeft', 'KeyA', 'ArrowUp', 'KeyW'].includes(code) ? -1 : 0;
+		const cycle = (at: number, count: number) => {
+			sound.play('move');
+			return (at + turn + count) % count;
+		};
 		if (screen === 'title') {
-			if (accept) toPick(players);
-			else if (['ArrowUp', 'ArrowDown', 'KeyW', 'KeyS'].includes(code)) {
-				players = players === 1 ? 2 : 1;
-				sound.play('move');
-			} else return false;
+			if (accept) menu[menuAt]?.();
+			else if (turn !== 0) menuAt = cycle(menuAt, options.touch ? 2 : 3);
+			else return false;
 		} else if (screen === 'pick') {
-			const right = code === 'ArrowRight' || code === 'KeyD';
 			if (accept) choose(picks[picking]);
 			else if (back) toTitle();
-			else if (right || code === 'ArrowLeft' || code === 'KeyA') {
-				picks[picking] = (picks[picking] + (right ? 1 : CAST.length - 1)) % CAST.length;
-				sound.play('move');
-			} else return false;
+			else if (turn !== 0) picks[picking] = cycle(picks[picking], CAST.length);
+			else return false;
+		} else if (screen === 'bots') {
+			if (accept) chooseBots(botsAt);
+			else if (back) toPick(mode);
+			else if (turn !== 0) botsAt = cycle(botsAt, BOT_CHOICES.solo.length);
+			else return false;
+		} else if (screen === 'lobby') {
+			if (back) toTitle();
+			else if (accept && problem) toLobby();
+			else if (accept && invite !== '') void share();
+			else return false;
 		} else if (screen === 'paused') {
 			if (accept || back || code === 'KeyP') resume();
 			else return false;
 		} else if (accept) {
+			// A short wait stops a last-second attack press from skipping the result.
 			if (wait > 30) nextRound();
-		} else if (back) toPick(players);
-		else return false;
+		} else if (back) {
+			if (mode === 'online') toTitle();
+			else toPick(mode);
+		} else return false;
 		return true;
 	}
 
@@ -930,7 +1258,7 @@ export async function startGame(
 		void sound.wake();
 		const { code } = event;
 		if (screen === 'fight' || screen === 'ready') {
-			const known = players === 1 ? code in SOLO_KEYS : DUEL_KEYS.some((keys) => code in keys);
+			const known = mode === 'duo' ? DUEL_KEYS.some((keys) => code in keys) : code in SOLO_KEYS;
 			if (known || code === 'Space') {
 				event.preventDefault();
 				held.add(code);
@@ -968,8 +1296,13 @@ export async function startGame(
 
 	function onVisibility(): void {
 		if (document.hidden) onLeave();
+		else document.title = pageTitle;
 	}
 
+	/**
+	 * Every game pixel covers a whole number of screen pixels, so nothing looks uneven. Phone
+	 * pixels are too small for that to show, so there the game fills the width instead.
+	 */
 	function resize(): void {
 		const density = window.devicePixelRatio || 1;
 		const fullWide = Math.max(1, Math.round(canvas.clientWidth * density));
@@ -1004,6 +1337,10 @@ export async function startGame(
 
 	attract();
 	resize();
+	if (joinCode) {
+		mode = 'online';
+		go('pick');
+	}
 	window.addEventListener('keydown', onKeyDown);
 	window.addEventListener('keyup', onKeyUp);
 	window.addEventListener('blur', onLeave);
@@ -1023,6 +1360,7 @@ export async function startGame(
 		},
 		destroy() {
 			cancelAnimationFrame(request);
+			hangUp();
 			window.removeEventListener('keydown', onKeyDown);
 			window.removeEventListener('keyup', onKeyUp);
 			window.removeEventListener('blur', onLeave);

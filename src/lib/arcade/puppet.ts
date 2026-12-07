@@ -201,6 +201,11 @@ function picture(
 	}
 }
 
+/** Heads are centred, so wide antlers stick out evenly. */
+function headLeft(look: Look): number {
+	return 2 - Math.floor((look.head.rows[0]?.length ?? 0) / 2);
+}
+
 function drawTail(look: Look, x: number, y: number, sway: number, shadow: boolean): void {
 	const fur = ink(look.fur, shadow);
 	const shade = ink(look.shade, shadow);
@@ -218,7 +223,9 @@ function drawTail(look: Look, x: number, y: number, sway: number, shadow: boolea
 			const color = Math.floor(i / 3) % 2 === 0 ? fur : ink('#26213a', shadow);
 			disc(x - 4 - i * 0.8, y + 1 - i * (0.5 + sway * 0.25), 3.1, color);
 		}
-	} else {
+	} else if (look.tail === 'nub') {
+		disc(x - 7, y - 1, 2.6, fur);
+	} else if (look.tail === 'plume') {
 		line(x - 3, y - 4, x - 10, y - 6 - sway, 2.6, fur);
 		line(x - 3, y - 1, x - 11, y - 1 - sway, 2.2, shade);
 	}
@@ -342,7 +349,7 @@ export function drawPuppet(
 	const tall = look.head.rows.length;
 	picture(
 		look.head,
-		shoulderX - 7,
+		shoulderX + headLeft(look),
 		shoulderY - look.neck - tall / 2 + 1,
 		f.stun > 0 ? -12 : 0,
 		shadow

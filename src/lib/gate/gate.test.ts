@@ -25,6 +25,8 @@ void test('locked visitors reach only sign up, the sign in return, the app conse
 		'/sign-in/sso-callback',
 		'/oauth/consent',
 		'/play',
+		'/play/rooms',
+		'/play/rooms/AB23CD',
 		'/privacy',
 		'/terms'
 	]) {
@@ -37,6 +39,8 @@ void test('locked visitors reach only sign up, the sign in return, the app conse
 		'/design',
 		'/early-access/x',
 		'/oauth/consent/x',
+		'/play/x',
+		'/play/rooms/AB23CD/x',
 		'/oauth'
 	]) {
 		assert.equal(isOpenWhileLocked(path), false, path);

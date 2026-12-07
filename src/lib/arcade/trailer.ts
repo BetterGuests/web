@@ -4,15 +4,24 @@ import { write } from './text.ts';
 
 /** The looping promo on the error page's arcade screen. */
 
-const ROSTER = 130;
+const ROSTER = 210;
 const HERO = ROSTER + 150;
 const ACTION = HERO + 330;
 const LOGO = ACTION + 170;
 /** The frame shown to people who ask for less motion. */
 export const STILL_FRAME = ACTION + 80;
 
-const CAST: readonly FighterId[] = ['beaver', 'raccoon', 'flamingo', 'otter'];
-const CARD_COLORS = ['#b5501f', '#2f5d9c', '#1f8a86', '#7d2d78'];
+const CAST: readonly FighterId[] = [
+	'beaver',
+	'raccoon',
+	'flamingo',
+	'bear',
+	'frog',
+	'goose',
+	'moose'
+];
+const CARD = ROSTER / CAST.length;
+const CARD_COLORS = ['#b5501f', '#2f5d9c', '#1f8a86', '#7a3d94', '#a8356b', '#2f7d4f', '#b5791f'];
 const CAPTIONS = ['HIT HARD', 'SEND THEM FLYING', 'DO NOT FALL'];
 
 interface Tools {
@@ -22,7 +31,9 @@ interface Tools {
 }
 
 function model(id: FighterId, move: MoveName | null = null, moveTick = 0): Fighter {
-	return Object.assign(newFight(id, id).fighters[0], { move, moveTick });
+	const [fighter] = newFight(id).fighters;
+	if (!fighter) throw new Error('A fight needs a fighter');
+	return Object.assign(fighter, { move, moveTick });
 }
 
 function rays(ctx: CanvasRenderingContext2D, wide: number, tall: number, t: number): void {
@@ -51,15 +62,15 @@ export function drawTrailer(
 
 	if (t < ROSTER) {
 		// One fighter at a time, each filling the screen.
-		const index = Math.min(2, Math.floor(t / (ROSTER / 3)));
+		const index = Math.floor(t / CARD);
 		const id = CAST[index] ?? 'beaver';
-		const age = t - index * (ROSTER / 3);
+		const age = t - index * CARD;
 		ctx.fillStyle = CARD_COLORS[index] ?? '#7d2d78';
 		ctx.fillRect(0, 0, wide, tall);
 		ctx.fillStyle = 'rgb(28 18 38 / 0.28)';
 		for (let y = 0; y < tall; y += 8) ctx.fillRect(0, y, wide, 4);
 		const slide = Math.round(Math.max(0, 9 - age) ** 2);
-		tools.puppet(model(id, 'side', age > 18 ? 13 : 2), mid - 14 - slide, tall - 6, 2, false);
+		tools.puppet(model(id, 'side', age > 11 ? 13 : 2), mid - 14 - slide, tall - 6, 2, false);
 		write(ctx, LOOKS[id].name, mid + slide, 7, { ...white, scale: 2 });
 	} else if (t < HERO) {
 		const age = t - ROSTER;
