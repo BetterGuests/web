@@ -1,9 +1,13 @@
 <script lang="ts">
+	import OtterMotion from '#lib/brand/components/OtterMotion.svelte';
 	import ListingGlobe from '#lib/components/early/ListingGlobe.svelte';
 </script>
 
 <section class="features" aria-labelledby="region-title">
-	<h2 id="region-title">Starting in the United States</h2>
+	<div class="region-head">
+		<OtterMotion motion="uncleSam" label="Otter in an Uncle Sam hat" size="180px" />
+		<h2 id="region-title">Starting in the United States</h2>
+	</div>
 	<div class="sphere"><ListingGlobe /></div>
 </section>
 
@@ -13,6 +17,12 @@
 		flex-direction: column;
 		align-items: center;
 		gap: 24px;
+	}
+	.region-head {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 8px;
 	}
 	h2 {
 		margin: 0;
