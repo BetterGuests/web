@@ -354,32 +354,34 @@ function scurry(P, t) {
 function crawl(P, t) {
 	let q = t * TAU,
 		step = sin(q),
-		bob = Math.abs(cos(q));
-	P.hip = [-48 + 5 * step, 382 - 6 * bob];
-	P.lean = 108;
-	P.rise = 74 - 4 * bob;
-	P.headX = 52 + 4 * step;
-	P.headY = 62 + 5 * bob;
-	P.yaw = 0.95;
-	P.pitch = 0.12;
-	P.tilt = 0.1 + 0.03 * step;
-	P.sy = 1 + 0.015 * bob;
-	P.stride = [-26 - 34 * step, -26 + 34 * step];
-	P.lift = [30 * Math.max(0, -cos(q)), 30 * Math.max(0, cos(q))];
+		bob = Math.abs(cos(q)),
+		hipX = -44;
+	P.hip = [hipX, 378 - 3 * bob];
+	P.lean = 114;
+	P.rise = 96;
+	P.headX = 46;
+	P.headY = 58 + 2 * bob;
+	P.side = true;
+	P.yaw = 1;
+	P.pitch = 0.06;
+	P.tilt = 0.04;
+	P.sy = 1;
+	let gait = [step, -step];
+	P.stride = [-1, 1].map((s, i) => hipX - s * 39 + 22 * gait[i]);
+	P.lift = gait.map((g, i) => 22 * Math.max(0, i ? -cos(q) : cos(q)));
 	[-1, 1].forEach((s, i) => {
-		let phase = s < 0 ? step : -step,
-			swing = Math.max(0, s < 0 ? cos(q) : -cos(q));
+		let g = -gait[i];
 		P.arms[i] = {
-			wrist: [34 + 30 * phase, 76 - 24 * swing],
-			bend: s * 12,
-			angle: 0.2,
+			wrist: [-s * 31 + 22 * g, 46 - 22 * Math.max(0, i ? cos(q) : -cos(q))],
+			bend: 0,
+			angle: 0.1,
 			front: false,
 			hand: 'rest'
 		};
 	});
-	P.mouth = 0.5;
-	P.tailSwish = 18 * step;
-	P.tailLift = -6;
+	P.mouth = 0.3;
+	P.tailSwish = 8 * step;
+	P.tailLift = 125;
 }
 function yank(P, t) {
 	let tug = spline(t, 0, 0, 0.16, 0, 0.36, 0.4, 0.48, 0.34, 0.68, 0.76, 0.78, 0.7, 1, 1);
@@ -1287,7 +1289,17 @@ function taperedEdges(a, b, d, half, from) {
 	}
 }
 
+function sideTorso(S) {
+	let [x, y] = S.hip,
+		[a, h] = S.chest,
+		r = 42,
+		y0 = y - 28,
+		y1 = h - 12;
+	return `M${x} ${y0 - r} L${a} ${y1 - r} A${r} ${r} 0 0 1 ${a} ${y1 + r} L${x} ${y0 + r} A${r} ${r} 0 0 1 ${x} ${y0 - r}Z`;
+}
+
 function torsoPath(S) {
+	if (S.side) return sideTorso(S);
 	let [x, y] = S.hip,
 		[a, h] = S.chest,
 		[u, v] = S.head,
