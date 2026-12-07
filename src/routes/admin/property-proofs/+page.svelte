@@ -704,6 +704,7 @@
 	.stat {
 		padding: 16px;
 		border-radius: var(--bg-radius-card);
+		corner-shape: squircle;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}
@@ -751,6 +752,7 @@
 		padding: 8px;
 		border: 1px solid transparent;
 		border-radius: var(--bg-radius-chip);
+		corner-shape: squircle;
 		background: var(--bg-card);
 		color: var(--bg-ink);
 		font: inherit;
@@ -822,6 +824,7 @@
 		min-height: 0;
 		overflow: hidden;
 		border-radius: var(--bg-radius-card);
+		corner-shape: squircle;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}

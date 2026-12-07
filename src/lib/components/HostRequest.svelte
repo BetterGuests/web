@@ -209,6 +209,7 @@
 		box-sizing: border-box;
 		padding: 16px;
 		border-radius: var(--bg-radius-card);
+		corner-shape: squircle;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-raised);
 	}
@@ -292,6 +293,7 @@
 		padding: 14px 16px;
 		border: 0;
 		border-radius: var(--bg-radius-input);
+		corner-shape: squircle;
 		background: var(--bg-sunken);
 		color: var(--bg-ink);
 		font: 400 16px/1.4 var(--bg-sans);

@@ -539,6 +539,7 @@
 	.page.embedded {
 		container-type: inline-size;
 		border-radius: var(--bg-radius-card);
+		corner-shape: squircle;
 		isolation: isolate;
 	}
 	.map,
@@ -713,6 +714,7 @@
 		max-height: min(420px, 55dvh);
 		overflow-y: auto;
 		border-radius: var(--bg-radius-card);
+		corner-shape: squircle;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
 		list-style: none;
@@ -739,6 +741,7 @@
 		padding: 12px 16px;
 		border: 0;
 		border-radius: var(--bg-radius-input);
+		corner-shape: squircle;
 		background: transparent;
 		color: var(--bg-ink);
 		font: inherit;
@@ -907,6 +910,7 @@
 		width: min(420px, calc(100% - 32px));
 		padding: 16px;
 		border-radius: var(--bg-radius-card);
+		corner-shape: squircle;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-raised);
 		color: var(--bg-ink);

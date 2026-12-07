@@ -526,6 +526,7 @@
 		gap: 14px;
 		padding: 16px;
 		border-radius: var(--bg-radius-card);
+		corner-shape: squircle;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}
@@ -554,6 +555,7 @@
 		width: 96px;
 		height: 96px;
 		border-radius: var(--bg-radius-chip);
+		corner-shape: squircle;
 		object-fit: cover;
 	}
 	.stay h2 {

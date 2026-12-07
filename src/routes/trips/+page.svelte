@@ -368,6 +368,7 @@
 		height: 100%;
 		padding: 16px;
 		border-radius: var(--bg-radius-card);
+		corner-shape: squircle;
 		background: var(--bg-sand);
 		color: var(--bg-sand-ink);
 		text-decoration: none;

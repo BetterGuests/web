@@ -844,6 +844,7 @@
 	.card {
 		padding: 24px;
 		border-radius: var(--bg-radius-card);
+		corner-shape: squircle;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}
@@ -954,6 +955,7 @@
 		margin: 0 0 24px;
 		padding: 16px;
 		border-radius: var(--bg-radius-input);
+		corner-shape: squircle;
 		background: var(--bg-sand);
 		color: var(--bg-sand-ink);
 		font-size: 13px;

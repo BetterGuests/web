@@ -221,6 +221,7 @@
 		overflow: hidden;
 		border: 0;
 		border-radius: var(--bg-radius-card);
+		corner-shape: squircle;
 		background: var(--bg-card);
 		color: var(--bg-ink);
 		box-shadow: var(--bg-shadow-floating);

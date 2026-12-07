@@ -388,6 +388,7 @@
 		box-sizing: border-box;
 		padding: 24px;
 		border-radius: var(--bg-radius-card);
+		corner-shape: squircle;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-raised);
 		scroll-snap-align: start;
@@ -446,6 +447,7 @@
 		width: 56px;
 		height: 56px;
 		border-radius: var(--bg-radius-chip);
+		corner-shape: squircle;
 		box-shadow: inset 0 0 0 1px var(--bg-hairline);
 		overflow: hidden;
 	}
@@ -499,6 +501,7 @@
 		padding: 28px 24px;
 		border: 1px solid var(--bg-hairline);
 		border-radius: var(--bg-radius-card);
+		corner-shape: squircle;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 		text-align: center;
@@ -530,6 +533,7 @@
 		box-sizing: border-box;
 		padding: 40px 24px;
 		border-radius: var(--bg-radius-photo);
+		corner-shape: squircle;
 	}
 	.stand {
 		background: var(--bg-ink);

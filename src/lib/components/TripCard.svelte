@@ -224,6 +224,7 @@
 		min-width: 0;
 		padding: 16px;
 		border-radius: var(--bg-radius-input);
+		corner-shape: squircle;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
 		text-align: left;
@@ -274,6 +275,7 @@
 		gap: 4px;
 		padding: 16px;
 		border-radius: var(--bg-radius-chip);
+		corner-shape: squircle;
 		background: var(--bg-sunken);
 	}
 	.code span {

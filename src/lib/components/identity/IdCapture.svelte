@@ -420,6 +420,7 @@
 		gap: 12px;
 		padding: 16px;
 		border-radius: var(--bg-radius-card);
+		corner-shape: squircle;
 		background: var(--bg-card);
 		box-shadow: inset 0 0 0 1px var(--bg-hairline);
 		text-align: center;

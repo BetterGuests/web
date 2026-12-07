@@ -47,6 +47,7 @@
 		padding: 12px;
 		border: 1px solid var(--bg-hairline);
 		border-radius: var(--bg-radius-chip);
+		corner-shape: squircle;
 		background: var(--bg-sunken);
 	}
 	figcaption {

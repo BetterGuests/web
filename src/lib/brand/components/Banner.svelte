@@ -43,6 +43,7 @@
 		width: 100%;
 		padding: 16px;
 		border-radius: var(--bg-radius-card);
+		corner-shape: squircle;
 		font-family: var(--bg-sans);
 		font-size: 14px;
 		line-height: 1.4;

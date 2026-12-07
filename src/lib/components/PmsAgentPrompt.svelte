@@ -46,6 +46,7 @@
 		width: 100%;
 		padding: 16px;
 		border-radius: var(--bg-radius-card);
+		corner-shape: squircle;
 		background: var(--bg-sunken);
 	}
 	.flat {

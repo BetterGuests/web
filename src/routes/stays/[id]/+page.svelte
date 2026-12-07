@@ -1261,6 +1261,7 @@
 		height: clamp(300px, 34vw, 440px);
 		overflow: hidden;
 		border-radius: var(--bg-radius-card);
+		corner-shape: squircle;
 	}
 	.photo-btn {
 		display: block;
@@ -1363,6 +1364,7 @@
 		width: fit-content;
 		max-width: 100%;
 		border-radius: var(--bg-radius-card);
+		corner-shape: squircle;
 		text-decoration: none;
 		user-select: none;
 	}
@@ -1504,6 +1506,7 @@
 		padding: 16px;
 		border: 1px solid var(--bg-secondary-border);
 		border-radius: var(--bg-radius-card);
+		corner-shape: squircle;
 		background: transparent;
 		color: inherit;
 		font: inherit;
@@ -1607,6 +1610,7 @@
 		gap: 12px;
 		padding: 32px;
 		border-radius: var(--bg-radius-card);
+		corner-shape: squircle;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-raised);
 		text-align: center;
@@ -1650,6 +1654,7 @@
 		gap: 24px;
 		padding: 16px;
 		border-radius: var(--bg-radius-card);
+		corner-shape: squircle;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-raised);
 	}
@@ -1730,6 +1735,7 @@
 		margin: 0;
 		padding: 16px;
 		border-radius: var(--bg-radius-card);
+		corner-shape: squircle;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-raised);
 		font-size: 15px;
@@ -1743,6 +1749,7 @@
 		min-width: 0;
 		padding: 16px;
 		border-radius: var(--bg-radius-card);
+		corner-shape: squircle;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
 		scroll-margin-top: 96px;
@@ -1833,6 +1840,7 @@
 		padding: 12px 28px;
 		border: 1px solid var(--bg-secondary-border);
 		border-radius: var(--bg-radius-card);
+		corner-shape: squircle;
 		text-decoration: none;
 		transition: border-color var(--bg-hover-time) var(--bg-hover-ease);
 	}
