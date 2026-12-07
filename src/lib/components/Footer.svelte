@@ -205,15 +205,17 @@
 		align-items: flex-start;
 		gap: 12px;
 	}
-	.footer-column.split {
-		display: grid;
-		grid-template-columns: auto auto;
-		align-content: start;
-		justify-items: start;
-		column-gap: 32px;
-	}
-	.split h2 {
-		grid-column: 1 / -1;
+	@media (max-width: 900px) {
+		.footer-column.split {
+			display: grid;
+			grid-template-columns: auto auto;
+			align-content: start;
+			justify-items: start;
+			column-gap: 32px;
+		}
+		.split h2 {
+			grid-column: 1 / -1;
+		}
 	}
 	.footer-column h2 {
 		margin: 0 0 4px;
