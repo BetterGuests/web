@@ -119,12 +119,6 @@
 					{/if}
 				</dl>
 			{/if}
-			{#if arrival.checkoutInstructions}
-				<details>
-					<summary>Before you leave<Icon name="chevron" size={16} /></summary>
-					<p class="words">{arrival.checkoutInstructions}</p>
-				</details>
-			{/if}
 		</section>
 	{/if}
 
@@ -297,32 +291,6 @@
 		line-height: 1.5;
 		white-space: pre-line;
 	}
-	summary {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		min-height: 32px;
-		font-size: 15px;
-		font-weight: 500;
-		list-style: none;
-		cursor: pointer;
-	}
-	summary::-webkit-details-marker {
-		display: none;
-	}
-	summary:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
-	}
-	summary :global(svg) {
-		transition: rotate var(--bg-hover-time) var(--bg-hover-ease);
-	}
-	details[open] summary :global(svg) {
-		rotate: 90deg;
-	}
-	details .words {
-		padding-top: 8px;
-	}
 	.steps {
 		display: flex;
 		flex-direction: column;
@@ -428,10 +396,5 @@
 		overflow: hidden;
 		clip-path: inset(50%);
 		white-space: nowrap;
-	}
-	@media (prefers-reduced-motion: reduce) {
-		summary :global(svg) {
-			transition: none;
-		}
 	}
 </style>

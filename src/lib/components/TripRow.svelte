@@ -30,8 +30,9 @@
 	<ul>
 		{#each trips as trip, index (trip.id)}
 			{@const cover = tripPlace(trip.listingId)?.coverUrl}
-			<li>
+			<li class="bg-squircle-lift">
 				<a
+					class="bg-squircle"
 					class:off={trip.status === 'cancelled'}
 					href={resolve(tripCardPath(trip) as '/')}
 					onpointerenter={() => onfocus?.(trip.id)}
@@ -39,7 +40,7 @@
 					onfocus={() => onfocus?.(trip.id)}
 					onblur={() => onfocus?.(null)}
 				>
-					<span class="thumb" style:--tilt={index % 2 === 0 ? '-2deg' : '2deg'}>
+					<span class="thumb bg-squircle" style:--tilt={index % 2 === 0 ? '-2deg' : '2deg'}>
 						{#if cover}<img src={cover} alt="" loading="lazy" />{/if}
 					</span>
 					<span class="text">
@@ -79,10 +80,9 @@
 		display: flex;
 		align-items: center;
 		gap: 18px;
-		padding: 12px;
-		border-radius: var(--bg-radius-chip);
+		padding: 14px;
+		--sq-r: 28px;
 		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-lift);
 		color: inherit;
 		text-decoration: none;
 		transition: background 150ms ease-out;
@@ -109,11 +109,9 @@
 		width: 112px;
 		aspect-ratio: 1;
 		overflow: hidden;
-		border-radius: 8px;
+		--sq-r: 20px;
 		background: var(--bg-sunken);
-		box-shadow:
-			0 0 0 3px var(--bg-on-primary),
-			var(--bg-shadow-lift);
+		box-shadow: none;
 	}
 	.thumb img {
 		display: block;
