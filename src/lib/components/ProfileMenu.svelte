@@ -173,6 +173,7 @@
 				{#each mainNav() as item (item.key)}
 					{@render destination(item)}
 				{/each}
+				{@render destination(NAV.listings)}
 				{#if hostState.hosting}
 					{@render destination(NAV.boost)}
 				{/if}

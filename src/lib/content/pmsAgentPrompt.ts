@@ -41,7 +41,7 @@ function credentialSteps(provider: PmsProvider): string[] {
 
 export function providerPrompt(provider: PmsProvider, origin: string): string {
 	return [
-		`Help me connect ${provider.name} to Better Guests so I can list my places. Hosts must connect a property system before they can publish.`,
+		`Help me connect ${provider.name} to Better Guests so I can list my places. Connecting imports my places, so I do not have to type them in.`,
 		'',
 		'Do this in order:',
 		numbered([
@@ -61,7 +61,7 @@ export function providerPrompt(provider: PmsProvider, origin: string): string {
 export function genericPrompt(origin: string): string {
 	const supported = PMS_PROVIDERS.map(({ name }) => name).join(', ');
 	return [
-		'Help me connect my property system to Better Guests so I can list my places. Hosts must connect a property system before they can publish.',
+		'Help me connect my property system to Better Guests so I can list my places. Connecting imports my places, so I do not have to type them in.',
 		'',
 		`Supported systems: ${supported}.`,
 		'',
@@ -114,7 +114,7 @@ export function agentGuide(origin: string): string {
 	return [
 		'# Connect a property system to Better Guests',
 		'',
-		'Hosts list through a property system (PMS). A connected PMS is required to publish a listing. Your host collects guest payments in their PMS, not in Better Guests.',
+		'A property system (PMS) is optional. Connecting one imports the places of your host. Guests pay the host directly, not Better Guests.',
 		'',
 		'## Before you start',
 		'',

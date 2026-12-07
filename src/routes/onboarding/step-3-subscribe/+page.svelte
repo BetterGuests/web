@@ -13,23 +13,19 @@
 
 	const UNAUTHORIZED = 401;
 	const JOIN_PATH = '/onboarding/step-1-join';
-	const IMPORT_PATH = '/onboarding/step-2-import';
-	const DONE_PATH = '/messages';
 
 	let loading = $state(true);
 	let failed = $state(false);
 	let billing = $state<HostBilling | null>(null);
 	let changing = $state(false);
+	let donePath = $state('/messages');
 
 	async function load() {
 		loading = true;
 		failed = false;
 		try {
 			const [pmsConnected, saved] = await Promise.all([isPmsConnected(), getHostBilling()]);
-			if (!pmsConnected) {
-				await goto(resolve(IMPORT_PATH as '/'), { replace: true });
-				return;
-			}
+			donePath = pmsConnected ? '/messages' : '/hosting/listings';
 			billing = saved;
 		} catch (error) {
 			if (failureOf(error).status === UNAUTHORIZED) {
@@ -82,7 +78,7 @@
 					{/if}
 					<div class="actions">
 						<Button variant="ghost" onclick={() => (changing = true)}>Change card</Button>
-						<Button href={resolve(DONE_PATH as '/')}>Finish</Button>
+						<Button href={resolve(donePath as '/')}>Finish</Button>
 					</div>
 				{:else}
 					<CardSetupForm onsaved={cardSaved} />

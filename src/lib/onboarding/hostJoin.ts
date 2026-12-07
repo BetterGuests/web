@@ -34,7 +34,8 @@ export const PMS_OTHER = 'other';
 
 export const PMS_CHOICES = [
 	...PMS_PROVIDERS.map(({ id, name }) => ({ value: id, label: name })),
-	{ value: PMS_OTHER, label: 'Other' }
+	{ value: PMS_OTHER, label: 'Other' },
+	{ value: 'none', label: 'I don’t use one' }
 ] as const;
 
 export const BUSINESS_COUNTRIES = [

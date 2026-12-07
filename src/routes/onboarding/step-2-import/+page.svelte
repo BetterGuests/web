@@ -70,13 +70,13 @@
 			<RetryCard message="We could not load this step." busy={false} onretry={load} />
 		{:else}
 			<h1>Connect your property system</h1>
-			<p class="intro">
-				A property system is required to list. Your system collects guest payments, not us.
-			</p>
+			<p class="intro">Import your places, or skip this and add them yourself.</p>
 			<PmsPrompt framed headed={false} onimported={refreshConnected} />
 			<PmsAgentPrompt />
 			<div class="actions">
-				<Button href={resolve(NEXT_PATH as '/')} disabled={!connected}>Continue</Button>
+				<Button variant={connected ? 'primary' : 'secondary'} href={resolve(NEXT_PATH as '/')}>
+					{connected ? 'Continue' : 'Skip for now'}
+				</Button>
 			</div>
 		{/if}
 	</main>

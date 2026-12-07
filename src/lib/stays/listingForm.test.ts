@@ -93,10 +93,10 @@ const stepNamed = (id: ListingStep['id']): ListingStep => {
 	return step;
 };
 
-void test('listing starts with the property system, then the type, then the space', () => {
+void test('listing starts with the type, then the space', () => {
 	assert.deepEqual(
 		LISTING_STEPS.map((step) => step.id),
-		['pms', 'place', 'access', 'address', 'space', 'story']
+		['place', 'access', 'address', 'space', 'story']
 	);
 });
 

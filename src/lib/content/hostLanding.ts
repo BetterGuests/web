@@ -85,7 +85,7 @@ export const FAQ: readonly FaqItem[] = [
 	{
 		question: 'Which PMS can I connect?',
 		answer:
-			'Hostaway, Guesty, Lodgify, Hospitable and OwnerRez. Hosts list through a PMS, and your PMS collects guest payments.'
+			'Hostaway, Guesty, Lodgify, Hospitable and OwnerRez. A PMS is optional: you can also add places yourself.'
 	},
 	{
 		question: 'Can my AI agent connect it for me?',
