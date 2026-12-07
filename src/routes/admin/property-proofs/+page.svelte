@@ -702,9 +702,9 @@
 		margin: 0;
 	}
 	.stat {
-		padding: 16px;
+		padding: var(--bg-card-pad);
 		border-radius: var(--bg-radius-card);
-		corner-shape: squircle;
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}
@@ -751,8 +751,8 @@
 		width: 100%;
 		padding: 8px;
 		border: 1px solid transparent;
-		border-radius: var(--bg-radius-chip);
-		corner-shape: squircle;
+		border-radius: var(--bg-radius-nested);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 		color: var(--bg-ink);
 		font: inherit;
@@ -824,7 +824,7 @@
 		min-height: 0;
 		overflow: hidden;
 		border-radius: var(--bg-radius-card);
-		corner-shape: squircle;
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}

@@ -42,7 +42,7 @@
 			<span class="weekday">{days[0]?.weekday}</span>
 			<span class="day">{days[0]?.day}</span>
 		</span>
-		<div class="bg-squircle-lift row-wrap">
+		<div class="row-wrap">
 			<div class="row bg-squircle">
 				<span class="art"><Icon name="checkin" size={26} /></span>
 				<span class="text">
@@ -57,7 +57,7 @@
 			<span class="weekday">{days[1]?.weekday}</span>
 			<span class="day">{days[1]?.day}</span>
 		</span>
-		<div class="bg-squircle-lift row-wrap">
+		<div class="row-wrap">
 			<div class="row bg-squircle" class:open>
 				<button
 					type="button"
@@ -140,7 +140,6 @@
 		min-width: 0;
 	}
 	.row {
-		--sq-r: 28px;
 		background: var(--bg-card);
 		overflow: hidden;
 	}
@@ -186,8 +185,8 @@
 		flex: none;
 		width: 68px;
 		height: 68px;
-		border-radius: 20px;
-		corner-shape: squircle;
+		border-radius: var(--bg-radius-nested);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-sunken);
 		color: var(--bg-ink);
 	}

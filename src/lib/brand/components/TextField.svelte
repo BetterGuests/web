@@ -116,7 +116,7 @@
 		height: 62px;
 		box-sizing: border-box;
 		border-radius: var(--bg-radius-input);
-		corner-shape: squircle;
+		corner-shape: var(--bg-corner);
 		background: var(--bg-sunken);
 		cursor: text;
 	}
@@ -225,7 +225,7 @@
 		outline: 2px solid var(--bg-focus);
 		outline-offset: -4px;
 		border-radius: var(--bg-radius-chip);
-		corner-shape: squircle;
+		corner-shape: var(--bg-corner);
 	}
 
 	.message {

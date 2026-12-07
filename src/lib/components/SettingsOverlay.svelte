@@ -640,7 +640,7 @@
 		padding: 0 16px;
 		border: 0;
 		border-radius: var(--bg-radius-chip);
-		corner-shape: squircle;
+		corner-shape: var(--bg-corner);
 		background: transparent;
 		color: var(--bg-ink-2);
 		font: inherit;
@@ -744,7 +744,7 @@
 		padding: 16px;
 		border: 1px solid var(--bg-secondary-border);
 		border-radius: var(--bg-radius-input);
-		corner-shape: squircle;
+		corner-shape: var(--bg-corner);
 		background: var(--bg-sunken);
 		color: var(--bg-ink);
 		font: inherit;
@@ -762,12 +762,12 @@
 	}
 	.card {
 		border-radius: var(--bg-radius-card);
-		corner-shape: squircle;
+		corner-shape: var(--bg-corner);
 		background: var(--bg-sunken);
 	}
 	.card.pad {
 		border-radius: var(--bg-radius-card);
-		corner-shape: squircle;
+		corner-shape: var(--bg-corner);
 	}
 	.pad {
 		display: flex;

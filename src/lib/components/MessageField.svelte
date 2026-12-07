@@ -416,7 +416,7 @@
 		min-height: 180px;
 		padding: 12px 16px;
 		border-radius: var(--bg-radius-input);
-		corner-shape: squircle;
+		corner-shape: var(--bg-corner);
 		background: var(--bg-sunken);
 		color: var(--bg-ink);
 		caret-color: var(--bg-ink);

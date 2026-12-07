@@ -45,9 +45,10 @@
 		width: 100%;
 		height: 100%;
 		min-height: 200px;
-		padding: 16px;
+		padding: var(--bg-card-pad);
 		border: 0;
-		border-radius: calc(var(--bg-radius-card) + 2px);
+		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-raised);
 		color: var(--bg-ink);

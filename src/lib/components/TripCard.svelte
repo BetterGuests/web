@@ -222,9 +222,9 @@
 		box-sizing: border-box;
 		width: 100%;
 		min-width: 0;
-		padding: 16px;
-		border-radius: var(--bg-radius-input);
-		corner-shape: squircle;
+		padding: var(--bg-card-pad);
+		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
 		text-align: left;
@@ -274,8 +274,8 @@
 		flex-direction: column;
 		gap: 4px;
 		padding: 16px;
-		border-radius: var(--bg-radius-chip);
-		corner-shape: squircle;
+		border-radius: var(--bg-radius-nested);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-sunken);
 	}
 	.code span {

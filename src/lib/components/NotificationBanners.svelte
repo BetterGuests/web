@@ -231,7 +231,7 @@
 	.banner {
 		position: relative;
 		border-radius: var(--bg-radius-card);
-		corner-shape: squircle;
+		corner-shape: var(--bg-corner);
 		background: color-mix(in srgb, var(--bg-card) 78%, transparent);
 		box-shadow:
 			inset 0 0 0 1px var(--bg-glass-edge),

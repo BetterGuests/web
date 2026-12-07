@@ -46,8 +46,8 @@
 		margin: 0;
 		padding: 12px;
 		border: 1px solid var(--bg-hairline);
-		border-radius: var(--bg-radius-chip);
-		corner-shape: squircle;
+		border-radius: var(--bg-radius-nested);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-sunken);
 	}
 	figcaption {

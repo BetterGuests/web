@@ -524,9 +524,9 @@
 		display: flex;
 		flex-direction: column;
 		gap: 14px;
-		padding: 16px;
+		padding: var(--bg-card-pad);
 		border-radius: var(--bg-radius-card);
-		corner-shape: squircle;
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}
@@ -554,8 +554,8 @@
 		flex: none;
 		width: 96px;
 		height: 96px;
-		border-radius: var(--bg-radius-chip);
-		corner-shape: squircle;
+		border-radius: var(--bg-radius-nested);
+		corner-shape: var(--bg-corner);
 		object-fit: cover;
 	}
 	.stay h2 {

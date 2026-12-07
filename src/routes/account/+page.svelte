@@ -585,7 +585,7 @@
 		max-width: min(420px, calc(100vw - 2 * var(--bg-page-x)));
 		padding: 12px 12px 12px 18px;
 		border-radius: var(--bg-radius-chip);
-		corner-shape: squircle;
+		corner-shape: var(--bg-corner);
 		background: var(--bg-primary);
 		box-shadow: var(--bg-shadow-floating);
 		color: var(--bg-on-primary);
@@ -833,7 +833,7 @@
 	.bone {
 		display: block;
 		border-radius: var(--bg-radius-input);
-		corner-shape: squircle;
+		corner-shape: var(--bg-corner);
 		background: var(--bg-sunken);
 	}
 	.bone.banner {

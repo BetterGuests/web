@@ -192,7 +192,7 @@
 		padding: 0;
 		border: 0;
 		border-radius: var(--bg-radius-input);
-		corner-shape: squircle;
+		corner-shape: var(--bg-corner);
 		outline: 0;
 		background: var(--bg-sunken);
 		color: var(--bg-ink);

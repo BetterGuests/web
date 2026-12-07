@@ -89,9 +89,9 @@
 		align-items: flex-start;
 		gap: 10px;
 		box-sizing: border-box;
-		padding: 16px;
+		padding: var(--bg-card-pad);
 		border-radius: var(--bg-radius-card);
-		corner-shape: squircle;
+		corner-shape: var(--bg-corner);
 		background: var(--bg-sunken);
 	}
 	.card img {

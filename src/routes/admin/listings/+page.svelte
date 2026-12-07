@@ -231,7 +231,8 @@
 	.frame {
 		min-width: 0;
 		overflow-x: auto;
-		border-radius: 16px;
+		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}

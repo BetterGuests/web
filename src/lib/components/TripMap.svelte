@@ -238,7 +238,7 @@
 		height: 100%;
 		overflow: hidden;
 		border-radius: var(--bg-radius-card);
-		corner-shape: squircle;
+		corner-shape: var(--bg-corner);
 		background: var(--bg-sunken);
 		isolation: isolate;
 	}

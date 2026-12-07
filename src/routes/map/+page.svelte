@@ -2029,7 +2029,7 @@
 		box-sizing: border-box;
 		padding: 8px;
 		border-radius: var(--bg-radius-card);
-		corner-shape: squircle;
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 		transform-origin: 50% 100%;
 	}
@@ -2153,7 +2153,7 @@
 			inset: var(--tray-desktop-top) var(--bg-page-x) var(--split-top)
 				calc(var(--bg-page-x) + var(--tray-width) + var(--split-gap));
 			border-radius: var(--bg-radius-card);
-			corner-shape: squircle;
+			corner-shape: var(--bg-corner);
 			background: var(--bg-sunken);
 			overflow: hidden;
 		}

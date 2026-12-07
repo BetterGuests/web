@@ -171,7 +171,7 @@
 		overflow: hidden;
 		border: 1px solid var(--bg-hairline);
 		border-radius: var(--bg-radius-card);
-		corner-shape: squircle;
+		corner-shape: var(--bg-corner);
 	}
 	.compare-head {
 		margin: 0;

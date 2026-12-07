@@ -106,6 +106,6 @@
 	}
 	.actions :global(.bg-button) {
 		border-radius: var(--bg-radius-input);
-		corner-shape: squircle;
+		corner-shape: var(--bg-corner);
 	}
 </style>

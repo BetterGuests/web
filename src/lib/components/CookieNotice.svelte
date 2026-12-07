@@ -112,9 +112,9 @@
 			align-items: stretch;
 			gap: 12px;
 			width: calc(100% - 32px);
-			padding: 16px;
+			padding: var(--bg-card-pad);
 			border-radius: var(--bg-radius-card);
-			corner-shape: squircle;
+			corner-shape: var(--bg-corner);
 		}
 		.actions button,
 		.actions :global(.accept) {

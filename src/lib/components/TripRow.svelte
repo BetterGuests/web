@@ -30,7 +30,7 @@
 	<ul>
 		{#each trips as trip, index (trip.id)}
 			{@const cover = tripPlace(trip.listingId)?.coverUrl}
-			<li class="bg-squircle-lift">
+			<li>
 				<a
 					class="bg-squircle"
 					class:off={trip.status === 'cancelled'}
@@ -80,8 +80,7 @@
 		display: flex;
 		align-items: center;
 		gap: 18px;
-		padding: 14px;
-		--sq-r: 28px;
+		padding: var(--bg-card-pad);
 		background: var(--bg-card);
 		color: inherit;
 		text-decoration: none;
@@ -109,7 +108,7 @@
 		width: 112px;
 		aspect-ratio: 1;
 		overflow: hidden;
-		--sq-r: 20px;
+		border-radius: var(--bg-radius-nested);
 		background: var(--bg-sunken);
 		box-shadow: none;
 	}

@@ -247,7 +247,8 @@
 		gap: 14px;
 		padding: 20px;
 		border: 1px solid var(--bg-hairline);
-		border-radius: 16px;
+		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 	}
 	h2 {

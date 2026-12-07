@@ -106,7 +106,7 @@
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 		border-radius: var(--bg-radius-chip);
-		corner-shape: squircle;
+		corner-shape: var(--bg-corner);
 	}
 	.lead {
 		display: flex;

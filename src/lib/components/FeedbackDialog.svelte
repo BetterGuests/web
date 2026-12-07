@@ -314,7 +314,7 @@
 		padding: 14px 16px;
 		border: 0;
 		border-radius: var(--bg-radius-input);
-		corner-shape: squircle;
+		corner-shape: var(--bg-corner);
 		background: var(--bg-sunken);
 		color: var(--bg-ink);
 		font: inherit;
@@ -334,7 +334,7 @@
 		padding: 12px;
 		border: 1px dashed var(--bg-secondary-border);
 		border-radius: var(--bg-radius-input);
-		corner-shape: squircle;
+		corner-shape: var(--bg-corner);
 		color: var(--bg-ink-2);
 		font-size: 14px;
 		text-align: center;
@@ -346,7 +346,7 @@
 		max-height: 220px;
 		margin-bottom: 8px;
 		border-radius: var(--bg-radius-input);
-		corner-shape: squircle;
+		corner-shape: var(--bg-corner);
 		box-shadow: var(--bg-shadow-rest);
 	}
 	.team {
