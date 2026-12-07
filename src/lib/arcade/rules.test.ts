@@ -16,6 +16,7 @@ import {
 	type FighterId,
 	type Pad
 } from './rules.ts';
+import { STAGES } from './stages.ts';
 
 const IDLE = emptyPad();
 
@@ -163,7 +164,7 @@ void test('breaking the orb powers up the fighter who lands the last hit', () =>
 		a.vy = 0;
 		a.face = 1;
 		a.grounded = false;
-		stepFight(fight, [i % 30 === 0 ? press('attack') : IDLE, IDLE]);
+		stepFight(fight, [i % 30 === 0 ? press('right', 'attack') : IDLE, IDLE]);
 	}
 	assert.equal(fight.orb, null);
 	assert.ok(a.powered > 0);
@@ -183,4 +184,161 @@ void test('four fighters brawl until one is left', () => {
 		assert.notEqual(fight.winner, null);
 		assert.equal(fight.fighters.filter((f) => f.lives > 0).length, 1);
 	}
+});
+
+void test('jump then hit pounds, but not past the island edge', () => {
+	for (const [x, expected] of [
+		[0, 'pound'],
+		[150, 'air']
+	] as const) {
+		const fight = newFight('raccoon', 'beaver');
+		const a = fighter(fight, 0);
+		a.x = x;
+		a.y = -60;
+		a.grounded = false;
+		stepFight(fight, [press('attack'), IDLE]);
+		assert.equal(a.move, expected);
+	}
+});
+
+void test('a powered fighter knocks out a fresh rival in two hits with any attack', () => {
+	for (const keys of [['attack'], ['right', 'attack'], ['up', 'attack']] as const) {
+		const fight = newFight('raccoon', 'beaver');
+		const a = fighter(fight, 0);
+		const b = fighter(fight, 1);
+		let hits = 0;
+		for (let swing = 0; swing < 2; swing++) {
+			Object.assign(a, { x: 0, y: 0, vx: 0, vy: 0, grounded: true, move: null, freeze: 0 });
+			Object.assign(b, { x: keys[0] === 'up' ? 5 : 20, y: 0, vx: 0, vy: 0, grounded: true });
+			Object.assign(b, { stun: 0, freeze: 0 });
+			a.face = 1;
+			a.powered = 100;
+			a.before = emptyPad();
+			for (let i = 0; i < 40 && hits === swing; i++) {
+				stepFight(fight, [press(...keys), IDLE]);
+				if (fight.events.some((event) => event.kind === 'hit')) hits++;
+			}
+		}
+		assert.equal(hits, 2);
+		for (let i = 0; i < 200 && b.lives === LIVES; i++) stepFight(fight, [IDLE, IDLE]);
+		assert.equal(b.lives, LIVES - 1, keys.join('+'));
+	}
+});
+
+void test('every map has floor under the starts and a computer match on it ends', () => {
+	for (const [index, stage] of STAGES.entries()) {
+		assert.ok(stage.half >= 90, `${stage.name} is too narrow for four fighters`);
+		const fight = newFight('otter', 'goose', 'moose', 'frog');
+		fight.stage = index;
+		stepFight(fight, [IDLE, IDLE, IDLE, IDLE]);
+		assert.ok(fight.fighters.every((f) => f.grounded && f.y === 0));
+		const random = seeded(index + 7);
+		const brains = [0, 1, 2, 3].map((i) => createCpu(i, 0.5, random));
+		while (fight.winner === null && fight.tick < 60 * 60 * 6) {
+			stepFight(
+				fight,
+				brains.map((brain) => brain(fight))
+			);
+		}
+		assert.notEqual(fight.winner, null, `${stage.name} never finished`);
+	}
+});
+
+void test('every ledge on every map can be reached by jumping', () => {
+	for (const { name, perches } of STAGES) {
+		const heights = [0, ...perches.map((p) => -p.y)].sort((a, b) => a - b);
+		heights.slice(1).forEach((height, i) => {
+			assert.ok(height - (heights[i] ?? 0) <= 45, `${name} has a ledge out of reach`);
+		});
+	}
+});
+
+function faceOff(gap = 24): [Fight, Fighter, Fighter] {
+	const fight = newFight('raccoon', 'beaver');
+	const a = fighter(fight, 0);
+	const b = fighter(fight, 1);
+	a.x = 0;
+	a.face = 1;
+	b.x = gap;
+	return [fight, a, b];
+}
+
+void test('tapping hit after a jab lands chains into a three hit combo', () => {
+	const [fight, , b] = faceOff(20);
+	let best = 0;
+	for (let i = 0; i < 90; i++) {
+		stepFight(fight, [i % 6 === 0 ? press('attack') : IDLE, IDLE]);
+		for (const event of fight.events) if (event.kind === 'hit') best = Math.max(best, event.combo);
+	}
+	assert.ok(best >= 3, `the longest combo was ${best}`);
+	assert.ok(b.damage >= 16);
+});
+
+void test('down and special twirls and hits several times', () => {
+	const [fight] = faceOff(14);
+	let hits = 0;
+	for (let i = 0; i < 90; i++) {
+		stepFight(fight, [i < 3 ? press('down', 'special') : IDLE, IDLE]);
+		hits += fight.events.filter((event) => event.kind === 'hit').length;
+	}
+	assert.ok(hits >= 3, `the twirl hit ${hits} times`);
+});
+
+void test('side and special swallows a guarding rival and spits them out', () => {
+	const [fight, a, b] = faceOff();
+	let swallowed = false;
+	let spat = false;
+	for (let i = 0; i < 120; i++) {
+		stepFight(fight, [i < 3 ? press('right', 'special') : IDLE, press('down')]);
+		swallowed ||= a.holding === 1 && b.heldBy === 0;
+		spat ||= fight.events.some((event) => event.kind === 'spit');
+	}
+	assert.ok(swallowed);
+	assert.ok(spat);
+	assert.ok(b.damage > 0);
+	assert.equal(a.holding, -1);
+	assert.equal(b.heldBy, -1);
+});
+
+void test('hitting the swallower frees the one inside', () => {
+	const fight = newFight('raccoon', 'beaver', 'frog');
+	const a = fighter(fight, 0);
+	const b = fighter(fight, 1);
+	const c = fighter(fight, 2);
+	a.x = 0;
+	a.face = 1;
+	b.x = 24;
+	c.x = -20;
+	c.face = 1;
+	for (let i = 0; i < 20 && a.holding < 0; i++) {
+		stepFight(fight, [i < 3 ? press('right', 'special') : IDLE, IDLE, IDLE]);
+	}
+	assert.equal(a.holding, 1);
+	for (let i = 0; i < 12; i++) {
+		stepFight(fight, [IDLE, IDLE, i === 0 ? press('attack') : IDLE]);
+	}
+	assert.equal(a.holding, -1);
+	assert.equal(b.heldBy, -1);
+});
+
+void test('a falling ground pound cannot be hit', () => {
+	const [fight, a] = faceOff(16);
+	a.y = -40;
+	a.grounded = false;
+	a.move = 'pound';
+	a.moveTick = 12;
+	a.vy = 1;
+	fighter(fight, 1).face = -1;
+	stepFight(fight, [IDLE, press('up', 'attack')]);
+	for (let i = 0; i < 8; i++) stepFight(fight, [IDLE, IDLE]);
+	assert.equal(a.damage, 0);
+});
+
+void test('a powered twirl knocks out a fresh rival', () => {
+	const [fight, a, b] = faceOff(14);
+	a.powered = 200;
+	for (let i = 0; i < 200 && b.lives === LIVES; i++) {
+		stepFight(fight, [i < 3 ? press('down', 'special') : IDLE, IDLE]);
+	}
+	assert.equal(b.lives, LIVES - 1);
 });

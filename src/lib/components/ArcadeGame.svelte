@@ -140,8 +140,8 @@
 			<h1>Lost &amp; Pound</h1>
 		{/if}
 		<p class="keys">
-			Arrow keys choose your opponent and Enter starts. In a fight, arrow keys move, Z hits and X is
-			your special move.
+			Arrow keys choose your opponent and Enter starts. In a fight, W, A, S and D move, Space jumps,
+			J hits and K is your special move. Jump, then hit to ground pound.
 		</p>
 	</div>
 	<canvas bind:this={canvas} aria-hidden="true"></canvas>

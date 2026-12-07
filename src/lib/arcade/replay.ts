@@ -1,5 +1,6 @@
 import { unpackPad } from './rollback.ts';
 import { STATS, newFight, stepFight, type FighterId } from './rules.ts';
+import { stageForMatch } from './stages.ts';
 
 /** Ten minutes. Longer matches are played as normal but not checked. */
 export const MAX_REPLAY = 60 * 60 * 10;
@@ -14,9 +15,9 @@ export interface Recording {
 export const packPads = (pads: readonly number[]): string =>
 	pads.map((pad) => String.fromCharCode(pad + 32)).join('');
 
-/** Plays a finished match again from its buttons alone and returns who won. */
-export function replay({ fighters, pads: [first, second] }: Recording): number | null {
+export function replay({ match, fighters, pads: [first, second] }: Recording): number | null {
 	const fight = newFight(...fighters);
+	fight.stage = stageForMatch(match);
 	for (let i = 0; i < first.length; i++) {
 		stepFight(fight, [unpackPad(first.charCodeAt(i) - 32), unpackPad(second.charCodeAt(i) - 32)]);
 	}

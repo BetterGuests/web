@@ -9,8 +9,7 @@ const GATHER_MS = 2500;
 const CONNECT_MS = 20_000;
 const VERDICT_TRIES = 8;
 const ICE_SERVERS = [{ urls: 'stun:stun.cloudflare.com:3478' }];
-/** Raise this whenever the fight rules change, so old and new versions never play each other. */
-const VERSION = 1;
+const VERSION = 2;
 
 export type Note =
 	{ kind: 'hello'; version: number; fighter: FighterId } | { kind: 'again'; match: number };

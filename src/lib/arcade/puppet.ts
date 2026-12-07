@@ -40,6 +40,30 @@ const SWINGS: Readonly<Record<MoveName, readonly [Pose, Pose]>> = {
 		[-1, -11, -1, 6, 0, -6, 0, 2, 4, 5, 1, 0],
 		[3, -11, 5, 9, 0, -7, 0, 12, 0, -5, 4, 0]
 	],
+	jab2: [
+		[-1, -11, 0, 6, 0, -6, 0, 3, 2, 2, 3, 0],
+		[3, -11, 5, 9, 0, -7, 0, 4, 3, 12, -1, 0]
+	],
+	jab3: [
+		[-3, -9, -4, 6, 0, -7, 0, -6, 2, -8, 0, 0],
+		[6, -11, 7, 12, -4, -8, 0, 13, -4, 8, -2, -20]
+	],
+	twirl: [
+		[0, -13, 0, 4, -3, -4, -3, 12, -2, -12, -2, 0],
+		[0, -13, 0, 3, -2, -3, -2, 14, -3, -14, -3, 0]
+	],
+	fling: [
+		[0, -10, 0, 6, 0, -6, 0, 6, 2, -6, 2, 0],
+		[0, -14, 0, 7, -3, -7, -3, 14, -9, -14, -9, -45]
+	],
+	gulp: [
+		[-3, -10, -4, 6, 0, -7, 0, -6, 4, -8, 4, 0],
+		[1, -10, 4, 8, 0, -8, 0, 12, 4, 11, -5, 0]
+	],
+	spit: [
+		[-3, -10, -5, 6, 0, -6, 0, -4, 3, -8, 2, 0],
+		[4, -11, 6, 9, 0, -7, 0, -3, 4, -7, 3, 0]
+	],
 	side: [
 		[-3, -10, -4, 5, 0, -8, 0, -8, -5, -5, -3, -140],
 		[5, -10, 6, 11, 0, -8, 0, 10, 3, 8, 4, 0]
@@ -70,7 +94,14 @@ const SWINGS: Readonly<Record<MoveName, readonly [Pose, Pose]>> = {
 	]
 };
 
-const ARMED: ReadonlySet<MoveName> = new Set<MoveName>(['side', 'up', 'rise']);
+const ARMED: ReadonlySet<MoveName> = new Set<MoveName>([
+	'side',
+	'up',
+	'rise',
+	'jab3',
+	'twirl',
+	'fling'
+]);
 
 function mix(a: Pose, b: Pose, t: number): Pose {
 	return a.map((value, i) => value + ((b[i] ?? 0) - value) * t) as unknown as Pose;

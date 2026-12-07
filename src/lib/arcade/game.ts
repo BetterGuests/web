@@ -7,6 +7,7 @@ import {
 	EDGE,
 	LIVES,
 	MAX_FIGHTERS,
+	MOVES,
 	ORB_RADIUS,
 	STATS,
 	emptyPad,
@@ -15,11 +16,13 @@ import {
 	stepFight,
 	type Fight,
 	type FightEvent,
+	type Fighter,
 	type FighterId,
 	type Pad
 } from './rules.ts';
 import { createScene, type Scene } from './scene.ts';
 import { createSound } from './sound.ts';
+import { STAGES, stageAt, stageForMatch } from './stages.ts';
 import { loadFont, write, type TextStyle } from './text.ts';
 import { STILL_FRAME, drawTrailer } from './trailer.ts';
 
@@ -102,7 +105,7 @@ const SOLO_KEYS: Keys = {
 	ArrowDown: ['down'],
 	KeyA: ['left'],
 	KeyD: ['right'],
-	KeyW: ['up', 'jump'],
+	KeyW: ['up'],
 	KeyS: ['down'],
 	Space: ['jump'],
 	KeyZ: ['attack'],
@@ -130,12 +133,13 @@ const DUEL_KEYS: readonly [Keys, Keys] = [
 	}
 ];
 
+const SHOUT_TICKS = 40;
 const PAD_KEYS = ['left', 'right', 'up', 'down', 'jump', 'attack', 'special'] as const;
 const ACCEPT_KEYS = new Set(['Enter', 'NumpadEnter', 'Space', 'KeyZ', 'KeyF', 'KeyJ']);
 
 const KEY = 13;
 const KEY_LABELS = {
-	solo: { up: '^', left: '<', down: 'v', right: '>', hit: 'Z', special: 'X' },
+	solo: { up: 'W', left: 'A', down: 'S', right: 'D', hit: 'J', special: 'K' },
 	first: { up: 'W', left: 'A', down: 'S', right: 'D', hit: 'F', special: 'G' },
 	second: { up: '^', left: '<', down: 'v', right: '>', hit: 'K', special: 'L' }
 } as const;
@@ -148,6 +152,7 @@ const KEY_ART: Readonly<Record<string, readonly string[]>> = {
 	D: ['####.', '#...#', '#...#', '#...#', '####.'],
 	F: ['#####', '#....', '####.', '#....', '#....'],
 	G: ['.####', '#....', '#..##', '#...#', '.####'],
+	J: ['..###', '...#.', '...#.', '#..#.', '.##..'],
 	K: ['#..#.', '#.#..', '##...', '#.#..', '#..#.'],
 	L: ['#....', '#....', '#....', '#....', '#####'],
 	S: ['.####', '#....', '.###.', '....#', '####.'],
@@ -252,6 +257,8 @@ export async function startGame(
 
 	const sound = createSound();
 	let scene: Scene;
+	let painted = 0;
+	let trip = Math.floor(Math.random() * STAGES.length);
 	let wide = 0;
 	let tall = 0;
 
@@ -262,6 +269,7 @@ export async function startGame(
 	/** The row of the first screen the keyboard is on: opponent, how many, then the buttons. */
 	let row = 0;
 	let menuAt = 0;
+	let mapAt = 0;
 	let botsAt = 0;
 	const rivals: FighterId[] = ['raccoon', 'goose', 'moose'];
 	let rivalCount = 1;
@@ -313,6 +321,7 @@ export async function startGame(
 	let shake = 0;
 	let sparks: Spark[] = [];
 	let beams: Beam[] = [];
+	const shouts = new Map<number, { x: number; y: number; hits: number; life: number }>();
 	const flash = [0, 0, 0, 0];
 	const bump = [0, 0, 0, 0];
 	const camera = { x: 0, y: 0, fromX: 0, fromY: 0 };
@@ -345,6 +354,7 @@ export async function startGame(
 	function clearEffects(): void {
 		sparks = [];
 		beams = [];
+		shouts.clear();
 		flash.fill(0);
 		bump.fill(0);
 		shake = 0;
@@ -354,6 +364,7 @@ export async function startGame(
 	/** Two computer players fight for the trailer. */
 	function attract(): void {
 		fight = newFight('otter', castAt(1 + Math.floor(Math.random() * (CAST.length - 1))));
+		fight.stage = mapAt > 0 ? mapAt - 1 : Math.floor(Math.random() * STAGES.length);
 		brains = [createCpu(0, 0.5), createCpu(1, 0.6)];
 		clearEffects();
 	}
@@ -426,6 +437,12 @@ export async function startGame(
 		sound.play('move');
 	}
 
+	function turnMap(turn: number): void {
+		mapAt = (mapAt + turn + STAGES.length + 1) % (STAGES.length + 1);
+		if (mapAt > 0) fight.stage = mapAt - 1;
+		sound.play('move');
+	}
+
 	function startRound(): void {
 		const people = mode === 'duo' ? [castAt(picks[0]), castAt(picks[1])] : [castAt(picks[0])];
 		let bots = rivals.slice(0, rivalCount);
@@ -436,6 +453,7 @@ export async function startGame(
 		const ladderSkill = isBossRound() ? BOSS_SKILL : (SKILLS[round] ?? 0.5);
 		const skill = onLadder() ? ladderSkill : BRAWL_SKILL;
 		fight = isBossRound() ? newBossFight(castAt(picks[0])) : newFight(...people, ...bots);
+		fight.stage = mapAt > 0 ? mapAt - 1 : trip++ % STAGES.length;
 		brains = [
 			...people.map(() => null),
 			...bots.map((_, i) => createCpu(people.length + i, skill))
@@ -501,6 +519,7 @@ export async function startGame(
 		const own = castAt(picks[0]);
 		const other = friend ?? 'otter';
 		fight = me === 0 ? newFight(own, other) : newFight(other, own);
+		fight.stage = stageForMatch(match);
 		brains = [];
 		netplay = createRollback({ fight, match, me, send: (packet) => net?.send(packet) });
 		quiet = 0;
@@ -574,6 +593,38 @@ export async function startGame(
 		}
 	}
 
+	function shout(target: number, x: number, y: number, hits: number): void {
+		shouts.set(target, { x, y, hits, life: SHOUT_TICKS });
+	}
+
+	function drawShouts(): void {
+		for (const [target, call] of shouts) {
+			write(ctx, `${call.hits} HITS`, Math.round(call.x), Math.round(call.y), {
+				...GOLD,
+				align: 'center'
+			});
+			call.y -= 0.2;
+			if (--call.life <= 0) shouts.delete(target);
+		}
+	}
+
+	function drawWind(f: Fighter, x: number, y: number): void {
+		ctx.fillStyle = '#ffffff';
+		if (f.move === 'twirl' || f.move === 'fling') {
+			for (let i = 0; i < 7; i++) {
+				const swing = Math.sin(tick / 2 + i * 1.7) * (8 + i * 2.5);
+				ctx.fillRect(Math.round(x + swing - 5), y - 2 - i * 6, 10, 1);
+			}
+		}
+		if (f.move === 'gulp' && f.moveTick <= MOVES.gulp.to) {
+			for (let i = 0; i < 10; i++) {
+				const far = 40 - ((tick * 2 + i * 9) % 34);
+				const spread = Math.round(((i % 5) - 2) * far * 0.2);
+				ctx.fillRect(Math.round(x + f.face * (8 + far)), y - 22 + spread, 3, 1);
+			}
+		}
+	}
+
 	function react(events: readonly FightEvent[]): void {
 		// The title fight is silent.
 		const loud = screen === 'fight';
@@ -587,6 +638,7 @@ export async function startGame(
 				burst(x, y, big ? 18 : 8, 1.5 + event.force * 0.35, ['#ffffff', '#ffe066', '#ff8a1f']);
 				if (!options.calm) shake = Math.max(shake, Math.min(9, event.force));
 				if (loud) sound.play(big ? 'smash' : 'hit');
+				if (event.combo > 1) shout(target, x, y - 24, event.combo);
 			} else if (event.kind === 'out') {
 				const edgeX = clamp(x, -EDGE.side, EDGE.side);
 				const edgeY = clamp(y, EDGE.top, EDGE.bottom);
@@ -770,7 +822,7 @@ export async function startGame(
 	function drawFighter(index: number): void {
 		const f = fight.fighters[index];
 		const spot = spots[index];
-		if (!f || !spot || f.lives <= 0 || f.out > 0) return;
+		if (!f || !spot || f.lives <= 0 || f.out > 0 || f.heldBy >= 0) return;
 		if (f.safe > 0 && f.ledge === 0 && Math.floor(f.safe / 4) % 2 === 0) return;
 		drawPuppet(puppetPixels, f, tick, {
 			shadow: inShadow(index),
@@ -783,9 +835,10 @@ export async function startGame(
 		const y = Math.round(between(spot.fromY, spot.y));
 		ctx.save();
 		ctx.translate(x, y);
-		const spin = f.move === 'rise' && Math.floor(f.moveTick / 3) % 2 === 1 ? -1 : 1;
-		ctx.scale(f.face * spin, 1);
-		// Hard launches tumble in quarter turns, which keeps the pixels square.
+		const whirling = f.move === 'rise' || f.move === 'twirl' || f.move === 'fling';
+		const spin = whirling && Math.floor(f.moveTick / 3) % 2 === 1 ? -1 : 1;
+		const puffed = f.holding >= 0;
+		ctx.scale(f.face * spin * (puffed ? 1.4 : 1), puffed ? 1.1 : 1);
 		if (f.stun > 18 && !f.grounded && f.freeze === 0) {
 			ctx.translate(0, -20);
 			ctx.rotate((-Math.PI / 2) * (Math.floor(f.stun / 5) % 4));
@@ -794,6 +847,7 @@ export async function startGame(
 		ctx.drawImage(puppet, -ORIGIN_X, -ORIGIN_Y);
 		ctx.restore();
 
+		drawWind(f, x, y);
 		if (f.guarding) drawGuard(x, y - 20, f.guard);
 		if (f.powered > 0) drawAura(x, y);
 		if (screen === 'title') return;
@@ -841,9 +895,15 @@ export async function startGame(
 
 	const inFight = () => ['ready', 'fight', 'paused', 'over'].includes(screen);
 
+	function paintScene(): void {
+		painted = fight.stage;
+		scene = createScene(wide, tall, stageAt(painted));
+	}
+
 	function drawWorld(): void {
 		const cameraX = between(camera.fromX, camera.x);
 		const cameraY = between(camera.fromY, camera.y);
+		if (painted !== fight.stage) paintScene();
 		scene.back(ctx, tick, cameraX);
 		const baseX = Math.round(wide / 2 - cameraX + (Math.random() - 0.5) * shake);
 		const baseY = Math.round(tall * 0.67 - cameraY + (Math.random() - 0.5) * shake);
@@ -852,6 +912,7 @@ export async function startGame(
 		scene.stage(ctx);
 		beams.forEach(drawBeam);
 		for (let i = fight.fighters.length - 1; i >= 0; i--) drawFighter(i);
+		drawShouts();
 		drawOrb();
 		for (const shot of fight.shots) {
 			const art = shots.get(shot.id);
@@ -1080,7 +1141,6 @@ export async function startGame(
 		}
 	}
 
-	/** The first screen: who to fight, how many, and how. */
 	function drawTitle(): void {
 		if (promo > 0) filmPromo();
 		if (promo < 1) {
@@ -1098,23 +1158,40 @@ export async function startGame(
 		if (!inside) regions = [];
 	}
 
+	function drawMapPicker(y: number): void {
+		const middle = Math.round(wide / 2);
+		const picked = row === 2;
+		for (const [text, turn] of [
+			['<', -1],
+			['>', 1]
+		] as const) {
+			const act = () => {
+				row = 2;
+				turnMap(turn);
+			};
+			option(text, y, picked, act, middle + turn * 82);
+		}
+		center(mapAt > 0 ? stageAt(mapAt - 1).name : 'ALL MAPS', y + 1, picked ? GOLD : SOFT);
+	}
+
 	function drawMenu(): void {
 		dim(0.66);
-		const top = Math.max(8, Math.round((tall - 182) / 2));
+		const top = Math.max(8, Math.round((tall - 188) / 2));
 		const left = Math.round((wide - MENU_WIDE) / 2);
 		const middle = Math.round(wide / 2);
 		write(ctx, 'LOST &', middle - 8, top, { ...GOLD, scale: 2, align: 'right' });
 		write(ctx, 'POUND', middle + 8, top, { ...ORANGE, scale: 2 });
 		const heading = rivalCount === 1 ? 'PICK YOUR OPPONENT' : `PICK OPPONENT ${rivalCount}`;
-		center(heading, top + 23, WHITE);
-		drawCarousel(left + 32, top + 38, MENU_WIDE - 64, 66);
-		drawArrow(left, top + 38, 66, -1);
-		drawArrow(left + MENU_WIDE - 24, top + 38, 66, 1);
+		center(heading, top + 21, WHITE);
+		drawCarousel(left + 32, top + 32, MENU_WIDE - 64, 59);
+		drawArrow(left, top + 32, 59, -1);
+		drawArrow(left + MENU_WIDE - 24, top + 32, 59, 1);
 		const rival = rivals[rivalCount - 1] ?? 'raccoon';
-		center(LOOKS[rival].name, top + 108, { ...GOLD, scale: 2 });
-		drawRivals(top + 130);
-		const y = top + 166;
-		const chosen = row < 2 ? 0 : menuAt;
+		center(LOOKS[rival].name, top + 94, { ...GOLD, scale: 2 });
+		drawRivals(top + 115);
+		drawMapPicker(top + 147);
+		const y = top + 172;
+		const chosen = row < 3 ? 0 : menuAt;
 		option('FIGHT', y, chosen === 0, menu[0], options.touch ? middle - 42 : middle - 64);
 		option('ONLINE', y, chosen === 1, menu[1], options.touch ? middle + 34 : middle + 12);
 		if (!options.touch) option('2P', y, chosen === 2, menu[2], middle + 76);
@@ -1211,14 +1288,16 @@ export async function startGame(
 			regions.push({ x, y, w: 36, h: 28, act });
 		});
 		if (options.touch) {
-			center('DOWN BLOCKS. AIR DOWN+HIT POUNDS', top + 137, SOFT);
+			center('DOWN BLOCKS. JUMP, THEN HIT POUNDS', top + 137, SOFT);
 			center('FALLING? HOLD UP AND TAP SPECIAL', top + 152, SOFT);
+			center('SPECIAL+DOWN TWIRLS, +SIDE GULPS', top + 167, SOFT);
 			return;
 		}
 		const { up, left: west, down, right, hit, special } = labels(picking);
 		drawHelp(top + 135, [
 			...[up, west, down, right].map((key) => ({ key })),
 			{ text: 'MOVE ' },
+			...(mode === 'duo' ? [] : [{ text: 'SPACE JUMP ' }]),
 			{ key: hit },
 			{ text: 'HIT ' },
 			{ key: special },
@@ -1230,9 +1309,21 @@ export async function startGame(
 			{ key: up },
 			{ key: special },
 			{ text: 'SAVE ' },
-			{ key: down },
+			{ text: 'JUMP+' },
 			{ key: hit },
-			{ text: 'AIR POUND' }
+			{ text: 'POUND' }
+		]);
+		drawHelp(top + 169, [
+			{ key: down },
+			{ key: special },
+			{ text: 'TWIRL ' },
+			{ key: west },
+			{ key: special },
+			{ text: 'GULP ' },
+			{ key: hit },
+			{ key: hit },
+			{ key: hit },
+			{ text: 'COMBO' }
 		]);
 	}
 
@@ -1288,6 +1379,7 @@ export async function startGame(
 				continue;
 			}
 			const edge = wide - 6 - KEY;
+			write(ctx, 'SPACE JUMP', edge + KEY, y - KEY + 1, { ...WHITE, align: 'right' });
 			drawKey(keys.hit, edge, y, pad.attack);
 			write(ctx, 'HIT', edge - 2, y + 2, { ...WHITE, align: 'right' });
 			drawKey(keys.special, edge, y + KEY + 1, pad.special);
@@ -1381,6 +1473,7 @@ export async function startGame(
 		let label = 'LAST ONE STANDING WINS';
 		if (boss) label = 'FINAL BOSS';
 		else if (onLadder()) label = `FIGHT ${round + 1} OF ${ladder.length}`;
+		center(stageAt(fight.stage).name, mid - 42, SOFT);
 		center(label, mid - 26, boss ? ORANGE : WHITE);
 		const started = wait >= 62;
 		center(started ? 'FIGHT!' : 'READY?', mid - 8, { ...(started ? ORANGE : GOLD), scale: 3 });
@@ -1451,12 +1544,13 @@ export async function startGame(
 		};
 		if (screen === 'title') {
 			const upright = ['ArrowUp', 'ArrowDown', 'KeyW', 'KeyS'].includes(code);
-			if (accept) menu[row < 2 ? 0 : menuAt]?.();
+			if (accept) menu[row < 3 ? 0 : menuAt]?.();
 			else if (back && options.onExit) options.onExit();
-			else if (upright) row = cycle(row, 3);
+			else if (upright) row = cycle(row, 4);
 			else if (turn === 0) return false;
 			else if (row === 0) turnRival(turn);
 			else if (row === 1) setRivals(rivalCount + turn);
+			else if (row === 2) turnMap(turn);
 			else menuAt = cycle(menuAt, options.touch ? 2 : 3);
 		} else if (screen === 'pick') {
 			if (accept) choose(picks[picking]);
@@ -1591,7 +1685,7 @@ export async function startGame(
 		wide = canvas.width = nextWide;
 		tall = canvas.height = nextTall;
 		ctx.imageSmoothingEnabled = false;
-		scene = createScene(wide, tall);
+		paintScene();
 		draw();
 	}
 

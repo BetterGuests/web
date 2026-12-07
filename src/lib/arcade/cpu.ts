@@ -1,6 +1,6 @@
-import { emptyPad, ISLAND_HALF, type Fight, type Fighter, type Pad } from './rules.ts';
+import { emptyPad, type Fight, type Fighter, type Pad } from './rules.ts';
+import { stageAt } from './stages.ts';
 
-/** The nearest rival still in the fight. */
 function pickFoe(fight: Fight, me: Fighter): Fighter | undefined {
 	const gap = (f: Fighter) => Math.abs(f.x - me.x) + Math.abs(f.y - me.y) + (f.out > 0 ? 1000 : 0);
 	return fight.fighters.filter((f) => f !== me && f.lives > 0).sort((a, b) => gap(a) - gap(b))[0];
@@ -15,8 +15,19 @@ export function createCpu(index: number, skill: number, random: () => number = M
 		if (!me) return held;
 		const foe = pickFoe(fight, me);
 		held.jump = held.attack = held.special = false;
+		if (me.heldBy >= 0) {
+			held = emptyPad();
+			held.jump = fight.tick % Math.round(18 - skill * 12) === 0;
+			return held;
+		}
+		if (me.holding >= 0) {
+			held = emptyPad();
+			held.attack = fight.tick % 24 === 0;
+			return held;
+		}
 
-		const offStage = Math.abs(me.x) > ISLAND_HALF;
+		const { half } = stageAt(fight.stage);
+		const offStage = Math.abs(me.x) > half;
 		if (offStage && !me.grounded) {
 			held = emptyPad();
 			wait = 0;
@@ -57,6 +68,17 @@ export function createCpu(index: number, skill: number, random: () => number = M
 				if (random() < 0.4) held[dx > 0 ? 'left' : 'right'] = true;
 				return held;
 			}
+			const trick = random();
+			if (trick < skill * 0.12) {
+				held[toward] = true;
+				held.special = true;
+				return held;
+			}
+			if (trick < skill * 0.22) {
+				held.down = true;
+				held.special = true;
+				return held;
+			}
 			const finish = foe.damage > 60 ? 0.75 : 0.4;
 			if (me.grounded ? random() < finish : true) held[toward] = true;
 			held.attack = true;
@@ -72,11 +94,11 @@ export function createCpu(index: number, skill: number, random: () => number = M
 			held.down = true;
 			held.attack = bold && !me.grounded;
 		} else if (far > 75 && Math.abs(dy) < 30 && random() < 0.25 + skill * 0.25) {
-			held[toward] = true;
-			held.special = true;
+			if (me.face === (dx > 0 ? 1 : -1)) held.special = true;
+			else held[toward] = true;
 		} else {
-			const edgeAhead = Math.abs(me.x + (dx > 0 ? 34 : -34)) > ISLAND_HALF;
-			if (!edgeAhead || Math.abs(goal.x) < ISLAND_HALF) held[toward] = true;
+			const edgeAhead = Math.abs(me.x + (dx > 0 ? 34 : -34)) > half;
+			if (!edgeAhead || Math.abs(goal.x) < half) held[toward] = true;
 			held.jump = dy < -24 || random() < 0.12;
 		}
 		return held;

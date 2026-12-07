@@ -75,7 +75,11 @@ export function fingerprint(fight: Fight): number {
 			f.stun,
 			f.moveTick,
 			f.guard,
-			f.powered
+			f.powered,
+			f.holding,
+			f.heldBy,
+			f.held,
+			f.chain
 		]) {
 			add(value);
 		}
