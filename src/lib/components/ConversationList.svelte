@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { MediaQuery, SvelteMap, SvelteSet } from 'svelte/reactivity';
+	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { slide } from 'svelte/transition';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -10,25 +10,21 @@
 	import ConversationMenu from '#lib/components/ConversationMenu.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import StayFace from '#lib/components/StayFace.svelte';
-	import { Avatar } from '#lib/brand/index.ts';
-	import { stayCover } from '#lib/messages/stayCovers.svelte.ts';
-	import { groupByListing, stayLine } from '#lib/messages/stayGroups.ts';
+	import { stayLine } from '#lib/messages/stayLine.ts';
 	import { prefersReducedMotion } from '#lib/ui/motion.ts';
 	import { shortTime } from '../../routes/messages/messageTime.ts';
 
 	const LONG_PRESS_MS = 500;
 	const PRESS_SLOP_PX = 10;
-	const phone = new MediaQuery('max-width: 720px');
 
 	interface Props {
 		conversations: readonly Conversation[];
 		activeId?: string;
-		flat?: boolean;
 		empty?: Snippet;
 		onchange?: () => void | Promise<void>;
 	}
 
-	let { conversations, activeId, flat = false, empty, onchange }: Props = $props();
+	let { conversations, activeId, empty, onchange }: Props = $props();
 
 	interface OpenMenu {
 		readonly conversation: Conversation;
@@ -151,9 +147,9 @@
 	}
 </script>
 
-{#snippet row(conversation: Conversation, grouped: boolean)}
+{#snippet row(conversation: Conversation)}
 	{@const unread = conversation.unreadCount > 0 && conversation.id !== activeId}
-	<li class="item" class:grouped class:deletable={conversation.canDelete}>
+	<li class="item">
 		<a
 			class="row"
 			class:unread
@@ -171,15 +167,7 @@
 			onpointercancel={cancelPress}
 			onclick={onRowClick}
 		>
-			{#if grouped}
-				<Avatar
-					name={conversation.counterpartyName}
-					src={conversation.counterpartyAvatarUrl}
-					size="md"
-				/>
-			{:else}
-				<StayFace {conversation} />
-			{/if}
+			<StayFace {conversation} />
 			<span class="text">
 				<span class="top">
 					<span class="name">
@@ -190,10 +178,6 @@
 					</span>
 					<span class="when">{shortTime(conversation.lastMessageAt)}</span>
 				</span>
-				{#if !grouped}
-					<span class="stay">{conversation.listingTitle}</span>
-				{/if}
-				<span class="stay">{stayLine(conversation.stay)}</span>
 				<span class="latest">
 					<span class="preview">
 						{conversation.lastMessagePreview || 'No messages yet'}
@@ -204,6 +188,7 @@
 						</span>
 					{/if}
 				</span>
+				<span class="stay">{stayLine(conversation.stay, conversation.listingTitle)}</span>
 			</span>
 		</a>
 		{#if conversation.canDelete}
@@ -225,46 +210,15 @@
 {#snippet rows(shown: readonly Conversation[])}
 	<ul class="list">
 		{#each shown as conversation (conversation.id)}
-			{@render row(conversation, flat)}
+			{@render row(conversation)}
 		{/each}
 	</ul>
 {/snippet}
 
-{#snippet listings(shown: readonly Conversation[])}
-	{#each groupByListing(shown) as group (group.listingId)}
-		{@const cover = stayCover(group.listingId)}
-		<section class="listing" aria-labelledby="listing-{group.listingId}">
-			<h3 class="listing-head" id="listing-{group.listingId}">
-				<a href={resolve('/stays/[id]', { id: group.listingId })}>
-					{#if cover}
-						<img src={cover.url} alt="" draggable="false" />
-					{/if}
-					<span class="listing-title">{group.listingTitle}</span>
-				</a>
-				{#if group.hosting}
-					<span class="mine">Your listing</span>
-				{/if}
-			</h3>
-			<ul class="list">
-				{#each group.conversations as conversation (conversation.id)}
-					{@render row(conversation, true)}
-				{/each}
-			</ul>
-		</section>
-	{/each}
-{/snippet}
-
 <div class="lists">
 	{#if pinned.length > 0 || current.length > 0}
-		<div class="groups">
-			{#if phone.current || flat}
-				{@render rows([...pinned, ...current])}
-			{:else}
-				{#if pinned.length > 0}
-					{@render rows(pinned)}
-				{/if}
-				{@render listings(current)}
-			{/if}
+		<div class="group">
+			{@render rows([...pinned, ...current])}
 		</div>
 	{:else if empty}
 		<div class="vacant">
@@ -289,14 +243,10 @@
 			{#if showHidden}
 				<div
 					id="hidden-conversations"
-					class="groups"
+					class="group"
 					transition:slide={{ duration: prefersReducedMotion() ? 0 : 220 }}
 				>
-					{#if phone.current || flat}
-						{@render rows(hidden)}
-					{:else}
-						{@render listings(hidden)}
-					{/if}
+					{@render rows(hidden)}
 				</div>
 			{/if}
 		</section>
@@ -338,7 +288,7 @@
 		justify-content: flex-start;
 		gap: 16px;
 	}
-	.groups,
+	.group,
 	.hidden {
 		width: 100%;
 		max-width: 720px;
@@ -357,25 +307,13 @@
 		list-style: none;
 	}
 	.item {
-		--face-width: 60px;
 		position: relative;
-	}
-	.item.grouped {
-		--face-width: 56px;
-	}
-	.item::after {
-		content: '';
-		position: absolute;
-		right: 6px;
-		bottom: 0;
-		left: calc(var(--face-width) + 20px);
-		border-bottom: 1px solid var(--bg-hairline);
 	}
 	.row {
 		display: flex;
 		align-items: center;
 		gap: 14px;
-		padding: 8px 6px;
+		padding: 10px 6px;
 		border-radius: 14px;
 		--row-surface: var(--bg-ground);
 		color: inherit;
@@ -535,60 +473,8 @@
 		font-size: 15px;
 		font-weight: 600;
 	}
-	.hidden .groups {
+	.hidden .group {
 		padding-top: 8px;
-	}
-	.groups {
-		display: flex;
-		flex-direction: column;
-		gap: 20px;
-	}
-	.listing {
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-	}
-	.listing-head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
-		min-width: 0;
-		margin: 0;
-		font-size: 15px;
-		font-weight: 600;
-	}
-	.listing-head a {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		min-width: 0;
-		border-radius: 10px;
-		color: var(--bg-ink);
-		text-decoration: none;
-	}
-	.listing-head a:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
-	}
-	.listing-head img {
-		flex: none;
-		width: 36px;
-		height: 36px;
-		border-radius: 10px;
-		object-fit: cover;
-		background: var(--bg-sunken);
-	}
-	.listing-title {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	.mine {
-		flex: none;
-		color: var(--bg-ink-2);
-		font-size: 13px;
-		font-weight: 400;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.chevron {

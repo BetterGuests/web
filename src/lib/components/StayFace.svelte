@@ -20,21 +20,31 @@
 		</span>
 	</span>
 {:else}
-	<Avatar name={conversation.counterpartyName} src={conversation.counterpartyAvatarUrl} size="md" />
+	<span class="stack solo" aria-hidden="true">
+		<Avatar
+			name={conversation.counterpartyName}
+			src={conversation.counterpartyAvatarUrl}
+			size="sm"
+		/>
+	</span>
 {/if}
 
 <style>
 	.stack {
 		position: relative;
 		flex: 0 0 auto;
-		width: 60px;
-		height: 60px;
+		width: 52px;
+		height: 52px;
+	}
+	.solo {
+		display: grid;
+		place-items: center;
 	}
 	.cover {
 		display: block;
-		width: 52px;
-		height: 52px;
-		border-radius: 14px;
+		width: 44px;
+		height: 44px;
+		border-radius: 10px;
 		object-fit: cover;
 		background: var(--bg-sunken);
 	}
@@ -47,8 +57,8 @@
 		box-shadow: 0 0 0 2px var(--row-surface, var(--bg-card));
 	}
 	.face :global(.bg-avatar) {
-		width: 30px;
-		height: 30px;
-		font-size: 14px;
+		width: 28px;
+		height: 28px;
+		font-size: 13px;
 	}
 </style>
