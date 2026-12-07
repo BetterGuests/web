@@ -3,7 +3,7 @@
 </script>
 
 <svelte:head>
-	<title>Lost &amp; Pound � Better Guests</title>
+	<title>Lost &amp; Pound · Better Guests</title>
 	<meta
 		name="description"
 		content="A free arcade fighting game starring the Better Guests otter."

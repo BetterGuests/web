@@ -9,6 +9,7 @@ import {
 	unpackPad,
 	type Packet
 } from './rollback.ts';
+import { packPads, readRecording, replay } from './replay.ts';
 import { emptyPad, newFight, type Pad } from './rules.ts';
 
 function seeded(seed: number): () => number {
@@ -19,7 +20,14 @@ function seeded(seed: number): () => number {
 }
 
 /** Two games joined by a pretend connection that delays, reorders and drops packets. */
-function playOnline(options: { delay: number; jitter: number; loss: number; seed: number }) {
+function playOnline(options: {
+	delay: number;
+	jitter: number;
+	loss: number;
+	seed: number;
+	ticks?: number;
+}) {
+	const ticks = options.ticks ?? 3000;
 	const random = seeded(options.seed);
 	const mail: { at: number; to: 0 | 1; packet: Packet }[] = [];
 	let now = 0;
@@ -37,7 +45,7 @@ function playOnline(options: { delay: number; jitter: number; loss: number; seed
 	const games = [player(0), player(1)] as const;
 	const pads: [Pad, Pad] = [emptyPad(), emptyPad()];
 	let waits = 0;
-	for (; now < 3000; now++) {
+	for (; now < ticks; now++) {
 		for (const me of [0, 1] as const) {
 			for (let i = mail.length - 1; i >= 0; i--) {
 				const letter = mail[i];
@@ -46,7 +54,7 @@ function playOnline(options: { delay: number; jitter: number; loss: number; seed
 				games[me].receive(letter.packet);
 			}
 			// Stop pressing near the end, so both sides finish on the same buttons.
-			if (now > 2800) pads[me] = emptyPad();
+			if (now > ticks - 200) pads[me] = emptyPad();
 			else if (random() < 0.15) pads[me] = unpackPad(Math.floor(random() * 128));
 			if (games[me].advance(pads[me]).waiting) waits++;
 		}
@@ -109,4 +117,28 @@ void test('buttons survive packing and bad packets are refused', () => {
 	]) {
 		assert.equal(readPacket(bad), null);
 	}
+});
+
+void test('both players record the same match and a replay finds the same winner', () => {
+	let finished = 0;
+	for (let seed = 1; seed <= 12; seed++) {
+		const { games } = playOnline({ delay: 3, jitter: 3, loss: 0.05, seed, ticks: 9000 });
+		const { recording, winner } = games[0];
+		if (!recording) continue;
+		finished++;
+		assert.deepEqual(recording, games[1].recording);
+		const pads = recording.map(packPads);
+		const read = readRecording(
+			JSON.parse(JSON.stringify({ match: 1, fighters: ['otter', 'goose'], pads }))
+		);
+		assert.ok(read);
+		assert.notEqual(winner, null);
+		assert.equal(replay(read), winner);
+	}
+	assert.ok(finished >= 6, `only ${finished} matches finished`);
+	assert.equal(
+		readRecording({ match: 1, fighters: ['otter', 'toString'], pads: ['  ', '  '] }),
+		null
+	);
+	assert.equal(readRecording({ match: 1, fighters: ['otter', 'goose'], pads: ['  ', ' '] }), null);
 });

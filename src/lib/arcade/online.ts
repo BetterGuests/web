@@ -1,3 +1,4 @@
+import { MAX_REPLAY, isFighter, packPads } from './replay.ts';
 import { readPacket, type Packet } from './rollback.ts';
 import type { FighterId } from './rules.ts';
 
@@ -6,6 +7,7 @@ import type { FighterId } from './rules.ts';
 const POLL_MS = 1200;
 const GATHER_MS = 2500;
 const CONNECT_MS = 20_000;
+const VERDICT_TRIES = 8;
 const ICE_SERVERS = [{ urls: 'stun:stun.cloudflare.com:3478' }];
 /** Raise this whenever the fight rules change, so old and new versions never play each other. */
 const VERSION = 1;
@@ -21,6 +23,8 @@ interface Handlers {
 	onHello: (fighter: FighterId) => void;
 	onAgain: (match: number) => void;
 	onPacket: (packet: Packet) => void;
+	/** The server replayed the match. Winner is null if the two players' recordings differ. */
+	onVerdict: (match: number, winner: number | null) => void;
 	onProblem: (problem: OnlineProblem) => void;
 }
 
@@ -37,12 +41,7 @@ const field = (value: unknown, name: string): unknown =>
 		? (value as Record<string, unknown>)[name]
 		: undefined;
 
-export function goOnline(
-	join: string | null,
-	fighter: FighterId,
-	isFighter: (value: unknown) => value is FighterId,
-	on: Handlers
-) {
+export function goOnline(join: string | null, fighter: FighterId, on: Handlers) {
 	const peer = new RTCPeerConnection({ iceServers: ICE_SERVERS });
 	const notes = peer.createDataChannel('notes', { negotiated: true, id: 0 });
 	const buttons = peer.createDataChannel('buttons', {
@@ -53,6 +52,7 @@ export function goOnline(
 	});
 	const stop = new AbortController();
 	let opened = false;
+	let seat = { code: '', key: '' };
 
 	function close(): void {
 		if (stop.signal.aborted) return;
@@ -159,6 +159,7 @@ export function goOnline(
 			fail('server');
 			return;
 		}
+		seat = { code, key };
 		on.onInvite(`${location.origin}/play?join=${code}`);
 		const offer = await collect(code, 'offer', key);
 		if (offer === null) return;
@@ -167,13 +168,37 @@ export function goOnline(
 	}
 
 	async function visit(code: string): Promise<void> {
-		const [status] = await ask(`/${code}`, post({ offer: await describe() }));
+		const [status, room] = await ask(`/${code}`, post({ offer: await describe() }));
 		if (status !== 200) {
 			fail(status === 409 ? 'full' : status === 404 ? 'missing' : 'server');
 			return;
 		}
+		const key = field(room, 'key');
+		if (typeof key === 'string') seat = { code, key };
 		const answer = await collect(code, 'answer');
 		if (answer !== null) await peer.setRemoteDescription({ type: 'answer', sdp: answer });
+	}
+
+	async function report(
+		match: number,
+		fighters: [FighterId, FighterId],
+		pads: [number[], number[]]
+	): Promise<void> {
+		if (pads[0].length > MAX_REPLAY) return;
+		const path = `/${seat.code}/result`;
+		const body = { match, fighters, pads: pads.map(packPads) };
+		let [status, verdict] = await ask(path, post(body, seat.key));
+		for (let tries = 0; status === 200 && tries < VERDICT_TRIES; tries++) {
+			const winner = field(verdict, 'winner');
+			if (field(verdict, 'state') !== 'waiting') {
+				on.onVerdict(match, typeof winner === 'number' ? winner : null);
+				return;
+			}
+			await pause(POLL_MS);
+			[status, verdict] = await ask(`${path}?match=${match}`, {
+				headers: { 'x-room-key': seat.key }
+			});
+		}
 	}
 
 	(async () => {
@@ -190,6 +215,10 @@ export function goOnline(
 			if (buttons.readyState === 'open' && buttons.bufferedAmount < 20_000) {
 				buttons.send(JSON.stringify(packet));
 			}
+		},
+		/** Sends the finished match to be checked. The game carries on if that fails. */
+		report(match: number, fighters: [FighterId, FighterId], pads: [number[], number[]]): void {
+			report(match, fighters, pads).catch(() => undefined);
 		},
 		again(match: number): void {
 			tell({ kind: 'again', match });

@@ -44,7 +44,7 @@ const pitch = (semitones: number) => A2 * 2 ** (semitones / 12);
 
 export function createSound() {
 	let library: typeof Zzfx | null = null;
-	let loading = false;
+	let loading: Promise<void> | null = null;
 	let closed = false;
 	let muted = false;
 	let beat = 0;
@@ -63,25 +63,30 @@ export function createSound() {
 		tone.stop(audio.currentTime + seconds);
 	}
 
-	const ready = () => !muted && library?.ZZFX.audioContext.state === 'running';
-
-	return {
-		async wake(): Promise<void> {
-			if (library) {
-				if (library.ZZFX.audioContext.state !== 'running') await library.ZZFX.audioContext.resume();
-				return;
-			}
-			if (loading) return;
-			loading = true;
-			try {
-				const loaded = await import('zzfx');
+	/** Fetched ahead of time, so the first press doesn't have to wait for it. */
+	function load(): Promise<void> {
+		loading ??= import('zzfx').then(
+			(loaded) => {
 				if (closed) return;
 				library = loaded;
 				library.ZZFX.volume = 0.16;
-				await library.ZZFX.audioContext.resume();
-			} catch {
-				loading = false;
+			},
+			() => {
+				loading = null;
 			}
+		);
+		return loading;
+	}
+
+	const ready = () => !muted && library?.ZZFX.audioContext.state === 'running';
+
+	return {
+		load,
+		/** Browsers only allow sound after a click or key press. */
+		async wake(): Promise<void> {
+			await load();
+			if (closed || !library || library.ZZFX.audioContext.state === 'running') return;
+			await library.ZZFX.audioContext.resume();
 		},
 		play(name: SoundName): void {
 			if (ready()) library?.zzfx(...SOUNDS[name]);
