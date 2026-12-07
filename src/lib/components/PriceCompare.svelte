@@ -171,8 +171,8 @@
 	.compare-head {
 		margin: 0;
 		padding: 12px 16px;
-		background: color-mix(in srgb, var(--bg-accent) 16%, var(--bg-card));
-		color: var(--bg-ink-2);
+		background: var(--bg-accent);
+		color: #fff;
 		font-size: 15px;
 		line-height: 1.3;
 		text-align: center;
@@ -181,6 +181,7 @@
 	}
 	.compare-head.unlit {
 		background: transparent;
+		color: var(--bg-ink-2);
 	}
 	.compare-head.lit {
 		animation: light-up 600ms ease-out;
@@ -202,6 +203,7 @@
 	@keyframes light-up {
 		from {
 			background: transparent;
+			color: var(--bg-ink-2);
 		}
 	}
 	@keyframes shine {
