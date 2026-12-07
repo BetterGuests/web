@@ -17,16 +17,17 @@ void test('starts when a pinned card cannot rise to the line, and never offscree
 	assert.equal(shouldStart({ ...view, top: 1200, bottom: 1400, pinned: true }), false);
 });
 
-const edges = { left: -2, right: 4 };
+const edges = { left: -2, right: 4, pull: 0.04, taunt: 0.96 };
 
-void test('teases from the Airbnb side so our price stays visible', () => {
+void test('stands beside the card to pull, and again to laugh, never over the Airbnb column', () => {
 	for (let ms = 0; ms < SCENE_MS; ms += 50) {
 		const frame = sceneAt(ms, edges);
-		if (frame.move === 'tease' || frame.move === 'laugh') assert.ok(frame.at >= 0.75);
+		if (frame.move === 'yank') assert.equal(frame.at, edges.pull);
+		if (frame.move === 'tease' || frame.move === 'laugh') assert.equal(frame.at, edges.taunt);
 	}
 });
 
-void test('runs in from off the site, pulls the screen, thuds, taunts and leaves the site', () => {
+void test('crawls in from off the site, pulls the screen, thuds, taunts and leaves the site', () => {
 	const moves: string[] = [];
 	let drop = 0;
 	for (let ms = 0; ms < SCENE_MS; ms += 50) {
@@ -36,7 +37,7 @@ void test('runs in from off the site, pulls the screen, thuds, taunts and leaves
 		if (frame.pulling) assert.equal(frame.drop, 0);
 		drop = frame.drop;
 	}
-	assert.deepEqual(moves, ['scurry', 'yank', 'scurry', 'tease', 'laugh', 'scurry']);
+	assert.deepEqual(moves, ['crawl', 'yank', 'crawl', 'tease', 'laugh', 'crawl']);
 	assert.equal(sceneAt(0, edges).at, edges.left);
 	assert.ok(sceneAt(SCENE_MS - 1, edges).at > 3.9);
 	assert.equal(sceneAt(SCENE_MS, edges).done, true);

@@ -19,10 +19,12 @@
 	const OTTER_MAX = 190;
 	const OTTER_SHARE = 0.54;
 	const OTTER_SINK = 0.08;
+	const OTTER_MARGIN = 0.26;
 	const DUST = [-1, -0.7, -0.42, -0.18, 0.2, 0.45, 0.72, 1];
 
 	let phase = $state<'idle' | 'waiting' | 'playing' | 'done'>('idle');
 	let screen = $state(0);
+	let pullAt = $state(0);
 	let thud = $state(false);
 	const staged = $derived(phase === 'waiting' || phase === 'playing');
 
@@ -63,9 +65,15 @@
 				started ??= now;
 				const box = stage.getBoundingClientRect();
 				const viewportWidth = document.documentElement.clientWidth;
+				const keep = size * OTTER_MARGIN;
+				const beside = (edge: number) =>
+					(Math.min(Math.max(edge, keep), viewportWidth - keep) - box.left) / box.width;
+				pullAt = beside(box.left);
 				const scene = sceneAt(now - started, {
 					left: (-size / 2 - box.left) / box.width,
-					right: (viewportWidth + size / 2 - box.left) / box.width
+					right: (viewportWidth + size / 2 - box.left) / box.width,
+					pull: pullAt,
+					taunt: beside(box.right)
 				});
 				if (scene.done) {
 					canvas.remove();
@@ -141,7 +149,7 @@
 		</div>
 	</div>
 	{#if thud && phase === 'playing'}
-		<div class="dust" aria-hidden="true">
+		<div class="dust" aria-hidden="true" style:left="{pullAt * 100}%">
 			{#each DUST as spread (spread)}
 				<span style:--spread={spread}></span>
 			{/each}
@@ -265,7 +273,6 @@
 	.dust {
 		position: absolute;
 		bottom: 0;
-		left: 25%;
 		pointer-events: none;
 	}
 	.dust span {
