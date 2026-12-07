@@ -551,6 +551,7 @@
 		padding: 12px;
 		border: 0;
 		border-radius: var(--bg-radius-input);
+		corner-shape: squircle;
 		background: var(--bg-sunken);
 		color: var(--bg-ink);
 		font: inherit;
@@ -647,6 +648,7 @@
 		padding: 0 12px;
 		border: 0;
 		border-radius: var(--bg-radius-input);
+		corner-shape: squircle;
 		background: var(--bg-sunken);
 		color: var(--bg-ink);
 		font: inherit;

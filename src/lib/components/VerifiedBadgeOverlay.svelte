@@ -110,6 +110,7 @@
 		width: min(88vw, 360px);
 		padding: 16px;
 		border-radius: var(--bg-radius-card);
+		corner-shape: squircle;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
 		text-align: center;

@@ -167,6 +167,7 @@
 		overflow: hidden;
 		border: 1px solid var(--bg-hairline);
 		border-radius: var(--bg-radius-card);
+		corner-shape: squircle;
 	}
 	.compare-head {
 		margin: 0;

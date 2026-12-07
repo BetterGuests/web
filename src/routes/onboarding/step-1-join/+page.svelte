@@ -491,6 +491,7 @@
 		padding: 24px;
 		border: 1px solid var(--bg-hairline);
 		border-radius: var(--bg-radius-card);
+		corner-shape: squircle;
 		background: var(--bg-card);
 		box-sizing: border-box;
 	}

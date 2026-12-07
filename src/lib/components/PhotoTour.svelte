@@ -209,6 +209,7 @@
 		aspect-ratio: 4 / 3;
 		object-fit: cover;
 		border-radius: var(--bg-radius-chip);
+		corner-shape: squircle;
 		transition: transform var(--bg-card-time) var(--bg-card-ease);
 	}
 	.tile:hover img {
@@ -253,6 +254,7 @@
 		overflow: hidden;
 		border: 0;
 		border-radius: var(--bg-radius-photo);
+		corner-shape: squircle;
 		background: var(--bg-sunken);
 		cursor: pointer;
 	}

@@ -31,6 +31,7 @@
 		padding: 0;
 		border: 0;
 		border-radius: var(--bg-radius-photo);
+		corner-shape: squircle;
 		background: transparent;
 		cursor: pointer;
 	}

@@ -112,6 +112,7 @@
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 		border-radius: var(--bg-radius-chip);
+		corner-shape: squircle;
 	}
 	.divider {
 		box-shadow: 0 -1px 0 var(--bg-hairline);

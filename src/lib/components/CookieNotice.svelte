@@ -114,6 +114,7 @@
 			width: calc(100% - 32px);
 			padding: 16px;
 			border-radius: var(--bg-radius-card);
+			corner-shape: squircle;
 		}
 		.actions button,
 		.actions :global(.accept) {

@@ -91,6 +91,7 @@
 		box-sizing: border-box;
 		padding: 16px;
 		border-radius: var(--bg-radius-card);
+		corner-shape: squircle;
 		background: var(--bg-sunken);
 	}
 	.card img {

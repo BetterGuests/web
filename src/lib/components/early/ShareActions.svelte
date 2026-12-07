@@ -61,6 +61,7 @@
 		padding: 16px 8px;
 		border: 1px solid var(--bg-secondary-border);
 		border-radius: var(--bg-radius-card);
+		corner-shape: squircle;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 		color: var(--bg-ink);

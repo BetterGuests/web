@@ -222,6 +222,7 @@
 		width: 100%;
 		aspect-ratio: 1 / 0.95;
 		border-radius: var(--bg-radius-input);
+		corner-shape: squircle;
 		background: var(--bg-card);
 		box-shadow: inset 0 0 0 1px var(--bg-secondary-border);
 		transition:
@@ -244,6 +245,7 @@
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 4px;
 		border-radius: var(--bg-radius-input);
+		corner-shape: squircle;
 	}
 	.tile-label {
 		font-size: 14px;
