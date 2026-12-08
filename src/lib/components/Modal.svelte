@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { watchKeyboardInset } from '#lib/ui/keyboardInset.ts';
 	import { showDialog } from '#lib/ui/showDialog.ts';
+	import { originFrame } from '#lib/ui/originFlight.ts';
 	import CloseButton from '#lib/brand/components/CloseButton.svelte';
-	import { tick, type Snippet } from 'svelte';
+	import { tick, untrack, type Snippet } from 'svelte';
 	import { cssMs, prefersReducedMotion } from '#lib/ui/motion.ts';
 	import Icon from '#lib/components/Icon.svelte';
 
@@ -16,8 +17,8 @@
 		compact?: boolean;
 		confirm?: boolean;
 		even?: boolean;
-		/** Size the phone sheet to its content. Changing it while open glides to the new height. */
 		hug?: boolean;
+		origin?: () => HTMLElement | undefined;
 		backReplacesClose?: boolean;
 		children: Snippet;
 		footer?: Snippet;
@@ -37,6 +38,7 @@
 		confirm = false,
 		even = false,
 		hug = false,
+		origin,
 		backReplacesClose = false,
 		children,
 		footer,
@@ -49,9 +51,41 @@
 
 	$effect(() => {
 		if (!dialog) return;
-		if (open && !dialog.open) showDialog(dialog);
+		if (open && !dialog.open) {
+			showDialog(dialog);
+			flyOrigin(dialog, 'normal');
+		}
 		if (!open && dialog.open) dialog.close();
 	});
+
+	const FLIGHT_OPEN_MS = 420;
+	const FLIGHT_CLOSE_MS = 320;
+	const FLIGHT_FALLBACK_RADIUS = 24;
+
+	function flyOrigin(target: HTMLDialogElement, direction: 'normal' | 'reverse') {
+		const source = untrack(() => origin?.());
+		if (!source?.isConnected || prefersReducedMotion()) return;
+		const radius =
+			Number.parseFloat(getComputedStyle(target).borderTopLeftRadius) || FLIGHT_FALLBACK_RADIUS;
+		const box = {
+			left: target.offsetLeft,
+			top: target.offsetTop,
+			width: target.offsetWidth,
+			height: target.offsetHeight
+		};
+		if (!box.width) return;
+		target.animate(
+			[
+				originFrame(source.getBoundingClientRect(), box, radius),
+				{ translate: '0 0', clipPath: `inset(0px 0px round ${radius}px)` }
+			],
+			{
+				duration: direction === 'normal' ? FLIGHT_OPEN_MS : FLIGHT_CLOSE_MS,
+				easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+				direction
+			}
+		);
+	}
 
 	$effect(() => {
 		const target = dialog;
@@ -132,6 +166,7 @@
 			if (dialog) showDialog(dialog);
 			return;
 		}
+		if (dialog) flyOrigin(dialog, 'reverse');
 		open = false;
 		onclose?.();
 	}
@@ -162,6 +197,7 @@
 	class:confirm
 	class:even
 	class:hug
+	class:flies={!!origin}
 	class:grab={!narrow}
 	class:solo-back={backReplacesClose && !!onback}
 	aria-label={title}
@@ -575,6 +611,22 @@
 			.modal[open]:not(.narrow) {
 				opacity: 1;
 				transform: translateY(100%);
+			}
+		}
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.modal.flies.flies,
+		.modal.flies.flies[open] {
+			transform: none;
+		}
+		.modal.flies.flies:not([open]) {
+			--dur: 320ms;
+		}
+		@starting-style {
+			.modal.flies.flies[open] {
+				opacity: 0;
+				transform: none;
 			}
 		}
 	}
