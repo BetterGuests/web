@@ -190,12 +190,8 @@
 		min-height: 0;
 	}
 	@media (min-width: 961px) {
-		.panes {
-			padding-inline: 0;
-		}
 		.inbox {
-			margin-left: 0;
-			padding: 20px 20px 24px;
+			padding-top: 20px;
 		}
 	}
 	@media (max-width: 960px) {
