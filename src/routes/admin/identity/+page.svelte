@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ErrorToast from '#lib/components/ErrorToast.svelte';
+	import Dropdown from '#lib/components/Dropdown.svelte';
 	import ManualChecks from '#lib/components/identity/ManualChecks.svelte';
 	import { onDestroy, onMount } from 'svelte';
 	import { BrandLoader, Button, TopBar } from '#lib/brand/index.ts';
@@ -23,17 +24,17 @@
 		name_missing: 'Account has no first and last name'
 	};
 	const REJECT_REASONS = [
-		['unreadable', 'Unreadable'],
-		['expired', 'Expired'],
-		['mismatch', 'Details don’t match'],
-		['suspected_tampering', 'Suspected tampering'],
-		['unsupported_document', 'Unsupported document']
+		{ value: 'unreadable', label: 'Unreadable' },
+		{ value: 'expired', label: 'Expired' },
+		{ value: 'mismatch', label: 'Details don’t match' },
+		{ value: 'suspected_tampering', label: 'Suspected tampering' },
+		{ value: 'unsupported_document', label: 'Unsupported document' }
 	] as const;
 
 	let queue = $state<IdSession[] | null>(null);
 	let open = $state<ReviewItem | null>(null);
 	let photos = $state<Record<string, string>>({});
-	let rejectReason = $state('unreadable');
+	let rejectReason = $state<(typeof REJECT_REASONS)[number]['value']>('unreadable');
 	let busy = $state(false);
 	let message = $state('');
 
@@ -114,9 +115,24 @@
 
 	{#if open}
 		<section aria-labelledby="review-title" class="review">
-			<h1 id="review-title">
-				{open.session.documentType ? DOCUMENT_LABELS[open.session.documentType] : 'Document'}
-			</h1>
+			<div class="title">
+				<button type="button" class="round" aria-label="Back to queue" onclick={close}>
+					<svg
+						width="18"
+						height="18"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.7"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg
+					>
+				</button>
+				<h1 id="review-title">
+					{open.session.documentType ? DOCUMENT_LABELS[open.session.documentType] : 'Document'}
+				</h1>
+			</div>
 			<p>
 				Issued by {open.session.issuingRegion || open.session.issuingCountry || 'unknown'}
 				{#if open.session.documentExpiresMonth}· expires {open.session.documentExpiresMonth.slice(
@@ -171,17 +187,18 @@
 			</div>
 
 			<div class="decision">
-				<Button variant="accent" loading={busy} onclick={() => decideOpen('approve')}
-					>Approve: document reviewed</Button
-				>
-				<label>
-					Reason
-					<select bind:value={rejectReason}>
-						{#each REJECT_REASONS as [value, label] (value)}<option {value}>{label}</option>{/each}
-					</select>
-				</label>
-				<Button variant="danger" loading={busy} onclick={() => decideOpen('reject')}>Reject</Button>
-				<Button variant="ghost" onclick={close}>Back to queue</Button>
+				<div class="reason">
+					<span class="reason-label">Reason if rejecting</span>
+					<Dropdown options={REJECT_REASONS} bind:value={rejectReason} label="Reason" />
+				</div>
+				<div class="verdict">
+					<Button variant="accent" fullWidth loading={busy} onclick={() => decideOpen('approve')}
+						>Approve</Button
+					>
+					<Button variant="danger" fullWidth loading={busy} onclick={() => decideOpen('reject')}
+						>Reject</Button
+					>
+				</div>
 			</div>
 		</section>
 	{:else if queue === null}
@@ -218,6 +235,47 @@
 	.review,
 	.decision {
 		display: grid;
+		gap: 12px;
+	}
+	.title {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+	}
+	.round {
+		display: flex;
+		flex: 0 0 auto;
+		align-items: center;
+		justify-content: center;
+		box-sizing: border-box;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		border: 0;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-card);
+		box-shadow: inset 0 0 0 1px var(--bg-hairline);
+		color: inherit;
+		cursor: pointer;
+	}
+	.round:hover {
+		box-shadow: inset 0 0 0 1px var(--bg-secondary-border-hover);
+	}
+	.round:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
+	}
+	.reason {
+		display: grid;
+		gap: 6px;
+	}
+	.reason-label {
+		font-size: 0.875rem;
+		color: var(--bg-sand-ink);
+	}
+	.verdict {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
 		gap: 12px;
 	}
 	.photos {

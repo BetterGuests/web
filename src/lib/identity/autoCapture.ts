@@ -13,12 +13,18 @@ const CARD_STEADY_FRAMES = 5;
 const SELFIE_COUNTDOWN = 3;
 const FRAMES_PER_COUNT = 5;
 
-const EDGE_BAND = 0.08;
+// How far a card edge may sit from the frame line and still count. Inside is
+// generous (people leave a gap so the whole card is sure to be in), outside is
+// tight (an edge past the line means part of the card is cut off).
+const EDGE_INSIDE = 0.18;
+const EDGE_OUTSIDE = 0.06;
 const EDGE_STEP = 18;
-const EDGE_COVERAGE = 0.55;
+const EDGE_COVERAGE = 0.5;
 const SIDES_NEEDED = 3;
 const CORNER_SKIP = 0.1;
-const TILTS = [-0.08, -0.06, -0.04, -0.02, 0, 0.02, 0.04, 0.06, 0.08];
+const TILTS = [-0.12, -0.09, -0.06, -0.03, 0, 0.03, 0.06, 0.09, 0.12];
+// Motion is measured on averaged blocks so camera noise doesn't read as movement.
+const MOTION_BLOCK = 8;
 const MOTION_LIMIT = 4.5;
 const DARK_MEAN_LUMA = 60;
 const GLARE_LUMA = 250;
@@ -54,8 +60,8 @@ export function sampleGuide(frame: Size): Rect {
 interface Side {
 	readonly from: number;
 	readonly to: number;
-	readonly expected: number;
-	readonly reach: number;
+	readonly first: number;
+	readonly last: number;
 	readonly depth: number;
 	readonly step: (along: number, across: number) => number;
 }
@@ -77,7 +83,7 @@ function lineCoverage(side: Side, offset: number, tilt: number): number {
 }
 
 function hasEdge(side: Side): boolean {
-	for (let offset = side.expected - side.reach; offset <= side.expected + side.reach; offset += 2) {
+	for (let offset = side.first; offset <= side.last; offset += 2) {
 		for (const tilt of TILTS) {
 			if (lineCoverage(side, offset, tilt) >= EDGE_COVERAGE) return true;
 		}
@@ -96,27 +102,36 @@ export function cardInFrame(frame: Frame, guide: Rect): boolean {
 		contrast(valueAt(luma, (y - 1) * width + x), valueAt(luma, (y + 1) * width + x));
 	const columnStep = (y: number, x: number) =>
 		contrast(valueAt(luma, y * width + x - 1), valueAt(luma, y * width + x + 1));
-	const across = (expected: number): Side => ({
-		from: Math.round(guide.x + guide.width * CORNER_SKIP),
-		to: Math.round(guide.x + guide.width * (1 - CORNER_SKIP)),
-		expected: Math.round(expected),
-		reach: Math.round(guide.height * EDGE_BAND),
-		depth: height,
-		step: rowStep
-	});
-	const down = (expected: number): Side => ({
-		from: Math.round(guide.y + guide.height * CORNER_SKIP),
-		to: Math.round(guide.y + guide.height * (1 - CORNER_SKIP)),
-		expected: Math.round(expected),
-		reach: Math.round(guide.width * EDGE_BAND),
-		depth: width,
-		step: columnStep
-	});
+	// `inward` is +1 when the frame interior lies at larger coordinates than the line.
+	const across = (line: number, inward: 1 | -1): Side => {
+		const inside = guide.height * EDGE_INSIDE;
+		const outside = guide.height * EDGE_OUTSIDE;
+		return {
+			from: Math.round(guide.x + guide.width * CORNER_SKIP),
+			to: Math.round(guide.x + guide.width * (1 - CORNER_SKIP)),
+			first: Math.round(inward === 1 ? line - outside : line - inside),
+			last: Math.round(inward === 1 ? line + inside : line + outside),
+			depth: height,
+			step: rowStep
+		};
+	};
+	const down = (line: number, inward: 1 | -1): Side => {
+		const inside = guide.width * EDGE_INSIDE;
+		const outside = guide.width * EDGE_OUTSIDE;
+		return {
+			from: Math.round(guide.y + guide.height * CORNER_SKIP),
+			to: Math.round(guide.y + guide.height * (1 - CORNER_SKIP)),
+			first: Math.round(inward === 1 ? line - outside : line - inside),
+			last: Math.round(inward === 1 ? line + inside : line + outside),
+			depth: width,
+			step: columnStep
+		};
+	};
 	const sides = [
-		across(guide.y),
-		across(guide.y + guide.height),
-		down(guide.x),
-		down(guide.x + guide.width)
+		across(guide.y, 1),
+		across(guide.y + guide.height, -1),
+		down(guide.x, 1),
+		down(guide.x + guide.width, -1)
 	];
 	return sides.filter(hasEdge).length >= SIDES_NEEDED;
 }
@@ -132,13 +147,32 @@ export function meanLuma(frame: Frame): number {
 	return count === 0 ? 0 : sum / count;
 }
 
+function blockMean(luma: Int16Array, width: number, left: number, top: number): number {
+	let sum = 0;
+	for (let y = top; y < top + MOTION_BLOCK; y += 1) {
+		for (let x = left; x < left + MOTION_BLOCK; x += 1) {
+			const value = valueAt(luma, y * width + x);
+			if (value === OUTSIDE_PICTURE) return OUTSIDE_PICTURE;
+			sum += value;
+		}
+	}
+	return sum / (MOTION_BLOCK * MOTION_BLOCK);
+}
+
 export function movement(previous: Frame, next: Frame): number {
 	if (previous.width !== next.width || previous.height !== next.height) return Infinity;
 	let sum = 0;
-	for (let at = 0; at < next.luma.length; at += 1) {
-		sum += Math.abs(valueAt(next.luma, at) - valueAt(previous.luma, at));
+	let count = 0;
+	for (let top = 0; top + MOTION_BLOCK <= next.height; top += MOTION_BLOCK) {
+		for (let left = 0; left + MOTION_BLOCK <= next.width; left += MOTION_BLOCK) {
+			const before = blockMean(previous.luma, previous.width, left, top);
+			const after = blockMean(next.luma, next.width, left, top);
+			if (before === OUTSIDE_PICTURE || after === OUTSIDE_PICTURE) continue;
+			sum += Math.abs(after - before);
+			count += 1;
+		}
 	}
-	return sum / next.luma.length;
+	return count === 0 ? Infinity : sum / count;
 }
 
 export function photoProblems(photo: Frame): string[] {
@@ -204,8 +238,12 @@ export function sighting(previous: Frame | null, next: Frame, subject: Subject):
 	return 'steady';
 }
 
+// A shaky hand or one noisy frame should cost a little progress, not all of it.
+// Losing the subject (or the light) starts over.
 export function steadyCount(count: number, seen: Sighting): number {
-	return seen === 'steady' ? count + 1 : 0;
+	if (seen === 'steady') return count + 1;
+	if (seen === 'moving') return Math.max(0, count - 1);
+	return 0;
 }
 
 export function framesNeeded(subject: Subject): number {
