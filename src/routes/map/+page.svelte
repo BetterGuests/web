@@ -31,6 +31,13 @@
 	import type { Cluster, LatLon, Stay } from '#lib/stays/types.ts';
 	import { MAP_MAX_ZOOM, MAP_MIN_ZOOM } from '#lib/stays/mapZoom.ts';
 	import { zoomForVisibleGlobeRadius } from '#lib/stays/globeGlow.ts';
+	import {
+		NEARBY_KM,
+		centroid,
+		nearbyPoints,
+		nearestTo,
+		spreadZoom
+	} from '#lib/stays/spreadZoom.ts';
 	import { SPIN_MAX_ZOOM, spinGlobe, type GlobeSpin } from '#lib/stays/globeSpin.ts';
 	import { MapTilt } from '#lib/stays/mapTilt.svelte.ts';
 	import { DEFAULT_FILTERS, countActiveFilters, matchesFilters } from '#lib/stays/stayFilters.ts';
@@ -66,9 +73,9 @@
 	const RECENTER_SECONDS = 1.2;
 	const CITY_ZOOM = 10.5;
 	const PLACE_PADDING = 48;
-	const SPLIT_SEARCH_STEP = 0.1;
-	const SPLIT_ZOOM_MARGIN = 0.3;
-	const SIGNIFICANT_SPLIT_SHARE = 0.2;
+	const GLOBE_CLICK_KM = 2500;
+	const GLOBE_CLICK_FALLBACK_ZOOM = 5;
+	const MIN_SPREAD_STEP = 0.5;
 	const CLUSTER_ZOOM_MS = 900;
 	const CLUSTER_FADE_MS = 220;
 	const PREVIEW_ENTER_MS = 180;
@@ -594,38 +601,47 @@
 		clusterMarkers = [];
 	}
 
+	function viewportSize(map: COETMap) {
+		const canvas = map.map.getCanvas();
+		const padding = mapPadding();
+		return {
+			width: canvas.clientWidth - padding.left,
+			height: canvas.clientHeight - padding.top - padding.bottom
+		};
+	}
+
+	function visiblePoints() {
+		return visible.map((stay) => ({ id: stay.id, ...stay.coords }));
+	}
+
+	// The zoom that pulls the most homes apart around `center`, not just the
+	// first split: a clump of homes should open into as many pins as fit.
 	function splitZoom(map: COETMap, group: Cluster) {
-		const current = map.map.getZoom();
-		const members = new Set(group.ids);
-		const points = visible
-			.filter((stay) => members.has(stay.id))
-			.map((stay) => ({
-				id: stay.id,
-				...stay.coords,
-				...map.project(stay.coords.lat, stay.coords.lon)
-			}));
-		let firstSplit: number | undefined;
-		for (
-			let extra = SPLIT_SEARCH_STEP;
-			current + extra < MAP_MAX_ZOOM;
-			extra += SPLIT_SEARCH_STEP
-		) {
-			const factor = 2 ** extra;
-			const scaled = points.map((point) => ({
-				...point,
-				x: point.x * factor,
-				y: point.y * factor
-			}));
-			const sizes = clusterPoints(scaled)
-				.map((part) => part.ids.length)
-				.sort((a, b) => b - a);
-			if (sizes.length < 2) continue;
-			firstSplit ??= current + extra;
-			const runnerUp = sizes[1] ?? 0;
-			if (runnerUp >= Math.ceil(points.length * SIGNIFICANT_SPLIT_SHARE))
-				return Math.min(current + extra + SPLIT_ZOOM_MARGIN, MAP_MAX_ZOOM);
-		}
-		return Math.min((firstSplit ?? MAP_MAX_ZOOM) + SPLIT_ZOOM_MARGIN, MAP_MAX_ZOOM);
+		const center = { lat: group.lat, lon: group.lon };
+		return spreadZoom(nearbyPoints(visiblePoints(), center), center, viewportSize(map), {
+			minZoom: Math.min(map.map.getZoom() + MIN_SPREAD_STEP, MAP_MAX_ZOOM),
+			maxZoom: MAP_MAX_ZOOM
+		});
+	}
+
+	function zoomIntoHomesNear(map: COETMap, around: LatLon, reach: number) {
+		const anchor = nearestTo(nearbyPoints(visiblePoints(), around, reach), around);
+		if (!anchor) return false;
+		const local = nearbyPoints(visiblePoints(), anchor, NEARBY_KM);
+		const center = centroid(local) ?? anchor;
+		map.fly(
+			{
+				...center,
+				zoom: spreadZoom(local, center, viewportSize(map), {
+					minZoom: Math.min(map.map.getZoom() + MIN_SPREAD_STEP, MAP_MAX_ZOOM),
+					maxZoom: MAP_MAX_ZOOM
+				}),
+				bearing: 0,
+				pitch: 0
+			},
+			{ duration: RECENTER_SECONDS, altitudeStyle: 'overviewFirst' }
+		);
+		return true;
 	}
 
 	function clusterBadge(map: COETMap, group: Cluster) {
@@ -750,18 +766,18 @@
 	});
 
 	function mapPadding() {
-		// Fixed at the half stage: the sheet slides over the globe instead of resizing it.
+		// Equal insets above and below keep the globe centred, as on the trips page; the sheet slides over it.
 		return {
 			left: 0,
 			top: narrow ? barHeight : 0,
-			bottom: narrow ? Math.max(0, viewportHeight - stageTops.half) : 0
+			bottom: narrow ? barHeight : 0
 		};
 	}
 
-	function globeFitZoom(padding: { left: number; top: number }) {
+	function globeFitZoom(padding: { left: number; top: number; bottom: number }) {
 		const split = !narrow && mapWidth > 0 && mapHeight > 0;
 		const width = split ? mapWidth : viewportWidth - padding.left;
-		const height = split ? mapHeight : viewportHeight - padding.top;
+		const height = split ? mapHeight : viewportHeight - padding.top - padding.bottom;
 		return zoomForVisibleGlobeRadius(
 			(Math.min(width, height) * GLOBE_FILL) / 2,
 			GLOBE_CAMERA.lat,
@@ -849,10 +865,23 @@
 		instance.map.on('movestart', () => {
 			preview = null;
 		});
-		instance.map.on('click', () => {
+		instance.map.on('click', (event) => {
 			preview = null;
 			selectedId = null;
 			hoveredId = null;
+			// A click on the globe dives into that area, deep enough to pull the homes apart.
+			if (
+				event.originalEvent.target === instance.map.getCanvas() &&
+				instance.map.getZoom() <= SPIN_MAX_ZOOM
+			) {
+				const around = { lat: event.lngLat.lat, lon: event.lngLat.lng };
+				if (zoomIntoHomesNear(instance, around, GLOBE_CLICK_KM)) return;
+				instance.fly(
+					{ ...around, zoom: GLOBE_CLICK_FALLBACK_ZOOM, bearing: 0, pitch: 0 },
+					{ duration: RECENTER_SECONDS, altitudeStyle: 'overviewFirst' }
+				);
+				return;
+			}
 			spin?.release();
 		});
 		coetMap = instance;
@@ -961,6 +990,7 @@
 	});
 	let framedFor = '';
 	let skipFirstFrame = restoredCamera !== null;
+	let skipFirstFilterFrame = restoredCamera !== null;
 	let movedByUser = $state(false);
 	const CAMERA_WRITE_MS = 500;
 	let cameraTimer: ReturnType<typeof setTimeout> | undefined;
@@ -1029,6 +1059,28 @@
 			pins[stay.id] = pin;
 			map.addMarker({ ...stay.coords, element: markerHolder(pin), anchor: 'center' });
 		}
+	});
+
+	// Filters that are already on narrow the homes down: zoom to the ones nearby.
+	const filterSignature = $derived(JSON.stringify(filters));
+	let framedFilters = '';
+	$effect(() => {
+		const map = coetMap;
+		const signature = filterSignature;
+		if (!map || signature === framedFilters) return;
+		untrack(() => {
+			framedFilters = signature;
+			if (skipFirstFilterFrame) {
+				skipFirstFilterFrame = false;
+				return;
+			}
+			if (activeFilterCount === 0 || searchActive || areaBox || movedByUser) return;
+			const reference = userCity ?? {
+				lat: map.map.getCenter().lat,
+				lon: map.map.getCenter().lng
+			};
+			zoomIntoHomesNear(map, reference, Infinity);
+		});
 	});
 
 	async function recenter() {
