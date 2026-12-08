@@ -2,7 +2,7 @@
 	import { onMount, tick, type Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import type { Stay, Wishlist } from '#lib/stays/types.ts';
-	import { Button, TextField } from '#lib/brand/index.ts';
+	import { Button, TextField, Skeleton } from '#lib/brand/index.ts';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import CardMenu from '#lib/components/CardMenu.svelte';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
@@ -135,7 +135,11 @@
 	{:else if busy}
 		<div class="grid" aria-busy="true">
 			{#each Array.from({ length: PLACEHOLDER_COUNT }, (_, index) => index) as placeholder (placeholder)}
-				<div class="skeleton" aria-hidden="true"></div>
+				<div class="list" aria-hidden="true">
+					<span class="cover"><Skeleton height="100%" radius="0" /></span>
+					<Skeleton width="70%" height="20px" radius="6px" />
+					<Skeleton width="40%" height="17px" radius="6px" />
+				</div>
 			{/each}
 		</div>
 	{:else if wishlists.items.length === 0}
@@ -409,12 +413,6 @@
 		.list:hover .cover img {
 			scale: 1.04;
 		}
-	}
-	.skeleton {
-		aspect-ratio: 1;
-		border-radius: var(--bg-radius-photo);
-		corner-shape: var(--bg-corner);
-		background: var(--bg-sunken);
 	}
 	.create {
 		display: flex;

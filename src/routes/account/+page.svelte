@@ -18,6 +18,7 @@
 	import { banner, clearBanner, loadBanner, saveBanner } from '#lib/ui/banner.svelte.ts';
 	import { profileAnchor } from '#lib/ui/profileAnchor.ts';
 	import { openSettings } from '#lib/ui/settingsOverlay.svelte.ts';
+	import ProfileSkeleton from '#lib/components/skeletons/ProfileSkeleton.svelte';
 
 	const COPIED_NOTICE_MS = 2000;
 	const HINT_KEY = 'bg.hint.profile-details';
@@ -154,11 +155,7 @@
 
 	<main class="content">
 		{#if !ready}
-			<div class="skeleton" role="status" aria-label="Loading your profile">
-				<span class="bone banner"></span>
-				<span class="bone line wide"></span>
-				<span class="bone line"></span>
-			</div>
+			<ProfileSkeleton />
 		{:else if user}
 			<section class="hero" aria-label="You">
 				<button
@@ -698,8 +695,7 @@
 		outline-offset: 3px;
 	}
 	@media (max-width: 640px) {
-		.cover,
-		.skeleton .bone.banner {
+		.cover {
 			width: calc(100% + 2 * var(--bg-page-x));
 			height: calc(150px + env(safe-area-inset-top));
 			margin: -8px calc(-1 * var(--bg-page-x)) 0;
@@ -822,41 +818,5 @@
 
 	.public {
 		scroll-margin-top: 96px;
-	}
-	.skeleton {
-		display: flex;
-		flex-direction: column;
-		gap: 14px;
-	}
-	.bone {
-		display: block;
-		border-radius: var(--bg-radius-input);
-		corner-shape: var(--bg-corner);
-		background: var(--bg-sunken);
-	}
-	.bone.banner {
-		width: 100%;
-		height: 300px;
-		margin: -8px 0 0;
-		border-radius: 0 0 24px 24px;
-		background-image: none;
-	}
-	.bone.line {
-		width: 30%;
-		height: 16px;
-	}
-	.bone.line.wide {
-		width: 50%;
-		height: 32px;
-	}
-	@media (prefers-reduced-motion: no-preference) {
-		.bone {
-			animation: pulse 1.4s ease-in-out infinite;
-		}
-	}
-	@keyframes pulse {
-		50% {
-			opacity: 0.5;
-		}
 	}
 </style>

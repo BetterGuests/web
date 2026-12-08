@@ -49,8 +49,8 @@
 			<span>{formatRange(booking.startsOn, booking.endsOn)}</span>
 		</span>
 	</svelte:element>
-	{#if listing}
-		<Button size="md" variant="secondary" fullWidth onclick={share}>
+	{#if listing !== null}
+		<Button size="md" variant="secondary" fullWidth disabled={!listing} onclick={share}>
 			Share listing
 			{#snippet trailing()}<Icon name="share" size={18} />{/snippet}
 		</Button>

@@ -3,7 +3,6 @@
 	import { onMount, tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { listHostListings } from '#lib/api/hosting.ts';
-	import { ListingCardSkeleton } from '#lib/brand/index.ts';
 	import CreateCard from '#lib/components/CreateCard.svelte';
 	import ListingRemoval from '#lib/components/ListingRemoval.svelte';
 	import PageShell from '#lib/components/PageShell.svelte';
@@ -14,6 +13,7 @@
 	import { dustAway } from '#lib/ui/dustAway.ts';
 	import type { AskToDelete, HostListing } from '#lib/stays/hostListings.ts';
 	import { toggleAll, toggleOne } from '#lib/ui/selection.ts';
+	import HostListingsSkeleton from '#lib/components/skeletons/HostListingsSkeleton.svelte';
 
 	let phase = $state<'loading' | 'ready' | 'error'>('loading');
 	let failure = $state<unknown>(null);
@@ -61,7 +61,7 @@
 
 <PageShell title="Your listings">
 	{#if phase === 'loading'}
-		<ListingCardSkeleton />
+		<HostListingsSkeleton />
 	{:else if phase === 'error'}
 		<ProblemScreen error={failure} onretry={load} />
 	{:else}

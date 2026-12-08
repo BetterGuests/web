@@ -21,8 +21,8 @@
 	import Footer from '#lib/components/Footer.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
+	import TripRowsSkeleton from '#lib/components/skeletons/TripRowsSkeleton.svelte';
 
-	const SKELETON_CARDS = [1, 2, 3];
 	const DEFAULT_BAR_HEIGHT = 80;
 	const DOCK_CLEARANCE = 92;
 	const PEEK_HEIGHT = 84;
@@ -128,11 +128,7 @@
 			</ul>
 		{/if}
 		{#if phase === 'loading'}
-			<div class="card-skeletons" aria-busy="true" aria-label="Loading trips">
-				{#each SKELETON_CARDS as card (card)}
-					<Skeleton height="138px" radius="var(--bg-radius-chip)" />
-				{/each}
-			</div>
+			<TripRowsSkeleton />
 		{:else if phase === 'error'}
 			<ProblemScreen error={failure} onretry={load} />
 		{:else if shownTrips.length === 0}
@@ -253,11 +249,6 @@
 		width: 100%;
 		flex: 1 0 auto;
 		padding: var(--page-top) var(--bg-page-x) 64px;
-	}
-	.card-skeletons {
-		display: flex;
-		flex-direction: column;
-		gap: 16px;
 	}
 	.trips-page:not(:has(.map-column)) {
 		grid-template-columns: minmax(0, 1fr);

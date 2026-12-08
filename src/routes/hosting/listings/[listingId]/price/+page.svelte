@@ -1,7 +1,6 @@
 <script lang="ts">
 	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
-	import FormSkeleton from '#lib/components/FormSkeleton.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -20,6 +19,7 @@
 	import { mediaFills } from '#lib/stays/listingBar.ts';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import { nightlyCents, priceInput } from '#lib/stays/listingMedia.ts';
+	import ListingStepSkeleton from '#lib/components/skeletons/ListingStepSkeleton.svelte';
 
 	type Phase = 'loading' | 'ready' | 'error';
 
@@ -117,7 +117,7 @@
 		{#if phase !== 'error' && phase !== 'loading'}<h1>Set your price</h1>{/if}
 
 		{#if phase === 'loading'}
-			<FormSkeleton />
+			<ListingStepSkeleton step="price" />
 		{:else if phase === 'error' || !setup}
 			<ProblemScreen error={failure} onretry={load} />
 		{:else}

@@ -9,13 +9,14 @@
 		markNotificationRead
 	} from '#lib/api/notifications.ts';
 	import { subscribeRealtime } from '#lib/api/realtime.svelte.ts';
-	import { Button, Skeleton } from '#lib/brand/index.ts';
+	import { Button } from '#lib/brand/index.ts';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import { applyInbox } from '#lib/notifications/notificationState.svelte.ts';
 	import { notificationPath } from '#lib/trips/trips.ts';
 	import type { TripNotification } from '#lib/trips/types.ts';
 	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
 	import { clockTime, dayLabel } from '../../routes/messages/messageTime.ts';
+	import NotificationsSkeleton from '#lib/components/skeletons/NotificationsSkeleton.svelte';
 
 	interface Props {
 		onopen?: () => void;
@@ -79,9 +80,7 @@
 {/if}
 
 {#if phase === 'loading'}
-	<div class="bg-state-fill" aria-busy="true">
-		<Skeleton height="120px" radius="var(--bg-radius-card)" />
-	</div>
+	<NotificationsSkeleton />
 {:else if phase === 'error'}
 	<ProblemScreen error={failure} onretry={load} />
 {:else if items.length === 0}

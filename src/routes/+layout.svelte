@@ -22,6 +22,7 @@
 	import FeedbackDialog from '#lib/components/FeedbackDialog.svelte';
 	import ListingShareTags from '#lib/components/ListingShareTags.svelte';
 	import GuideOverlay from '#lib/components/GuideOverlay.svelte';
+	import NavigationSkeleton from '#lib/components/skeletons/NavigationSkeleton.svelte';
 	import NotificationBanners from '#lib/components/NotificationBanners.svelte';
 	import NotificationCenter from '#lib/components/NotificationCenter.svelte';
 	import NotificationsOverlay from '#lib/components/NotificationsOverlay.svelte';
@@ -100,6 +101,7 @@
 		<RouteGate>
 			{@render children()}
 		</RouteGate>
+		<NavigationSkeleton />
 		<BottomBar />
 		<NotificationCenter />
 		<NotificationBanners />
