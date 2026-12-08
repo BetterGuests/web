@@ -2,11 +2,11 @@ import { cubicOut } from 'svelte/easing';
 import type { TransitionConfig } from 'svelte/transition';
 import { prefersReducedMotion } from './motion.ts';
 
-const OPEN_MS = 560;
+const OPEN_MS = 500;
 const CLOSE_MS = 380;
 const SPREAD_SHARE = 0.75;
 const DROP_DELAY = 0.08;
-const BOUNCE = 0.9;
+const BOUNCE = 0.3;
 const SPLIT_DELAY = 0.35;
 const MERGE_SHARE = 0.5;
 const FADE_MS = 160;

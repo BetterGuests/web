@@ -17,8 +17,8 @@ const OPEN_MS = 460;
 const CLOSE_MS = 300;
 const OPEN_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const CLOSE_EASING = 'cubic-bezier(0.4, 0, 1, 1)';
-const UNDERLAY_SCALE = 0.96;
-const UNDERLAY_BRIGHTNESS = 0.8;
+const UNDERLAY_SCALE = 0.985;
+const UNDERLAY_BRIGHTNESS = 0.92;
 
 interface Route {
 	readonly from: string;
