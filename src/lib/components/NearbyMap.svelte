@@ -39,6 +39,14 @@
 	const NARROW_VIEWPORT_PX = 720;
 	const ROUTE_PADDING = { top: 96, right: 56, bottom: 176, left: 56 };
 	const ROUTE_PADDING_NARROW = { top: 128, right: 32, bottom: 200, left: 32 };
+	const QUICK_SEARCHES = [
+		'Restaurants',
+		'Coffee',
+		'Drinks',
+		'Groceries',
+		'Pharmacy',
+		'Gas'
+	] as const;
 	const PLACES_CREDIT =
 		'Places by <a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer">Geoapify</a>';
 	const HOUSE_ICON =
@@ -305,6 +313,14 @@
 		inputEl?.focus();
 	}
 
+	function quickSearch(label: string) {
+		commitQuery.cancel();
+		text = label;
+		query = label;
+		startSearch();
+		endSearch();
+	}
+
 	function submitSearch(event: SubmitEvent) {
 		event.preventDefault();
 		commitQuery.cancel();
@@ -458,7 +474,7 @@
 					<input
 						bind:this={inputEl}
 						type="search"
-						placeholder="Search near {stay.title}"
+						placeholder="Search nearby"
 						autocomplete="off"
 						autocapitalize="off"
 						enterkeyhint="search"
@@ -479,6 +495,22 @@
 					<button type="button" class="cancel" onclick={cancelSearch}>Cancel</button>
 				{/if}
 			</form>
+
+			{#if !listShown}
+				<div class="quick" role="group" aria-label="Quick searches">
+					{#each QUICK_SEARCHES as label (label)}
+						<button
+							type="button"
+							class="chip"
+							onclick={() => {
+								quickSearch(label);
+							}}
+						>
+							{label}
+						</button>
+					{/each}
+				</div>
+			{/if}
 
 			{#if listShown}
 				<ul id="nearby-results" class="results" aria-busy={status === 'loading'}>
@@ -662,6 +694,40 @@
 	}
 	.field input::-webkit-search-cancel-button {
 		display: none;
+	}
+	.quick {
+		display: flex;
+		gap: 8px;
+		margin-top: 8px;
+		padding: 2px 2px 6px;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+	.quick::-webkit-scrollbar {
+		display: none;
+	}
+	.chip {
+		flex-shrink: 0;
+		height: 36px;
+		padding: 0 16px;
+		border: 0;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-raised);
+		color: var(--bg-ink);
+		font: inherit;
+		font-size: 14px;
+		font-weight: 500;
+		white-space: nowrap;
+		cursor: pointer;
+		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.chip:hover {
+		background: var(--bg-sunken);
+	}
+	.chip:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
 	}
 	.cancel {
 		flex-shrink: 0;
@@ -852,6 +918,14 @@
 			transform: translateX(-50%);
 		}
 		.field {
+			background: var(--bg-sunken);
+			box-shadow: none;
+		}
+		.quick {
+			margin: 0 -16px 12px;
+			padding: 0 16px;
+		}
+		.chip {
 			background: var(--bg-sunken);
 			box-shadow: none;
 		}
