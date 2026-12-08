@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import CardPhotos from './CardPhotos.svelte';
 	import DiscountChip from './DiscountChip.svelte';
@@ -57,7 +58,15 @@
 </script>
 
 <article class="bg-listing-card">
-	<div class="media">
+	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+	<div
+		class="media"
+		onclick={(event) => {
+			// The photos sit above the stretched link so they can scroll; a tap still opens the stay.
+			if (event.target instanceof Element && event.target.closest('button, a')) return;
+			void goto(resolve(href));
+		}}
+	>
 		<CardPhotos images={photos} alt={imageAlt} {loading} dots={photoDots} />
 
 		{#if verified}
@@ -110,6 +119,7 @@
 
 	.media {
 		position: relative;
+		z-index: 1;
 		aspect-ratio: 20 / 19;
 		overflow: hidden;
 		border-radius: var(--bg-radius-photo);
