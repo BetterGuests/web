@@ -25,9 +25,8 @@
 			<NotificationsSkeleton />
 		</PageShell>
 	{:else if route === '/trips/[id]/reservation'}
-		<PageShell title="Reservation details" column="card">
-			<ReservationSkeleton />
-		</PageShell>
+		<SiteBarSlot hideOnMobile back />
+		<main class="reservation"><ReservationSkeleton /></main>
 	{:else if route === '/hosting/listings'}
 		<PageShell title="Your listings">
 			<HostListingsSkeleton />
@@ -75,6 +74,13 @@
 </div>
 
 <style>
+	.reservation {
+		box-sizing: border-box;
+		width: 100%;
+		max-width: calc(640px + 2 * var(--bg-page-x));
+		margin-inline: auto;
+		padding: 24px var(--bg-page-x) 96px;
+	}
 	main {
 		box-sizing: border-box;
 		width: 100%;

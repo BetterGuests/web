@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { Skeleton } from '#lib/brand/index.ts';
 	import TimelineSkeleton from '#lib/components/skeletons/TimelineSkeleton.svelte';
+
+	let { photo = true }: { photo?: boolean } = $props();
 </script>
 
 {#snippet person()}
-	<div class="card bg-squircle">
+	<div class="part">
 		<Skeleton width="120px" height="22px" radius="6px" />
 		<span class="person">
 			<Skeleton width="44px" height="44px" radius="999px" />
@@ -14,8 +16,10 @@
 {/snippet}
 
 <div class="stack" role="status" aria-busy="true" aria-label="Loading your reservation">
-	<span class="photo"><Skeleton height="100%" radius="var(--bg-radius-card)" /></span>
-	<div class="card bg-squircle">
+	{#if photo}
+		<span class="photo"><Skeleton height="100%" radius="var(--bg-radius-card)" /></span>
+	{/if}
+	<div class="part">
 		<Skeleton width="104px" height="22px" radius="6px" />
 		<Skeleton width="60%" height="22px" radius="6px" />
 		<Skeleton width="40%" height="22px" radius="6px" />
@@ -35,17 +39,14 @@
 	}
 	.photo {
 		display: block;
-		width: 88%;
-		aspect-ratio: 3 / 2;
+		aspect-ratio: 4 / 3;
 	}
-	.card {
+	.part {
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
-		padding: var(--bg-card-pad);
-		border-radius: var(--bg-radius-card);
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-raised);
+		padding-top: 24px;
+		border-top: 1px solid var(--bg-hairline);
 	}
 	.person {
 		display: flex;

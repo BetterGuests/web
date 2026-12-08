@@ -245,6 +245,8 @@
 		outline-offset: -2px;
 	}
 	.body {
+		--bg-card: var(--bg-sheet-card);
+		--bg-sunken: var(--bg-sheet-well);
 		flex: 1 1 auto;
 		min-height: 0;
 		padding: 0 var(--bg-page-x) calc(var(--sheet-inset) + 16px + env(safe-area-inset-bottom));

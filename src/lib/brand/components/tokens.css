@@ -8,6 +8,8 @@
 	--bg-bubble-sent: #0071e3;
 	--bg-bubble-sent-ink: #ffffff;
 	--bg-sunken: #f2ede4;
+	--bg-sheet-card: #ffffff;
+	--bg-sheet-well: #f2ede4;
 	--bg-ink: #1f1b16;
 	--bg-ink-2: #5e574d;
 	--bg-ink-3: #736b5f;
@@ -82,6 +84,8 @@
 		--bg-sheet: #15120f;
 		--bg-bubble-received: #29241f;
 		--bg-sunken: #29241f;
+		--bg-sheet-card: #29241f;
+		--bg-sheet-well: #3a3430;
 		--bg-ink: #f2ede4;
 		--bg-ink-2: #b9b0a3;
 		--bg-ink-3: #968d80;
@@ -118,6 +122,8 @@
 	--bg-sheet: #15120f;
 	--bg-bubble-received: #29241f;
 	--bg-sunken: #29241f;
+	--bg-sheet-card: #29241f;
+	--bg-sheet-well: #3a3430;
 	--bg-ink: #f2ede4;
 	--bg-ink-2: #b9b0a3;
 	--bg-ink-3: #968d80;

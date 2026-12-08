@@ -20,9 +20,10 @@
 		onchange: (updated: BookingDetail) => void;
 		onrebook: () => void;
 		compact?: boolean;
+		flat?: boolean;
 	}
 
-	let { booking, onrefresh, onchange, onrebook, compact = false }: Props = $props();
+	let { booking, onrefresh, onchange, onrebook, compact = false, flat = false }: Props = $props();
 
 	const details = useTripDetails(
 		() => booking,
@@ -86,11 +87,12 @@
 	);
 </script>
 
-{#if showTimeline && details.stay}<TripTimeline stay={details.stay} />{/if}
+{#if showTimeline && details.stay}<TripTimeline stay={details.stay} {flat} />{/if}
 
 <TripCard
 	{booking}
 	{compact}
+	{flat}
 	{model}
 	stay={details.stay}
 	{busy}
