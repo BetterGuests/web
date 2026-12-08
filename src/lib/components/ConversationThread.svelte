@@ -2,6 +2,7 @@
 	import ConversationPeople from '#lib/components/ConversationPeople.svelte';
 	import ReportDialog from '#lib/components/ReportDialog.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import { listingPanel } from '#lib/messages/listingPanel.svelte.ts';
 	import MessageMenu from '#lib/components/MessageMenu.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { onMount, tick, untrack } from 'svelte';
@@ -751,6 +752,19 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
+{#snippet loadingThread()}
+	<ol class="thread column placeholder" aria-busy="true" aria-label="Loading messages">
+		{#each LOADING_BUBBLES as bubble, index (index)}
+			<li class="line" class:mine={bubble.mine}>
+				{#if !bubble.mine}
+					<span class="face"><Skeleton width="32px" height="32px" radius="50%" /></span>
+				{/if}
+				<Skeleton width={bubble.width} height={bubble.height} radius="18px" />
+			</li>
+		{/each}
+	</ol>
+{/snippet}
+
 <section class="screen">
 	<header class="head" class:bare={phase === 'error'}>
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
@@ -759,6 +773,15 @@
 		</a>
 		{#if conversation}
 			<ConversationPeople {conversation} bookingId={latestBookingId} />
+			<button
+				class="panel-toggle"
+				type="button"
+				aria-label="Show listing details"
+				aria-expanded={listingPanel.open}
+				onclick={() => (listingPanel.open = !listingPanel.open)}
+			>
+				<Icon name="chevron" size={16} />
+			</button>
 			{@const other = conversation.role === 'guest' ? 'host' : 'guest'}
 			<div class="more" bind:this={moreRoot}>
 				<button
@@ -796,20 +819,27 @@
 					stayStarted={conversation.damageReportable}
 				/>
 			{/key}
+		{:else}
+			<div class="who-placeholder" aria-hidden="true">
+				<Skeleton width="44px" height="44px" radius="12px" />
+				<span class="who-name"><Skeleton width="96px" height="14px" /></span>
+				<span class="who-note"><Skeleton width="160px" height="10px" /></span>
+			</div>
+			<span class="panel-toggle" aria-hidden="true">
+				<Skeleton width="36px" height="36px" radius="50%" />
+			</span>
 		{/if}
 	</header>
 
 	{#if phase === 'loading' && !conversation}
-		<ol class="thread column placeholder" aria-busy="true" aria-label="Loading messages">
-			{#each LOADING_BUBBLES as bubble, index (index)}
-				<li class="line" class:mine={bubble.mine}>
-					{#if !bubble.mine}
-						<span class="face"><Skeleton width="36px" height="36px" radius="50%" /></span>
-					{/if}
-					<Skeleton width={bubble.width} height={bubble.height} radius="18px" />
-				</li>
-			{/each}
-		</ol>
+		<div class="viewport">
+			<div class="scroll">{@render loadingThread()}</div>
+		</div>
+		<div class="composer column" aria-hidden="true">
+			<div class="entry-placeholder">
+				<Skeleton height="100%" radius="inherit" />
+			</div>
+		</div>
 	{:else if phase === 'error'}
 		<ProblemScreen error={failure} onretry={load} />
 	{:else if conversation}
@@ -824,19 +854,15 @@
 			</p>
 		{/if}
 		<div class="viewport">
-			{#if replyPace}
-				<p class="pace" role="note">
-					<span class="pulse" aria-hidden="true"></span>
-					{conversation.counterpartyName} usually replies {replyPace}
-				</p>
-			{/if}
 			<div
 				class="scroll"
 				bind:this={scroller}
 				{@attach keepEndInView}
 				aria-busy={phase === 'loading'}
 			>
-				{#if phase === 'ready'}
+				{#if phase === 'loading'}
+					{@render loadingThread()}
+				{:else}
 					{#if hasMore}
 						<div class="earlier">
 							<Button variant="ghost" size="sm" loading={loadingEarlier} onclick={loadEarlier}>
@@ -1017,6 +1043,12 @@
 			{theyAreTyping ? `${conversation.counterpartyName} is typing` : ''}
 		</p>
 		<form class="composer column" onsubmit={send}>
+			{#if replyPace}
+				<p class="pace" role="note">
+					<span class="pulse" aria-hidden="true"></span>
+					{conversation.counterpartyName} usually replies {replyPace}
+				</p>
+			{/if}
 			{#if replyingTo}
 				<div
 					class="replying"
@@ -1150,6 +1182,9 @@
 		position: relative;
 		grid-column: 3;
 	}
+	.panel-toggle {
+		display: none;
+	}
 	.more-trigger {
 		display: flex;
 		align-items: center;
@@ -1200,15 +1235,11 @@
 	.pace {
 		display: flex;
 		align-items: center;
+		justify-content: center;
 		gap: 8px;
-		align-self: center;
-		margin: 10px 16px 0;
-		padding: 6px 12px;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-sunken);
+		margin: 0 0 8px;
 		color: var(--bg-ink-2);
 		font-size: 13px;
-		animation: settle-down 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
 	}
 	.pulse {
 		position: relative;
@@ -1264,26 +1295,10 @@
 		flex-direction: column;
 		min-height: 0;
 	}
-	.viewport .pace {
-		position: absolute;
-		top: 10px;
-		left: 50%;
-		z-index: 2;
-		margin: 0;
-		box-shadow: var(--bg-shadow-rest);
-		transform: translateX(-50%);
-		animation: pace-in var(--motion-page) linear;
-		white-space: nowrap;
-	}
 	.arriving {
 		animation: thread-in var(--motion-page) linear;
 	}
 	@keyframes thread-in {
-		from {
-			opacity: 0;
-		}
-	}
-	@keyframes pace-in {
 		from {
 			opacity: 0;
 		}
@@ -1367,12 +1382,32 @@
 		padding-block: 8px 12px;
 		list-style: none;
 	}
+	.who-placeholder {
+		display: flex;
+		grid-column: 2;
+		flex-direction: column;
+		align-items: center;
+	}
+	.who-name,
+	.who-note {
+		display: flex;
+		align-items: center;
+		height: 20px;
+	}
+	.who-name {
+		height: 26px;
+		margin-top: 8px;
+	}
+	.entry-placeholder {
+		height: 48px;
+		border-radius: 24px;
+		overflow: hidden;
+	}
 	.placeholder {
 		flex: 1;
 		justify-content: flex-end;
 		gap: 10px;
 		overflow: hidden;
-		padding-bottom: calc(102px + env(safe-area-inset-bottom));
 	}
 	.placeholder .line {
 		align-items: flex-end;
@@ -1393,7 +1428,12 @@
 	}
 	.face {
 		display: flex;
-		flex: 0 0 44px;
+		flex: 0 0 32px;
+	}
+	.face :global(.bg-avatar) {
+		width: 32px;
+		height: 32px;
+		font-size: 14px;
 	}
 	.portrait {
 		display: flex;
@@ -1851,5 +1891,97 @@
 	}
 	:global(:root[data-keyboard-open]) .composer {
 		padding-bottom: 8px;
+	}
+	@media (min-width: 961px) {
+		.head {
+			display: flex;
+			align-items: center;
+			box-sizing: border-box;
+			height: var(--messages-head-height);
+			padding: 0 24px;
+		}
+		.more {
+			margin-left: auto;
+		}
+		.column,
+		.earlier {
+			max-width: none;
+			padding-inline: 24px;
+		}
+		.stack {
+			max-width: min(78%, 600px);
+		}
+		.composer {
+			padding-bottom: 24px;
+		}
+		.composer .pace {
+			margin: 0 0 -12px;
+			padding: 10px 12px 22px;
+			border-radius: 16px 16px 0 0;
+			background: var(--bg-sunken);
+		}
+		.entry {
+			flex-direction: column;
+			align-items: stretch;
+			border: 1px solid var(--bg-ink-2);
+			border-radius: 12px;
+			background: var(--bg-ground);
+		}
+		.entry:focus-within {
+			border-color: var(--bg-ink);
+			box-shadow: 0 0 0 1px var(--bg-ink);
+		}
+		textarea {
+			flex: none;
+			min-height: 64px;
+			padding: 18px 20px 8px;
+			border-radius: 12px;
+			background: transparent;
+		}
+		textarea:focus-visible {
+			outline: none;
+		}
+		.entry-placeholder {
+			height: 116px;
+			border-radius: 12px;
+		}
+		.who-placeholder {
+			display: grid;
+			grid-template-columns: auto auto;
+			column-gap: 16px;
+			align-items: center;
+			justify-items: start;
+		}
+		.who-placeholder > :global(:first-child) {
+			grid-row: 1 / 3;
+		}
+		.who-name {
+			height: 24px;
+			margin-top: 0;
+		}
+		.send {
+			position: static;
+			align-self: flex-end;
+			margin: 0 12px 12px;
+		}
+	}
+	@media (min-width: 1200px) {
+		.panel-toggle {
+			display: grid;
+			flex: none;
+			place-items: center;
+			width: 36px;
+			height: 36px;
+			padding: 0;
+			border: 0;
+			border-radius: 50%;
+			background: var(--bg-sunken);
+			color: var(--bg-ink);
+			cursor: pointer;
+		}
+		.panel-toggle:focus-visible {
+			outline: 2px solid var(--bg-focus);
+			outline-offset: 2px;
+		}
 	}
 </style>

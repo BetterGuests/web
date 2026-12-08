@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import LostPage from '#lib/components/LostPage.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { problemFor } from '#lib/content/errorKinds.ts';
 
@@ -11,9 +12,13 @@
 	<title>{title} · Better Guests</title>
 </svelte:head>
 
-<main>
-	<ProblemScreen error={{ status }} />
-</main>
+{#if status === 404}
+	<LostPage />
+{:else}
+	<main>
+		<ProblemScreen error={{ status }} />
+	</main>
+{/if}
 
 <style>
 	main {

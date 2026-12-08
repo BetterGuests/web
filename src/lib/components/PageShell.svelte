@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { OtterPullToRefresh } from '#lib/brand/index.ts';
 	import SiteBar from '#lib/components/SiteBar.svelte';
 
 	interface Props {
@@ -9,9 +10,18 @@
 		column?: 'card' | 'split';
 		actions?: Snippet;
 		children: Snippet;
+		onrefresh?: () => unknown;
 	}
 
-	let { title, heading = title, narrow = false, column, actions, children }: Props = $props();
+	let {
+		title,
+		heading = title,
+		narrow = false,
+		column,
+		actions,
+		children,
+		onrefresh
+	}: Props = $props();
 </script>
 
 <svelte:head>
@@ -19,8 +29,7 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<div class="shell">
-	<SiteBar />
+{#snippet page()}
 	<main class:narrow class={column}>
 		<div class="heading-row">
 			<h1>{heading}</h1>
@@ -28,6 +37,17 @@
 		</div>
 		{@render children()}
 	</main>
+{/snippet}
+
+<div class="shell">
+	<SiteBar />
+	{#if onrefresh}
+		<OtterPullToRefresh {onrefresh}>
+			{@render page()}
+		</OtterPullToRefresh>
+	{:else}
+		{@render page()}
+	{/if}
 </div>
 
 <style>

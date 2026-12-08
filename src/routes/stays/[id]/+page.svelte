@@ -17,8 +17,7 @@
 	import { resolve } from '$app/paths';
 	import { Avatar, Button, VerifiedBadge } from '#lib/brand/index.ts';
 	import Stamp from '#lib/components/Stamp.svelte';
-	import Logo from '#lib/components/Logo.svelte';
-	import AirbnbLogo from '#lib/components/AirbnbLogo.svelte';
+	import PriceCompare from '#lib/components/PriceCompare.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import Laurel from '#lib/components/Laurel.svelte';
@@ -643,12 +642,6 @@
 							</span>
 						</li>
 					{/each}
-					<li>
-						<span class="hl-icon"><Stamp size={26} color="var(--bg-trust)" /></span>
-						<span class="hl-text">
-							<strong>Verified host</strong>
-						</span>
-					</li>
 					{#if stay.host.replies}
 						<li>
 							<span class="hl-icon"><Icon name="chat" size={26} /></span>
@@ -671,13 +664,23 @@
 				<hr />
 
 				<a class="host" href={hostHref} aria-label={profileLabel}>
-					<Avatar name={stay.host.name} src={hostPhoto} />
+					<span class="host-avatar">
+						<Avatar name={stay.host.name} src={hostPhoto} />
+						<span class="host-stamp" role="img" aria-label="Verified host">
+							<Stamp size={22} color="var(--bg-trust)" />
+						</span>
+					</span>
 					<span class="host-text">
 						<span class="host-name">Hosted by {hostName}</span>
 						<span class="muted-line">Hosting since {stay.host.since}</span>
 					</span>
 				</a>
 				<hr />
+
+				{#if !myTrip && nights && airbnbExtra > 0}
+					<div class="phone-only">{@render priceCompare()}</div>
+					<hr class="phone-only" />
+				{/if}
 
 				<section class="priority" aria-label="House rules">
 					<div class="phone-rules">{@render houseRulesCard()}</div>
@@ -893,33 +896,7 @@
 							<ErrorToast message={reserveHint || tooShort} />
 						</form>
 
-						{#if nights && airbnbExtra > 0}
-							<div class="compare" aria-label="Price compared with Airbnb">
-								<p class="compare-head">
-									You'll save <strong>{formatUsd(airbnbExtra)}</strong> by booking with BetterGuests
-								</p>
-								<div class="compare-body">
-									<div class="compare-col">
-										<Logo linked={false} size={22} />
-										<span class="compare-price">{formatUsd(charge)}</span>
-										<span class="compare-pill best">Best price</span>
-									</div>
-									<!-- eslint-disable svelte/no-navigation-without-resolve -->
-									<a
-										class="compare-col compare-link"
-										href={airbnbHref}
-										target="_blank"
-										rel="noopener noreferrer"
-										aria-label="View this stay on Airbnb, {formatUsd(airbnbTotal)}"
-									>
-										<AirbnbLogo size={22} />
-										<span class="compare-price">{formatUsd(airbnbTotal)}</span>
-										<span class="compare-pill more">{formatUsd(airbnbExtra)} more</span>
-									</a>
-									<!-- eslint-enable svelte/no-navigation-without-resolve -->
-								</div>
-							</div>
-						{/if}
+						{@render priceCompare()}
 
 						{#if nights}
 							<dl class="breakdown">
@@ -998,6 +975,12 @@
 		{/if}
 	</div>
 </div>
+
+{#snippet priceCompare()}
+	{#if nights && airbnbExtra > 0}
+		<PriceCompare {charge} {airbnbTotal} extra={airbnbExtra} href={airbnbHref} />
+	{/if}
+{/snippet}
 
 {#snippet rareFindCard()}
 	{#if rareFind && !myTrip}
@@ -1278,6 +1261,7 @@
 		height: clamp(300px, 34vw, 440px);
 		overflow: hidden;
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 	}
 	.photo-btn {
 		display: block;
@@ -1380,6 +1364,7 @@
 		width: fit-content;
 		max-width: 100%;
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		text-decoration: none;
 		user-select: none;
 	}
@@ -1396,6 +1381,22 @@
 		.host-id:hover :global(.bg-avatar) {
 			box-shadow: 0 0 0 2px var(--bg-ink);
 		}
+	}
+	.host-avatar {
+		position: relative;
+		display: flex;
+		flex: 0 0 auto;
+	}
+	.host-stamp {
+		position: absolute;
+		right: -4px;
+		bottom: -4px;
+		display: grid;
+		place-items: center;
+		width: 26px;
+		height: 26px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-ground);
 	}
 	.host-text {
 		display: flex;
@@ -1473,9 +1474,10 @@
 		display: flex;
 		gap: 12px;
 		--shadow-room: 40px;
-		margin: calc(-1 * var(--shadow-room));
-		padding: var(--shadow-room);
-		scroll-padding-inline: var(--shadow-room);
+		--shadow-side: min(var(--shadow-room), var(--bg-page-x));
+		margin: calc(-1 * var(--shadow-room)) calc(-1 * var(--shadow-side));
+		padding: var(--shadow-room) var(--shadow-side);
+		scroll-padding-inline: var(--shadow-side);
 		overflow-x: auto;
 		list-style: none;
 		overscroll-behavior-x: contain;
@@ -1501,9 +1503,10 @@
 		gap: 8px;
 		box-sizing: border-box;
 		width: 100%;
-		padding: 16px;
+		padding: var(--bg-card-pad);
 		border: 1px solid var(--bg-secondary-border);
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: transparent;
 		color: inherit;
 		font: inherit;
@@ -1607,6 +1610,7 @@
 		gap: 12px;
 		padding: 32px;
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-raised);
 		text-align: center;
@@ -1648,8 +1652,9 @@
 		display: flex;
 		flex-direction: column;
 		gap: 24px;
-		padding: 16px;
+		padding: var(--bg-card-pad);
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-raised);
 	}
@@ -1728,8 +1733,9 @@
 		justify-content: center;
 		gap: 16px;
 		margin: 0;
-		padding: 16px;
+		padding: var(--bg-card-pad);
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-raised);
 		font-size: 15px;
@@ -1741,8 +1747,9 @@
 		gap: 18px;
 		box-sizing: border-box;
 		min-width: 0;
-		padding: 16px;
+		padding: var(--bg-card-pad);
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
 		scroll-margin-top: 96px;
@@ -1808,71 +1815,6 @@
 		border-top: 1px solid var(--bg-hairline);
 		font-weight: 600;
 	}
-	.compare {
-		display: flex;
-		flex-direction: column;
-		overflow: hidden;
-		border: 1px solid var(--bg-hairline);
-		border-radius: var(--bg-radius-card);
-	}
-	.compare-head {
-		margin: 0;
-		padding: 12px 16px;
-		background: color-mix(in srgb, var(--bg-accent) 16%, var(--bg-card));
-		color: var(--bg-ink-2);
-		font-size: 15px;
-		line-height: 1.3;
-		text-align: center;
-	}
-	.compare-head strong {
-		color: inherit;
-	}
-	.compare-body {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		height: fit-content;
-	}
-	.compare-col {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: space-between;
-		gap: 10px;
-		min-width: 0;
-		padding: 16px 8px;
-	}
-	.compare-col + .compare-col {
-		border-left: 1px solid var(--bg-hairline);
-	}
-	.compare-link {
-		color: inherit;
-		text-decoration: none;
-	}
-	.compare-link:hover {
-		background: color-mix(in srgb, var(--bg-ink) 5%, transparent);
-	}
-	.compare-link:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: -2px;
-	}
-	.compare-price {
-		font-size: 22px;
-		line-height: 1;
-	}
-	.compare-pill {
-		padding: 4px 14px;
-		border-radius: 999px;
-		font-size: 14px;
-		font-weight: 500;
-	}
-	.compare-pill.best {
-		background: var(--bg-verified-bg);
-		color: var(--bg-verified-ink);
-	}
-	.compare-pill.more {
-		background: color-mix(in srgb, #dc2626 14%, var(--bg-card));
-		color: #dc2626;
-	}
 	.assurance {
 		display: flex;
 		align-items: flex-start;
@@ -1898,6 +1840,7 @@
 		padding: 12px 28px;
 		border: 1px solid var(--bg-secondary-border);
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		text-decoration: none;
 		transition: border-color var(--bg-hover-time) var(--bg-hover-ease);
 	}

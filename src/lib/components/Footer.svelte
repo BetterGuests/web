@@ -27,13 +27,15 @@
 			title: 'Company',
 			links: [
 				legalSlugLink({ href: '/trust', label: 'Trust and safety' }),
-				{ path: '/help', href: resolve('/help'), label: 'Help' }
+				{ path: '/help', href: resolve('/help'), label: 'Help' },
+				{ path: '/play', href: resolve('/play'), label: 'Play the game' }
 			]
 		},
 		{
 			title: 'Guests',
 			links: [
 				{ path: '/map', href: resolve('/map'), label: 'Stays' },
+				legalSlugLink({ href: '/ai', label: 'Browse with AI' }),
 				{ path: '/trips', href: tripsHref(), label: 'Trips' },
 				{ path: '/messages', href: resolve('/messages'), label: 'Messages' },
 				{ path: '/account', href: resolve('/account'), label: 'Account' }
@@ -75,7 +77,7 @@
 			class="footer-logo"
 			class:flipping
 			href={resolve('/')}
-			aria-label="Better Guests"
+			aria-label="better-guests"
 			onpointerenter={() => {
 				flipping = true;
 			}}
@@ -95,7 +97,7 @@
 		</a>
 		<div class="footer-columns">
 			{#each offeredColumns as column (column.title)}
-				<nav class="footer-column" aria-label={column.title}>
+				<nav class="footer-column" class:split={column.title === 'Legal'} aria-label={column.title}>
 					<h2>{column.title}</h2>
 					{#each column.links as link (link.href)}
 						<a href={link.href}>{link.label}</a>
@@ -123,7 +125,7 @@
 	</div>
 	<div class="footer-bottom">
 		<div class="footer-meta">
-			<span>© {copyrightYear} Better Guests</span>
+			<span>© {copyrightYear} better-guests</span>
 		</div>
 	</div>
 </footer>
@@ -148,7 +150,7 @@
 		border-radius: 24px;
 		color: #ffffff;
 		font-family: var(--bg-sans);
-		font-size: 17px;
+		font-size: 15px;
 	}
 	.footer::before {
 		content: '';
@@ -176,8 +178,8 @@
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: space-between;
-		gap: 40px 64px;
-		padding: 64px clamp(24px, 5vw, 70px) 120px;
+		gap: 36px 40px;
+		padding: 52px clamp(24px, 5vw, 64px) 32px;
 	}
 	.footer-logo {
 		display: inline-flex;
@@ -196,18 +198,30 @@
 		display: flex;
 		flex-wrap: wrap;
 		user-select: none;
-		gap: 32px clamp(32px, 4.5vw, 64px);
+		gap: 32px clamp(28px, 3vw, 56px);
 	}
 	.footer-column {
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
-		gap: 16px;
+		gap: 12px;
+	}
+	@media (max-width: 900px) {
+		.footer-column.split {
+			display: grid;
+			grid-template-columns: auto auto;
+			align-content: start;
+			justify-items: start;
+			column-gap: 32px;
+		}
+		.split h2 {
+			grid-column: 1 / -1;
+		}
 	}
 	.footer-column h2 {
-		margin: 0 0 8px;
+		margin: 0 0 4px;
 		font-family: var(--bg-sans);
-		font-size: 17px;
+		font-size: 15px;
 		font-weight: 500;
 		color: var(--bg-ink);
 	}
@@ -216,7 +230,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 16px;
-		padding: 40px clamp(24px, 5vw, 70px) 64px;
+		padding: 0 clamp(24px, 5vw, 64px) 44px;
 		color: var(--bg-ink-2);
 	}
 	.footer-meta {
@@ -290,6 +304,20 @@
 		}
 	}
 
+	@media (min-width: 721px) and (max-width: 900px) {
+		.footer-columns {
+			display: grid;
+			grid-template-columns: repeat(4, auto);
+			width: 100%;
+			column-gap: 16px;
+		}
+		.footer-column.split {
+			grid-column: 1 / -1;
+			grid-template-columns: subgrid;
+			column-gap: normal;
+		}
+	}
+
 	@media (max-width: 720px) {
 		.footer::after {
 			border-width: 1px;
@@ -306,11 +334,16 @@
 		}
 		.footer-top {
 			flex-direction: column;
-			gap: 40px;
-			padding: 40px 24px 56px;
+			gap: 28px;
+			padding: 36px 24px 28px;
 		}
 		.footer-columns {
-			gap: 32px 24px;
+			gap: 28px 24px;
+		}
+		.footer-column.split {
+			flex-basis: 100%;
+			grid-template-columns: 1fr 1fr;
+			column-gap: 24px;
 		}
 		.footer-column {
 			flex: 1 1 calc(50% - 12px);
@@ -323,7 +356,7 @@
 			font-size: 15px;
 		}
 		.footer-bottom {
-			padding: 32px 24px;
+			padding: 20px 24px;
 			border-top: 1px solid var(--bg-hairline);
 		}
 	}

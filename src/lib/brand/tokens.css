@@ -1,4 +1,5 @@
 @import './components/tokens.css';
+@import './squircle.css';
 
 :root {
 	--bg-page-x: 16px;

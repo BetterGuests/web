@@ -73,6 +73,7 @@
 		min-width: 0;
 		padding: 16px 44px 16px 16px;
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 		box-shadow: inset 0 0 0 1px var(--bg-hairline);
 		color: var(--bg-ink);

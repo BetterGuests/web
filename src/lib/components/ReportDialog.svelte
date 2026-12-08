@@ -1,4 +1,6 @@
 <script lang="ts">
+	import DartSendButton from '#lib/components/DartSendButton.svelte';
+	import { sendThenFly } from '#lib/ui/dartSend.ts';
 	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { sendReport } from '#lib/api/userReports.ts';
 	import { failureOf } from '#lib/api/api.ts';
@@ -66,13 +68,20 @@
 		details = '';
 	}
 
+	let flyDart: (() => Promise<void>) | undefined = $state();
+
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		if (busy || !canSendReport(draft)) return;
 		busy = true;
 		problem = '';
 		try {
-			await sendReport(draft);
+			// Throw the paper plane only once it has really gone through.
+			await sendThenFly(
+				() => sendReport(draft),
+				flyDart,
+				() => (busy = false)
+			);
 			sent = true;
 		} catch (error) {
 			const { status, message } = failureOf(error);
@@ -127,9 +136,12 @@
 			</label>
 			<p class="note">If anyone is in danger, call local emergency services first.</p>
 			<ErrorToast message={problem} />
-			<Button type="submit" fullWidth loading={busy} disabled={!canSendReport(draft)}>
-				Send report
-			</Button>
+			<DartSendButton
+				bind:fly={flyDart}
+				label="Send report"
+				{busy}
+				disabled={!canSendReport(draft)}
+			/>
 		</form>
 	{/if}
 </Modal>
@@ -188,6 +200,7 @@
 		padding: 14px 16px;
 		border: 0;
 		border-radius: var(--bg-radius-input);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-sunken);
 		color: var(--bg-ink);
 		font: inherit;

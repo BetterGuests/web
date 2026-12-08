@@ -32,9 +32,10 @@
 		box-sizing: border-box;
 		width: 100%;
 		aspect-ratio: 1;
-		padding: 16px;
+		padding: var(--bg-card-pad);
 		border: 1.5px dashed color-mix(in srgb, var(--bg-ink) 22%, transparent);
-		border-radius: var(--create-card-radius, var(--bg-radius-card));
+		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: none;
 		color: var(--bg-ink-3);
 		font: inherit;

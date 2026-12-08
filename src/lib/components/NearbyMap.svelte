@@ -453,7 +453,7 @@
 			</div>
 		{:else}
 			<form class="query" role="search" onsubmit={submitSearch}>
-				<label class="field">
+				<label class="field" data-theme="light">
 					<Icon name="search" size={18} />
 					<input
 						bind:this={inputEl}
@@ -539,6 +539,7 @@
 	.page.embedded {
 		container-type: inline-size;
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		isolation: isolate;
 	}
 	.map,
@@ -630,6 +631,20 @@
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}
+	@media (prefers-color-scheme: dark) {
+		:global(:root:not([data-theme='light'])) .field {
+			background: var(--bg-card);
+		}
+		:global(:root:not([data-theme='light'])) .field:focus-within {
+			outline-color: #f2ede4;
+		}
+	}
+	:global(:root[data-theme='dark']) .field {
+		background: var(--bg-card);
+	}
+	:global(:root[data-theme='dark']) .field:focus-within {
+		outline-color: #f2ede4;
+	}
 	.field input {
 		flex: 1;
 		min-width: 0;
@@ -699,6 +714,7 @@
 		max-height: min(420px, 55dvh);
 		overflow-y: auto;
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
 		list-style: none;
@@ -724,7 +740,8 @@
 		width: 100%;
 		padding: 12px 16px;
 		border: 0;
-		border-radius: var(--bg-radius-input);
+		border-radius: var(--bg-radius-nested);
+		corner-shape: var(--bg-corner);
 		background: transparent;
 		color: var(--bg-ink);
 		font: inherit;
@@ -891,8 +908,9 @@
 		gap: 12px;
 		box-sizing: border-box;
 		width: min(420px, calc(100% - 32px));
-		padding: 16px;
+		padding: var(--bg-card-pad);
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-raised);
 		color: var(--bg-ink);

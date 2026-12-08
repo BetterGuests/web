@@ -35,6 +35,10 @@
 		phase = 'ready';
 	}
 
+	export function refresh() {
+		return fetchInbox();
+	}
+
 	async function load() {
 		phase = 'loading';
 		try {
@@ -122,11 +126,13 @@
 		padding: 16px 36px 16px 16px;
 		border: 0;
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 		color: var(--bg-ink);
 		font: inherit;
 		text-align: left;
+		overflow-wrap: anywhere;
 		cursor: pointer;
 	}
 	button.unread::after {

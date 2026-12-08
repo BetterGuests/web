@@ -1,4 +1,8 @@
 <script lang="ts">
+	import DartSendButton from '#lib/components/DartSendButton.svelte';
+	import { sendThenFly } from '#lib/ui/dartSend.ts';
+	import { tick } from 'svelte';
+	import { cssMs } from '#lib/ui/motion.ts';
 	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { resolve } from '$app/paths';
@@ -33,6 +37,7 @@
 	let screenshot = $state<Blob | null>(null);
 	let preview = $state('');
 	let busy = $state(false);
+	let leaving = $state(false);
 	let sent = $state(false);
 	let problem = $state('');
 
@@ -99,6 +104,18 @@
 		feedbackOverlay.asking = false;
 	}
 
+	// The page is locked while this is open, but iOS can still nudge it for the keyboard.
+	let pageTop = 0;
+	$effect(() => {
+		if (feedbackOverlay.open) pageTop = window.scrollY;
+	});
+
+	function handleClose() {
+		if (page.url.pathname === feedbackOverlay.page && window.scrollY !== pageTop)
+			window.scrollTo({ top: pageTop, behavior: 'instant' });
+		forgetSentFeedback();
+	}
+
 	function forgetSentFeedback() {
 		problem = '';
 		if (!sent) return;
@@ -108,18 +125,30 @@
 		screenshot = null;
 	}
 
+	let flyDart: (() => Promise<void>) | undefined = $state();
+
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		if (busy || !canSendFeedback(draft)) return;
 		busy = true;
 		problem = '';
 		try {
-			await sendFeedback(draft);
+			// Throw the paper plane only once it has really gone through.
+			await sendThenFly(
+				() => sendFeedback(draft),
+				flyDart,
+				() => (busy = false)
+			);
+			leaving = true;
+			await new Promise((resolve) => setTimeout(resolve, cssMs('--motion-fast', 140)));
 			sent = true;
+			await tick();
+			if (!feedbackOverlay.open) forgetSentFeedback();
 		} catch (error) {
 			problem = toastMessage(error);
 		} finally {
 			busy = false;
+			leaving = false;
 		}
 	}
 </script>
@@ -130,10 +159,11 @@
 	bind:open={feedbackOverlay.open}
 	{title}
 	narrow={!phone.current}
-	onclose={forgetSentFeedback}
+	hug={sent}
+	onclose={handleClose}
 >
 	{#if sent}
-		<div class="sheet" role="status">
+		<div class="sheet sent" role="status">
 			<p class="lead">Feedback sent</p>
 			<p>Only the Better Guests team can see it.</p>
 			<Button fullWidth onclick={close}>Done</Button>
@@ -144,7 +174,7 @@
 			<Button variant="ghost" fullWidth onclick={close}>Not now</Button>
 		</div>
 	{:else}
-		<form class="sheet" onsubmit={submit}>
+		<form class="sheet" class:leaving onsubmit={submit}>
 			<fieldset>
 				<legend>Step</legend>
 				<div class="steps">
@@ -182,9 +212,13 @@
 				{/if}
 			</div>
 			<ErrorToast message={problem} />
-			<Button type="submit" fullWidth loading={busy} disabled={!canSendFeedback(draft)}>
-				Send feedback
-			</Button>
+			<DartSendButton
+				bind:fly={flyDart}
+				label="Send feedback"
+				reseat={false}
+				{busy}
+				disabled={!canSendFeedback(draft)}
+			/>
 			{#if adminState.admin}
 				<a class="team" href={resolve('/admin/feedback')} onclick={close}> Team feedback </a>
 			{/if}
@@ -198,6 +232,15 @@
 		flex-direction: column;
 		gap: 16px;
 		text-align: left;
+	}
+	form {
+		transition: opacity var(--motion-fast) var(--ease-in);
+	}
+	.leaving {
+		opacity: 0;
+	}
+	.sent {
+		animation: bg-fade-in var(--motion-base) var(--ease-out);
 	}
 	p {
 		margin: 0;
@@ -234,6 +277,12 @@
 		position: absolute;
 		opacity: 0;
 	}
+	.drop input {
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		cursor: pointer;
+	}
 	.step span {
 		display: flex;
 		align-items: center;
@@ -265,6 +314,7 @@
 		padding: 14px 16px;
 		border: 0;
 		border-radius: var(--bg-radius-input);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-sunken);
 		color: var(--bg-ink);
 		font: inherit;
@@ -284,6 +334,7 @@
 		padding: 12px;
 		border: 1px dashed var(--bg-secondary-border);
 		border-radius: var(--bg-radius-input);
+		corner-shape: var(--bg-corner);
 		color: var(--bg-ink-2);
 		font-size: 14px;
 		text-align: center;
@@ -295,6 +346,7 @@
 		max-height: 220px;
 		margin-bottom: 8px;
 		border-radius: var(--bg-radius-input);
+		corner-shape: var(--bg-corner);
 		box-shadow: var(--bg-shadow-rest);
 	}
 	.team {

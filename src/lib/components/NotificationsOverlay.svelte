@@ -99,6 +99,7 @@
 		max-height: min(640px, calc(100dvh - 108px));
 		overflow: hidden;
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 		color: var(--bg-ink);
 		box-shadow: var(--bg-shadow-floating);

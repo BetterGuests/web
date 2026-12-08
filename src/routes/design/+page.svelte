@@ -1,4 +1,5 @@
 <script lang="ts">
+	import DartSendButton from '#lib/components/DartSendButton.svelte';
 	import { onMount, tick } from 'svelte';
 	import type { COETMap } from '@coet/map';
 	import { isRecord, readOptionalString } from '#lib/api/json.ts';
@@ -153,6 +154,18 @@
 		'link'
 	];
 	const sizes: ('lg' | 'md' | 'sm')[] = ['lg', 'md', 'sm'];
+
+	// Paper-plane send: wait like a real request, then throw.
+	let sending = $state(false);
+	let flyDart: (() => Promise<void>) | undefined = $state();
+	function fakeSend(event: SubmitEvent) {
+		event.preventDefault();
+		sending = true;
+		setTimeout(() => {
+			sending = false;
+			void flyDart?.();
+		}, 500);
+	}
 
 	let booking = $state(false);
 	function fakeBook() {
@@ -368,6 +381,15 @@
 				</Button>
 			</div>
 			<div class="narrow"><Button fullWidth>Continue</Button></div>
+			<form
+				id="send-button"
+				class="narrow dart-demo"
+				onsubmit={fakeSend}
+				aria-label="Paper-plane send demo"
+			>
+				<p>Send buttons (feedback, reports) fold into a paper plane once the send works:</p>
+				<DartSendButton bind:fly={flyDart} label="Send feedback" busy={sending} />
+			</form>
 		</div>
 	</section>
 
@@ -822,6 +844,7 @@
 	.card {
 		padding: 24px;
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}
@@ -932,6 +955,7 @@
 		margin: 0 0 24px;
 		padding: 16px;
 		border-radius: var(--bg-radius-input);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-sand);
 		color: var(--bg-sand-ink);
 		font-size: 13px;
@@ -951,5 +975,16 @@
 	.fit {
 		display: inline-flex;
 		margin-top: 8px;
+	}
+	.dart-demo {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 14px;
+		padding: 48px 0 24px;
+	}
+	.dart-demo p {
+		margin: 0;
+		color: var(--bg-ink-soft, inherit);
 	}
 </style>

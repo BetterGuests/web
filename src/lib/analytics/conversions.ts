@@ -11,6 +11,11 @@ export function trackConversion(conversion: Conversion): void {
 	try {
 		window.visitors?.track(conversion);
 	} catch {
+		// One analytics provider failing must not stop the other.
+	}
+	try {
+		window.posthog?.capture(conversion);
+	} catch {
 		return;
 	}
 }
@@ -18,7 +23,7 @@ export function trackConversion(conversion: Conversion): void {
 export function trackConversionOnce(conversion: Conversion): void {
 	try {
 		const key = `${COUNTED_PREFIX}${conversion}`;
-		if (!window.visitors || localStorage.getItem(key)) return;
+		if ((!window.visitors && !window.posthog) || localStorage.getItem(key)) return;
 		localStorage.setItem(key, '1');
 	} catch {
 		return;

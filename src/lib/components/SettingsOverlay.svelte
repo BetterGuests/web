@@ -36,6 +36,7 @@
 	} from '#lib/auth/verificationState.svelte.ts';
 	import { keepsAnotherWayIn } from '#lib/auth/signInMethods.ts';
 	import AddEmailModal from '#lib/components/AddEmailModal.svelte';
+	import ConnectedApps from '#lib/components/ConnectedApps.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import { passesGuard } from '#lib/ui/typedGuard.ts';
@@ -75,6 +76,7 @@
 		{ tab: 'verification', label: 'ID verification', icon: 'idscan' },
 		{ tab: 'account', label: 'Account details', icon: 'gear' },
 		{ tab: 'integrations', label: 'PMS integrations', icon: 'grid' },
+		{ tab: 'apps', label: 'Connected apps', icon: 'grid' },
 		{ tab: 'notifications', label: 'Notifications', icon: 'bell' }
 	];
 
@@ -534,6 +536,10 @@
 					<div class="stack">
 						<PmsPlatforms onimported={notePmsImport} />
 					</div>
+				{:else if settingsOverlay.tab === 'apps'}
+					<div class="stack">
+						<ConnectedApps />
+					</div>
 				{:else}
 					<div class="stack">
 						<div class="card list">
@@ -583,7 +589,7 @@
 />
 
 <style>
-	:global(body:has(dialog.overlay[open])) {
+	:global(html:has(dialog.overlay[open])) {
 		overflow: hidden;
 	}
 	.overlay {
@@ -634,6 +640,7 @@
 		padding: 0 16px;
 		border: 0;
 		border-radius: var(--bg-radius-chip);
+		corner-shape: var(--bg-corner);
 		background: transparent;
 		color: var(--bg-ink-2);
 		font: inherit;
@@ -667,7 +674,7 @@
 		min-width: 0;
 		padding: 32px 40px 40px;
 		overflow-y: auto;
-		overscroll-behavior: contain;
+		overscroll-behavior: none;
 	}
 	.title {
 		margin: 0;
@@ -737,6 +744,7 @@
 		padding: 16px;
 		border: 1px solid var(--bg-secondary-border);
 		border-radius: var(--bg-radius-input);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-sunken);
 		color: var(--bg-ink);
 		font: inherit;
@@ -754,10 +762,12 @@
 	}
 	.card {
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-sunken);
 	}
 	.card.pad {
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 	}
 	.pad {
 		display: flex;

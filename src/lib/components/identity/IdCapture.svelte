@@ -451,8 +451,9 @@
 		display: grid;
 		justify-items: center;
 		gap: 12px;
-		padding: 16px;
+		padding: var(--bg-card-pad);
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 		box-shadow: inset 0 0 0 1px var(--bg-hairline);
 		text-align: center;
@@ -477,7 +478,8 @@
 	.shot img {
 		max-width: 100%;
 		max-height: 280px;
-		border-radius: 16px;
+		border-radius: var(--bg-radius-nested);
+		corner-shape: var(--bg-corner);
 	}
 	.sides,
 	.leave {
@@ -495,7 +497,8 @@
 		gap: 12px;
 		min-height: 72px;
 		padding: 12px 16px;
-		border-radius: 16px;
+		border-radius: var(--bg-radius-nested);
+		corner-shape: var(--bg-corner);
 		box-shadow: inset 0 0 0 1px var(--bg-hairline);
 	}
 	.sides img,
@@ -530,7 +533,7 @@
 		background: var(--bg-card);
 		color: var(--bg-ink);
 	}
-	:global(body:has(dialog.camera[open])) {
+	:global(html:has(dialog.camera[open])) {
 		overflow: hidden;
 	}
 	.sr-only {

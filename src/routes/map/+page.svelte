@@ -740,11 +740,11 @@
 	});
 
 	function mapPadding() {
-		const sheetStage = trayStage === 'full' ? 'half' : trayStage;
+		// Fixed at the half stage: the sheet slides over the globe instead of resizing it.
 		return {
 			left: 0,
 			top: narrow ? barHeight : 0,
-			bottom: narrow ? Math.max(0, viewportHeight - stageTops[sheetStage]) : 0
+			bottom: narrow ? Math.max(0, viewportHeight - stageTops.half) : 0
 		};
 	}
 
@@ -2029,6 +2029,7 @@
 		box-sizing: border-box;
 		padding: 8px;
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 		transform-origin: 50% 100%;
 	}
@@ -2152,6 +2153,7 @@
 			inset: var(--tray-desktop-top) var(--bg-page-x) var(--split-top)
 				calc(var(--bg-page-x) + var(--tray-width) + var(--split-gap));
 			border-radius: var(--bg-radius-card);
+			corner-shape: var(--bg-corner);
 			background: var(--bg-sunken);
 			overflow: hidden;
 		}

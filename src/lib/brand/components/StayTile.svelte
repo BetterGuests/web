@@ -116,6 +116,7 @@
 		position: absolute;
 		inset: 0;
 		border-radius: var(--bg-radius-photo);
+		corner-shape: var(--bg-corner);
 	}
 	.link:focus-visible {
 		outline: none;

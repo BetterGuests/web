@@ -113,6 +113,7 @@
 		aspect-ratio: 20 / 19;
 		overflow: hidden;
 		border-radius: var(--bg-radius-photo);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-sunken);
 	}
 	.media :global(.chip) {
@@ -174,6 +175,7 @@
 		position: absolute;
 		inset: 0;
 		border-radius: var(--bg-radius-photo);
+		corner-shape: var(--bg-corner);
 	}
 	.link:focus-visible {
 		outline: none;

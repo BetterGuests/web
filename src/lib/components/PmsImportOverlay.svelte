@@ -550,7 +550,8 @@
 		height: 100%;
 		padding: 12px;
 		border: 0;
-		border-radius: var(--bg-radius-input);
+		border-radius: var(--bg-radius-nested);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-sunken);
 		color: var(--bg-ink);
 		font: inherit;
@@ -647,6 +648,7 @@
 		padding: 0 12px;
 		border: 0;
 		border-radius: var(--bg-radius-input);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-sunken);
 		color: var(--bg-ink);
 		font: inherit;

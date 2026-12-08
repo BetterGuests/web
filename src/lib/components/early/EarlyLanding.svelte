@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import OtterMotion from '#lib/brand/components/OtterMotion.svelte';
 	import { Button, TextField } from '#lib/brand/index.ts';
 	import EarlyBento from '#lib/components/early/EarlyBento.svelte';
 	import FloatingHouse from '#lib/components/early/FloatingHouse.svelte';
 	import Questions from '#lib/components/early/Questions.svelte';
+	import { scrollTrail } from '#lib/components/early/scrollTrail.ts';
 	import ShareActions from '#lib/components/early/ShareActions.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
@@ -40,6 +42,14 @@
 		if (wrongPassword) unlockForm?.scrollIntoView({ block: 'center' });
 	});
 
+	const TRAIL =
+		'M500 0 C500 60 250 40 250 125 C250 250 750 250 750 375 C750 500 250 500 250 625 C250 750 750 750 750 875 C750 950 500 940 500 1000';
+
+	let trailProgress = $state<number | null>(null);
+	const followTrail = scrollTrail((progress) => (trailProgress = progress));
+	const reached = (index: number) =>
+		trailProgress === null || trailProgress >= (index + 0.3) / STEPS.length;
+
 	const sectionLinks = [
 		{ label: 'Why Better Guests', href: '#why' },
 		{ label: 'How it works', href: '#how' },
@@ -71,6 +81,9 @@
 					<h1>You’re on the list</h1>
 					<div role="status">
 						<p class="hero-lead">{listMessage}</p>
+					</div>
+					<div class="actions">
+						<Button variant="leather" size="lg" href={resolve('/play')}>Play while you wait</Button>
 					</div>
 					<ShareActions />
 				{:else}
@@ -123,30 +136,27 @@
 
 		<section id="how" class="block how" aria-labelledby="how-title">
 			<h2 id="how-title">How it works</h2>
-			<div class="lane">
+			<div class="lane" {@attach followTrail}>
 				<svg
-					class="path path-wide"
-					viewBox="0 0 1000 200"
+					class="path path-track"
+					viewBox="0 0 1000 1000"
 					preserveAspectRatio="none"
 					aria-hidden="true"
 				>
-					<path
-						d="M0 100 C 90 10, 160 10, 250 100 S 410 190, 500 100 S 660 10, 750 100 S 910 190, 1000 100"
-					/>
+					<path d={TRAIL} />
 				</svg>
 				<svg
-					class="path path-tall"
-					viewBox="0 0 200 1000"
+					class="path"
+					style:clip-path="inset(0 0 {(1 - (trailProgress ?? 1)) * 100}% 0)"
+					viewBox="0 0 1000 1000"
 					preserveAspectRatio="none"
 					aria-hidden="true"
 				>
-					<path
-						d="M100 0 C 10 90, 10 160, 100 250 S 190 410, 100 500 S 10 660, 100 750 S 190 910, 100 1000"
-					/>
+					<path d={TRAIL} />
 				</svg>
 				<ol class="step-list">
-					{#each STEPS as step (step.title)}
-						<li class="step">
+					{#each STEPS as step, index (step.title)}
+						<li class="step" class:waiting={!reached(index)}>
 							<img src={step.art} alt="" width="72" height="72" loading="lazy" />
 							<h3>{step.title}</h3>
 							<p>{step.text}</p>
@@ -157,18 +167,23 @@
 		</section>
 
 		<section class="stand" aria-labelledby="stand-title">
-			<h2 id="stand-title">Keep your guests.</h2>
-			<p>
-				Booking sites take a cut from you and your guests and own the conversation. Here you set the
-				terms and message guests yourself.
-			</p>
-			{#if !signedIn}
-				<Button variant="leather" size="lg" onclick={onstart}>Create your account</Button>
-			{/if}
+			<div class="stand-copy">
+				<h2 id="stand-title">Reward good guests.</h2>
+				<p>Give them a better price.</p>
+				{#if !signedIn}
+					<Button variant="leather" size="lg" onclick={onstart}>Create your account</Button>
+				{/if}
+			</div>
+			<div class="stand-otter">
+				<OtterMotion motion="surf" label="Otter surfing with a coffee" />
+			</div>
 		</section>
 
 		<section id="faq" class="block narrow" aria-labelledby="faq-title">
-			<h2 id="faq-title">Questions</h2>
+			<div class="faq-head">
+				<OtterMotion motion="wave" size="144px" />
+				<h2 id="faq-title">Questions</h2>
+			</div>
 			<Questions questions={FAQ} />
 		</section>
 
@@ -385,6 +400,7 @@
 		box-sizing: border-box;
 		padding: 24px;
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-raised);
 		scroll-snap-align: start;
@@ -443,6 +459,7 @@
 		width: 56px;
 		height: 56px;
 		border-radius: var(--bg-radius-chip);
+		corner-shape: var(--bg-corner);
 		box-shadow: inset 0 0 0 1px var(--bg-hairline);
 		overflow: hidden;
 	}
@@ -460,6 +477,9 @@
 	}
 	.lane {
 		position: relative;
+		width: 100%;
+		max-width: 800px;
+		margin-inline: auto;
 	}
 	.path {
 		position: absolute;
@@ -477,15 +497,15 @@
 	.path path {
 		vector-effect: non-scaling-stroke;
 	}
-	.path-wide {
-		display: none;
+	.path-track {
+		stroke-opacity: 0.18;
 	}
 	.step-list {
 		position: relative;
 		display: grid;
-		grid-template-columns: minmax(0, 360px);
-		justify-content: center;
-		gap: 56px;
+		grid-auto-rows: 1fr;
+		gap: 80px;
+		padding-block: 40px;
 	}
 	.step {
 		display: flex;
@@ -496,9 +516,32 @@
 		padding: 28px 24px;
 		border: 1px solid var(--bg-hairline);
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 		text-align: center;
+		justify-self: start;
+		width: min(320px, 82%);
+		transition:
+			opacity 0.45s ease,
+			transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	.step:nth-child(even) {
+		justify-self: end;
+	}
+	.step.waiting {
+		opacity: 0;
+		transform: translateY(32px) scale(0.96);
+	}
+	@media (min-width: 721px) {
+		.step {
+			justify-self: center;
+			translate: -50% 0;
+		}
+		.step:nth-child(even) {
+			justify-self: center;
+			translate: 50% 0;
+		}
 	}
 	.step img {
 		width: 72px;
@@ -506,30 +549,26 @@
 		margin-bottom: 8px;
 		object-fit: contain;
 	}
-	@media (min-width: 900px) {
-		.path-tall {
-			display: none;
-		}
-		.path-wide {
-			display: block;
-		}
-		.step-list {
-			grid-template-columns: repeat(4, minmax(0, 1fr));
-			gap: 64px;
-		}
-	}
-
 	.stand {
+		display: flex;
+		flex-direction: column;
+		gap: 24px;
+		box-sizing: border-box;
+		padding: 40px 24px;
+		border-radius: var(--bg-radius-photo);
+		corner-shape: var(--bg-corner);
+		background: var(--bg-ink);
+	}
+	.stand-copy {
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
 		gap: 20px;
-		box-sizing: border-box;
-		padding: 40px 24px;
-		border-radius: var(--bg-radius-photo);
 	}
-	.stand {
-		background: var(--bg-ink);
+	.stand-otter {
+		align-self: center;
+		width: 100%;
+		max-width: 320px;
 	}
 	.stand h2 {
 		color: var(--bg-on-primary);
@@ -541,7 +580,18 @@
 	}
 	@media (min-width: 721px) {
 		.stand {
+			flex-direction: row;
+			align-items: center;
+			justify-content: space-between;
+			gap: 32px;
 			padding: 56px;
+		}
+		.stand-copy {
+			flex: 1 1 0;
+		}
+		.stand-otter {
+			flex: 0 1 360px;
+			max-width: 360px;
 		}
 	}
 

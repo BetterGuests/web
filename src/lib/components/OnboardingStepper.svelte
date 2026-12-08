@@ -26,6 +26,7 @@
 
 <style>
 	.stepper {
+		isolation: isolate;
 		display: flex;
 		justify-content: space-between;
 		margin: 0;
@@ -52,15 +53,24 @@
 		background: var(--bg-ink);
 		opacity: 0.25;
 	}
-	.step:first-child::before {
-		display: none;
+	.step.done::after,
+	.step.active::after {
+		content: '';
+		position: absolute;
+		top: 15px;
+		right: 50%;
+		width: 100%;
+		height: 2px;
+		background: var(--bg-ink);
+		transform-origin: left;
 	}
-	.step.done::before,
-	.step.active::before {
-		opacity: 1;
+	.step:first-child::before,
+	.step:first-child::after {
+		display: none;
 	}
 	.dot {
 		position: relative;
+		z-index: 1;
 		display: grid;
 		place-items: center;
 		width: 32px;
@@ -89,5 +99,46 @@
 	.active .label {
 		color: var(--bg-ink);
 		font-weight: 600;
+	}
+	.active .dot::after {
+		content: '';
+		position: absolute;
+		inset: -6px;
+		border: 2px solid var(--bg-accent);
+		border-radius: 50%;
+		opacity: 0;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.step.done::after,
+		.step.active::after {
+			animation: fill 520ms 120ms cubic-bezier(0.6, 0, 0.2, 1) backwards;
+		}
+		.active .dot {
+			animation: boop 640ms 520ms linear(0, 0.5 14%, 1.08 32%, 1.12 42%, 0.98 62%, 1.01 80%, 1);
+		}
+		.active .dot::after {
+			animation: ring 2.4s 900ms ease-out 3;
+		}
+	}
+	@keyframes fill {
+		from {
+			scale: 0 1;
+		}
+	}
+	@keyframes boop {
+		from {
+			scale: 0.7;
+		}
+	}
+	@keyframes ring {
+		from {
+			opacity: 0.8;
+			scale: 0.8;
+		}
+		60%,
+		to {
+			opacity: 0;
+			scale: 1.35;
+		}
 	}
 </style>

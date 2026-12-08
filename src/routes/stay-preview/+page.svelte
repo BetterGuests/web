@@ -5,6 +5,7 @@
 	import PageShell from '#lib/components/PageShell.svelte';
 	import ReviewSteps from '#lib/components/ReviewSteps.svelte';
 	import TripCard from '#lib/components/TripCard.svelte';
+	import TripTimeline from '#lib/components/TripTimeline.svelte';
 	import type { BookingDetail, BookingStatus } from '#lib/api/bookings.ts';
 	import { tripCard } from '#lib/trips/tripCard.ts';
 	import type { BookingReviews, CheckoutActions, StayPhase, TripStay } from '#lib/trips/types.ts';
@@ -194,6 +195,7 @@
 				onmessage={() => undefined}
 			/>
 		{:else if card}
+			{#if card.stay?.role === 'guest'}<TripTimeline stay={card.stay} />{/if}
 			<TripCard
 				booking={card.booking}
 				model={card.model}

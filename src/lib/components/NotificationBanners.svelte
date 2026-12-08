@@ -231,6 +231,7 @@
 	.banner {
 		position: relative;
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: color-mix(in srgb, var(--bg-card) 78%, transparent);
 		box-shadow:
 			inset 0 0 0 1px var(--bg-glass-edge),
@@ -316,6 +317,7 @@
 	.body {
 		display: -webkit-box;
 		overflow: hidden;
+		overflow-wrap: anywhere;
 		color: var(--bg-ink-2);
 		font-size: 13px;
 		line-height: 1.35;

@@ -222,6 +222,7 @@
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 4px;
 		border-radius: var(--bg-radius-photo);
+		corner-shape: var(--bg-corner);
 	}
 	.cover {
 		position: relative;
@@ -231,6 +232,7 @@
 		margin-bottom: 8px;
 		overflow: hidden;
 		border-radius: var(--bg-radius-photo);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-sunken);
 		box-shadow: var(--bg-shadow-raised);
 		color: var(--bg-ink-3);

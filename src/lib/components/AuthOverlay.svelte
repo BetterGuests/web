@@ -77,7 +77,8 @@
 	{title}
 	bind:open={authOverlay.isOpen}
 	onclose={closeAuth}
-	onback={phase === 'auth' && step === 'code' ? () => flow?.back() : undefined}
+	backReplacesClose
+	onback={phase === 'auth' && step === 'code' ? () => flow?.back() : closeAuth}
 >
 	{#if everOpened}
 		{#if phase === 'auth'}

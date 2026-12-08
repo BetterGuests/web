@@ -19,8 +19,10 @@
 	import type { Search } from '#lib/stays/types.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import ProfileMenu from '#lib/components/ProfileMenu.svelte';
+	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
 	import { notificationState } from '#lib/notifications/notificationState.svelte.ts';
 	import NotificationBadge from '#lib/components/NotificationBadge.svelte';
+	import BorderBeam from '#lib/components/BorderBeam.svelte';
 	import SearchBar from '#lib/components/SearchBar.svelte';
 	import SearchGoo from '#lib/components/SearchGoo.svelte';
 	import SearchSheet from '#lib/components/SearchSheet.svelte';
@@ -148,7 +150,7 @@
 		navAlerts(notificationState.items, notificationState.messages, notificationState.unread)
 	);
 	const signedInSections = $derived(
-		[{ title: 'Account', links: [NAV.notifications, NAV.help] }].filter(
+		[{ title: 'Account', links: [NAV.notifications, NAV.help, NAV.play] }].filter(
 			(section) => section.links.length > 0
 		)
 	);
@@ -364,6 +366,7 @@
 						<Icon name="search" size="lh" />
 						<span>{startLabel}</span>
 					{/if}
+					{#if !expanded && !(searchHidden && !mobile)}<BorderBeam />{/if}
 				</button>
 				{#if (onfilters !== undefined || (onclear && hasSearch)) && !expanded}
 					<div class="search-extras">
@@ -501,6 +504,10 @@
 					{/if}
 				</div>
 			{/each}
+		</div>
+		<div class="menu-theme">
+			<span>Theme</span>
+			<ThemeToggle size="lg" />
 		</div>
 		{#if menuSignedIn}
 			<button
@@ -713,6 +720,17 @@
 		padding-top: var(--item-pad-block);
 		border-top: 1px solid var(--bg-hairline);
 	}
+	.menu-theme {
+		display: flex;
+		flex: 0 0 auto;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		margin-top: auto;
+		padding-block: 12px;
+		color: var(--bg-ink);
+		font-size: 16px;
+	}
 	.menu-btn .corner {
 		position: absolute;
 		top: 2px;
@@ -841,6 +859,7 @@
 		translate: 0 -12px;
 	}
 	.start-search {
+		position: relative;
 		display: flex;
 		align-items: center;
 		justify-content: center;
