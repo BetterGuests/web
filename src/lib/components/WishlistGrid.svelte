@@ -59,6 +59,7 @@
 	let renaming = $state('');
 	let renameOpen = $state(false);
 	let newName = $state('');
+	let renameSource = $state.raw<HTMLElement>();
 	const ids = $derived(wishlists.items.map((list) => list.id));
 	const cleanNew = $derived(cleanWishlistName(newName));
 	const doomedTitle = $derived(doomed.length === 1 ? 'Delete wishlist?' : 'Delete wishlists?');
@@ -81,6 +82,8 @@
 	}
 
 	function openRename(list: Wishlist) {
+		renameSource =
+			grid?.querySelector<HTMLElement>(`[data-list-id="${CSS.escape(list.id)}"]`) ?? undefined;
 		renaming = list.id;
 		newName = list.name;
 		renameOpen = true;
@@ -192,7 +195,19 @@
 			{#each wishlists.items as list (list.id)}
 				{@const cover = coverOf(list)}
 				<li class="card" class:jiggle={selecting || editing} data-list-id={list.id}>
-					<a class="list" href={resolve('/saved/[id]', { id: list.id })}>
+					<svelte:element
+						this={editing ? 'button' : 'a'}
+						class="list"
+						type={editing ? 'button' : undefined}
+						href={editing ? undefined : resolve('/saved/[id]', { id: list.id })}
+						aria-label={editing ? `Rename ${list.name}` : undefined}
+						role={editing ? 'button' : 'link'}
+						onclick={editing
+							? () => {
+									openRename(list);
+								}
+							: undefined}
+					>
 						<span class="cover" class:collage={cover.length > 1}>
 							{#if cover.length === 0}
 								<span class="empty" aria-hidden="true"><Icon name="bookmark" size={36} /></span>
@@ -204,7 +219,7 @@
 						</span>
 						<span class="name">{list.name}</span>
 						<span class="count">{list.stayIds.length} saved</span>
-					</a>
+					</svelte:element>
 					{#if selecting}
 						<SelectMark
 							label={list.name}
@@ -254,7 +269,7 @@
 	onconfirm={destroy}
 />
 
-<Modal bind:open={renameOpen} narrow title="Rename wishlist">
+<Modal bind:open={renameOpen} origin={() => renameSource} title="Rename wishlist">
 	<form class="create" onsubmit={rename} novalidate>
 		<TextField
 			label="Name"
@@ -399,6 +414,22 @@
 		border-radius: var(--bg-radius-photo);
 		corner-shape: var(--bg-corner);
 	}
+	button.list {
+		width: 100%;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.card.jiggle .cover {
+			outline: 2px solid var(--bg-ink-3);
+			outline-offset: 3px;
+		}
+	}
 	@media (prefers-reduced-motion: no-preference) {
 		.card.jiggle {
 			animation: jiggle 0.26s ease-in-out infinite alternate;
@@ -446,6 +477,7 @@
 			opacity: 0;
 			transition: opacity var(--bg-hover-time) var(--bg-hover-ease);
 		}
+		.card.jiggle .menu-spot,
 		.card:hover .menu-spot,
 		.menu-spot:focus-within,
 		.menu-spot:has(:global([aria-expanded='true'])) {
