@@ -1,11 +1,6 @@
 <script lang="ts">
 	import Stamp from '#lib/components/Stamp.svelte';
 
-	/**
-	 * The one way to show that Better Guests checked someone's ID. Blue marks
-	 * verified IDs; green stays for success and savings. `pill` sits on its own,
-	 * `inline` sits in a line of text.
-	 */
 	interface Props {
 		label?: string;
 		variant?: 'pill' | 'inline';

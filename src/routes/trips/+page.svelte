@@ -56,8 +56,6 @@
 	);
 	let focusedTrip = $state<string | null>(null);
 	const dockClearance = $derived(phone.current ? DOCK_CLEARANCE : 0);
-	// The map sits below the top bar and runs to the bottom of the screen, so a
-	// bottom inset equal to the bar height puts the globe at mid-height of the viewport.
 	const mapInsetBottom = $derived(narrow.current ? barHeight : 0);
 	const sheetTitle = $derived.by(() => {
 		if (phase !== 'ready') return 'Trips';
@@ -318,7 +316,6 @@
 		flex-direction: column;
 		gap: 20px;
 		min-width: 0;
-		/* Room inside the scroller so card shadows are not clipped at its edges. */
 		padding: 8px 12px 28px;
 		margin: -8px -12px 0;
 	}

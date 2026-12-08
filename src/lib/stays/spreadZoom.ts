@@ -28,7 +28,6 @@ function worldPixels(lat: number, lon: number, zoom: number) {
 	};
 }
 
-/** How many separate pins and clusters a camera at `center` and `zoom` would show. */
 export function markerCount(
 	points: readonly (LatLon & { id: string })[],
 	center: LatLon,
@@ -48,11 +47,6 @@ export function markerCount(
 	return clusterPoints(inView, radius).length;
 }
 
-/**
- * The zoom at which a camera centred on `center` shows the most separate
- * markers: deep enough that clumps break apart, shallow enough that the homes
- * stay on screen. The lowest zoom wins a tie, so the guest keeps context.
- */
 export function spreadZoom(
 	points: readonly (LatLon & { id: string })[],
 	center: LatLon,

@@ -31,7 +31,6 @@ export function straightRoute(from: LatLon, to: LatLon): LatLon[] {
 	return [from, to];
 }
 
-/** The first `fraction` (0–1) of a path, measured by distance, ending on an interpolated point. */
 export function partialRoute(points: readonly LatLon[], fraction: number): LatLon[] {
 	const [start] = points;
 	if (!start) return [];

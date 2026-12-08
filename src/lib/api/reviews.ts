@@ -62,7 +62,6 @@ export async function getListingReviews(
 	return { ...parseReviewList(raw), categories: parseScores(readField(raw, 'categories')) };
 }
 
-/** Newest published reviews across several listings, in one request. */
 export async function getReviewsForListings(
 	listingIds: readonly string[],
 	options: FetchOptions = {}

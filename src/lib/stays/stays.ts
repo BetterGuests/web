@@ -1,5 +1,5 @@
 import { getPublicProfile, type PublicProfile } from '#lib/api/publicProfile.ts';
-import { MOCK_LISTINGS } from '$app/env/public'; // MOCK-LISTINGS
+import { MOCK_LISTINGS } from '$app/env/public';
 import type { Placement } from '#lib/api/boostParsing.ts';
 import { api, failureOf, setApiBaseUrl } from '#lib/api/api.ts';
 import {
@@ -13,7 +13,7 @@ import {
 } from '#lib/api/json.ts';
 import { guestFavoriteBadge } from '#lib/stays/badges.ts';
 import { readListingPhotos } from '#lib/stays/listingPhotos.ts';
-import { findMockListing, isMockListingId, mockListings } from '#lib/stays/mockListings.ts'; // MOCK-LISTINGS
+import { findMockListing, isMockListingId, mockListings } from '#lib/stays/mockListings.ts';
 import { SAMPLE_NIGHTS } from '#lib/stays/stayPricing.ts';
 import type { HostProfile, LoadContext, Stay, StayCategory, StayType } from '#lib/stays/types.ts';
 import { amenityLabel } from '#lib/stays/stayFilters.ts';
@@ -115,7 +115,6 @@ export function toStay(listing: unknown): Stay {
 	};
 }
 
-// MOCK-LISTINGS
 function withMocks(): boolean {
 	return MOCK_LISTINGS === 'true';
 }
@@ -128,7 +127,6 @@ async function configureApi(parent: LoadContext['parent']): Promise<void> {
 export async function loadStays({ fetch, parent }: LoadContext): Promise<Stay[]> {
 	await configureApi(parent);
 	const body = await api('/api/v1/listings', { fetch });
-	// MOCK-LISTINGS
 	const listings = readArray(body, 'listings');
 	return (withMocks() ? [...listings, ...mockListings()] : listings).map((listing) =>
 		toStay(listing)
@@ -146,7 +144,6 @@ export async function loadFeaturedStays(
 
 export async function loadStay({ fetch, parent }: LoadContext, id: string): Promise<Stay | null> {
 	await configureApi(parent);
-	// MOCK-LISTINGS
 	if (withMocks() && isMockListingId(id)) {
 		const mock = findMockListing(id);
 		return mock ? toStay(mock) : null;

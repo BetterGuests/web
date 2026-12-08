@@ -173,8 +173,6 @@
 			: (conversation?.counterpartyName ?? '');
 	}
 
-	// On phones the page itself scrolls, like every other page; the inner pane only
-	// scrolls while the on-screen keyboard has pinned the screen to the visual viewport.
 	function pane(): HTMLElement | undefined {
 		if (!scroller) return undefined;
 		if (getComputedStyle(scroller).overflowY !== 'visible') return scroller;

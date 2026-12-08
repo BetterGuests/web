@@ -6,11 +6,6 @@ export interface AutoMessageIdea extends AutoMessageDraft {
 	readonly hint: string;
 }
 
-/**
- * Optional messages for the things guests ask about most. Ones that only need
- * details the host already saved start on; ones that need the host to fill in
- * their own words start off, so nothing goes out until they have read it.
- */
 export const IDEAS: readonly AutoMessageIdea[] = [
 	{
 		name: 'Wi-Fi',

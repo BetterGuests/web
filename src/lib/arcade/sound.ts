@@ -67,7 +67,6 @@ export function createSound() {
 		tone.stop(audio.currentTime + seconds);
 	}
 
-	/** Fetched ahead of time, so the first press doesn't have to wait for it. */
 	function load(): Promise<void> {
 		loading ??= import('zzfx').then(
 			(loaded) => {
@@ -86,7 +85,6 @@ export function createSound() {
 
 	return {
 		load,
-		/** Browsers only allow sound after a click or key press. */
 		async wake(): Promise<void> {
 			await load();
 			if (closed || !library || library.ZZFX.audioContext.state === 'running') return;

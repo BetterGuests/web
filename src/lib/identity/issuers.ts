@@ -1,11 +1,3 @@
-// The state or province that issued a license or state ID, asked before any
-// photo is taken (server: internal/identity/barcode_law.go). The server
-// decides; these lists only shape the screen and must match it.
-//   - New Hampshire and Rhode Island: passport only (their laws limit even
-//     recording a license electronically).
-//   - Texas, Virginia, Oregon, Nebraska, or a guest who opts out: the barcode
-//     isn't read, so only the front of the card is needed.
-
 export const ISSUERS: readonly (readonly [string, string])[] = [
 	['AL', 'Alabama'],
 	['AK', 'Alaska'],
@@ -78,7 +70,6 @@ export const ISSUERS: readonly (readonly [string, string])[] = [
 	['YT', 'Yukon (Canada)']
 ];
 
-// needsIssuer: licenses and state IDs carry a barcode; passports don't.
 export function needsIssuer(kind: string): boolean {
 	return kind === 'drivers_license' || kind === 'state_id';
 }

@@ -33,6 +33,7 @@ export default defineConfig([
 	},
 	{
 		rules: {
+			'no-empty': ['error', { allowEmptyCatch: true }],
 			'@typescript-eslint/consistent-type-imports': [
 				'error',
 				{ prefer: 'type-imports', fixStyle: 'inline-type-imports' }

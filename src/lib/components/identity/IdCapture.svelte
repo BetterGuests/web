@@ -118,8 +118,6 @@
 
 	let manualAsked = $state(false);
 
-	// New Hampshire and Rhode Island residents without a passport can ask the
-	// team for a short live video check instead. Nothing is recorded.
 	async function askManualCheck() {
 		busy = true;
 		message = '';

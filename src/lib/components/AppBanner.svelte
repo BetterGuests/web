@@ -11,9 +11,7 @@
 	onMount(() => {
 		try {
 			if (sessionStorage.getItem(DISMISSED_KEY)) return;
-		} catch {
-			// Storage can be blocked; show the banner anyway.
-		}
+		} catch {}
 		const platform = mobilePlatform(navigator.userAgent, navigator.maxTouchPoints);
 		if (platform) href = appStoreUrl(platform);
 	});
@@ -22,9 +20,7 @@
 		href = null;
 		try {
 			sessionStorage.setItem(DISMISSED_KEY, '1');
-		} catch {
-			// Ignore: it simply reappears on the next visit.
-		}
+		} catch {}
 	}
 </script>
 

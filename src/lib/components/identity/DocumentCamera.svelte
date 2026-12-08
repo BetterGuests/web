@@ -205,7 +205,6 @@
 		const sample = document.createElement('canvas');
 		const context = sample.getContext('2d', { willReadFrequently: true });
 		if (!context) return;
-		// The preview is much bigger than the sample; smoothing averages the noise out.
 		context.imageSmoothingQuality = 'high';
 		let previous: Frame | null = null;
 

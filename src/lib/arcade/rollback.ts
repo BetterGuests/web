@@ -1,14 +1,6 @@
 import { copyFight, emptyPad, stepFight, type Fight, type FightEvent, type Pad } from './rules.ts';
 
-/**
- * Rollback netcode in the style of GGPO. Your buttons count almost at once: the game guesses
- * what your friend is pressing (the same as last time), and when the real buttons arrive and the
- * guess was wrong, it rewinds to that moment and quietly replays up to now.
- */
-
-/** GGPO's limit too. Further ahead than this, the game waits instead of guessing. */
 export const MAX_GUESS = 8;
-/** A button takes effect two ticks late, which hides most rewinds and is too short to feel. */
 const INPUT_DELAY = 2;
 const CHECK_EVERY = 30;
 const PACE_EVERY = 10;
@@ -29,17 +21,13 @@ export function unpackPad(bits: number): Pad {
 	return pad;
 }
 
-/** Sent every tick over a channel that may drop it, so it repeats everything not yet received. */
 export interface Packet {
 	match: number;
-	/** The tick of the first pad, then one pad per tick. */
 	from: number;
 	pads: number[];
-	/** The last tick of the other player's pads that has arrived. */
 	got: number;
 	tick: number;
 	lead: number;
-	/** A fingerprint of a finished tick, to prove both games still agree. */
 	check: [tick: number, print: number];
 }
 
@@ -99,16 +87,13 @@ export function fingerprint(fight: Fight): number {
 export function createRollback(options: {
 	fight: Fight;
 	match: number;
-	/** Which fighter this device controls. */
 	me: 0 | 1;
 	send: (packet: Packet) => void;
 }) {
 	let fight = options.fight;
 	let tick = 0;
-	/** Index is the tick the pad applies to. The first few are empty because of the delay. */
 	const mine: number[] = Array<number>(INPUT_DELAY).fill(0);
 	const theirs: number[] = Array<number>(INPUT_DELAY).fill(0);
-	/** saved[t] is the fight just before tick t ran; guessed[t] is the pad we assumed. */
 	const saved = new Map<number, Fight>();
 	const guessed = new Map<number, number>();
 	const shown = new Map<number, Set<string>>();
@@ -121,9 +106,7 @@ export function createRollback(options: {
 	const prints = new Map<number, number>();
 	let broken = false;
 	let rewinds = 0;
-	/** How many ticks the match lasted, once the knockout is certain. */
 	let length: number | null = null;
-	/** How far the last rewind moved each fighter, so drawing can ease over it. */
 	let nudges: readonly { x: number; y: number }[] = [];
 
 	const lastReal = () => theirs.length - 1;
@@ -134,7 +117,6 @@ export function createRollback(options: {
 		guessed.set(at, other);
 		const own = unpackPad(mine[at] ?? 0);
 		stepFight(fight, options.me === 0 ? [own, unpackPad(other)] : [unpackPad(other), own]);
-		// A replay only reports what the first showing missed, so sounds don't repeat.
 		const seen = shown.get(at) ?? new Set<string>();
 		shown.set(at, seen);
 		return fight.events.filter((event) => {
@@ -169,7 +151,6 @@ export function createRollback(options: {
 		return events;
 	}
 
-	/** Ticks before this one can never change again. */
 	const settledTick = () => Math.min(tick, lastReal() + 1);
 
 	function tidy(): void {
@@ -205,13 +186,11 @@ export function createRollback(options: {
 	}
 
 	return {
-		/** Runs one tick, or waits if the friend is too far behind. */
 		advance(pad: Pad): { events: FightEvent[]; waiting: boolean; ran: boolean } {
 			nudges = [];
 			const events = rewind();
 			tidy();
 			const tooFar = tick - lastReal() > MAX_GUESS;
-			// The device running ahead skips a tick now and then, so neither side does all the waiting.
 			const ahead = (tick - friendTick - friendLead) / 2;
 			const pace = ahead >= 1.5 && tick - lastPace >= PACE_EVERY;
 			if (pace) lastPace = tick;
@@ -243,7 +222,6 @@ export function createRollback(options: {
 		get fight(): Fight {
 			return fight;
 		},
-		/** The winner, once no late button press can change it. */
 		get winner(): number | null {
 			if (wrongFrom !== Infinity) return null;
 			return (settledTick() === tick ? fight : saved.get(settledTick()))?.winner ?? null;
@@ -251,14 +229,12 @@ export function createRollback(options: {
 		get nudges(): readonly { x: number; y: number }[] {
 			return nudges;
 		},
-		/** Both players' buttons for the whole match, first fighter first. */
 		get recording(): [number[], number[]] | null {
 			if (length === null) return null;
 			const own = mine.slice(0, length);
 			const other = theirs.slice(0, length);
 			return options.me === 0 ? [own, other] : [other, own];
 		},
-		/** True if the two games stopped agreeing. */
 		get broken(): boolean {
 			return broken;
 		},

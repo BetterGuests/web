@@ -1,17 +1,11 @@
 import { LOOKS, shadowed, type Look, type Picture } from './art.ts';
 import { MOVES, type Fighter, type MoveName } from './rules.ts';
 
-/**
- * Draws a fighter from jointed pixel parts, each with its own dark outline, so every move
- * animates without a sprite sheet to download.
- */
-
 export const SIZE = 112;
 export const ORIGIN_X = 56;
 export const ORIGIN_Y = 78;
 const OUTLINE = 0xff26121c;
 
-/** Hips, lean, front foot, back foot, front hand, back hand, weapon angle. Facing right. */
 type Pose = readonly [
 	hipX: number,
 	hipY: number,
@@ -144,7 +138,6 @@ function ink(color: string, shadow: boolean): number {
 	let value = inks.get(key);
 	if (value === undefined) {
 		const rgb = Number.parseInt(key.slice(1), 16);
-		// Canvas memory is ABGR on every device browsers run on.
 		value = (0xff000000 | ((rgb & 255) << 16) | (rgb & 0xff00) | (rgb >> 16)) >>> 0;
 		inks.set(key, value);
 	}
@@ -175,7 +168,6 @@ function line(x0: number, y0: number, x1: number, y1: number, r: number, color: 
 	}
 }
 
-/** Moves the finished part onto the body and draws an outline around it. */
 function stick(): void {
 	for (let i = SIZE; i < part.length - SIZE; i++) {
 		if (part[i]) continue;
@@ -197,7 +189,6 @@ function limb(
 	r: number,
 	colors: readonly [main: number, end: number]
 ): void {
-	// The joint sits to one side of the middle, so short reaches bend more.
 	const reach = Math.hypot(x1 - x0, y1 - y0) || 1;
 	const out = Math.sqrt(Math.max(0, 42 - (reach * reach) / 4)) * bend * 0.6;
 	const jx = (x0 + x1) / 2 + ((y1 - y0) / reach) * out;
@@ -221,7 +212,6 @@ function picture(
 	const tall = art.rows.length;
 	const wide = art.rows[0]?.length ?? 0;
 	const span = Math.ceil(wide * scale) + 2;
-	// Held at the middle of its left edge.
 	for (let dy = -span; dy <= span; dy++) {
 		for (let dx = -span; dx <= span; dx++) {
 			const u = Math.round((dx * cos + dy * sin) / scale);
@@ -232,7 +222,6 @@ function picture(
 	}
 }
 
-/** Heads are centred, so wide antlers stick out evenly. */
 function headLeft(look: Look): number {
 	return 2 - Math.floor((look.head.rows[0]?.length ?? 0) / 2);
 }
@@ -278,7 +267,6 @@ function drawBody(
 	line(hx + 3.4, hy - 2, sx + 3.4, sy + 2, girth - 3.6, ink(look.belly, shadow));
 }
 
-/** The mascot's shape: wide hips, a long neck, and a cream stripe from chin to belly. */
 function drawOtterBody(
 	look: Look,
 	hx: number,
@@ -302,7 +290,6 @@ function drawOtterBody(
 	}
 }
 
-/** Drawn straight onto the body so they stay one pixel thin. */
 function whiskers(x: number, y: number): void {
 	for (const side of [-1, 1]) {
 		for (let i = 8; i <= 12; i++) {
@@ -315,7 +302,6 @@ function whiskers(x: number, y: number): void {
 	}
 }
 
-/** Paints one fighter into the SIZE × SIZE buffer behind the given image. */
 export function drawPuppet(
 	into: Uint32Array,
 	f: Fighter,
@@ -354,14 +340,12 @@ export function drawPuppet(
 	line(ffx, ffy - 1, ffx + 4, ffy - 1, 1, paw);
 	stick();
 
-	// Raised arms go behind the head so they never hide the face.
 	const raised = hfy < -2;
 	const drawArm = () => {
 		const handX = shoulderX + hfx;
 		const handY = shoulderY + hfy;
 		if (f.move !== null && ARMED.has(f.move)) {
 			if (f.id === 'otter') {
-				// The house is always upright: behind, in front or overhead.
 				const overhead = weapon < -60 && weapon > -100;
 				const x = overhead ? handX - 15 : weapon < -100 ? handX - 28 : handX;
 				picture(look.weapon, x, overhead ? handY - 22 : handY - 3, 0, shadow, 1.5);

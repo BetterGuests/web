@@ -1,11 +1,3 @@
-/**
- * Better Guests for AI assistants: a read-only MCP server (Streamable HTTP,
- * stateless JSON answers). Claude, ChatGPT and other agents can search stays,
- * read one stay, check its dates and price, and read how booking works.
- * Booking itself happens on the site, signed in, so this server never
- * creates, changes or pays for anything.
- */
-
 export const MCP_PROTOCOL = '2025-06-18';
 const OLDER_PROTOCOLS = ['2025-03-26', '2024-11-05'];
 export const MAX_BATCH = 10;
@@ -17,11 +9,9 @@ const LISTING_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 type RpcId = string | number | null;
 
-/** Fetches JSON from the Better Guests API; resolves to {status, body}. */
 export type ApiGet = (path: string) => Promise<{ status: number; body: unknown }>;
 
 export interface McpContext {
-	/** The site's own address, used in the links handed back, e.g. https://better-guests.com */
 	readonly site: string;
 	readonly get: ApiGet;
 }
@@ -328,7 +318,6 @@ async function callTool(context: McpContext, name: string, rawArgs: unknown): Pr
 	}
 }
 
-/** Answers one JSON-RPC message; null for a notification (no answer). */
 export async function handleRpc(context: McpContext, raw: unknown): Promise<unknown> {
 	const message = record(raw);
 	const rawId = message.id;

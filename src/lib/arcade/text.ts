@@ -6,14 +6,11 @@ const CELL = 8;
 export async function loadFont(): Promise<void> {
 	try {
 		document.fonts.add(await new FontFace(FAMILY, `url(${fontUrl})`).load());
-	} catch {
-		// Falls back to the device's monospace font.
-	}
+	} catch {}
 }
 
 export interface TextStyle {
 	color: string;
-	/** Second colour for the lower half, like an arcade logo. */
 	lower?: string;
 	scale?: number;
 	align?: 'left' | 'center' | 'right';
@@ -22,7 +19,6 @@ export interface TextStyle {
 const made = new Map<string, HTMLCanvasElement>();
 const MAX_MADE = 300;
 
-/** Draws the letters once at 8 pixels, hard-edged, then scales them by whole numbers. */
 function lettering(text: string, style: TextStyle): HTMLCanvasElement {
 	const key = `${text}|${style.color}|${style.lower ?? ''}`;
 	const known = made.get(key);

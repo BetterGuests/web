@@ -1,18 +1,4 @@
 <script lang="ts" module>
-	/*
-	 * Dart: a Send button that folds itself into a paper plane and throws it.
-	 * Ported to Svelte from "Dart, Paper Plane Send Button", a free piece by
-	 * Code and Chill (https://codeandchill.store/components/dart), via 21st.dev.
-	 *
-	 * The button's own face folds: the top corners drop to a peak, the wings
-	 * close about two creases from the nose, the dart turns, draws back and is
-	 * thrown over the top-right corner with two speed lines behind it. Then
-	 * "Sent" and a tick arrive in the empty seat, and the button drops back in.
-	 *
-	 * It is a normal submit button. The form's own submit handler runs as usual;
-	 * the plane only flies when that handler calls fly() after the send has
-	 * really worked, so "Sent" is never shown for something that failed.
-	 */
 </script>
 
 <script lang="ts">
@@ -40,25 +26,15 @@
 	} from '#lib/ui/dart.ts';
 
 	interface Props {
-		/** The button's visible text. */
 		label?: string;
-		/** Accessible name; it should contain the visible label. */
 		ariaLabel?: string;
-		/** The word that arrives once the plane is gone, also announced. */
 		sentLabel?: string;
-		/** How long "Sent" holds before the button drops back, in ms. */
 		holdMs?: number;
-		/** Off when the form gives way to a confirmation: "Sent" stays and the button never drops back. */
 		reseat?: boolean;
 		type?: 'submit' | 'button';
 		disabled?: boolean;
-		/** Waiting on the send: the button dims and can't be pressed again. */
 		busy?: boolean;
 		onclick?: (event: MouseEvent) => void;
-		/**
-		 * Bind this to get the throw: call it once the send has really worked.
-		 * It resolves when the button is back in its seat, or after "Sent" without reseat.
-		 */
 		fly?: () => Promise<void>;
 	}
 	let {
@@ -146,10 +122,6 @@
 		landed = undefined;
 	}
 
-	/**
-	 * Fold the button and throw it. Call once the send has really worked.
-	 * Resolves when the button is back in its seat.
-	 */
 	function throwPlane(): Promise<void> {
 		if (flying) return Promise.resolve();
 		flying = true;
@@ -249,7 +221,6 @@
 		--dt-paper-dim: #bdb5a3;
 		--dt-ink: #16130e;
 		--dt-ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
-		/* light page */
 		--dt-text: #16130e;
 		--dt-accent: #8a5d14;
 		--dt-wake: rgba(74, 68, 55, 0.5);
@@ -265,7 +236,6 @@
 		align-items: center;
 		align-self: center;
 	}
-	/* dark page: chosen in settings, or the device's setting when none is chosen */
 	:global(:root[data-theme='dark']) .dt-root {
 		--dt-text: #f4f1ea;
 		--dt-accent: #e6c07f;
@@ -363,7 +333,6 @@
 		transition: none;
 	}
 
-	/* The box is only the seat; the plane paints outside it, so it never adds scrollable width. */
 	.dt-air {
 		position: absolute;
 		inset: 0;

@@ -2,13 +2,10 @@ import { LOOKS } from './art.ts';
 import { newFight, type Fighter, type FighterId, type MoveName } from './rules.ts';
 import { write } from './text.ts';
 
-/** The looping promo on the error page's arcade screen. */
-
 const ROSTER = 210;
 const HERO = ROSTER + 150;
 const ACTION = HERO + 330;
 const LOGO = ACTION + 170;
-/** The frame shown to people who ask for less motion. */
 export const STILL_FRAME = ACTION + 80;
 
 const CAST: readonly FighterId[] = [
@@ -25,7 +22,6 @@ const CARD_COLORS = ['#b5501f', '#2f5d9c', '#1f8a86', '#7a3d94', '#a8356b', '#2f
 const CAPTIONS = ['HIT HARD', 'SEND THEM FLYING', 'DO NOT FALL'];
 
 interface Tools {
-	/** Copies a piece of the live computer fight onto the screen. */
 	action: () => void;
 	puppet: (f: Fighter, x: number, y: number, scale: number, cheering: boolean) => void;
 }
@@ -61,7 +57,6 @@ export function drawTrailer(
 	const orange = { color: '#ffb066', lower: '#f55d0a', align: 'center' } as const;
 
 	if (t < ROSTER) {
-		// One fighter at a time, each filling the screen.
 		const index = Math.floor(t / CARD);
 		const id = CAST[index] ?? 'beaver';
 		const age = t - index * CARD;

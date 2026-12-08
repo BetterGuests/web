@@ -1,7 +1,5 @@
 const ANDROID_PACKAGE = 'com.betterguests.app';
 
-// Numeric App Store id (the digits after "id" in the App Store URL).
-// Leave empty until the iOS app is listed: the banner then stays hidden on iPhone.
 const STORE: { iosAppId: string } = { iosAppId: '' };
 
 export type MobilePlatform = 'ios' | 'android';

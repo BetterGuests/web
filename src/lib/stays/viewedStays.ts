@@ -31,9 +31,7 @@ export function rememberViewed(id: string, storage: Writer | undefined = session
 	viewed.add(id);
 	try {
 		storage.setItem(KEY, JSON.stringify([...viewed].slice(-MAX_REMEMBERED)));
-	} catch {
-		// Private mode can refuse storage; the pin just stays unmarked.
-	}
+	} catch {}
 }
 
 export function stayIdFromHref(href: string): string | null {

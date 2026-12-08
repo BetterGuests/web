@@ -60,7 +60,6 @@ export const DOCUMENT_LABELS: Record<DocumentType, string> = {
 	passport: 'Passport'
 };
 
-// frontOnly: the barcode won't be read (issuers.ts), so the back isn't needed.
 export function sidesFor(kind: DocumentType, selfieRequired = false, frontOnly = false): Side[] {
 	const document: Side[] =
 		kind === 'passport' ? ['passport'] : frontOnly ? ['front'] : ['front', 'back'];

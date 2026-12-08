@@ -1,4 +1,3 @@
-/** The fields an AI app sends when it asks a guest to connect their account. */
 export interface ConsentRequest {
 	client_id: string;
 	redirect_uri: string;

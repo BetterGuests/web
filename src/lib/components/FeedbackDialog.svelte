@@ -104,7 +104,6 @@
 		feedbackOverlay.asking = false;
 	}
 
-	// The page is locked while this is open, but iOS can still nudge it for the keyboard.
 	let pageTop = 0;
 	$effect(() => {
 		if (feedbackOverlay.open) pageTop = window.scrollY;
@@ -133,7 +132,6 @@
 		busy = true;
 		problem = '';
 		try {
-			// Throw the paper plane only once it has really gone through.
 			await sendThenFly(
 				() => sendFeedback(draft),
 				flyDart,

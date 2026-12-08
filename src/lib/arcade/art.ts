@@ -1,6 +1,5 @@
 import type { FighterId } from './rules.ts';
 
-/** Pixel art as text: one letter per pixel, looked up in the colours beside it. */
 export interface Picture {
 	rows: readonly string[];
 	colors: Readonly<Record<string, string>>;
@@ -16,7 +15,6 @@ export interface Look {
 	belly: string;
 	bellyShade: string;
 	paw: string;
-	/** Half the width of the body. */
 	girth: number;
 	limb: number;
 	neck: number;
@@ -510,7 +508,6 @@ export const LOOKS: Readonly<Record<FighterId, Look>> = {
 	}
 };
 
-/** Second-player and final-boss colours. */
 export function shadowed(color: string): string {
 	const value = Number.parseInt(color.slice(1), 16);
 	const light = ((value >> 16) * 0.35 + ((value >> 8) & 255) * 0.5 + (value & 255) * 0.15) / 255;

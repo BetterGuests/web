@@ -13,9 +13,6 @@ const CARD_STEADY_FRAMES = 5;
 const SELFIE_COUNTDOWN = 3;
 const FRAMES_PER_COUNT = 5;
 
-// How far a card edge may sit from the frame line and still count. Inside is
-// generous (people leave a gap so the whole card is sure to be in), outside is
-// tight (an edge past the line means part of the card is cut off).
 const EDGE_INSIDE = 0.18;
 const EDGE_OUTSIDE = 0.06;
 const EDGE_STEP = 18;
@@ -23,7 +20,6 @@ const EDGE_COVERAGE = 0.5;
 const SIDES_NEEDED = 3;
 const CORNER_SKIP = 0.1;
 const TILTS = [-0.12, -0.09, -0.06, -0.03, 0, 0.03, 0.06, 0.09, 0.12];
-// Motion is measured on averaged blocks so camera noise doesn't read as movement.
 const MOTION_BLOCK = 8;
 const MOTION_LIMIT = 4.5;
 const DARK_MEAN_LUMA = 60;
@@ -102,7 +98,6 @@ export function cardInFrame(frame: Frame, guide: Rect): boolean {
 		contrast(valueAt(luma, (y - 1) * width + x), valueAt(luma, (y + 1) * width + x));
 	const columnStep = (y: number, x: number) =>
 		contrast(valueAt(luma, y * width + x - 1), valueAt(luma, y * width + x + 1));
-	// `inward` is +1 when the frame interior lies at larger coordinates than the line.
 	const across = (line: number, inward: 1 | -1): Side => {
 		const inside = guide.height * EDGE_INSIDE;
 		const outside = guide.height * EDGE_OUTSIDE;
@@ -238,8 +233,6 @@ export function sighting(previous: Frame | null, next: Frame, subject: Subject):
 	return 'steady';
 }
 
-// A shaky hand or one noisy frame should cost a little progress, not all of it.
-// Losing the subject (or the light) starts over.
 export function steadyCount(count: number, seen: Sighting): number {
 	if (seen === 'steady') return count + 1;
 	if (seen === 'moving') return Math.max(0, count - 1);

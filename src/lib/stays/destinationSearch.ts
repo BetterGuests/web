@@ -1,9 +1,5 @@
 import { readArray, readField, readNumber, readOptionalString, readString } from '#lib/api/json.ts';
 
-/**
- * The server decides which homes a search shows (GET /api/v1/listings/search).
- * This file only builds the request, reads the answer and words the result.
- */
 export type SearchStatus =
 	| 'ok'
 	| 'no_listings_in_area'
@@ -53,7 +49,6 @@ export interface SearchCounts {
 export interface DestinationResult {
 	readonly status: SearchStatus;
 	readonly destination: Destination | null;
-	/** Raw listings, in the server's order; the page maps them with toStay. */
 	readonly listings: readonly unknown[];
 	readonly counts: SearchCounts;
 	readonly suggestions: readonly DestinationSuggestion[];
@@ -158,11 +153,6 @@ export interface EmptyState {
 	readonly action?: 'clear_filters' | 'clear_dates' | 'fewer_guests' | 'zoom_out' | 'retry';
 }
 
-/**
- * Says why a search shows no homes, instead of one "No listings" for every
- * case. Filters on this page are applied after the server answers, so
- * `filteredOut` means the server found homes that the filters then hid.
- */
 export function emptyState(
 	result: Pick<DestinationResult, 'status' | 'destination' | 'counts' | 'suggestions'> | null,
 	where: string,

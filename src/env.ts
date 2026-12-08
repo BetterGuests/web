@@ -7,7 +7,6 @@ export const variables = defineEnvVars({
 	SITE_GATE: { schema: (value) => value ?? '' },
 	TAWK_PROPERTY_ID: { schema: (value) => value ?? '' },
 	TAWK_WIDGET_ID: { schema: (value) => value ?? '' },
-	// MOCK-LISTINGS
 	MOCK_LISTINGS: {
 		public: true,
 		schema: (value) => value ?? ''

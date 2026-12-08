@@ -6,7 +6,6 @@ import type { RequestHandler } from './$types';
 const BAD_REQUEST = 400;
 const FORBIDDEN = 403;
 const TOO_MANY_REQUESTS = 429;
-/** Two recordings, with room for escaped characters. */
 const MAX_LENGTH = MAX_REPLAY * 5;
 
 export const GET: RequestHandler = ({ params, request, url }) => {

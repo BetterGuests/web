@@ -1,7 +1,3 @@
-// Adding and verifying a mobile number with Clerk, the same way
-// linkMethods.ts adds an email. Clerk sends the one-time code; the number
-// never goes to the BetterGuests server, which reads the verified number
-// from Clerk afterwards.
 import { clerkFailure } from '#lib/auth/errors.ts';
 import type { ClerkUser } from '#lib/auth/types.ts';
 
@@ -9,8 +5,6 @@ export type PhoneResource = ClerkUser['phoneNumbers'][number];
 
 const US_DIGITS = 10;
 
-// toE164 accepts a US number typed any common way, or a full +country
-// number, and returns E.164 ("+15555550100"), or "" if it can't.
 export function toE164(typed: string): string {
 	const trimmed = typed.trim();
 	const digits = trimmed.replace(/\D/g, '');

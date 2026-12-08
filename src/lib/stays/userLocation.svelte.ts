@@ -21,7 +21,6 @@ export class UserLocation {
 
 	locate = () => this.#locator.locate();
 
-	// Watching drains the battery: stop while the tab is hidden, pick up again when it returns.
 	attach(): () => void {
 		const onVisibility = () => {
 			if (document.hidden) this.#locator.pause();

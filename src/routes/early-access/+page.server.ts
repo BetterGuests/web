@@ -10,9 +10,6 @@ const TOO_MANY_REQUESTS = 429;
 const MAX_ATTEMPTS = 10;
 const ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
 
-// At most 10 password tries per visitor every 15 minutes. Behind a proxy, set
-// adapter-node's ADDRESS_HEADER (for example X-Real-IP on Railway) so each
-// visitor is counted separately rather than as the proxy's address.
 const attempts = createAttemptLimiter(MAX_ATTEMPTS, ATTEMPT_WINDOW_MS);
 
 export const load: PageServerLoad = ({ locals }) => {

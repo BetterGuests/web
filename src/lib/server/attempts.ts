@@ -1,7 +1,3 @@
-// Counts attempts per key (for example a visitor's IP address) in a sliding
-// window, so a password form can refuse rapid guessing. In memory, per server
-// process: enough to slow down a script against one instance.
-
 export interface AttemptLimiter {
 	allow(key: string): boolean;
 }

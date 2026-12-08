@@ -62,7 +62,6 @@
 	<div
 		class="media"
 		onclick={(event) => {
-			// The photos sit above the stretched link so they can scroll; a tap still opens the stay.
 			if (event.target instanceof Element && event.target.closest('button, a')) return;
 			void goto(resolve(href));
 		}}

@@ -86,9 +86,6 @@
 		return commitQuery.cancel;
 	});
 	const shownRecents = $derived(query ? [] : recents.slice(0, MAX_RECENTS));
-	// Places with stays come from the server, which knows regions, parks and
-	// misspellings ("Smokey Mountains"). The typed text is already debounced, and
-	// each new keystroke cancels the last request.
 	let serverPlaces = $state<DestinationSuggestion[]>([]);
 	$effect(() => {
 		const text = query;

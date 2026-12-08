@@ -9,15 +9,10 @@
 	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
 	import { prefersReducedMotion } from '#lib/ui/motion.ts';
 
-	/**
-	 * The same move a listing makes when it grows out of its card, but slower and with the whole
-	 * page coming along. Speeds up into the screen and lands softly.
-	 */
 	const ENTER = { duration: 1150, easing: 'cubic-bezier(0.6, 0, 0.16, 1)' };
 	const LEAVE = { duration: 950, easing: 'cubic-bezier(0.6, 0, 0.16, 1)' };
 	const FADE = { duration: 160, easing: 'ease-out' };
 	const SCREEN_RADIUS = 10;
-	/** The picture stays behind the cabinet's glass until this far in, then opens out. */
 	const OPEN_AT = 0.55;
 	const FULL = 'inset(0px 0px 0px 0px round 0px)';
 
@@ -30,7 +25,6 @@
 	let loading = $state<'waiting' | 'ready' | 'failed'>('waiting');
 	let wanted = false;
 
-	/** The layer keeps its full-window size even while it looks small. */
 	function poseFrom(origin: { x: number; y: number }, height: number): Pose | null {
 		const layer = game.layer();
 		if (!screen) return null;
@@ -48,7 +42,6 @@
 
 	function dock() {
 		if (stage !== 'docked') return;
-		// Phones change the window height as their toolbar hides; that needn't redraw the game.
 		const wide = document.documentElement.clientWidth;
 		if (wide !== dockedFor.wide) dockedFor = { wide, tall: window.innerHeight };
 		const pose = poseFrom(root.getBoundingClientRect(), dockedFor.tall);
@@ -77,7 +70,6 @@
 					scene.animate(inward ? [far, near] : [near, far], timing)
 				];
 		await Promise.all(moves.map((move) => move.finished));
-		// Rest on plain styles, so nothing is left scaled under the game.
 		Object.assign(layer.style, inward ? { transform: 'none', clipPath: 'none' } : small);
 		for (const move of moves) move.cancel();
 	}

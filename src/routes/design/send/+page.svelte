@@ -1,5 +1,4 @@
 <script lang="ts">
-	// Dev-only example: the feedback form as guests see it, with a pretend send.
 	import { page } from '$app/state';
 	import DartSendButton from '#lib/components/DartSendButton.svelte';
 	import { openFeedback } from '#lib/feedback/feedbackOverlay.svelte.ts';
@@ -14,7 +13,6 @@
 		event.preventDefault();
 		if (sending || message.trim() === '') return;
 		sending = true;
-		// A stand-in for the real request, then the same step the real dialogs use.
 		const pretend = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 600));
 		void sendThenFly(pretend, flyDart, () => (sending = false)).then(() => {
 			sent = true;

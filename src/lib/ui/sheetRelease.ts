@@ -16,7 +16,6 @@ export const FLING_VELOCITY = 0.45;
 export const STEP_DISTANCE = 40;
 const BAND_STIFFNESS = 0.55;
 
-// Pixels per millisecond over the last moments of the drag; positive is downward.
 export function releaseVelocity(samples: readonly DragSample[], now: number): number {
 	const recent = samples.filter((sample) => now - sample.time <= VELOCITY_WINDOW_MS);
 	const first = recent[0];
@@ -25,7 +24,6 @@ export function releaseVelocity(samples: readonly DragSample[], now: number): nu
 	return (last.y - first.y) / (last.time - first.time);
 }
 
-// Past either end the sheet still follows the finger, but with growing resistance.
 export function resistedTop(raw: number, min: number, max: number, dimension: number): number {
 	if (raw < min) return min - band(min - raw, dimension);
 	if (raw > max) return max + band(raw - max, dimension);
@@ -36,7 +34,6 @@ function band(overshoot: number, dimension: number): number {
 	return (1 - 1 / ((overshoot * BAND_STIFFNESS) / dimension + 1)) * dimension;
 }
 
-// Where the sheet settles. `order` runs from the highest stage (smallest top) to the lowest.
 export function stageAfterRelease<Stage extends string>(
 	order: readonly Stage[],
 	tops: Record<Stage, number>,

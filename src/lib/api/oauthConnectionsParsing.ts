@@ -1,6 +1,5 @@
 import { isRecord, readArray, readOptionalString, readString } from '#lib/api/json.ts';
 
-/** An AI app (ChatGPT, Claude) the guest has connected to their account. */
 export interface ConnectedApp {
 	clientId: string;
 	name: string;
@@ -24,7 +23,6 @@ export function parseConnections(json: unknown): ConnectedApp[] {
 	return apps;
 }
 
-/** "Last used Dec 5", or "Not used yet". */
 export function lastUsedLabel(app: ConnectedApp, locale = 'en-US'): string {
 	if (!app.lastUsedAt) return 'Not used yet';
 	const date = new Date(app.lastUsedAt);

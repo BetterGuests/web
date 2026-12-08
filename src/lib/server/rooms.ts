@@ -1,18 +1,10 @@
 import { randomBytes, randomInt } from 'node:crypto';
 
-/**
- * Introduces two players of the arcade game. The friend leaves an offer, the host leaves an
- * answer, and from then on their browsers talk directly. Nothing is saved, and the room is
- * forgotten after a few minutes. In memory, so it needs the web server to run as one process.
- */
-
-/** No letters or digits that look alike. */
 const CODE_LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const CODE_LENGTH = 6;
 const ROOM_MS = 15 * 60 * 1000;
 const MAX_ROOMS = 500;
 
-/** Both players send the finished match. It only counts if they sent the same one. */
 export interface Verdict {
 	state: 'waiting' | 'checked' | 'disputed';
 	winner: number | null;
@@ -44,7 +36,6 @@ export function createRooms(now: () => number = Date.now) {
 	}
 
 	return {
-		/** Returns null when every room is taken. The key proves who the host is. */
 		open(): { code: string; key: string } | null {
 			for (const code of rooms.keys()) find(code);
 			if (rooms.size >= MAX_ROOMS) return null;
@@ -66,7 +57,6 @@ export function createRooms(now: () => number = Date.now) {
 			});
 			return { code, key };
 		},
-		/** The first friend to arrive takes the seat. */
 		join(code: string, offer: string): { key: string } | 'missing' | 'full' {
 			const room = find(code);
 			if (!room) return 'missing';
@@ -81,7 +71,6 @@ export function createRooms(now: () => number = Date.now) {
 			room.answer = answer;
 			return true;
 		},
-		/** Null for anyone who isn't one of the two players. The match is replayed at most once. */
 		report(
 			code: string,
 			key: string,
@@ -107,7 +96,6 @@ export function createRooms(now: () => number = Date.now) {
 			if (room.report?.match !== match) return null;
 			return { state: room.report.state, winner: room.report.winner };
 		},
-		/** The host sees the offer; anyone else sees only the answer. */
 		look(
 			code: string,
 			key: string | null

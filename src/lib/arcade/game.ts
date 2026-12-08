@@ -28,7 +28,6 @@ import { STILL_FRAME, drawTrailer } from './trailer.ts';
 
 export type Screen = 'title' | 'pick' | 'bots' | 'lobby' | 'ready' | 'fight' | 'paused' | 'over';
 
-/** How the fight is played: against bots, two people on one keyboard, or a friend online. */
 type Mode = 'solo' | 'duo' | 'online';
 
 const CAST: readonly FighterId[] = [
@@ -61,13 +60,10 @@ const PROBLEMS: Readonly<Record<OnlineProblem, readonly [string, string]>> = {
 };
 const BOT_CHOICES = ['NO BOTS', '1 BOT', '2 BOTS'];
 const MAX_RIVALS = 3;
-/** The space between fighters on the opponent carousel. */
 const RIVAL_GAP = 92;
 const MENU_WIDE = 290;
-/** How long the cabinet's promo takes to dissolve into the live game, in ticks. */
 const DISSOLVE_TICKS = 24;
 const PROMO_WIDE = 176;
-/** Rewinds that move a fighter further than this are real teleports, such as a knockout. */
 const MAX_EASE = 48;
 const VERDICTS = {
 	sent: 'CHECKING THE RESULT',
@@ -77,13 +73,10 @@ const VERDICTS = {
 const COLORS = ['#f55d0a', '#3d8bd9', '#3aa65e', '#d9a521'];
 const SKILLS = [0.12, 0.3, 0.5];
 const BRAWL_SKILL = 0.3;
-/** The boss otter hits so hard that it has to think slowly to be beatable. */
 const BOSS_SKILL = 0.15;
-/** Ten seconds without a word from the friend means they are gone. */
 const QUIET_TICKS = 600;
 const SWIPE_PX = 28;
 const TICK_MS = 1000 / 60;
-/** Screens faster than about 67 Hz. */
 const FAST_FRAME_MS = 15;
 const READY_TICKS = 100;
 const ENDING_TICKS = 110;
@@ -197,13 +190,9 @@ function shuffled<T>(items: readonly T[]): T[] {
 
 export interface Game {
 	resize: () => void;
-	/** Starts taking input, and dissolves the cabinet's promo into the live title screen. */
 	enter: () => void;
-	/** Back to the promo. */
 	leave: () => void;
-	/** The middle part of the canvas that shows through the cabinet's screen, as shares of it. */
 	frame: (wide: number, tall: number) => void;
-	/** Replaces everything held on the on-screen buttons. */
 	touch: (pad: Pad) => void;
 	setMuted: (muted: boolean) => void;
 	destroy: () => void;
@@ -220,14 +209,11 @@ const clamp = (value: number, low: number, high: number) => Math.max(low, Math.m
 export async function startGame(
 	canvas: HTMLCanvasElement,
 	options: {
-		/** Starts on the screen of the arcade cabinet, showing the promo and ignoring input. */
 		docked: boolean;
 		touch: boolean;
 		calm: boolean;
-		/** The code from an invite link, to go straight to a friend's game. */
 		join: string | null;
 		onScreen: (screen: Screen) => void;
-		/** Escape on the first screen. */
 		onExit?: () => void;
 	}
 ): Promise<Game> {
@@ -242,7 +228,6 @@ export async function startGame(
 
 	const tube = document.createElement('canvas');
 	const tubeContext = context2d(tube);
-	/** The last picture before leaving, which fades out instead of cutting. */
 	const ghost = document.createElement('canvas');
 	const ghostContext = context2d(ghost);
 	const models = new Map(CAST.map((id) => [id, newFight(id).fighters[0]]));
@@ -266,23 +251,19 @@ export async function startGame(
 	let tick = 0;
 	let wait = 0;
 	let mode: Mode = 'solo';
-	/** The row of the first screen the keyboard is on: opponent, how many, then the buttons. */
 	let row = 0;
 	let menuAt = 0;
 	let mapAt = 0;
 	let botsAt = 0;
 	const rivals: FighterId[] = ['raccoon', 'goose', 'moose'];
 	let rivalCount = 1;
-	/** How far the carousel still has to slide, in cards. */
 	let glide = 0;
 
 	let inside = !options.docked;
-	/** 1 shows only the promo, 0 only the game. */
 	let promo = options.docked ? 1 : 0;
 	let ghosting = 0;
 	let view = { wide: 1, tall: 1 };
 
-	/** Where each fighter is drawn, between the last tick and this one. */
 	const spots = Array.from({ length: MAX_FIGHTERS }, () => ({
 		x: 0,
 		y: 0,
@@ -301,7 +282,6 @@ export async function startGame(
 
 	let net: Online | null = null;
 	let netplay: Rollback | null = null;
-	/** Which fighter is ours online. */
 	let me: 0 | 1 = 0;
 	let invite = '';
 	let copied = false;
@@ -328,7 +308,6 @@ export async function startGame(
 	let regions: Region[] = [];
 
 	const held = new Set<string>();
-	/** Presses since the last tick, so a very quick tap still counts. */
 	const tapped = new Set<string>();
 	let touchPad = emptyPad();
 	const touchTaps = emptyPad();
@@ -336,7 +315,6 @@ export async function startGame(
 	let swiped = false;
 
 	const castAt = (index: number): FighterId => CAST[index] ?? 'otter';
-	/** The second of two matching fighters gets the shadow colours. */
 	const inShadow = (index: number) =>
 		fight.fighters.findIndex((f) => f.id === fight.fighters[index]?.id) !== index;
 	const headOf = (index: number) => {
@@ -361,7 +339,6 @@ export async function startGame(
 		ending = 0;
 	}
 
-	/** Two computer players fight for the trailer. */
 	function attract(): void {
 		fight = newFight('otter', castAt(1 + Math.floor(Math.random() * (CAST.length - 1))));
 		fight.stage = mapAt > 0 ? mapAt - 1 : Math.floor(Math.random() * STAGES.length);
@@ -405,7 +382,6 @@ export async function startGame(
 		startRound();
 	}
 
-	/** One opponent leads on to two more and the boss; several are fought together. */
 	function startLadder(): void {
 		round = 0;
 		const first = rivals[0] ?? 'raccoon';
@@ -417,7 +393,6 @@ export async function startGame(
 	const onLadder = () => mode === 'solo' && rivalCount === 1;
 	const isBossRound = () => onLadder() && round === ladder.length - 1;
 
-	/** Everyone the last opponent could be, leaving out the ones already chosen. */
 	const offered = () => CAST.filter((id) => !rivals.slice(0, rivalCount - 1).includes(id));
 
 	function turnRival(turn: number): void {
@@ -479,12 +454,10 @@ export async function startGame(
 			onOpen: (seat) => {
 				me = seat;
 				linked = true;
-				// The host is often in another tab, sending the link.
 				sound.play('win');
 				if (document.hidden) document.title = 'Your friend is here!';
 			},
 			onHello: (fighter) => {
-				// Only the first hello counts, so a fighter can't change mid-match.
 				if (friend) return;
 				friend = fighter;
 				startOnline(1);
@@ -534,7 +507,6 @@ export async function startGame(
 		if (readyFor === match + 1 && friendReadyFor === match + 1) startOnline(match + 1);
 	}
 
-	/** null while the fight is on. Alone against several bots, losing your last life ends it. */
 	function result(): number | null {
 		if (mode === 'online' && netplay) return verdictWinner ?? netplay.winner;
 		if (fight.winner !== null) return fight.winner;
@@ -626,7 +598,6 @@ export async function startGame(
 	}
 
 	function react(events: readonly FightEvent[]): void {
-		// The title fight is silent.
 		const loud = screen === 'fight';
 		for (const event of events) {
 			const { x, y } = event;
@@ -691,7 +662,6 @@ export async function startGame(
 		camera.y += (clamp((y + 20) * 0.45, -46, 12) - camera.y) * 0.06;
 	}
 
-	/** Remembers where everyone was drawn, then eases over any jump a rewind caused. */
 	function moveSpots(): void {
 		const nudges = mode === 'online' ? (netplay?.nudges ?? []) : [];
 		fight.fighters.forEach((f, i) => {
@@ -741,7 +711,6 @@ export async function startGame(
 		if (screen === 'title' && options.calm) return;
 		if (screen === 'fight' && tick % MUSIC_TICKS === 0) sound.music();
 		const idle = ending > 0 || screen === 'over';
-		// The last knockout plays in slow motion, except online where both games must keep pace.
 		const slow = ending > 0 && ending < 50 && tick % 3 !== 0;
 		if (mode === 'online' && netplay) {
 			const { events, waiting, ran } = netplay.advance(idle ? emptyPad() : padFor(0));
@@ -876,7 +845,6 @@ export async function startGame(
 		ctx.restore();
 	}
 
-	/** Points to a fighter who has been knocked out of view. */
 	function drawFinder(index: number, baseX: number, baseY: number): void {
 		const f = fight.fighters[index];
 		if (!f || f.out > 0 || f.lives <= 0) return;
@@ -920,7 +888,6 @@ export async function startGame(
 			ctx.save();
 			const behind = screen === 'fight' || screen === 'title' ? 1 - blend : 0;
 			ctx.translate(Math.round(shot.x - shot.vx * behind), Math.round(shot.y - shot.vy * behind));
-			// The badge stays upright so its check mark reads.
 			if (shot.id !== 'otter') {
 				ctx.rotate((Math.PI / 2) * (Math.floor(shot.age / 5) % 4) * Math.sign(shot.vx));
 			}
@@ -1013,7 +980,6 @@ export async function startGame(
 		write(ctx, text, wide / 2, y, { ...style, align: 'center' });
 	}
 
-	/** The cabinet's promo. Must run while the live fight is still on the canvas. */
 	function filmPromo(): void {
 		const w = Math.round(PROMO_WIDE / view.wide);
 		const h = Math.round((w * view.tall * tall) / wide);
@@ -1048,7 +1014,6 @@ export async function startGame(
 	function drawPromo(): void {
 		const h = Math.ceil(tall * view.tall);
 		const top = Math.floor((tall - h) / 2);
-		// On tall phones, the top and bottom rows stretch out to cover the rest of the canvas.
 		ctx.drawImage(tube, 0, 0, tube.width, 1, 0, 0, wide, top);
 		ctx.drawImage(tube, 0, tube.height - 1, tube.width, 1, 0, top + h, wide, tall - top - h);
 		ctx.drawImage(tube, 0, top, wide, h);
@@ -1073,7 +1038,6 @@ export async function startGame(
 		regions.push({ x: x - 4, y: y - 4, w: 32, h: h + 8, act });
 	}
 
-	/** The opponent in the middle, with the next ones waiting at the sides. */
 	function drawCarousel(x: number, y: number, w: number, h: number): void {
 		const list = offered();
 		const at = list.indexOf(rivals[rivalCount - 1] ?? 'raccoon');
@@ -1229,7 +1193,6 @@ export async function startGame(
 				flash: false
 			});
 			puppetContext.putImageData(puppetImage, 0, 0);
-			// Twice life size, cut off at the waist.
 			ctx.save();
 			ctx.beginPath();
 			ctx.rect(x, y, 92, 78);
@@ -1348,7 +1311,6 @@ export async function startGame(
 		});
 	}
 
-	/** A centred line that mixes keyboard keys and words. */
 	function drawHelp(y: number, parts: readonly ({ key: string } | { text: string })[]): void {
 		const size = (part: (typeof parts)[number]) =>
 			'key' in part ? KEY + 1 : part.text.length * 8 + 4;
@@ -1360,7 +1322,6 @@ export async function startGame(
 		}
 	}
 
-	/** Keyboard keys beside the island, which light up as they are pressed. */
 	function drawKeys(): void {
 		for (const player of [0, 1] as const) {
 			if (player === 1 && mode !== 'duo') break;
@@ -1405,7 +1366,6 @@ export async function startGame(
 			} else await navigator.clipboard.writeText(invite);
 			copied = true;
 		} catch (error) {
-			// Closing the share sheet is not a problem; a blocked clipboard is.
 			if (!(error instanceof DOMException && error.name === 'AbortError')) {
 				window.prompt('Copy this link and send it to a friend', invite);
 			}
@@ -1532,7 +1492,6 @@ export async function startGame(
 		if (mode !== 'online' && screen === 'fight' && ending === 0) go('paused');
 	}
 
-	/** Returns true when the key did something, so the page doesn't also scroll. */
 	function menuKey(code: string): boolean {
 		const accept = ACCEPT_KEYS.has(code) || (code === 'KeyK' && picking === 1);
 		const back = code === 'Escape' || code === 'Backspace';
@@ -1571,7 +1530,6 @@ export async function startGame(
 			if (accept || back || code === 'KeyP') resume();
 			else return false;
 		} else if (accept) {
-			// A short wait stops a last-second attack press from skipping the result.
 			if (wait > 30) nextRound();
 		} else if (back) {
 			if (mode === 'online') toTitle();
@@ -1638,7 +1596,6 @@ export async function startGame(
 		menuKey(moved < 0 ? 'ArrowRight' : 'ArrowLeft');
 	}
 
-	/** Outside a fight, the on-screen pad and buttons work the menus. */
 	function touchMenu(was: Pad, now: Pad): void {
 		const codes = {
 			left: 'ArrowLeft',
@@ -1669,10 +1626,6 @@ export async function startGame(
 		else document.title = pageTitle;
 	}
 
-	/**
-	 * Every game pixel covers a whole number of screen pixels, so nothing looks uneven. Phone
-	 * pixels are too small for that to show, so there the game fills the width instead.
-	 */
 	function resize(): void {
 		const density = window.devicePixelRatio || 1;
 		const fullWide = Math.max(1, Math.round(canvas.clientWidth * density));
@@ -1694,16 +1647,11 @@ export async function startGame(
 	let request = 0;
 	let usualFrame = TICK_MS;
 
-	/**
-	 * The fight always runs at 60 ticks a second. A 60 Hz screen shows each tick as soon as it
-	 * happens; faster screens also get the moments in between.
-	 */
 	function frame(now: number): void {
 		request = requestAnimationFrame(frame);
 		const passed = now - last;
 		last = now;
 		usualFrame += (Math.min(passed, TICK_MS * 2) - usualFrame) * 0.1;
-		// Timers wobble by a millisecond or so, which would otherwise skip or double a tick.
 		owed += Math.abs(passed - TICK_MS) < 2 ? TICK_MS : passed;
 		owed = Math.min(owed, TICK_MS * 5);
 		const fast = usualFrame < FAST_FRAME_MS;

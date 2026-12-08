@@ -155,7 +155,6 @@
 	];
 	const sizes: ('lg' | 'md' | 'sm')[] = ['lg', 'md', 'sm'];
 
-	// Paper-plane send: wait like a real request, then throw.
 	let sending = $state(false);
 	let flyDart: (() => Promise<void>) | undefined = $state();
 	function fakeSend(event: SubmitEvent) {

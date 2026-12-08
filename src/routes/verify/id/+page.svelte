@@ -48,10 +48,6 @@
 	let checkChoice = $state<string>('document');
 	let askState = $state(false);
 	let residence = $state('');
-	// Where the person is right now. The selfie needs both this and where
-	// they live to be listed states: Illinois's BIPA and Washington's law
-	// cover a face captured in the state, whatever the home state. Checked by
-	// the server, never stored.
 	let here = $state('');
 	let starting = $state(false);
 	let message = $state('');
@@ -133,7 +129,6 @@
 		here = '';
 	}
 
-	// The selfie isn't offered where the person is now: fall back to ID only.
 	async function chooseHere() {
 		message = '';
 		consented = false;

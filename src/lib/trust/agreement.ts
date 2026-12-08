@@ -1,13 +1,3 @@
-// The guest agreement every guest accepts before their first booking under
-// progressive verification (server: internal/trust, AgreementVersion).
-//
-// AGREEMENT_VERSION must equal the server's trust.AgreementVersion. Change
-// both, together, whenever any word below changes: the server records the
-// version each guest accepted, and refuses an outdated one.
-//
-// Draft wording, written by an engineer. NOT reviewed by a lawyer.
-// docs/trust/GUEST_AGREEMENT.md in the server repo tracks the review.
-
 export const AGREEMENT_VERSION = 'guest-agreement-2026-11-30';
 
 export interface AgreementSection {

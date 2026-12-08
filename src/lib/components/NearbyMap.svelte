@@ -94,11 +94,9 @@
 	const listShown = $derived(resultsOpen && text.trim().length >= NEARBY_MIN_QUERY_LENGTH);
 	const typing = $derived(narrow.current && searching);
 	const expanded = $derived(embedded && narrow.current && page.state.nearbyMap === stay.id);
-	// On a phone the embedded preview leaves touch to the page; a tap opens the full map.
 	const previewing = $derived(embedded && narrow.current && !expanded);
 	let wasExpanded = false;
 	const cardInSheet = $derived(narrow.current && selectedPlace !== undefined && !listShown);
-	// On a phone the search is a compact pill at the top; it opens into a sheet while typing or listing.
 	const sheeted = $derived(narrow.current && (searching || listShown));
 
 	const commitQuery = debounce((value: string) => {
@@ -286,7 +284,6 @@
 		const controller = new AbortController();
 		routing = controller;
 		const { signal } = controller;
-		// Frame the trip first and hold back the line so no straight placeholder flashes up.
 		fitRoute(straightRoute(origin, place));
 		void Promise.all([
 			fetchRoute(origin, place, signal).catch(() => null),
@@ -454,7 +451,7 @@
 	style:--search-clearance="{cardInSheet ? 0 : 126}px"
 	style:--keyboard-height="{keyboardHeight}px"
 >
-	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -- keyboard users open the full map from the Expand link -->
+	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 	<div
 		bind:this={mapEl}
 		class="map"
@@ -987,7 +984,6 @@
 			background: var(--bg-primary);
 			color: var(--bg-on-primary);
 		}
-		/* The pill and the quick searches sit at the bottom of the map; the buttons stay at the top. */
 		.bar {
 			top: calc(var(--safe-top) + 16px);
 		}

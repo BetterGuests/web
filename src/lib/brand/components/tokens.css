@@ -1,5 +1,3 @@
-/* BetterGuests tokens — mirrors systems/brand/tokens/tokens.json, which mirrors the design canvas.
-   Fonts: load Newsreader and Geist once (see README). */
 :root,
 [data-theme='light'] {
 	--bg-field-line: color-mix(in srgb, var(--bg-ink) 24%, transparent);
@@ -28,7 +26,6 @@
 	--bg-verified: #22c55e;
 	--bg-verified-ink: #15803d;
 	--bg-verified-bg: #dcfce7;
-	/* Trust: blue marks a verified ID (host or guest). Green above is success and savings. */
 	--bg-trust: #0071e3;
 	--bg-trust-ink: #005bb8;
 	--bg-trust-bg: #e6f0fc;
@@ -67,7 +64,6 @@
 	--bg-space-section: 64px;
 	--bg-space-page: 120px;
 
-	/* Motion. Nothing bounces. */
 	--bg-hover-time: 160ms;
 	--bg-hover-ease: ease-out;
 	--bg-card-time: 240ms;

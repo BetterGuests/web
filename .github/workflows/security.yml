@@ -1,6 +1,5 @@
 name: Security
 
-# Checks packages for known security problems and the code for unsafe patterns.
 on:
   push:
     branches: [main]

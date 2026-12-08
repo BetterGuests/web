@@ -48,9 +48,6 @@
 			})();
 		</script>
 		<script>
-			// Native ID check: take the phone-link token out of the address bar
-			// before any other script (including analytics) can read it, keep it
-			// in memory only, and don't load analytics on the ID pages at all.
 			(function () {
 				var path = location.pathname;
 				if (path === '/verify/continue' && location.hash) {
@@ -66,11 +63,6 @@
 				analytics.setAttribute('data-token', '282780c9-d38f-400a-b154-ef1306622246');
 				document.head.appendChild(analytics);
 
-				// PostHog product analytics: page views and the conversions in
-				// #lib/analytics. Kept in memory only (no cookie, nothing stored),
-				// no autocapture, no session replay; errors stay in Sentry.
-				// It follows the same off switches as Visitors (see /cookies):
-				// ?visitors=false, Do Not Track and Global Privacy Control.
 				var OFF_KEY = 'bg.analytics.off';
 				try {
 					var choice = new URL(location.href).searchParams.get('visitors');

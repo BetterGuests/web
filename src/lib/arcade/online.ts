@@ -2,8 +2,6 @@ import { MAX_REPLAY, isFighter, packPads } from './replay.ts';
 import { readPacket, type Packet } from './rollback.ts';
 import type { FighterId } from './rules.ts';
 
-/** Connects two browsers directly: a fast channel for buttons and a careful one for messages. */
-
 const POLL_MS = 1200;
 const GATHER_MS = 2500;
 const CONNECT_MS = 20_000;
@@ -22,7 +20,6 @@ interface Handlers {
 	onHello: (fighter: FighterId) => void;
 	onAgain: (match: number) => void;
 	onPacket: (packet: Packet) => void;
-	/** The server replayed the match. Winner is null if the two players' recordings differ. */
 	onVerdict: (match: number, winner: number | null) => void;
 	onProblem: (problem: OnlineProblem) => void;
 }
@@ -69,7 +66,6 @@ export function goOnline(join: string | null, fighter: FighterId, on: Handlers) 
 		if (notes.readyState === 'open') notes.send(JSON.stringify(note));
 	}
 
-	/** Browsers freeze hidden tabs, so say hello (which starts the fight) only once on screen. */
 	function greet(): void {
 		if (!document.hidden) tell({ kind: 'hello', version: VERSION, fighter });
 		else {
@@ -118,7 +114,6 @@ export function goOnline(join: string | null, fighter: FighterId, on: Handlers) 
 
 	const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-	/** Waits for the browser to list its addresses, so one message each way is enough. */
 	async function describe(): Promise<string> {
 		const gathered = new Promise<void>((done) => {
 			peer.addEventListener('icegatheringstatechange', () => {
@@ -130,7 +125,6 @@ export function goOnline(join: string | null, fighter: FighterId, on: Handlers) 
 		return peer.localDescription?.sdp ?? '';
 	}
 
-	/** Checks the room until the other side has left something there. */
 	async function collect(code: string, name: 'offer' | 'answer', key = ''): Promise<string | null> {
 		const until = name === 'answer' ? Date.now() + CONNECT_MS : Infinity;
 		while (!stop.signal.aborted) {
@@ -210,12 +204,10 @@ export function goOnline(join: string | null, fighter: FighterId, on: Handlers) 
 
 	return {
 		send(packet: Packet): void {
-			// Old buttons are repeated in the next packet, so never queue behind a slow link.
 			if (buttons.readyState === 'open' && buttons.bufferedAmount < 20_000) {
 				buttons.send(JSON.stringify(packet));
 			}
 		},
-		/** Sends the finished match to be checked. The game carries on if that fails. */
 		report(match: number, fighters: [FighterId, FighterId], pads: [number[], number[]]): void {
 			report(match, fighters, pads).catch(() => undefined);
 		},

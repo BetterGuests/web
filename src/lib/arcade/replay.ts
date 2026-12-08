@@ -2,13 +2,11 @@ import { unpackPad } from './rollback.ts';
 import { STATS, newFight, stepFight, type FighterId } from './rules.ts';
 import { stageForMatch } from './stages.ts';
 
-/** Ten minutes. Longer matches are played as normal but not checked. */
 export const MAX_REPLAY = 60 * 60 * 10;
 
 export interface Recording {
 	match: number;
 	fighters: [FighterId, FighterId];
-	/** One character per tick for each player. */
 	pads: [string, string];
 }
 

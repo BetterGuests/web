@@ -50,8 +50,6 @@ export function accuracyPixels(accuracy: number, lat: number, zoom: number): num
 	return Math.max(0, accuracy) / metersPerPixel(lat, zoom);
 }
 
-// The zoom that lets the accuracy circle fill about a third of the short side,
-// so a coarse network fix shows wide and a GPS fix lands close.
 export function locateZoom(accuracy: number, lat: number, viewportMin: number): number {
 	const meters = accuracy > 0 ? accuracy : LOCATE_UNKNOWN_ACCURACY;
 	const diameterPx = Math.max(1, viewportMin * LOCATE_ACCURACY_SHARE);
@@ -65,8 +63,6 @@ export function metersBetween(a: Fix, b: Fix): number {
 	return distanceKm(a, b) * METERS_PER_KM;
 }
 
-// A watch keeps reporting. Skip the repeats that only jitter, and a coarse
-// network fix that arrives just after a good one.
 export function shouldAdopt(prev: Fix | null, next: Fix): boolean {
 	if (!prev) return true;
 	const moved = metersBetween(prev, next);

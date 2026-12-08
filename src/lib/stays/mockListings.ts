@@ -1,12 +1,3 @@
-// MOCK-LISTINGS: sample stays for design review. Enabled by MOCK_LISTINGS=true.
-//
-// To turn off: unset MOCK_LISTINGS (nothing else changes).
-// To remove for good:
-//   1. Delete this file and mockListings.test.ts.
-//   2. Run `grep -rn MOCK-LISTINGS src` and delete each tagged line or block
-//      (src/env.ts and src/lib/stays/stays.ts).
-//   3. Run `pnpm lint && pnpm typecheck && pnpm test`.
-
 import { readString } from '#lib/api/json.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -39,7 +30,6 @@ interface Seed {
 }
 
 const SEEDS: readonly Seed[] = [
-	// West Coast
 	{
 		title: 'Cliffside Glass House',
 		city: 'Big Sur',
@@ -288,7 +278,6 @@ const SEEDS: readonly Seed[] = [
 		hue: 22,
 		amenities: ['wifi', 'parking', 'pets', 'hot_tub']
 	},
-	// Midwest
 	{
 		title: 'Lakeshore Greystone',
 		city: 'Chicago',
@@ -441,7 +430,6 @@ const SEEDS: readonly Seed[] = [
 		hue: 300,
 		amenities: ['wifi']
 	},
-	// East Coast
 	{
 		title: 'Brooklyn Brownstone Parlor Floor',
 		city: 'Brooklyn',
@@ -613,7 +601,6 @@ const SEEDS: readonly Seed[] = [
 		hue: 30,
 		amenities: ['wifi', 'pool', 'pets', 'parking']
 	},
-	// More places
 	{
 		title: 'Lakefront Lodge Suite',
 		city: 'Banff',

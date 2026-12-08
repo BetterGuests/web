@@ -45,8 +45,6 @@ function toFix(position: PositionLike): Fix {
 	return { lat: latitude, lon: longitude, accuracy, time: position.timestamp };
 }
 
-// One place that knows how to find the guest: a fast coarse read first, a sharper retry
-// when that fails, then a watch that refines the dot and follows it while the page is shown.
 export class Locator {
 	status: GeoStatus = 'idle';
 	fix: Fix | null = null;
@@ -154,7 +152,6 @@ export class Locator {
 				this.#changed();
 			},
 			(error) => {
-				// A slow or dropped reading is not worth telling the guest; losing permission is.
 				if (failureStatus(error.code) !== 'denied') return;
 				this.#tracking = false;
 				this.#stopWatch();

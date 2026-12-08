@@ -30,7 +30,6 @@ const limited = () =>
 		headers: { 'retry-after': '60', ...NO_STORE }
 	});
 
-/** Answers MCP JSON-RPC over Streamable HTTP, one stateless JSON answer per POST. */
 export const POST: RequestHandler = async ({ request, fetch, url, getClientAddress }) => {
 	const who = `mcp:${getClientAddress()}`;
 	if (!calls.allow(who)) return limited();
@@ -51,7 +50,6 @@ export const POST: RequestHandler = async ({ request, fetch, url, getClientAddre
 		return Response.json(rpcError(null, -32600, `Send 1 to ${MAX_BATCH} requests at once.`), {
 			status: 400
 		});
-	// Each message in a batch spends one of the caller's calls (the first was spent above).
 	for (let i = 1; i < batch.length; i++) if (!calls.allow(who)) return limited();
 
 	const ctx = context(fetch, url.origin);
@@ -70,7 +68,6 @@ export const POST: RequestHandler = async ({ request, fetch, url, getClientAddre
 	return Response.json(Array.isArray(body) ? answers : answers[0], { headers: NO_STORE });
 };
 
-/** There is no server-sent stream: this server only answers POSTs. */
 export const GET: RequestHandler = ({ url }) =>
 	new Response(
 		`Better Guests MCP server. Add ${url.origin}/api/mcp to Claude or ChatGPT as a connector; see ${url.origin}/ai.`,

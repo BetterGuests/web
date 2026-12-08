@@ -8,10 +8,6 @@
 		type SiteBarProps
 	} from '#lib/ui/siteBar.svelte.ts';
 
-	// Where a page wants the site bar. The bar itself is one persistent instance owned by
-	// the root layout; this slot hands it this page's props and adopts its element here,
-	// so page geometry is unchanged. The server (and the first hydration) render the bar
-	// inline, then swap to the persistent instance.
 	const props: SiteBarProps = $props();
 
 	let adopted = $state(siteBarReady());

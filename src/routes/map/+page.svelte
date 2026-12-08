@@ -154,8 +154,6 @@
 			? regionIds.has(stay.id)
 			: !where || placeFound || stay.location.toLowerCase().includes(where);
 
-	// The server decides which homes a place or map box holds
-	// (GET /api/v1/listings/search). The page only applies the filter chips.
 	const rawBbox = $derived(page.url.searchParams.get('bbox'));
 	const areaBox = $derived(parseBounds(rawBbox));
 	let result = $state<DestinationResult | null>(null);
@@ -250,7 +248,6 @@
 		});
 	});
 
-	// Coming back from a stay restores the list scroll, list size and tray.
 	snapshot<{ scroll: number; limit: number; stage: TrayStage }>({
 		id: 'map-results',
 		capture: () => ({ scroll: resultsEl?.scrollTop ?? 0, limit: resultsLimit, stage: trayStage }),
@@ -308,7 +305,6 @@
 	const staysLabel = $derived(`${listed.length} ${listed.length === 1 ? 'stay' : 'stays'}`);
 	let liveHeight = $state(800);
 	let frozenHeight = $state<number | null>(null);
-	// The mobile URL bar resizes innerHeight mid-gesture; hold it steady while the tray is pressed.
 	const viewportHeight = $derived(frozenHeight ?? liveHeight);
 	let viewportWidth = $state(1280);
 	let mapWidth = $state(0);
@@ -385,7 +381,6 @@
 		if (!pressed) return;
 		const delta = event.clientY - dragStartY;
 		if (dragTop === null) {
-			// A sideways swipe on a card's photos belongs to the photo carousel, not the tray.
 			if (pressedOnPhotos && Math.abs(event.clientX - dragStartX) > Math.abs(delta)) {
 				pressed = false;
 				frozenHeight = null;
@@ -400,7 +395,6 @@
 			trayEl?.setPointerCapture(event.pointerId);
 		}
 		dragSamples = [...dragSamples.slice(-7), { y: event.clientY, time: event.timeStamp }];
-		// Past the lowest stop the sheet keeps following the finger, but with growing resistance.
 		dragTop = Math.max(
 			stageTops.full,
 			resistedTop(dragStartTop + delta, stageTops.full, stageTops.closed, RUBBER_BAND_PX)
@@ -410,7 +404,6 @@
 		if (!pressed) return;
 		pressed = false;
 		if (dragTop !== null) {
-			// A flick carries on past the point the finger left; a slow drag settles on the nearest stop.
 			const velocity = releaseVelocity(dragSamples, event.timeStamp);
 			const next = stageAfterRelease(TRAY_ORDER, stageTops, {
 				start: trayStage,
@@ -495,7 +488,6 @@
 		framedFor = '';
 		movedByUser = false;
 		const target = params.size ? resolve(`/map?${params.toString()}`) : resolve('/map');
-		// A new place is a new history entry, so Back returns to the last search.
 		void goto(target, { replace: !params.get('where') });
 	}
 
@@ -516,7 +508,6 @@
 	function searchThisArea() {
 		const map = coetMap?.map;
 		if (!map) return;
-		// Only the part of the map the guest can see: not under the list or the bar.
 		const canvas = map.getCanvas();
 		const padding = mapPadding();
 		const corner = map.unproject([padding.left, padding.top]);
@@ -584,7 +575,6 @@
 	const previewStay = $derived(
 		preview ? [...stays, ...resultStays].find((stay) => stay.id === preview?.id) : undefined
 	);
-	// On a phone a tapped pin opens a card docked at the bottom, as the big map apps do.
 	let cardId = $state<string | null>(null);
 	let cardHeight = $state(0);
 	const cardStay = $derived(
@@ -637,7 +627,6 @@
 		spin?.release();
 	}
 
-	// Slide the map just enough that the pin stays visible above the card, never more.
 	async function revealPin(id: string) {
 		await tick();
 		await new Promise<void>((done) => {
@@ -747,8 +736,6 @@
 		return visible.map((stay) => ({ id: stay.id, ...stay.coords }));
 	}
 
-	// The zoom that pulls the most of the clump's own homes apart, centred on
-	// the clump: tapping a group opens that group, not whatever sits nearby.
 	function splitZoom(map: COETMap, group: Cluster) {
 		const center = { lat: group.lat, lon: group.lon };
 		const members = new Set(group.ids);
@@ -793,7 +780,6 @@
 				zoom,
 				bearing: 0,
 				pitch: 0,
-				// Longer for bigger dives, and a soft start and landing.
 				duration: Math.min(
 					CLUSTER_ZOOM_MAX_MS,
 					CLUSTER_ZOOM_MS + CLUSTER_ZOOM_MS_PER_LEVEL * Math.abs(zoom - map.map.getZoom())
@@ -877,8 +863,6 @@
 		if (!map) return;
 		recluster();
 		updateAreaIds();
-		// Re-group while the camera moves so clumps break apart as you zoom
-		// instead of all at once when it lands.
 		map.map.on('move', scheduleRecluster);
 		map.map.on('moveend', scheduleRecluster);
 		map.map.on('zoomend', scheduleRecluster);
@@ -896,7 +880,6 @@
 		const highlighted = new Set([hoveredId, selectedId]);
 		const map = coetMap;
 		if (!map) return;
-		// Search results can hold homes the first load did not: give each one a pin.
 		for (const stay of [...stays, ...resultStays]) {
 			if (pins[stay.id]) continue;
 			const pin = pinFor(stay);
@@ -910,7 +893,6 @@
 	});
 
 	function mapPadding() {
-		// Equal insets above and below keep the globe centred, as on the trips page; the sheet slides over it.
 		return {
 			left: 0,
 			top: narrow ? barHeight : 0,
@@ -972,7 +954,6 @@
 		pin.style.setProperty('--pin-i', String(Math.min(index, PIN_STAGGER_MAX)));
 		pin.textContent = stay.total === null ? stay.title : formatUsd(nightlyPrice(stay));
 		pin.setAttribute('aria-label', `${stay.title}, ${stay.location}`);
-		// A finger has no hover: the first tap opens the preview card, the second opens the stay.
 		pin.addEventListener('click', (event) => {
 			event.stopPropagation();
 			const touch = event instanceof PointerEvent && event.pointerType === 'touch';
@@ -1017,7 +998,6 @@
 			closeCard();
 			selectedId = null;
 			hoveredId = null;
-			// A click on the globe dives into that area, deep enough to pull the homes apart.
 			if (
 				event.originalEvent.target === instance.map.getCanvas() &&
 				instance.map.getZoom() <= SPIN_MAX_ZOOM
@@ -1073,12 +1053,10 @@
 		return dot;
 	}
 
-	// The accuracy ring is metres on the ground, so its size in pixels follows the zoom.
 	function drawAccuracy() {
 		const map = coetMap;
 		if (!map || !userDot || !dotFix) return;
 		const pixels = accuracyPixels(dotFix.accuracy, dotFix.lat, map.map.getZoom());
-		// Ease the ring when a sharper fix shrinks it, but track the zoom without lag.
 		userDot.classList.toggle('settling', !map.map.isMoving());
 		userDot.style.setProperty('--accuracy', `${Math.min(pixels, MAX_ACCURACY_PX).toFixed(1)}px`);
 	}
@@ -1221,7 +1199,6 @@
 		};
 	});
 
-	// Back from a stay keeps the map where the guest left it.
 	const restoredCamera = untrack(() => {
 		const [lat, lon, zoom] = (page.url.searchParams.get('map') ?? '').split(',').map(Number);
 		return [lat, lon, zoom].every((value) => Number.isFinite(value))
@@ -1301,7 +1278,6 @@
 		}
 	});
 
-	// Filters that are already on narrow the homes down: zoom to the ones nearby.
 	const filterSignature = $derived(JSON.stringify(filters));
 	let framedFilters = '';
 	$effect(() => {
@@ -1323,7 +1299,6 @@
 		});
 	});
 
-	// The camera aims at the middle of the map the guest can see, not under the list sheet.
 	function visibleCenterOffset(map: COETMap): [number, number] {
 		if (!narrow) return [0, 0];
 		const height = map.map.getCanvas().clientHeight;
@@ -1350,7 +1325,6 @@
 		map.cancelFlight();
 		const offset = visibleCenterOffset(map);
 		if (far) {
-			// A long way off: rise over the map and dive in, as a place search does.
 			map.map.flyTo({ ...target, offset, duration: LOCATE_FLY_SECONDS * 1000, essential: true });
 		} else {
 			map.map.easeTo({
@@ -1729,7 +1703,6 @@
 		height: 100dvh;
 		overflow: hidden;
 	}
-	/* No grey flash on tap and no double-tap-to-zoom delay: this should feel like an app. */
 	.page :global(button),
 	.page :global(a) {
 		-webkit-tap-highlight-color: transparent;
@@ -2609,7 +2582,6 @@
 		cursor: pointer;
 		-webkit-tap-highlight-color: transparent;
 		touch-action: manipulation;
-		/* Pins rise into place, nearest the top of the list first. */
 		animation: pin-in 280ms var(--ease-out) calc(var(--pin-i, 0) * 24ms) backwards;
 		transition:
 			scale 180ms var(--ease-out),
@@ -2635,7 +2607,6 @@
 			opacity 160ms var(--ease-in),
 			visibility 0s 160ms;
 	}
-	/* A home already opened this visit fades back, like Airbnb's greyed pins. */
 	:global(.pin.viewed) {
 		background: color-mix(in srgb, var(--bg-primary) 58%, var(--bg-card));
 	}
@@ -2652,7 +2623,6 @@
 		scale: 0.94;
 		transition-duration: var(--motion-press);
 	}
-	/* Each marker is its own layer: lift the whole marker, not just the pin inside it. */
 	:global(.marker-holder:has(> .pin:hover)),
 	:global(.marker-holder:has(> .pin.active)) {
 		z-index: 3;

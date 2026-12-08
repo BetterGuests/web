@@ -8,8 +8,6 @@ import {
 	type DestinationResult
 } from './destinationSearch.ts';
 
-// The shape GET /api/v1/listings/search returned for "Smokey Mountains" from the
-// local server on 1 December 2026 (one listing kept).
 const smokies = {
 	status: 'ok',
 	destination: {

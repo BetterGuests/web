@@ -89,8 +89,6 @@ export async function latestStatus(): Promise<IdSession> {
 	return parseSession(await api(`${BASE}/status`));
 }
 
-// submitSession sends the check. issuer is the state that issued a license
-// or state ID (required for those; see issuers.ts).
 export async function submitSession(id: string, issuer = '', skip = false): Promise<IdSession> {
 	return parseSession(await api(submitPath(BASE, id, issuer, skip), { method: 'POST' }));
 }
@@ -196,7 +194,6 @@ export interface ManualCheck {
 	requestedAt: string;
 }
 
-/** A New Hampshire or Rhode Island guest without a passport asks for a live video check. */
 export async function requestManualCheck(issuer: string): Promise<void> {
 	await api(`${BASE}/manual-check`, { method: 'POST', body: { issuer } });
 }

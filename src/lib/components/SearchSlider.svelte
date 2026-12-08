@@ -2,11 +2,8 @@
 	import type { SearchPanel as PanelName } from '#lib/stays/types.ts';
 
 	interface Props {
-		/** Tab or field buttons, keyed by section. All sections share one width. */
 		nodes: Partial<Record<PanelName, HTMLElement>>;
-		/** Section the highlight sits behind; null hides it. */
 		active: PanelName | null;
-		/** Vertical inset inside the positioned parent, in px. */
 		inset: number;
 	}
 
@@ -26,9 +23,6 @@
 			seen = false;
 			return;
 		}
-		// Only the offset animates (via the `translate` property). The width is
-		// identical for every section, so it changes only on resize and is never
-		// transitioned.
 		const measure = () => {
 			left = node.offsetLeft;
 			width = node.offsetWidth;

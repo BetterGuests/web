@@ -10,9 +10,7 @@ const COUNTED_PREFIX = 'bg.counted.';
 export function trackConversion(conversion: Conversion): void {
 	try {
 		window.visitors?.track(conversion);
-	} catch {
-		// One analytics provider failing must not stop the other.
-	}
+	} catch {}
 	try {
 		window.posthog?.capture(conversion);
 	} catch {

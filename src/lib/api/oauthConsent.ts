@@ -15,7 +15,6 @@ export async function describeConsent(request: ConsentRequest): Promise<ConsentC
 	};
 }
 
-/** Answers the request; returns where to send the guest next (back to the AI app). */
 export async function answerConsent(request: ConsentRequest, approve: boolean): Promise<string> {
 	const json = await api('/api/v1/oauth/consent', {
 		method: 'POST',

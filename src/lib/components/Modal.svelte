@@ -239,7 +239,6 @@
 </dialog>
 
 <style>
-	/* On html, not body: html has its own overflow-x, so a lock on body never reaches the page. */
 	:global(html:has(dialog.modal[open])) {
 		overflow: hidden;
 	}

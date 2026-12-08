@@ -19,7 +19,6 @@ function seeded(seed: number): () => number {
 	};
 }
 
-/** Two games joined by a pretend connection that delays, reorders and drops packets. */
 function playOnline(options: {
 	delay: number;
 	jitter: number;
@@ -53,7 +52,6 @@ function playOnline(options: {
 				mail.splice(i, 1);
 				games[me].receive(letter.packet);
 			}
-			// Stop pressing near the end, so both sides finish on the same buttons.
 			if (now > ticks - 200) pads[me] = emptyPad();
 			else if (random() < 0.15) pads[me] = unpackPad(Math.floor(random() * 128));
 			if (games[me].advance(pads[me]).waiting) waits++;

@@ -30,7 +30,6 @@
 	let samples: DragSample[] = [];
 	let swallowClick = false;
 
-	// Slides up from below the screen, and leaves from wherever a swipe dropped it.
 	function slide(entering: boolean) {
 		return (node: HTMLElement): TransitionConfig => {
 			const travel = node.offsetHeight + OFFSCREEN_GAP;
@@ -66,7 +65,6 @@
 			(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
 		}
 		samples = [...samples.slice(-7), { y: event.clientY, time: event.timeStamp }];
-		// Pulling down follows the finger; pulling up stretches and pulls back.
 		dragY = deltaY >= 0 ? deltaY : -resistedTop(-deltaY, 0, 0, PULL_UP_LIMIT);
 	}
 

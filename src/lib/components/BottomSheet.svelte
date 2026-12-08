@@ -43,7 +43,6 @@
 	let dragStartY = 0;
 	let dragStartTop = 0;
 
-	// The mobile URL bar resizes innerHeight mid-gesture; hold the height steady while pressed.
 	const viewportHeight = $derived(frozenHeight ?? liveHeight);
 	const stageTops = $derived(sheetTops({ viewportHeight, fullTop, bottomInset, peekHeight }));
 	const top = $derived(dragTop ?? stageTops[stage]);
@@ -54,7 +53,6 @@
 		tops = stageTops;
 	});
 
-	// A resize repositions the sheet; it should jump, not glide.
 	$effect(() => {
 		dependOn(liveHeight, fullTop, bottomInset);
 		snapping = true;
@@ -192,7 +190,6 @@
 		translate: 0 var(--sheet-offset);
 		transition: translate 320ms var(--bg-card-ease);
 	}
-	/* Promote to its own layer only while being dragged; the transition promotes it during snaps. */
 	.sheet.dragging {
 		will-change: translate;
 	}

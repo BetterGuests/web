@@ -76,7 +76,6 @@
 		busy = true;
 		problem = '';
 		try {
-			// Throw the paper plane only once it has really gone through.
 			await sendThenFly(
 				() => sendReport(draft),
 				flyDart,

@@ -1,6 +1,3 @@
-// Pure helpers for progressive verification (no app imports, so they can be
-// unit-tested directly).
-
 export interface TrustStatus {
 	readonly phoneVerified: boolean;
 	readonly agreementAccepted: boolean;

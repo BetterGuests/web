@@ -1,10 +1,3 @@
-/*
- * The paper plane behind DartSendButton: the fold, the throw and the timeline.
- * Ported from "Dart, Paper Plane Send Button", a free piece by Code and Chill
- * (https://codeandchill.store/components/dart). Sizes are in button widths,
- * x right, y down, origin at the button's centre; times are ms from the press.
- */
-
 const D = Math.PI / 180;
 export const A = 134 / 334;
 const RAD = 20 / 334;

@@ -210,9 +210,7 @@ async function bitmapOf(image: HTMLImageElement): Promise<HTMLImageElement | Ima
 		probe.drawImage(image, 0, 0, 1, 1);
 		probe.getImageData(0, 0, 1, 1);
 		return image;
-	} catch {
-		// Cross-origin without CORS headers: try a CORS fetch, which the cache usually serves.
-	}
+	} catch {}
 	try {
 		const response = await fetch(image.currentSrc || image.src, { mode: 'cors' });
 		return await createImageBitmap(await response.blob());
@@ -316,7 +314,6 @@ async function pop(bubble: HTMLElement): Promise<void> {
 export interface SnapOptions {
 	readonly ondissolve?: (seconds: number) => void;
 	readonly onsweep?: (milliseconds: number) => void;
-	/** Dust the element's photos in their own colors instead of one flat surface color. */
 	readonly photos?: boolean;
 }
 

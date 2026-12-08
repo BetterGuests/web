@@ -85,8 +85,6 @@ const route: Handle = async ({ event, resolve }) => {
 		if (!isOpenAbroad(event.url.pathname)) redirect(307, WAITLIST_PATH);
 	} else if (event.locals.locked) {
 		const { pathname } = event.url;
-		// AI assistants can't type the early-access password, so tell them plainly
-		// instead of sending them to a page they can't use.
 		if (pathname === MCP_PATH) return earlyAccessForAgents();
 		if (!isOpenWhileLocked(pathname) && !isShareableWhileLocked(pathname))
 			redirect(307, EARLY_ACCESS_PATH);

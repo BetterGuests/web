@@ -3,7 +3,6 @@
 	import Wordmark from '#lib/components/Wordmark.svelte';
 
 	interface Props {
-		/** The hole the live game shows through. */
 		screen?: HTMLElement;
 		button?: HTMLButtonElement;
 		disabled?: boolean;
@@ -137,7 +136,6 @@
 		mix-blend-mode: overlay;
 		opacity: 0.3;
 	}
-	/* Percentages of the 420 by 640 drawing. */
 	.marquee {
 		position: absolute;
 		top: 3.75%;

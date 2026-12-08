@@ -11,10 +11,6 @@ import {
 
 const NOT_FOUND = 404;
 
-/**
- * Runs a search on the server. Resolves to null when the server is older than
- * destination search, so the page can keep its previous behaviour.
- */
 export async function searchDestination(
 	request: SearchRequest,
 	signal: AbortSignal

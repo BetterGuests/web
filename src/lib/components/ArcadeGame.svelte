@@ -5,9 +5,7 @@
 	import type { Pad } from '#lib/arcade/rules.ts';
 
 	interface Props {
-		/** Starts inside the 404 page's arcade cabinet, which moves this layer around. */
 		docked?: boolean;
-		/** Taking up the whole window. */
 		full?: boolean;
 		onloaded?: (ok: boolean) => void;
 		onexit?: () => void;
@@ -15,7 +13,6 @@
 
 	let { docked = false, full = true, onloaded, onexit }: Props = $props();
 
-	/** How far from the middle of the pad a thumb must be, as a share of its size. */
 	const DEAD_ZONE = 0.14;
 	const NOTHING: Pad = {
 		left: false,
@@ -45,7 +42,6 @@
 		const watcher = new ResizeObserver(() => game?.resize());
 
 		async function load() {
-			// Only people who land here download the game.
 			const { startGame } = await import('#lib/arcade/game.ts');
 			const started = await startGame(canvas, {
 				docked,
@@ -69,7 +65,6 @@
 		}
 
 		load().catch(() => {
-			// Without the game, the plain message stays on screen.
 			onloaded?.(false);
 		});
 		return () => {
@@ -230,7 +225,6 @@
 		z-index: 1000;
 		pointer-events: auto;
 	}
-	/* Nothing to show through the cabinet's screen until the game has loaded. */
 	.docked:not(.ready) {
 		visibility: hidden;
 	}
@@ -240,7 +234,6 @@
 	.docked:not(.full) .corner {
 		opacity: 0;
 	}
-	/* The curve of the old tube, which clears as you pass through it. */
 	.glass {
 		position: absolute;
 		inset: 0;
@@ -255,7 +248,6 @@
 	:global(html:has(.arcade.full)) {
 		scrollbar-gutter: auto;
 	}
-	/* The tab bar would sit on top of the game's buttons. */
 	:global(body:has(.arcade.full) .dock) {
 		display: none;
 	}
@@ -266,7 +258,6 @@
 		opacity: 0;
 		pointer-events: none;
 	}
-	/* Keep the cookie notice off the title and the scores. */
 	:global(body:has(.arcade.full:not(.docked)) .toast[aria-label='Cookie choices']) {
 		bottom: calc(16px + env(safe-area-inset-bottom));
 	}
@@ -297,7 +288,6 @@
 		padding: 24px;
 		text-align: center;
 	}
-	/* Once the game is up it says this itself; keep the words for screen readers. */
 	.ready .copy {
 		inset: auto;
 		width: 1px;
@@ -441,7 +431,6 @@
 		filter: brightness(1.25);
 		translate: 0 4px;
 	}
-	/* Sideways phones: the buttons float over the corners, only during a fight. */
 	@media (pointer: coarse) and (orientation: landscape) {
 		.controls {
 			position: absolute;

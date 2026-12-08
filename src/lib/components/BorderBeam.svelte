@@ -1,12 +1,4 @@
 <script lang="ts">
-	/**
-	 * A band of colour that travels along the bottom edge of its parent.
-	 * Ported to Svelte from border-beam 1.4.1 (the "line" size, colorful, light theme)
-	 * by Jakub Antalik, MIT licence: https://github.com/Jakubantalik/Libraries.dev
-	 * Layer opacities are raised from the original so it shows on our search pill.
-	 *
-	 * The parent needs `position: relative`, a 1px border and its own border radius.
-	 */
 </script>
 
 <span class="beam" aria-hidden="true"><span class="bloom"></span></span>
@@ -64,7 +56,6 @@
 		inset: -1px;
 		overflow: hidden;
 		border-radius: inherit;
-		/* keep the colour to the bottom of the pill */
 		-webkit-mask-image: linear-gradient(to top, #000 25%, transparent 55%);
 		mask-image: linear-gradient(to top, #000 25%, transparent 55%);
 		pointer-events: none;

@@ -6,7 +6,6 @@ const FORBIDDEN = 403;
 const NOT_FOUND = 404;
 const CONFLICT = 409;
 const TOO_MANY_REQUESTS = 429;
-/** A connection description is usually under 2 KB. */
 const MAX_LENGTH = 12_000;
 
 const isDescription = (value: unknown): value is string =>
