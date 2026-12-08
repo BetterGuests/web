@@ -1467,6 +1467,9 @@
 			overscroll-behavior: auto;
 		}
 	}
+	:global(:root[data-keyboard-open]) .screen {
+		min-height: 0;
+	}
 	:global(:root[data-keyboard-open]) .scroll {
 		overflow-y: auto;
 		overscroll-behavior: contain;
