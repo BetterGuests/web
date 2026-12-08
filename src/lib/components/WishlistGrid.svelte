@@ -8,8 +8,6 @@
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import CreateCard from '#lib/components/CreateCard.svelte';
-	import SelectionControls from '#lib/components/SelectionControls.svelte';
-	import SelectMark from '#lib/components/SelectMark.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import {
@@ -23,7 +21,6 @@
 	} from '#lib/stays/wishlists.svelte.ts';
 	import { dustAway } from '#lib/ui/dustAway.ts';
 	import { armSandSound } from '#lib/ui/sandSound.ts';
-	import { toggleAll, toggleOne } from '#lib/ui/selection.ts';
 	import { showToast } from '#lib/ui/toast.svelte.ts';
 
 	const COLLAGE_MIN_PHOTOS = 4;
@@ -50,35 +47,23 @@
 	const clean = $derived(cleanWishlistName(name));
 	const error = $derived(attempted && !clean ? 'Give your wishlist a name' : undefined);
 
-	let selecting = $state(false);
 	let editing = $state(false);
-	let selected = $state<string[]>([]);
-	let doomed = $state<string[]>([]);
+	let doomed = $state('');
 	let grid = $state<HTMLElement>();
 	let confirming = $state(false);
 	let renaming = $state('');
 	let renameOpen = $state(false);
 	let newName = $state('');
 	let renameSource = $state.raw<HTMLElement>();
-	const ids = $derived(wishlists.items.map((list) => list.id));
 	const cleanNew = $derived(cleanWishlistName(newName));
-	const doomedTitle = $derived(doomed.length === 1 ? 'Delete wishlist?' : 'Delete wishlists?');
 
-	function ask(targets: string[]) {
-		doomed = targets;
+	function ask(listId: string) {
+		doomed = listId;
 		confirming = true;
-	}
-
-	function toggleSelecting() {
-		selecting = !selecting;
-		editing = false;
-		selected = [];
 	}
 
 	function toggleEditing() {
 		editing = !editing;
-		selecting = false;
-		selected = [];
 	}
 
 	function openRename(list: Wishlist) {
@@ -97,31 +82,19 @@
 	}
 
 	async function destroy() {
-		const targets = doomed;
-		const count = targets.length;
-		const image = targets
-			.map((listId) => wishlists.items.find((list) => list.id === listId))
-			.flatMap((list) => (list ? coverOf(list) : []))[0];
-		doomed = [];
-		selected = [];
-		selecting = false;
+		const target = doomed;
+		const list = wishlists.items.find((entry) => entry.id === target);
+		const image = list && coverOf(list)[0];
+		doomed = '';
 		editing = false;
 		confirming = false;
-		const cards = [...(grid?.querySelectorAll<HTMLElement>('[data-list-id]') ?? [])].filter(
-			(card) => targets.includes(card.dataset.listId ?? '')
-		);
+		const card = grid?.querySelector<HTMLElement>(`[data-list-id="${CSS.escape(target)}"]`);
 		const commit = async () => {
-			const undos = targets.map((listId) => deleteWishlist(listId)).reverse();
-			showToast(count === 1 ? 'Wishlist deleted' : `${count} wishlists deleted`, {
-				tone: 'info',
-				image,
-				undo: () => {
-					for (const undo of undos) undo();
-				}
-			});
+			const undo = deleteWishlist(target);
+			showToast('Wishlist deleted', { tone: 'info', image, undo });
 			await tick();
 		};
-		if (grid && cards.length) await dustAway(cards, grid, commit);
+		if (grid && card) await dustAway([card], grid, commit);
 		else await commit();
 	}
 
@@ -151,27 +124,9 @@
 		{@render heading()}
 		{#if !busy && wishlists.items.length > 0}
 			<div class="actions">
-				{#if editing}
-					<Button variant="secondary" size="sm" aria-pressed="true" onclick={toggleEditing}>
-						Done
-					</Button>
-				{:else}
-					<SelectionControls
-						active={selecting}
-						count={selected.length}
-						total={wishlists.items.length}
-						ontoggle={toggleSelecting}
-						onall={() => (selected = toggleAll(selected, ids))}
-						ondelete={() => {
-							ask([...selected]);
-						}}
-					/>
-					{#if !selecting}
-						<Button variant="secondary" size="sm" aria-pressed="false" onclick={toggleEditing}>
-							Edit
-						</Button>
-					{/if}
-				{/if}
+				<Button variant="secondary" size="sm" aria-pressed={editing} onclick={toggleEditing}>
+					{editing ? 'Done' : 'Edit'}
+				</Button>
 			</div>
 		{/if}
 	</header>
@@ -194,7 +149,7 @@
 		<ul class="grid" bind:this={grid}>
 			{#each wishlists.items as list (list.id)}
 				{@const cover = coverOf(list)}
-				<li class="card" class:jiggle={selecting || editing} data-list-id={list.id}>
+				<li class="card" class:jiggle={editing} data-list-id={list.id}>
 					<svelte:element
 						this={editing ? 'button' : 'a'}
 						class="list"
@@ -220,20 +175,14 @@
 						<span class="name">{list.name}</span>
 						<span class="count">{list.stayIds.length} saved</span>
 					</svelte:element>
-					{#if selecting}
-						<SelectMark
-							label={list.name}
-							selected={selected.includes(list.id)}
-							onclick={() => (selected = toggleOne(selected, list.id))}
-						/>
-					{:else if editing}
+					{#if editing}
 						<div class="menu-spot">
 							<button
 								type="button"
 								class="remove"
 								aria-label={`Delete ${list.name}`}
 								onclick={() => {
-									ask([list.id]);
+									ask(list.id);
 								}}
 							>
 								<Icon name="close" size={18} />
@@ -248,7 +197,7 @@
 									openRename(list);
 								}}
 								ondelete={() => {
-									ask([list.id]);
+									ask(list.id);
 								}}
 							/>
 						</div>
@@ -264,7 +213,7 @@
 
 <ConfirmDelete
 	bind:open={confirming}
-	title={doomedTitle}
+	title="Delete wishlist?"
 	message="This cannot be undone. Saved stays are not deleted."
 	onconfirm={destroy}
 />
