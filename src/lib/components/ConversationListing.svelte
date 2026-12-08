@@ -269,7 +269,6 @@
 		color: var(--bg-ink);
 		font-weight: 600;
 	}
-	header button:focus-visible,
 	.place:focus-visible,
 	.trip:focus-visible {
 		outline: 2px solid var(--bg-focus);

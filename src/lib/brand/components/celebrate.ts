@@ -1,9 +1,4 @@
-import type {
-	ConfettiOptions,
-	FireworksOptions,
-	MoneyRainOptions,
-	Point
-} from './celebrateTypes.ts';
+import type { ConfettiOptions, FireworksOptions, Point } from './celebrateTypes.ts';
 
 export const CONFETTI_PALETTE: readonly string[] = [
 	'#EA580C',
@@ -14,25 +9,9 @@ export const CONFETTI_PALETTE: readonly string[] = [
 	'#D9D1C4'
 ];
 const FIREWORK_PALETTE: readonly string[] = ['#EA580C', '#0071E3', '#6B5634', '#1F1B16', '#EADFCB'];
-const MONEY: Readonly<
-	Record<'bill' | 'billInk' | 'billEdge' | 'coin' | 'coinRim' | 'coinInk', string>
-> = {
-	bill: '#DCFCE7',
-	billInk: '#15803D',
-	billEdge: '#22C55E',
-	coin: '#EADFCB',
-	coinRim: '#C9B48E',
-	coinInk: '#6B5634'
-};
-
 const MAX_DELTA_SECONDS = 1 / 30;
 const FADE_FRACTION = 0.35;
-const MONEY_DIE_BELOW_PX = 60;
 const MAX_PIXEL_RATIO = 2;
-const CONTAINED_BILLS = 22;
-const CONTAINED_COINS = 12;
-const SPRITE_SCALE = 3;
-
 interface ParticleBase {
 	x: number;
 	y: number;
@@ -70,22 +49,7 @@ interface RocketParticle extends ParticleBase {
 	palette: readonly string[];
 }
 
-type MoneyKind = 'bill' | 'coin';
-
-interface MoneyParticle extends ParticleBase {
-	kind: MoneyKind;
-	rotation: number;
-	baseRotation: number;
-	rock: number;
-	rockRate: number;
-	sway: number;
-	swayRate: number;
-	phase: number;
-	flip: number;
-	flipSpeed: number;
-}
-
-type Particle = ConfettiParticle | SparkParticle | RocketParticle | MoneyParticle;
+type Particle = ConfettiParticle | SparkParticle | RocketParticle;
 
 let particles: Particle[] = [];
 let canvas: HTMLCanvasElement | null = null;
@@ -106,10 +70,6 @@ export function prefersReducedMotion(): boolean {
 const random = (min: number, max: number): number => min + Math.random() * (max - min);
 const pick = (list: readonly string[]): string =>
 	list[Math.floor(Math.random() * list.length)] ?? '';
-
-function isMoney(particle: Particle): particle is MoneyParticle {
-	return particle.kind === 'bill' || particle.kind === 'coin';
-}
 
 function resize(): void {
 	if (!canvas || !ctx) return;
@@ -208,100 +168,6 @@ function drawRocket(c: CanvasRenderingContext2D, p: RocketParticle): void {
 	c.stroke();
 }
 
-const BILL_W = 56;
-const BILL_H = 28;
-const COIN = 22;
-const sprites: Partial<Record<MoneyKind, HTMLCanvasElement>> = {};
-
-function drawBillSprite(g: CanvasRenderingContext2D, w: number, h: number): void {
-	g.fillStyle = MONEY.bill;
-	g.beginPath();
-	g.roundRect(0, 0, w, h, 3);
-	g.fill();
-	g.strokeStyle = MONEY.billEdge;
-	g.lineWidth = 1;
-	g.beginPath();
-	g.roundRect(0.5, 0.5, w - 1, h - 1, 3);
-	g.stroke();
-	g.strokeStyle = MONEY.billInk;
-	g.lineWidth = 0.8;
-	g.beginPath();
-	g.roundRect(3, 3, w - 6, h - 6, 2);
-	g.stroke();
-	g.beginPath();
-	g.arc(w / 2, h / 2, 7.5, 0, Math.PI * 2);
-	g.stroke();
-	g.fillStyle = MONEY.billInk;
-	const corners: Point[] = [
-		{ x: 7, y: 7 },
-		{ x: w - 7, y: 7 },
-		{ x: 7, y: h - 7 },
-		{ x: w - 7, y: h - 7 }
-	];
-	for (const { x, y } of corners) {
-		g.beginPath();
-		g.arc(x, y, 2, 0, Math.PI * 2);
-		g.fill();
-	}
-	g.font = "400 13px 'Newsreader', Georgia, serif";
-	g.textAlign = 'center';
-	g.textBaseline = 'middle';
-	g.fillText('$', w / 2, h / 2 + 0.5);
-}
-
-function drawCoinSprite(g: CanvasRenderingContext2D, w: number, h: number): void {
-	g.fillStyle = MONEY.coinRim;
-	g.beginPath();
-	g.arc(w / 2, h / 2, w / 2, 0, Math.PI * 2);
-	g.fill();
-	g.fillStyle = MONEY.coin;
-	g.beginPath();
-	g.arc(w / 2, h / 2, w / 2 - 2, 0, Math.PI * 2);
-	g.fill();
-	g.fillStyle = MONEY.coinInk;
-	g.font = "400 13px 'Newsreader', Georgia, serif";
-	g.textAlign = 'center';
-	g.textBaseline = 'middle';
-	g.fillText('$', w / 2, h / 2 + 0.5);
-}
-
-function sprite(kind: MoneyKind): HTMLCanvasElement {
-	const cached = sprites[kind];
-	if (cached) return cached;
-	const w = kind === 'bill' ? BILL_W : COIN;
-	const h = kind === 'bill' ? BILL_H : COIN;
-	const c = document.createElement('canvas');
-	c.width = w * SPRITE_SCALE;
-	c.height = h * SPRITE_SCALE;
-	const g = c.getContext('2d');
-	if (!g) return c;
-	g.scale(SPRITE_SCALE, SPRITE_SCALE);
-	if (kind === 'bill') drawBillSprite(g, w, h);
-	else drawCoinSprite(g, w, h);
-	sprites[kind] = c;
-	return c;
-}
-
-function drawMoney(c: CanvasRenderingContext2D, p: MoneyParticle): void {
-	const img = sprite(p.kind);
-	const w = p.kind === 'bill' ? BILL_W : COIN;
-	const h = p.kind === 'bill' ? BILL_H : COIN;
-	c.save();
-	c.translate(p.x, p.y);
-	c.rotate(p.rotation);
-	const flip = Math.cos(p.flip);
-	if (p.kind === 'bill') c.scale(1, Math.max(Math.abs(flip), 0.08) * Math.sign(flip || 1));
-	else c.scale(Math.max(Math.abs(flip), 0.12), 1);
-	c.drawImage(img, -w / 2, -h / 2, w, h);
-	c.restore();
-}
-
-function updateMoney(p: MoneyParticle, dt: number): void {
-	p.x += Math.sin(p.age * p.swayRate + p.phase) * p.sway * dt;
-	p.rotation = p.baseRotation + Math.sin(p.age * p.rockRate + p.phase) * p.rock;
-	p.flip += p.flipSpeed * dt;
-}
-
 function drawParticle(c: CanvasRenderingContext2D, p: Particle, alpha: number): void {
 	switch (p.kind) {
 		case 'confetti':
@@ -313,16 +179,11 @@ function drawParticle(c: CanvasRenderingContext2D, p: Particle, alpha: number): 
 		case 'rocket':
 			drawRocket(c, p);
 			break;
-		case 'bill':
-		case 'coin':
-			drawMoney(c, p);
-			break;
 	}
 }
 
 function updateParticle(p: Particle, dt: number): void {
 	if (p.kind === 'confetti') updateConfetti(p, dt);
-	else if (p.kind === 'bill' || p.kind === 'coin') updateMoney(p, dt);
 }
 
 function spawn(batch: Particle[]): void {
@@ -382,14 +243,13 @@ function tick(now: number): void {
 	const alive: Particle[] = [];
 	for (const p of current) {
 		p.age += dt;
-		const fell = isMoney(p) && p.y > height + MONEY_DIE_BELOW_PX;
-		if (p.age >= p.life || fell) {
+		if (p.age >= p.life) {
 			if (p.kind === 'rocket') explode(p);
 			continue;
 		}
 		advance(p, dt);
 		const remaining = 1 - p.age / p.life;
-		const alpha = isMoney(p) ? 1 : Math.min(1, remaining / FADE_FRACTION);
+		const alpha = Math.min(1, remaining / FADE_FRACTION);
 		drawParticle(ctx, p, alpha);
 		alive.push(p);
 	}
@@ -504,98 +364,4 @@ export function fireworks(options: FireworksOptions = {}): Promise<void> {
 		timers.push(timer);
 	}
 	return finished();
-}
-
-function moneyBatch(
-	areaWidth: number,
-	areaHeight: number,
-	bills: number,
-	coins: number
-): MoneyParticle[] {
-	return Array.from({ length: bills + coins }, (_, i) => {
-		const kind: MoneyKind = i < bills ? 'bill' : 'coin';
-		const lane = ((i * 0.618) % 1) * areaWidth;
-		return {
-			kind,
-			x: lane + random(-20, 20),
-			y: -40 - random(0, areaHeight * 0.9),
-			vx: 0,
-			vy: random(40, 120),
-			age: 0,
-			life: 30,
-			color: '',
-			drag: kind === 'bill' ? 1.1 : 0.8,
-			gravity: kind === 'bill' ? 260 : 320,
-			rotation: 0,
-			baseRotation: random(-0.6, 0.6),
-			rock: kind === 'bill' ? random(0.25, 0.5) : random(0.1, 0.2),
-			rockRate: random(1.5, 2.6),
-			sway: kind === 'bill' ? random(40, 90) : random(15, 35),
-			swayRate: random(1.2, 2.2),
-			phase: random(0, Math.PI * 2),
-			flip: random(0, Math.PI * 2),
-			flipSpeed: kind === 'bill' ? random(2, 4.5) : random(5, 9)
-		};
-	});
-}
-
-export function moneyRain(options: MoneyRainOptions = {}): Promise<void> {
-	if (prefersReducedMotion()) return Promise.resolve();
-	const { bills = 34, coins = 16 } = options;
-	ensureCanvas();
-	spawn(moneyBatch(width, height, bills, coins));
-	return finished();
-}
-
-export function moneyRainInside(host: HTMLElement, onEnd: () => void): () => void {
-	const layer = document.createElement('canvas');
-	const g = prefersReducedMotion() ? null : layer.getContext('2d');
-	if (!g) {
-		onEnd();
-		return () => undefined;
-	}
-	const areaWidth = host.clientWidth;
-	const areaHeight = host.clientHeight;
-	const dpr = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
-	layer.width = Math.round(areaWidth * dpr);
-	layer.height = Math.round(areaHeight * dpr);
-	g.setTransform(dpr, 0, 0, dpr, 0, 0);
-	layer.setAttribute('aria-hidden', 'true');
-	Object.assign(layer.style, {
-		position: 'absolute',
-		top: '0',
-		left: '0',
-		width: `${areaWidth}px`,
-		height: `${areaHeight}px`,
-		pointerEvents: 'none',
-		zIndex: '1'
-	});
-	host.appendChild(layer);
-
-	let falling = moneyBatch(areaWidth, areaHeight, CONTAINED_BILLS, CONTAINED_COINS);
-	let request = 0;
-	let previous = performance.now();
-	const stop = (): void => {
-		cancelAnimationFrame(request);
-		layer.remove();
-	};
-	const step = (now: number): void => {
-		const dt = Math.min((now - previous) / 1000, MAX_DELTA_SECONDS);
-		previous = now;
-		g.clearRect(0, 0, areaWidth, areaHeight);
-		falling = falling.filter((p) => p.y <= areaHeight + MONEY_DIE_BELOW_PX);
-		for (const p of falling) {
-			p.age += dt;
-			advance(p, dt);
-			drawMoney(g, p);
-		}
-		if (falling.length > 0) {
-			request = requestAnimationFrame(step);
-			return;
-		}
-		stop();
-		onEnd();
-	};
-	request = requestAnimationFrame(step);
-	return stop;
 }

@@ -675,9 +675,6 @@
 		width: 52px;
 		padding: 0;
 	}
-	a.round {
-		text-decoration: none;
-	}
 	.share-label {
 		display: none;
 	}

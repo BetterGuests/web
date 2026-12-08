@@ -112,5 +112,3 @@ export function createSound() {
 		}
 	};
 }
-
-export type Sound = ReturnType<typeof createSound>;

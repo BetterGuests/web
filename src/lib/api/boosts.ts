@@ -6,7 +6,7 @@ import {
 	type BoostOverview
 } from '#lib/api/boostParsing.ts';
 
-export type { Boost, BoostOverview, BoostTier, Placement } from '#lib/api/boostParsing.ts';
+export type { Boost, BoostOverview, BoostTier } from '#lib/api/boostParsing.ts';
 
 const boostPath = (listingId: string) =>
 	`/api/v1/hosting/listings/${encodeURIComponent(listingId)}/boost`;

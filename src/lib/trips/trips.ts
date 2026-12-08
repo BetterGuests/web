@@ -10,16 +10,6 @@ export const REVIEW_CATEGORIES: readonly { key: CategoryKey; label: string }[] =
 	{ key: 'location', label: 'Location' }
 ];
 
-export const US_TIME_ZONES: readonly { value: string; label: string }[] = [
-	{ value: 'America/New_York', label: 'Eastern' },
-	{ value: 'America/Chicago', label: 'Central' },
-	{ value: 'America/Denver', label: 'Mountain' },
-	{ value: 'America/Phoenix', label: 'Arizona' },
-	{ value: 'America/Los_Angeles', label: 'Pacific' },
-	{ value: 'America/Anchorage', label: 'Alaska' },
-	{ value: 'Pacific/Honolulu', label: 'Hawaii' }
-];
-
 type Trip = Pick<BookingDetail, 'status' | 'startsOn' | 'endsOn' | 'role'>;
 
 const OPEN_STATUSES: readonly BookingDetail['status'][] = ['requested', 'confirmed'];

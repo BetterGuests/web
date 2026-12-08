@@ -61,14 +61,6 @@ export function shiftMonth({ year, index }: Month, by: number): Month {
 	return { year: moved.getUTCFullYear(), index: moved.getUTCMonth() };
 }
 
-export function monthTitle({ year, index }: Month): string {
-	return new Date(Date.UTC(year, index, 1)).toLocaleDateString('en-US', {
-		month: 'long',
-		year: 'numeric',
-		timeZone: 'UTC'
-	});
-}
-
 export function leadingBlanks({ year, index }: Month): number {
 	return new Date(Date.UTC(year, index, 1)).getUTCDay();
 }

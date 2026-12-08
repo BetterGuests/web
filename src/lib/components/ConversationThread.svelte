@@ -2055,7 +2055,6 @@
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.pace,
-		.viewport .pace,
 		.arriving,
 		.gone,
 		.empty img,
