@@ -15,6 +15,7 @@ import {
 } from './autoCapture.ts';
 
 const SIZE = { width: 320, height: 208 };
+const SELFIE = { width: 320, height: 427 };
 const TABLE = 70;
 const CARD = 180;
 
@@ -97,10 +98,48 @@ void test('a card has to stay still before it counts as steady', () => {
 	);
 });
 
-void test('any interruption starts the steady count again', () => {
+void test('losing the subject starts the steady count again, a wobble only costs a little', () => {
 	assert.equal(steadyCount(3, 'steady'), 4);
-	assert.equal(steadyCount(3, 'moving'), 0);
+	assert.equal(steadyCount(3, 'moving'), 2);
+	assert.equal(steadyCount(0, 'moving'), 0);
 	assert.equal(steadyCount(3, 'searching'), 0);
+	assert.equal(steadyCount(3, 'dark'), 0);
+});
+
+void test('a card sitting a little inside the frame is still found', () => {
+	const guide = sampleGuide(SIZE);
+	assert.ok(cardInFrame(card({ grow: 0.9 }), guide));
+	assert.ok(cardInFrame(card({ grow: 0.82 }), guide));
+	assert.ok(cardInFrame(card({ grow: 0.82, tilt: 0.06, shift: 5 }), guide));
+	assert.ok(cardInFrame(card({ grow: 1.04 }), guide));
+});
+
+void test('a card that spills well past the frame is not accepted', () => {
+	assert.ok(!cardInFrame(card({ grow: 1.3 }), sampleGuide(SIZE)));
+});
+
+function noisy(frame: Frame, amount: number, seed: number): Frame {
+	let state = seed;
+	const next = () => {
+		state = (state * 1664525 + 1013904223) >>> 0;
+		return state / 4294967296 - 0.5;
+	};
+	return { ...frame, luma: frame.luma.map((value) => value + Math.round(next() * amount * 2)) };
+}
+
+void test('camera noise on a held-still card does not read as movement', () => {
+	const base = card();
+	assert.equal(sighting(noisy(base, 12, 1), noisy(base, 12, 2), 'card'), 'steady');
+	const face = picture(
+		(x, y) => ((Math.floor(x / 24) + Math.floor(y / 24)) % 2 ? 190 : 100),
+		SELFIE
+	);
+	assert.equal(sighting(noisy(face, 12, 3), noisy(face, 12, 4), 'selfie'), 'steady');
+});
+
+void test('a small hand wobble is steady, a real move is not', () => {
+	assert.equal(sighting(card(), card({ shift: 1 }), 'card'), 'steady');
+	assert.equal(sighting(card(), card({ shift: 8 }), 'card'), 'moving');
 });
 
 void test('the finished photo is held to the server’s blur, glare and darkness limits', () => {
@@ -110,8 +149,6 @@ void test('the finished photo is held to the server’s blur, glare and darkness
 	assert.deepEqual(photoProblems(picture(() => 255)), ['blurry', 'glare']);
 	assert.deepEqual(photoProblems(picture(() => 30)), ['blurry', 'too_dark']);
 });
-
-const SELFIE = { width: 320, height: 427 };
 
 void test('a selfie needs something in the outline, not a blank wall', () => {
 	const guide = sampleGuide(SELFIE);
