@@ -1,18 +1,6 @@
 export type NavigationType = 'link' | 'goto' | 'popstate' | 'form' | 'enter' | 'leave';
 
-export type SheetKind = 'grow' | 'rise' | 'drop';
-
-export interface Box {
-	readonly top: number;
-	readonly right: number;
-	readonly bottom: number;
-	readonly left: number;
-}
-
-export interface Viewport {
-	readonly width: number;
-	readonly height: number;
-}
+export type SheetKind = 'rise' | 'drop';
 
 export interface SheetStep {
 	readonly layer: 'old' | 'new';
@@ -29,7 +17,6 @@ const OPEN_MS = 460;
 const CLOSE_MS = 300;
 const OPEN_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const CLOSE_EASING = 'cubic-bezier(0.4, 0, 1, 1)';
-const SETTLE_LIFT_PX = 32;
 const UNDERLAY_SCALE = 0.96;
 const UNDERLAY_BRIGHTNESS = 0.8;
 
@@ -40,13 +27,8 @@ interface Route {
 	readonly narrow: boolean;
 }
 
-/**
- * Which sheet motion a navigation gets, if any. A listing grows out of whatever was clicked and
- * a conversation rises from the bottom on narrow screens. Going back from either one drops the
- * sheet away again.
- */
 export function sheetKind({ from, to, type, narrow }: Route): SheetKind | undefined {
-	if (STAY.test(to) && !STAY.test(from)) return 'grow';
+	if (STAY.test(to) && !STAY.test(from)) return 'rise';
 	if (STAY.test(from) && !STAY.test(to) && type === 'popstate') return 'drop';
 	if (!narrow) return undefined;
 	if (CONVERSATION.test(to) && !CONVERSATION.test(from)) return 'rise';
@@ -54,16 +36,7 @@ export function sheetKind({ from, to, type, narrow }: Route): SheetKind | undefi
 	return undefined;
 }
 
-const inset = (box: Box, view: Viewport, radius: number): string =>
-	`inset(${box.top}px ${view.width - box.right}px ${view.height - box.bottom}px ${box.left}px round ${radius}px)`;
-
-export function sheetSteps(
-	kind: SheetKind,
-	origin: Box | undefined,
-	view: Viewport,
-	radius: number
-): SheetStep[] {
-	const full = inset({ top: 0, right: view.width, bottom: view.height, left: 0 }, view, 0);
+export function sheetSteps(kind: SheetKind, radius: number): SheetStep[] {
 	const underlay = (from: number, to: number) => ({
 		layer: 'old' as const,
 		keyframes: [
@@ -94,30 +67,15 @@ export function sheetSteps(
 		];
 	}
 
-	if (kind === 'rise' || !origin) {
-		return [
-			{
-				layer: 'new',
-				keyframes: [
-					{
-						transform: 'translateY(100%)',
-						clipPath: `inset(0px round ${radius}px ${radius}px 0 0)`
-					},
-					{ transform: 'translateY(0)', clipPath: full }
-				],
-				duration: OPEN_MS,
-				easing: OPEN_EASING
-			},
-			underlay(1, UNDERLAY_SCALE)
-		];
-	}
-
 	return [
 		{
 			layer: 'new',
 			keyframes: [
-				{ transform: `translateY(${SETTLE_LIFT_PX}px)`, clipPath: inset(origin, view, radius) },
-				{ transform: 'translateY(0)', clipPath: full }
+				{
+					transform: 'translateY(100%)',
+					clipPath: `inset(0px round ${radius}px ${radius}px 0 0)`
+				},
+				{ transform: 'translateY(0)', clipPath: 'inset(0px round 0px)' }
 			],
 			duration: OPEN_MS,
 			easing: OPEN_EASING

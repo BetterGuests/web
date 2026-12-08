@@ -1,56 +1,22 @@
 import type { OnNavigate } from '$app/navigation';
 import { prefersReducedMotion } from '#lib/ui/motion.ts';
-import { sheetKind, sheetSteps, type Box } from '#lib/ui/sheetNavigation.ts';
+import { sheetKind, sheetSteps } from '#lib/ui/sheetNavigation.ts';
 
 const NARROW_QUERY = '(max-width: 960px)';
-const ORIGIN_FRESH_MS = 1500;
 const DEFAULT_SHEET_RADIUS_PX = 20;
 
 let latest: ViewTransition | undefined;
-let lastClick: { readonly box: Box; readonly at: number } | undefined;
 
 const browserAlreadyAnimated = (event: Event | undefined): boolean =>
 	Boolean(event && 'hasUAVisualTransition' in event && event.hasUAVisualTransition);
-
-if (typeof document !== 'undefined') {
-	document.addEventListener(
-		'click',
-		(event) => {
-			const target =
-				event.target instanceof Element ? event.target.closest('a[href], button') : null;
-			if (!target) return;
-			const { top, right, bottom, left } = target.getBoundingClientRect();
-			lastClick = { box: { top, right, bottom, left }, at: performance.now() };
-		},
-		{ capture: true, passive: true }
-	);
-}
-
-function clickOrigin(): Box | undefined {
-	if (!lastClick || performance.now() - lastClick.at > ORIGIN_FRESH_MS) return undefined;
-	const { box } = lastClick;
-	const onScreen =
-		box.bottom > 0 && box.right > 0 && box.top < innerHeight && box.left < innerWidth;
-	return onScreen ? box : undefined;
-}
 
 function sheetRadius(root: HTMLElement): number {
 	const parsed = Number.parseFloat(getComputedStyle(root).getPropertyValue('--bg-radius-sheet'));
 	return Number.isNaN(parsed) ? DEFAULT_SHEET_RADIUS_PX : parsed;
 }
 
-function playSheet(
-	root: HTMLElement,
-	kind: NonNullable<ReturnType<typeof sheetKind>>,
-	origin: Box | undefined
-): void {
-	const view = { width: innerWidth, height: innerHeight };
-	for (const { layer, keyframes, duration, easing } of sheetSteps(
-		kind,
-		origin,
-		view,
-		sheetRadius(root)
-	)) {
+function playSheet(root: HTMLElement, kind: NonNullable<ReturnType<typeof sheetKind>>): void {
+	for (const { layer, keyframes, duration, easing } of sheetSteps(kind, sheetRadius(root))) {
 		root.animate(keyframes, {
 			duration,
 			easing,
@@ -74,7 +40,6 @@ export function pageTransition(navigation: OnNavigate): Promise<void> | undefine
 		type: navigation.type,
 		narrow: matchMedia(NARROW_QUERY).matches
 	});
-	const origin = kind === 'grow' ? clickOrigin() : undefined;
 	root.dataset.nav = '';
 	if (kind) root.dataset.sheet = kind;
 
@@ -86,7 +51,7 @@ export function pageTransition(navigation: OnNavigate): Promise<void> | undefine
 		latest = transition;
 		void transition.ready.then(
 			() => {
-				if (kind && latest === transition) playSheet(root, kind, origin);
+				if (kind && latest === transition) playSheet(root, kind);
 			},
 			() => undefined
 		);

@@ -4,12 +4,11 @@ import { sheetKind, sheetSteps } from './sheetNavigation.ts';
 
 const phone = { narrow: true };
 const desktop = { narrow: false };
-const view = { width: 390, height: 800 };
-const card = { top: 200, right: 370, bottom: 420, left: 20 };
 
-void test('opening a listing from any page grows it out of the click', () => {
+void test('opening a listing from any page slides it up on phones and desktops', () => {
 	for (const from of ['/', '/map', '/saved/abc', '/users/7', '/messages/c1']) {
-		assert.equal(sheetKind({ from, to: '/stays/9', type: 'link', ...desktop }), 'grow');
+		assert.equal(sheetKind({ from, to: '/stays/9', type: 'link', ...desktop }), 'rise');
+		assert.equal(sheetKind({ from, to: '/stays/9', type: 'link', ...phone }), 'rise');
 	}
 });
 
@@ -56,20 +55,15 @@ void test('switching conversations keeps the sheet where it is', () => {
 	);
 });
 
-void test('a grow starts on the clicked card and ends on the whole screen', () => {
-	const [sheet] = sheetSteps('grow', card, view, 20);
+void test('a rise starts below the screen and ends covering it', () => {
+	const [sheet] = sheetSteps('rise', 20);
 	assert.equal(sheet?.layer, 'new');
-	assert.equal(sheet.keyframes.at(0)?.clipPath, 'inset(200px 20px 380px 20px round 20px)');
-	assert.equal(sheet.keyframes.at(1)?.clipPath, 'inset(0px 0px 0px 0px round 0px)');
-});
-
-void test('a grow with no known click rises from the bottom instead', () => {
-	const [sheet] = sheetSteps('grow', undefined, view, 20);
-	assert.equal(sheet?.keyframes[0]?.transform, 'translateY(100%)');
+	assert.equal(sheet.keyframes.at(0)?.transform, 'translateY(100%)');
+	assert.equal(sheet.keyframes.at(1)?.transform, 'translateY(0)');
 });
 
 void test('a drop slides the old page away and leaves the new one alone', () => {
-	const steps = sheetSteps('drop', undefined, view, 20);
+	const steps = sheetSteps('drop', 20);
 	assert.equal(steps.length, 1);
 	assert.equal(steps[0]?.layer, 'old');
 	assert.equal(steps[0].keyframes.at(1)?.transform, 'translateY(100%)');
