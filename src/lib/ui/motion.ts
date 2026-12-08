@@ -30,7 +30,7 @@ export function stepIn(_node: Element, { direction = 1 }: StepParams = {}): Tran
 		duration: cssMs('--motion-base', 200),
 		easing: cubicOut,
 		css: (t: number, u: number) =>
-			`opacity: ${t}; transform: translateX(${direction * travel * u}px)`
+			`opacity: ${t}; translate: ${direction * travel * u}px 0`
 	};
 }
 
@@ -44,7 +44,7 @@ export function stepOut(node: HTMLElement, { direction = 1 }: StepParams = {}): 
 		duration: cssMs('--motion-quick', 100),
 		easing: cubicIn,
 		css: (t: number, u: number) =>
-			`opacity: ${t}; transform: translateX(${-direction * travel * u}px)`
+			`opacity: ${t}; translate: ${-direction * travel * u}px 0`
 	};
 }
 

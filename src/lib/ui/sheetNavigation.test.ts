@@ -58,13 +58,13 @@ void test('switching conversations keeps the sheet where it is', () => {
 void test('a rise starts below the screen and ends covering it', () => {
 	const [sheet] = sheetSteps('rise', 20);
 	assert.equal(sheet?.layer, 'new');
-	assert.equal(sheet.keyframes.at(0)?.transform, 'translateY(100%)');
-	assert.equal(sheet.keyframes.at(1)?.transform, 'translateY(0)');
+	assert.equal(sheet.keyframes.at(0)?.translate, '0 100%');
+	assert.equal(sheet.keyframes.at(1)?.translate, '0 0');
 });
 
 void test('a drop slides the old page away and leaves the new one alone', () => {
 	const steps = sheetSteps('drop', 20);
 	assert.equal(steps.length, 1);
 	assert.equal(steps[0]?.layer, 'old');
-	assert.equal(steps[0].keyframes.at(1)?.transform, 'translateY(100%)');
+	assert.equal(steps[0].keyframes.at(1)?.translate, '0 100%');
 });
