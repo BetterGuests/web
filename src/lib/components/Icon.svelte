@@ -272,6 +272,19 @@
 		],
 		checkin: [{ t: 'path', d: 'M14 4h6v16h-6M3 12h11M10 8l4 4-4 4' }],
 		checkout: [{ t: 'path', d: 'M10 4H4v16h6M21 12H10M17 8l4 4-4 4' }],
+		beach: [
+			{ t: 'path', d: 'M12 4a9 9 0 0 1 9 8H3a9 9 0 0 1 9-8z', m: true },
+			{ t: 'path', d: 'M12 12v8M4 20h16', m: true }
+		],
+		shopping: [
+			{ t: 'path', d: 'M4 4h8l8 8-8 8-8-8z', m: true },
+			{ t: 'path', d: 'M8.5 8.5h.01', m: true }
+		],
+		transit: [
+			{ t: 'path', d: 'M6 5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v12H6z', m: true },
+			{ t: 'path', d: 'M6 11h12M9 14h.01M15 14h.01M8 17l-1 3M16 17l1 3', m: true }
+		],
+		attraction: [{ t: 'path', d: 'M4 9l8-5 8 5M5 20h14M7 10v7M12 10v7M17 10v7', m: true }],
 		restaurant: [
 			{ t: 'path', d: 'M6 3v5a2.5 2.5 0 0 0 5 0V3M8.5 11v10', m: true },
 			{ t: 'path', d: 'M17 21V3c-2.4 1.6-3.5 4-3.5 7 0 1.6 1.2 2.6 3.5 2.6' }
