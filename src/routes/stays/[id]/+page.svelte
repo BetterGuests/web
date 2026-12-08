@@ -699,7 +699,6 @@
 
 				<section id="rooms" class="block" aria-labelledby="sleep-title">
 					<h2 id="sleep-title" class="serif">Where you’ll sleep</h2>
-					<p class="muted-line">{stay.bedsLabel}</p>
 					<div class="bedrooms-frame">
 						<ul
 							class="bedrooms"
