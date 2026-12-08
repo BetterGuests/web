@@ -24,6 +24,7 @@
 		formatMinutes,
 		routeBounds,
 		routeLine,
+		partialRoute,
 		routeMidpoint,
 		ROUTE_COLOR,
 		straightRoute
@@ -34,6 +35,8 @@
 	const HOME_PITCH = 0.55;
 	const MIN_ZOOM = 9;
 	const FLY_SECONDS = 1.2;
+	const ROUTE_PAUSE_MS = 700;
+	const ROUTE_DRAW_MS = 1100;
 	const PLACE_ZOOM = 16;
 	const TOOLTIP_CARET_PX = 6;
 	const NARROW_VIEWPORT_PX = 720;
@@ -85,12 +88,15 @@
 	let routing: AbortController | undefined;
 	let route = $state<LatLon[] | null>(null);
 	let driveSeconds = $state<number | null>(null);
+	let drawn = $state<LatLon[] | null>(null);
 	let routeShown = false;
 	let resultsOpen = $state(true);
 	const selectedPlace = $derived(results.find((place) => place.id === selectedId));
 	const listShown = $derived(resultsOpen && text.trim().length >= NEARBY_MIN_QUERY_LENGTH);
 	const typing = $derived(narrow.current && searching);
 	const expanded = $derived(embedded && narrow.current && page.state.nearbyMap === stay.id);
+	// On a phone the embedded preview leaves touch to the page; a tap opens the full map.
+	const previewing = $derived(embedded && narrow.current && !expanded);
 	let wasExpanded = false;
 	const cardInSheet = $derived(narrow.current && selectedPlace !== undefined && !listShown);
 	// On a phone the search is a compact pill at the top; it opens into a sheet while typing or listing.
@@ -195,7 +201,24 @@
 	$effect(() => {
 		const instance = coetMap;
 		if (!instance) return;
-		const points = route;
+		const { map } = instance;
+		const handlers = [
+			map.dragPan,
+			map.touchZoomRotate,
+			map.touchPitch,
+			map.doubleClickZoom,
+			map.dragRotate
+		];
+		for (const handler of handlers) {
+			if (previewing) handler.disable();
+			else handler.enable();
+		}
+	});
+
+	$effect(() => {
+		const instance = coetMap;
+		if (!instance) return;
+		const points = drawn;
 		if (!points && !routeShown) return;
 		routeShown = points !== null;
 		instance.setOverlays(points ? [{ id: 'route', type: 'line', data: routeLine(points) }] : []);
@@ -234,15 +257,32 @@
 		});
 	}
 
-	function showRoute(points: LatLon[], seconds: number | null = null) {
-		route = points;
-		driveSeconds = seconds;
-		fitRoute(points);
+	function wait(ms: number) {
+		return new Promise<void>((done) => setTimeout(done, ms));
+	}
+
+	function drawRoute(points: LatLon[], signal: AbortSignal) {
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			drawn = points;
+			return Promise.resolve();
+		}
+		return new Promise<void>((done) => {
+			const began = performance.now();
+			const step = (now: number) => {
+				if (signal.aborted) return done();
+				const t = Math.min(1, (now - began) / ROUTE_DRAW_MS);
+				drawn = partialRoute(points, 1 - (1 - t) ** 3);
+				if (t < 1) requestAnimationFrame(step);
+				else done();
+			};
+			requestAnimationFrame(step);
+		});
 	}
 
 	function clearRoute() {
 		routing?.abort();
 		route = null;
+		drawn = null;
 		driveSeconds = null;
 		selectedId = null;
 	}
@@ -254,12 +294,20 @@
 		routing?.abort();
 		const controller = new AbortController();
 		routing = controller;
-		showRoute(straightRoute(origin, place));
-		fetchRoute(origin, place, controller.signal)
-			.then(({ points, durationSeconds }) => {
-				if (!controller.signal.aborted) showRoute(points, durationSeconds);
-			})
-			.catch(() => undefined);
+		const { signal } = controller;
+		// Frame the trip first and hold back the line so no straight placeholder flashes up.
+		fitRoute(straightRoute(origin, place));
+		void Promise.all([
+			fetchRoute(origin, place, signal).catch(() => null),
+			wait(ROUTE_PAUSE_MS)
+		]).then(async ([found]) => {
+			if (signal.aborted) return;
+			const points = found?.points ?? straightRoute(origin, place);
+			route = points;
+			fitRoute(points);
+			await drawRoute(points, signal);
+			if (!signal.aborted) driveSeconds = found?.durationSeconds ?? null;
+		});
 	}
 
 	function recenter() {
@@ -414,13 +462,20 @@
 	style:--search-clearance="{cardInSheet ? 0 : 126}px"
 	style:--keyboard-height="{keyboardHeight}px"
 >
+	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -- keyboard users open the full map from the Expand link -->
 	<div
 		bind:this={mapEl}
 		class="map"
 		role="application"
 		aria-label="Map around {stay.title}"
 		onpointerdown={endSearch}
+		onclick={() => {
+			if (previewing) expand();
+		}}
 	></div>
+	{#if previewing}
+		<span class="explore-hint" aria-hidden="true">Tap to explore</span>
+	{/if}
 	{#if !coetMap}
 		<div class="map-skeleton" aria-hidden="true"></div>
 	{/if}
@@ -584,6 +639,28 @@
 	.map-skeleton {
 		position: absolute;
 		inset: 0;
+	}
+	.page.embedded .map :global(.maplibregl-canvas-container),
+	.page.embedded .map :global(.maplibregl-canvas) {
+		touch-action: auto;
+	}
+	.explore-hint {
+		position: absolute;
+		top: 12px;
+		left: 12px;
+		z-index: 1;
+		padding: 8px 14px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-card);
+		color: var(--bg-ink);
+		font-size: 13px;
+		font-weight: 500;
+		pointer-events: none;
+	}
+	@media (min-width: 721px) {
+		.explore-hint {
+			display: none;
+		}
 	}
 	.map-skeleton {
 		background: var(--bg-sunken);
@@ -1006,22 +1083,11 @@
 			left: 0;
 			z-index: 3;
 			box-sizing: border-box;
-			padding: 24px 16px calc(16px + env(safe-area-inset-bottom));
+			padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
 			border-radius: var(--bg-radius-sheet) var(--bg-radius-sheet) 0 0;
 			background: var(--bg-card);
 			box-shadow: var(--bg-shadow-up);
 			animation: place-up 300ms var(--ease-out) backwards;
-		}
-		.place-sheet::before {
-			content: '';
-			position: absolute;
-			top: 8px;
-			left: 50%;
-			width: 36px;
-			height: 4px;
-			border-radius: var(--bg-radius-pill);
-			background: var(--bg-clear);
-			transform: translateX(-50%);
 		}
 		@keyframes place-up {
 			from {
@@ -1099,7 +1165,7 @@
 	}
 	.place-links {
 		display: grid;
-		grid-template-columns: 1fr 1fr;
+		grid-template-columns: 1fr;
 		gap: 8px;
 	}
 	.place-links a {
@@ -1107,7 +1173,8 @@
 		align-items: center;
 		justify-content: center;
 		gap: 8px;
-		height: 40px;
+		width: 100%;
+		height: 44px;
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-sunken);
 		color: var(--bg-ink);
