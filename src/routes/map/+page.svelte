@@ -2001,7 +2001,6 @@
 			transition:
 				translate 320ms var(--bg-card-ease),
 				top 320ms var(--bg-card-ease);
-			will-change: translate;
 		}
 		.page .tray.open.peek:not(.dragging) {
 			top: var(--tray-full-top);
@@ -2009,6 +2008,7 @@
 		}
 		.page .tray.open.dragging {
 			transition: none;
+			will-change: translate;
 		}
 	}
 	@media (max-width: 899px) and (prefers-reduced-motion: reduce) {

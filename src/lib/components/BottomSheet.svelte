@@ -191,6 +191,9 @@
 		box-shadow: var(--bg-shadow-floating);
 		translate: 0 var(--sheet-offset);
 		transition: translate 320ms var(--bg-card-ease);
+	}
+	/* Promote to its own layer only while being dragged; the transition promotes it during snaps. */
+	.sheet.dragging {
 		will-change: translate;
 	}
 	.sheet.dragging,
