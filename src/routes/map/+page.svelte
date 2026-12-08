@@ -273,6 +273,8 @@
 	let mapHeight = $state(0);
 	let dragTop = $state<number | null>(null);
 	let dragStartY = 0;
+	let dragStartX = 0;
+	let pressedOnPhotos = false;
 	let dragStartTop = 0;
 	const BAR_RETURN_SCROLL = 8;
 	let scrolledPastBar = $state(false);
@@ -330,12 +332,20 @@
 		pressed = true;
 		frozenHeight = liveHeight;
 		dragStartY = event.clientY;
+		dragStartX = event.clientX;
+		pressedOnPhotos = event.target instanceof Element && !!event.target.closest('.track');
 		dragStartTop = trayTop;
 	}
 	function onTrayPointerMove(event: PointerEvent) {
 		if (!pressed) return;
 		const delta = event.clientY - dragStartY;
 		if (dragTop === null) {
+			// A sideways swipe on a card's photos belongs to the photo carousel, not the tray.
+			if (pressedOnPhotos && Math.abs(event.clientX - dragStartX) > Math.abs(delta)) {
+				pressed = false;
+				frozenHeight = null;
+				return;
+			}
 			if (Math.abs(delta) < DRAG_START_DISTANCE) return;
 			const inHeader = event.target instanceof Element && !!event.target.closest('.tray-head');
 			const listAtTop = (resultsEl?.scrollTop ?? 0) <= 0;
