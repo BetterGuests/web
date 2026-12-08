@@ -9,7 +9,7 @@
 	import { destinationNamed } from '#lib/stays/destinations.ts';
 	import { macroRegionNamed, placeAround, staysInMacroRegion } from '#lib/stays/macroRegions.ts';
 	import { fade, fly, scale } from 'svelte/transition';
-	import { cubicOut, cubicInOut } from 'svelte/easing';
+	import { cubicOut, sineInOut } from 'svelte/easing';
 	import { afterNavigate, goto, refreshAll, snapshot } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -76,7 +76,9 @@
 	const GLOBE_CLICK_KM = 2500;
 	const GLOBE_CLICK_FALLBACK_ZOOM = 5;
 	const MIN_SPREAD_STEP = 0.5;
-	const CLUSTER_ZOOM_MS = 900;
+	const CLUSTER_ZOOM_MS = 700;
+	const CLUSTER_ZOOM_MS_PER_LEVEL = 200;
+	const CLUSTER_ZOOM_MAX_MS = 1800;
 	const CLUSTER_FADE_MS = 220;
 	const PREVIEW_ENTER_MS = 180;
 	const PREVIEW_EXIT_MS = 120;
@@ -654,13 +656,18 @@
 		badge.setAttribute('aria-label', `${group.ids.length} stays, zoom in`);
 		badge.addEventListener('click', () => {
 			map.cancelFlight();
+			const zoom = splitZoom(map, group);
 			map.map.easeTo({
 				center: [group.lon, group.lat],
-				zoom: splitZoom(map, group),
+				zoom,
 				bearing: 0,
 				pitch: 0,
-				duration: CLUSTER_ZOOM_MS,
-				easing: cubicInOut,
+				// Longer for bigger dives, and a soft start and landing.
+				duration: Math.min(
+					CLUSTER_ZOOM_MAX_MS,
+					CLUSTER_ZOOM_MS + CLUSTER_ZOOM_MS_PER_LEVEL * Math.abs(zoom - map.map.getZoom())
+				),
+				easing: sineInOut,
 				essential: true
 			});
 		});
@@ -739,10 +746,14 @@
 		if (!map) return;
 		recluster();
 		updateAreaIds();
+		// Re-group while the camera moves so clumps break apart as you zoom
+		// instead of all at once when it lands.
+		map.map.on('move', scheduleRecluster);
 		map.map.on('moveend', scheduleRecluster);
 		map.map.on('zoomend', scheduleRecluster);
 		map.map.on('moveend', updateAreaIds);
 		return () => {
+			map.map.off('move', scheduleRecluster);
 			map.map.off('moveend', scheduleRecluster);
 			map.map.off('zoomend', scheduleRecluster);
 			map.map.off('moveend', updateAreaIds);
