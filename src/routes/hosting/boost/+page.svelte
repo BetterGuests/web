@@ -15,7 +15,7 @@
 	import { getHostBilling, type HostBilling } from '#lib/api/hostBilling.ts';
 	import { listHostListings } from '#lib/api/hosting.ts';
 	import { cardLabel } from '#lib/billing/card.ts';
-	import { Button, Segmented, Skeleton, Toggle } from '#lib/brand/index.ts';
+	import { Button, Segmented, Toggle } from '#lib/brand/index.ts';
 	import Modal from '#lib/components/Modal.svelte';
 	import RetryCard from '#lib/components/RetryCard.svelte';
 	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
@@ -23,6 +23,7 @@
 	import { boostPrice, boostStatus, placementLabel } from '#lib/stays/boostCopy.ts';
 	import type { HostListing } from '#lib/stays/hostListings.ts';
 	import { showToast } from '#lib/ui/toast.svelte.ts';
+	import BoostSkeleton from '#lib/components/skeletons/BoostSkeleton.svelte';
 
 	const UNAUTHORIZED = 401;
 	const JOIN_PATH = '/onboarding/step-1-join';
@@ -117,7 +118,7 @@
 	<main class="boost-page">
 		<h1 class="heading">Boost your listings</h1>
 		{#if loading}
-			<Skeleton height="220px" radius="var(--bg-radius-card)" />
+			<BoostSkeleton />
 		{:else if failed}
 			<RetryCard message="We could not load your boosts." busy={false} onretry={load} />
 		{:else if published.length === 0}

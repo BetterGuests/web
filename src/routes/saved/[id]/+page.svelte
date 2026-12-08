@@ -3,7 +3,7 @@
 	import type { Stay } from '#lib/stays/types.ts';
 	import { goto, refreshAll } from '$app/navigation';
 	import { useClerkContext } from 'svelte-clerk/client';
-	import { Button, ListingCardSkeleton, StayTile, TextField } from '#lib/brand/index.ts';
+	import { Button, ListingCardSkeleton, StayTile, TextField, Skeleton } from '#lib/brand/index.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import Modal from '#lib/components/Modal.svelte';
@@ -154,6 +154,10 @@
 		{#if signedIn && !list && wishlists.failure}
 			<ProblemScreen error={wishlists.failure} onretry={refreshWishlists} />
 		{:else if !signedIn || !wishlists.loaded || !list}
+			<div aria-hidden="true">
+				<Skeleton width="44px" height="44px" radius="999px" />
+			</div>
+			<Skeleton width="220px" height="36px" radius="10px" />
 			<div class="grid bg-state-fill" aria-busy="true">
 				{#each [0, 1] as placeholder (placeholder)}
 					<ListingCardSkeleton />

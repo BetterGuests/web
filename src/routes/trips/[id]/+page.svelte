@@ -19,6 +19,7 @@
 	import { NEARBY_SHORTCUTS } from '#lib/trips/nearbyShortcuts.ts';
 	import { useTripBooking } from '#lib/trips/tripBooking.svelte.ts';
 	import type { SheetStage } from '#lib/ui/bottomSheet.ts';
+	import TripStaySkeleton from '#lib/components/skeletons/TripStaySkeleton.svelte';
 
 	const PANEL_WIDTH = 440;
 	const PHONE_DOCK = 92;
@@ -176,11 +177,7 @@
 	{#if trip.failure}
 		<ProblemScreen error={trip.failure} onretry={trip.retry} backHref="/trips" />
 	{:else if !booking}
-		<div class="stack" aria-busy="true" aria-label="Loading your trip">
-			<Skeleton height="188px" radius="var(--bg-radius-card)" />
-			<Skeleton height="76px" radius="var(--bg-radius-card)" />
-			<Skeleton height="76px" radius="var(--bg-radius-card)" />
-		</div>
+		<TripStaySkeleton />
 	{:else if mode === 'search'}
 		<div class="stack">
 			{@render searchField()}

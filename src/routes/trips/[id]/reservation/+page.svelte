@@ -7,6 +7,7 @@
 	import PageShell from '#lib/components/PageShell.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { useTripBooking } from '#lib/trips/tripBooking.svelte.ts';
+	import ReservationSkeleton from '#lib/components/skeletons/ReservationSkeleton.svelte';
 
 	const trip = useTripBooking(() => page.params.id ?? '');
 	const booking = $derived(trip.booking);
@@ -49,7 +50,9 @@
 				{/each}
 			</ul>
 		{:else if listing === undefined}
-			<Skeleton height="240px" radius="var(--bg-radius-card)" />
+			<span class="photo-wait">
+				<Skeleton height="100%" radius="var(--bg-radius-card)" />
+			</span>
 		{/if}
 		<section class="card bg-squircle">
 			<h2>Your place</h2>
@@ -74,10 +77,7 @@
 			<a href={resolve('/help')}>Help center</a>
 		</section>
 	{:else}
-		<div class="bg-state-fill" aria-busy="true" aria-label="Loading your reservation">
-			<Skeleton height="240px" radius="var(--bg-radius-card)" />
-			<Skeleton height="420px" radius="var(--bg-radius-card)" />
-		</div>
+		<ReservationSkeleton />
 	{/if}
 </PageShell>
 
@@ -90,6 +90,11 @@
 		color: var(--bg-ink);
 		font-weight: 600;
 		text-decoration: none;
+	}
+	.photo-wait {
+		display: block;
+		width: 88%;
+		aspect-ratio: 3 / 2;
 	}
 	.photos {
 		display: flex;

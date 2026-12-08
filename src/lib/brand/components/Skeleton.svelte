@@ -25,7 +25,7 @@
 			var(--skeleton-base) 70%
 		);
 		background-size: 300% 100%;
-		background-position: 100% 0;
+		background-position: 50% 0;
 	}
 
 	@media (prefers-reduced-motion: no-preference) {

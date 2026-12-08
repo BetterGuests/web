@@ -12,7 +12,7 @@
 	import { suspension } from '#lib/auth/suspension.svelte.ts';
 	import { CONTACT_SUPPORT } from '#lib/content/contacts.ts';
 	import { BrandLoader } from '#lib/brand/index.ts';
-	import FormSkeleton from '#lib/components/FormSkeleton.svelte';
+	import GateSkeleton from '#lib/components/skeletons/GateSkeleton.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
 
@@ -84,7 +84,7 @@
 	</main>
 {:else if open}
 	{@render children()}
-{:else}
+{:else if (prompt !== null && userId === null) || adminArea}
 	<SiteBarSlot />
 	<main class="gate">
 		{#if prompt && userId === null}
@@ -98,16 +98,17 @@
 					openAuth();
 				}}
 			/>
-		{:else if adminArea}
-			<BrandLoader />
 		{:else}
-			<FormSkeleton />
+			<BrandLoader />
 		{/if}
 	</main>
+{:else}
+	<GateSkeleton />
 {/if}
 
 <style>
-	:global(body:has(.gate)) {
+	:global(body:has(.gate)),
+	:global(body:has(.gate-skeleton)) {
 		margin: 0;
 		background: var(--bg-ground);
 		color: var(--bg-ink);

@@ -3,10 +3,10 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { getReviewsAboutMe, listPendingReviews } from '#lib/api/reviews.ts';
-	import { Skeleton } from '#lib/brand/index.ts';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import ReviewRow from '#lib/components/ReviewRow.svelte';
 	import type { PendingReview, ReviewList } from '#lib/trips/types.ts';
+	import ReviewCardsSkeleton from '#lib/components/skeletons/ReviewCardsSkeleton.svelte';
 
 	let phase = $state<'loading' | 'ready' | 'error'>('loading');
 	let pending = $state<PendingReview[]>([]);
@@ -32,9 +32,7 @@
 
 <div class="reviews">
 	{#if phase === 'loading'}
-		<div class="bg-state-fill" aria-busy="true">
-			<Skeleton height="120px" radius="var(--bg-radius-card)" />
-		</div>
+		<ReviewCardsSkeleton />
 	{:else if phase === 'error'}
 		<ProblemScreen error={failure} onretry={load} />
 	{:else if pending.length === 0 && about.count === 0}

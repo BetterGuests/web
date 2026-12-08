@@ -1,7 +1,6 @@
 <script lang="ts">
 	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
-	import FormSkeleton from '#lib/components/FormSkeleton.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -33,6 +32,7 @@
 	import { markHostListingPublished } from '#lib/stays/hostListings.ts';
 	import { publishBlocker, refusedPhotos } from '#lib/stays/listingMedia.ts';
 	import { LIVE_HEADLINE, publishedHeadline } from '#lib/stays/publishedHeadline.ts';
+	import ListingStepSkeleton from '#lib/components/skeletons/ListingStepSkeleton.svelte';
 
 	type Phase = 'loading' | 'id' | 'ready' | 'error';
 
@@ -162,7 +162,7 @@
 	<ListingTopBar onexit={exit} />
 	<main class="content">
 		{#if phase === 'loading'}
-			<FormSkeleton />
+			<ListingStepSkeleton step="publish" />
 		{:else if phase === 'id'}
 			<h1>Verify your ID</h1>
 			<p class="lede">Publishing needs an ID check. It lasts a year.</p>
