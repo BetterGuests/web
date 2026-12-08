@@ -756,18 +756,18 @@
 	});
 
 	function mapPadding() {
-		// Fixed at the half stage: the sheet slides over the globe instead of resizing it.
+		// Equal insets above and below keep the globe centred, as on the trips page; the sheet slides over it.
 		return {
 			left: 0,
 			top: narrow ? barHeight : 0,
-			bottom: narrow ? Math.max(0, viewportHeight - stageTops.half) : 0
+			bottom: narrow ? barHeight : 0
 		};
 	}
 
-	function globeFitZoom(padding: { left: number; top: number }) {
+	function globeFitZoom(padding: { left: number; top: number; bottom: number }) {
 		const split = !narrow && mapWidth > 0 && mapHeight > 0;
 		const width = split ? mapWidth : viewportWidth - padding.left;
-		const height = split ? mapHeight : viewportHeight - padding.top;
+		const height = split ? mapHeight : viewportHeight - padding.top - padding.bottom;
 		return zoomForVisibleGlobeRadius(
 			(Math.min(width, height) * GLOBE_FILL) / 2,
 			GLOBE_CAMERA.lat,
