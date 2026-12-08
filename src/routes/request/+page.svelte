@@ -39,7 +39,7 @@
 	import GuestsSheet from '#lib/components/GuestsSheet.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import OtherTripModal from '#lib/components/OtherTripModal.svelte';
-	import SiteBar from '#lib/components/SiteBar.svelte';
+	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
 	import type { PageProps } from './$types';
 
 	type Phase = 'preparing' | 'ready' | 'error';
@@ -294,7 +294,7 @@
 />
 
 <div class="shell">
-	<SiteBar />
+	<SiteBarSlot />
 	<main class="page">
 		<a
 			class="back"

@@ -3,7 +3,7 @@
 	import { OtterPullToRefresh } from '#lib/brand/index.ts';
 	import Footer from '#lib/components/Footer.svelte';
 	import ProfileStaysRow from '#lib/components/ProfileStaysRow.svelte';
-	import SiteBar from '#lib/components/SiteBar.svelte';
+	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
 	import WishlistGrid from '#lib/components/WishlistGrid.svelte';
 	import type { Stay } from '#lib/stays/types.ts';
 	import { loadViewedStays, viewedStays } from '#lib/stays/viewedStays.svelte.ts';
@@ -57,7 +57,7 @@
 </svelte:head>
 
 <div class="shell">
-	<SiteBar />
+	<SiteBarSlot />
 	<OtterPullToRefresh onrefresh={reload}>
 		<main class="wishlists-page">
 			<div class="content">

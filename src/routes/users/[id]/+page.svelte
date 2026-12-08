@@ -9,7 +9,7 @@
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import ReportButton from '#lib/components/ReportButton.svelte';
 	import ReviewRow from '#lib/components/ReviewRow.svelte';
-	import SiteBar from '#lib/components/SiteBar.svelte';
+	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
 	import Stamp from '#lib/components/Stamp.svelte';
 	import StayFiltersOverlay from '#lib/components/StayFiltersOverlay.svelte';
 	import { DEFAULT_FILTERS, countActiveFilters, matchesFilters } from '#lib/stays/stayFilters.ts';
@@ -103,7 +103,7 @@
 
 <div class="page">
 	<span class="toolbar-ground" aria-hidden="true"></span>
-	<SiteBar placement="fixed" overlay clearOver={cover} statusTint={ACCENT_STATUS_TINT} />
+	<SiteBarSlot placement="fixed" overlay clearOver={cover} statusTint={ACCENT_STATUS_TINT} />
 
 	<main class="content">
 		<section class="hero" aria-label={profile.name}>
@@ -380,10 +380,10 @@
 		white-space: nowrap;
 		pointer-events: none;
 		opacity: 0;
-		transform: translate(-50%, -4px);
+		translate: -50% -4px;
 		transition:
 			opacity var(--bg-hover-time) var(--bg-hover-ease),
-			transform var(--bg-hover-time) var(--bg-hover-ease);
+			translate var(--bg-hover-time) var(--bg-hover-ease);
 	}
 	.verified-tip::before {
 		content: '';
@@ -394,12 +394,13 @@
 		height: 10px;
 		border-radius: 2px;
 		background: var(--bg-bubble-sent);
-		transform: translateX(-50%) rotate(45deg);
+		translate: -50% 0;
+		transform: rotate(45deg);
 	}
 	.verified-badge:hover .verified-tip,
 	.verified-badge:focus-visible .verified-tip {
 		opacity: 1;
-		transform: translate(-50%, 0);
+		translate: -50% 0;
 	}
 	.meta {
 		color: var(--bg-ink-3);

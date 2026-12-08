@@ -55,9 +55,9 @@ export function sheetSteps(kind: SheetKind, radius: number): SheetStep[] {
 			{
 				layer: 'old',
 				keyframes: [
-					{ transform: 'translateY(0)', clipPath: `inset(0px round 0px)` },
+					{ translate: '0 0', clipPath: `inset(0px round 0px)` },
 					{
-						transform: 'translateY(100%)',
+						translate: '0 100%',
 						clipPath: `inset(0px round ${radius}px ${radius}px 0 0)`
 					}
 				],
@@ -72,10 +72,10 @@ export function sheetSteps(kind: SheetKind, radius: number): SheetStep[] {
 			layer: 'new',
 			keyframes: [
 				{
-					transform: 'translateY(100%)',
+					translate: '0 100%',
 					clipPath: `inset(0px round ${radius}px ${radius}px 0 0)`
 				},
-				{ transform: 'translateY(0)', clipPath: 'inset(0px round 0px)' }
+				{ translate: '0 0', clipPath: 'inset(0px round 0px)' }
 			],
 			duration: OPEN_MS,
 			easing: OPEN_EASING

@@ -6,7 +6,7 @@
 	import type { PageProps } from './$types';
 	import { Button, TextField } from '#lib/brand/index.ts';
 	import Footer from '#lib/components/Footer.svelte';
-	import SiteBar from '#lib/components/SiteBar.svelte';
+	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
 	import { CONTACT_SUPPORT } from '#lib/content/contacts.ts';
 	import { FAQ_TOPICS, searchFaq } from '#lib/support/faq.ts';
 	import { openLiveChat } from '#lib/support/liveChat.ts';
@@ -78,7 +78,7 @@
 </svelte:head>
 
 <div class="shell">
-	<SiteBar />
+	<SiteBarSlot />
 	<main>
 		<header class="head">
 			<h1>Help and support</h1>

@@ -2012,11 +2012,11 @@
 		60%,
 		100% {
 			opacity: 0.35;
-			transform: translateY(0);
+			translate: 0 0;
 		}
 		30% {
 			opacity: 1;
-			transform: translateY(-4px);
+			translate: 0 -4px;
 		}
 	}
 	@keyframes glow {
@@ -2042,7 +2042,7 @@
 	@keyframes settle-down {
 		from {
 			opacity: 0;
-			transform: translateY(-6px);
+			translate: 0 -6px;
 		}
 	}
 	@keyframes appear-late {

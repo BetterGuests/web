@@ -29,8 +29,7 @@ export function stepIn(_node: Element, { direction = 1 }: StepParams = {}): Tran
 	return {
 		duration: cssMs('--motion-base', 200),
 		easing: cubicOut,
-		css: (t: number, u: number) =>
-			`opacity: ${t}; transform: translateX(${direction * travel * u}px)`
+		css: (t: number, u: number) => `opacity: ${t}; translate: ${direction * travel * u}px 0`
 	};
 }
 
@@ -43,8 +42,7 @@ export function stepOut(node: HTMLElement, { direction = 1 }: StepParams = {}): 
 	return {
 		duration: cssMs('--motion-quick', 100),
 		easing: cubicIn,
-		css: (t: number, u: number) =>
-			`opacity: ${t}; transform: translateX(${-direction * travel * u}px)`
+		css: (t: number, u: number) => `opacity: ${t}; translate: ${-direction * travel * u}px 0`
 	};
 }
 

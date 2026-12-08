@@ -189,9 +189,12 @@
 		border-radius: 28px 28px 0 0;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
-		transform: translate3d(0, var(--sheet-offset), 0);
-		transition: transform 320ms var(--bg-card-ease);
-		will-change: transform;
+		translate: 0 var(--sheet-offset);
+		transition: translate 320ms var(--bg-card-ease);
+	}
+	/* Promote to its own layer only while being dragged; the transition promotes it during snaps. */
+	.sheet.dragging {
+		will-change: translate;
 	}
 	.sheet.dragging,
 	.sheet.snapping {

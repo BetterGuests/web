@@ -171,9 +171,17 @@
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
-		.box,
+		.box {
+			transition:
+				background-color var(--bg-hover-time) var(--bg-card-ease),
+				box-shadow var(--bg-hover-time) var(--bg-card-ease);
+		}
 		.label {
-			transition: all var(--bg-hover-time) var(--bg-card-ease);
+			transition:
+				top var(--bg-hover-time) var(--bg-card-ease),
+				translate var(--bg-hover-time) var(--bg-card-ease),
+				font-size var(--bg-hover-time) var(--bg-card-ease),
+				color var(--bg-hover-time) var(--bg-card-ease);
 		}
 	}
 

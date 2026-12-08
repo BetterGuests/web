@@ -92,7 +92,7 @@
 
 	function offsetFor(id: number): string | undefined {
 		if (drag?.id !== id) return undefined;
-		return `translate(${drag.dx}px, ${drag.dy}px)`;
+		return `${drag.dx}px ${drag.dy}px`;
 	}
 </script>
 
@@ -142,7 +142,7 @@
 		<article
 			class="banner"
 			class:dragging={drag?.id === item.id}
-			style:transform={offsetFor(item.id)}
+			style:translate={offsetFor(item.id)}
 			onpointerdown={(event) => {
 				startDrag(event, item.id);
 			}}
@@ -241,7 +241,7 @@
 		pointer-events: auto;
 		touch-action: none;
 		user-select: none;
-		transition: transform var(--bg-card-time) var(--bg-card-ease);
+		transition: translate var(--bg-card-time) var(--bg-card-ease);
 	}
 	.banner.dragging {
 		transition: none;

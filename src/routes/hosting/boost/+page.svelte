@@ -18,7 +18,7 @@
 	import { Button, Segmented, Skeleton, Toggle } from '#lib/brand/index.ts';
 	import Modal from '#lib/components/Modal.svelte';
 	import RetryCard from '#lib/components/RetryCard.svelte';
-	import SiteBar from '#lib/components/SiteBar.svelte';
+	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
 	import StateScreen from '#lib/components/StateScreen.svelte';
 	import { boostPrice, boostStatus, placementLabel } from '#lib/stays/boostCopy.ts';
 	import type { HostListing } from '#lib/stays/hostListings.ts';
@@ -113,7 +113,7 @@
 </svelte:head>
 
 <div class="shell">
-	<SiteBar />
+	<SiteBarSlot />
 	<main class="boost-page">
 		<h1 class="heading">Boost your listings</h1>
 		{#if loading}

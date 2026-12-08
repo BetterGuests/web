@@ -119,7 +119,7 @@
 
 <div class="otter-pull" class:pulling={offset} {@attach mountPull}>
 	<div class="reveal" style:height="{offset}px"></div>
-	<div class="content" style:transform={offset ? `translateY(${offset}px)` : undefined}>
+	<div class="content" style:translate={offset ? `0 ${offset}px` : undefined}>
 		{@render children()}
 	</div>
 	<canvas style:width="{size}px" aria-hidden="true"></canvas>
@@ -160,7 +160,7 @@
 		top: 0;
 		left: 50%;
 		aspect-ratio: 280 / 270;
-		transform: translateX(-50%);
+		translate: -50% 0;
 		pointer-events: none;
 	}
 	.status {

@@ -3,7 +3,7 @@
 	import { onMount } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { resolve } from '$app/paths';
-		import { listMyBookings, type BookingDetail } from '#lib/api/bookings.ts';
+	import { listMyBookings, type BookingDetail } from '#lib/api/bookings.ts';
 	import { dependOn } from '#lib/ui/dependOn.ts';
 	import { subscribeRealtime } from '#lib/api/realtime.svelte.ts';
 	import { listPendingReviews } from '#lib/api/reviews.ts';
@@ -20,7 +20,7 @@
 	import type { SheetStage } from '#lib/ui/bottomSheet.ts';
 	import Footer from '#lib/components/Footer.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
-	import SiteBar from '#lib/components/SiteBar.svelte';
+	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
 
 	const SKELETON_CARDS = [1, 2, 3];
 	const DEFAULT_BAR_HEIGHT = 80;
@@ -155,7 +155,11 @@
 					trips={groups.upcoming}
 					onfocus={focusTrip}
 				/>{/if}
-			{#if groups.past.length}<TripRow label="Past stays" trips={groups.past} onfocus={focusTrip} />{/if}
+			{#if groups.past.length}<TripRow
+					label="Past stays"
+					trips={groups.past}
+					onfocus={focusTrip}
+				/>{/if}
 		{/if}
 	</div>
 	{#if phase === 'ready' && groups.cancelled.length}
@@ -183,7 +187,7 @@
 <svelte:window bind:innerWidth={viewportWidth} />
 
 <div class="shell" class:sheeted={narrow.current}>
-	<SiteBar />
+	<SiteBarSlot />
 	<main class="trips-page" style:--site-bar-height="{barHeight}px" bind:this={pageEl}>
 		{#if narrow.current}
 			{@render mapPanel()}

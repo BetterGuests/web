@@ -224,7 +224,7 @@
 			rgb(255 255 255 / 0.5) 50%,
 			transparent 70%
 		);
-		transform: translateX(-100%);
+		translate: -100% 0;
 		animation: shine 1100ms ease-in-out 600ms forwards;
 		pointer-events: none;
 	}
@@ -235,7 +235,7 @@
 	}
 	@keyframes shine {
 		to {
-			transform: translateX(100%);
+			translate: 100% 0;
 		}
 	}
 	.compare-head strong {
@@ -311,13 +311,13 @@
 	}
 	@keyframes thud {
 		25% {
-			transform: translateY(5px);
+			translate: 0 5px;
 		}
 		55% {
-			transform: translateY(-2px);
+			translate: 0 -2px;
 		}
 		80% {
-			transform: translateY(1px);
+			translate: 0 1px;
 		}
 	}
 	.dust {

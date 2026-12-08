@@ -124,9 +124,9 @@
 		width: calc((100% - 2 * var(--dock-pad)) / var(--count));
 		border-radius: var(--dock-radius);
 		background: color-mix(in srgb, var(--bg-ink) 12%, transparent);
-		transform: translateX(calc(var(--index) * 100%));
+		translate: calc(var(--index) * 100%) 0;
 		transition:
-			transform var(--motion-slow) var(--ease-out),
+			translate var(--motion-slow) var(--ease-out),
 			opacity var(--motion-fast) var(--ease-out);
 	}
 	.pill.hidden {

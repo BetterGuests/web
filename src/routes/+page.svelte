@@ -9,7 +9,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import StateScreen from '#lib/components/StateScreen.svelte';
-	import SiteBar from '#lib/components/SiteBar.svelte';
+	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
 	import { createSearch } from '#lib/stays/search.svelte.ts';
 	import ProfileStaysRow from '#lib/components/ProfileStaysRow.svelte';
 	import LazyRow from '#lib/components/LazyRow.svelte';
@@ -154,7 +154,7 @@
 	<meta name="twitter:card" content="summary_large_image" />
 </svelte:head>
 
-<SiteBar {search} placement="fixed" overlay statusTint={HERO_STATUS_TINT} />
+<SiteBarSlot {search} placement="fixed" overlay statusTint={HERO_STATUS_TINT} />
 
 <div class="page home">
 	<span class="toolbar-ground" aria-hidden="true"></span>
