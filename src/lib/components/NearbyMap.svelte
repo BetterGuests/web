@@ -82,7 +82,6 @@
 	let results = $state<NearbyPlace[]>([]);
 	let status = $state<'idle' | 'loading' | 'done' | 'error'>('idle');
 	let selectedId = $state<string | null>(null);
-	let markers: Record<string, HTMLButtonElement> = {};
 	const cache: Record<string, NearbyPlace[]> = {};
 	let inflight: AbortController | undefined;
 	let routing: AbortController | undefined;
@@ -171,31 +170,23 @@
 		const instance = coetMap;
 		if (!instance) return;
 		const placed: ReturnType<COETMap['addMarker']>[] = [];
-		for (const place of results) {
+		const chosen = selectedPlace;
+		for (const place of chosen ? [chosen] : results) {
 			const dot = document.createElement('button');
 			dot.type = 'button';
-			dot.className = 'map-pin';
+			dot.className = chosen ? 'map-pin active' : 'map-pin';
 			dot.innerHTML = PIN_ICON;
 			dot.setAttribute('aria-label', place.name);
 			dot.addEventListener('click', () => {
 				choose(place);
 			});
-			markers[place.id] = dot;
 			placed.push(
 				instance.addMarker({ lat: place.lat, lon: place.lon, element: dot, anchor: 'bottom' })
 			);
 		}
 		return () => {
 			for (const marker of placed) marker.remove();
-			markers = {};
 		};
-	});
-
-	$effect(() => {
-		const selected = selectedId;
-		for (const [id, dot] of Object.entries(markers)) {
-			dot.classList.toggle('active', id === selected);
-		}
 	});
 
 	$effect(() => {
@@ -365,6 +356,7 @@
 
 	function quickSearch(label: string) {
 		commitQuery.cancel();
+		clearRoute();
 		text = label;
 		query = label;
 		startSearch();
