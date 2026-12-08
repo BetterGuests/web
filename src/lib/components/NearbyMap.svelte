@@ -411,6 +411,7 @@
 	class:expanded
 	class:typing
 	style:--search-height="{cardInSheet ? searchHeight : 0}px"
+	style:--search-clearance="{cardInSheet ? 0 : 126}px"
 	style:--keyboard-height="{keyboardHeight}px"
 >
 	<div
@@ -615,7 +616,6 @@
 		padding: 0 18px;
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-raised);
 		color: var(--bg-ink);
 		font-size: 14px;
 		font-weight: 500;
@@ -666,7 +666,6 @@
 		padding: 0 16px;
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-raised);
 		color: var(--bg-ink-2);
 	}
 	.field:focus-within {
@@ -726,7 +725,6 @@
 		border: 0;
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-raised);
 		color: var(--bg-ink);
 		font: inherit;
 		font-size: 14px;
@@ -896,10 +894,12 @@
 	@media (max-width: 720px) {
 		.page {
 			--safe-top: 0px;
+			--safe-bottom: 0px;
 		}
 		.page:not(.embedded),
 		.page.expanded {
 			--safe-top: env(safe-area-inset-top);
+			--safe-bottom: env(safe-area-inset-bottom);
 		}
 		.tilt {
 			justify-content: center;
@@ -916,12 +916,9 @@
 			background: var(--bg-primary);
 			color: var(--bg-on-primary);
 		}
-		/* The pill and the quick searches sit at the top of the map; the buttons drop below them. */
+		/* The pill and the quick searches sit at the bottom of the map; the buttons stay at the top. */
 		.bar {
-			top: calc(var(--safe-top) + 126px);
-		}
-		.page.expanded .bar {
-			top: calc(var(--safe-top) + 126px);
+			top: calc(var(--safe-top) + 16px);
 		}
 		.page.typing .bar {
 			opacity: 0;
@@ -931,7 +928,8 @@
 		}
 		.search {
 			position: absolute;
-			top: calc(12px + var(--safe-top));
+			top: auto;
+			bottom: calc(12px + var(--safe-bottom));
 			right: 12px;
 			left: 12px;
 			z-index: 3;
@@ -956,9 +954,9 @@
 		}
 		.search.sheeted {
 			max-height: calc(100dvh - var(--keyboard-height) - 24px - var(--safe-top));
+			bottom: calc(12px + var(--keyboard-height));
 			padding: 10px 12px 12px;
 			background-color: var(--bg-card);
-			box-shadow: var(--bg-shadow-floating);
 			pointer-events: auto;
 		}
 		.field {
@@ -972,9 +970,13 @@
 			background: var(--bg-sunken);
 			box-shadow: none;
 		}
+		.query {
+			order: 1;
+		}
 		.quick {
+			order: 2;
 			margin: 10px -12px 0;
-			padding: 4px 12px 8px;
+			padding: 4px 12px 2px;
 		}
 		.chip {
 			height: 44px;
@@ -1001,7 +1003,8 @@
 			flex: 1 1 auto;
 			min-height: 0;
 			max-height: none;
-			margin: 8px 0 0;
+			order: 0;
+			margin: 0 0 8px;
 			padding: 0;
 			border-radius: 0;
 			background: transparent;
@@ -1054,7 +1057,7 @@
 			background: var(--bg-sunken);
 		}
 		.page :global(.maplibregl-ctrl-bottom-left) {
-			bottom: var(--search-height);
+			bottom: calc(var(--search-height) + var(--search-clearance, 126px) + var(--safe-bottom));
 		}
 		@media (prefers-reduced-motion: reduce) {
 			.search,
