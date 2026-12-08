@@ -4,7 +4,6 @@
 	import { page } from '$app/state';
 	import { listConversations, type Conversation } from '#lib/api/messages.ts';
 	import { subscribeRealtime } from '#lib/api/realtime.svelte.ts';
-	import { OtterPullToRefresh } from '#lib/brand/index.ts';
 	import ConversationList from '#lib/components/ConversationList.svelte';
 	import ConversationListing from '#lib/components/ConversationListing.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
@@ -12,7 +11,6 @@
 	import AutomaticMessagesButton from '#lib/components/AutomaticMessagesButton.svelte';
 	import { setInbox } from '#lib/messages/inbox.ts';
 	import { hostState } from '#lib/stays/hostState.svelte.ts';
-	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
 
 	type Phase = 'loading' | 'ready' | 'error';
 
@@ -49,15 +47,6 @@
 		}
 	}
 
-	async function pullToReload() {
-		try {
-			await reload();
-		} catch (error) {
-			showToast(toastMessage(error));
-			throw error;
-		}
-	}
-
 	setInbox({
 		refresh,
 		find: (id) => conversations.find((conversation) => conversation.id === id)
@@ -87,38 +76,36 @@
 
 <div class="screen" class:reading={activeId}>
 	<SiteBar hideOnMobile={Boolean(activeId)} />
-	<OtterPullToRefresh onrefresh={pullToReload}>
-		<div class="panes">
-			<aside class="inbox" aria-labelledby="inbox-heading">
-				<h2 id="inbox-heading">Messages</h2>
-				{#if hostState.hosting}
-					<div class="automatic"><AutomaticMessagesButton /></div>
-				{/if}
-				{#if phase === 'loading'}
-					<ConversationList conversations={[]} loading />
-				{:else if phase === 'error'}
-					<ProblemScreen error={failure} onretry={load} />
-				{:else if conversations.length === 0}
-					{@render emptyInbox('No messages yet')}
-				{:else}
-					<ConversationList
-						{conversations}
-						{activeId}
-						empty={noCurrentMessages}
-						onchange={refresh}
-					/>
-				{/if}
-			</aside>
-			<main class="chat">
-				{@render children()}
-			</main>
-			{#if activeId && phase !== 'error'}
-				<ConversationListing
-					conversation={conversations.find((conversation) => conversation.id === activeId)}
+	<div class="panes">
+		<aside class="inbox" aria-labelledby="inbox-heading">
+			<h2 id="inbox-heading">Messages</h2>
+			{#if hostState.hosting}
+				<div class="automatic"><AutomaticMessagesButton /></div>
+			{/if}
+			{#if phase === 'loading'}
+				<ConversationList conversations={[]} loading />
+			{:else if phase === 'error'}
+				<ProblemScreen error={failure} onretry={load} />
+			{:else if conversations.length === 0}
+				{@render emptyInbox('No messages yet')}
+			{:else}
+				<ConversationList
+					{conversations}
+					{activeId}
+					empty={noCurrentMessages}
+					onchange={refresh}
 				/>
 			{/if}
-		</div>
-	</OtterPullToRefresh>
+		</aside>
+		<main class="chat">
+			{@render children()}
+		</main>
+		{#if activeId && phase !== 'error'}
+			<ConversationListing
+				conversation={conversations.find((conversation) => conversation.id === activeId)}
+			/>
+		{/if}
+	</div>
 </div>
 
 <style>
@@ -131,7 +118,6 @@
 	}
 	.screen {
 		--messages-head-height: 76px;
-		--otter-pull-grow: 1;
 		display: flex;
 		flex-direction: column;
 		height: 100dvh;
