@@ -5,9 +5,10 @@
 
 	interface Props {
 		stay: TripStay;
+		flat?: boolean;
 	}
 
-	let { stay }: Props = $props();
+	let { stay, flat = false }: Props = $props();
 
 	let open = $state(false);
 
@@ -36,7 +37,7 @@
 	const checkOutTime = $derived(part(stay.checkOutAt, { hour: 'numeric', minute: '2-digit' }));
 </script>
 
-<ol class="timeline" aria-label="Check-in and checkout">
+<ol class="timeline" class:flat aria-label="Check-in and checkout">
 	<li>
 		<span class="when">
 			<span class="weekday">{days[0]?.weekday}</span>
@@ -142,6 +143,18 @@
 	.row {
 		background: var(--bg-card);
 		overflow: hidden;
+	}
+	.flat .row {
+		background: transparent;
+	}
+	.flat .art {
+		margin-left: 0;
+	}
+	.flat .toggle :global(svg:last-child) {
+		margin-right: 0;
+	}
+	.flat .more {
+		padding-inline: 0;
 	}
 	.toggle {
 		display: flex;

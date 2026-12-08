@@ -1,22 +1,32 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { Skeleton } from '#lib/brand/index.ts';
 	import GuestTripCard from '#lib/components/GuestTripCard.svelte';
-	import Icon from '#lib/components/Icon.svelte';
-	import PageShell from '#lib/components/PageShell.svelte';
+	import ListingGallery from '#lib/components/ListingGallery.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
-	import { useTripBooking } from '#lib/trips/tripBooking.svelte.ts';
+	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
 	import ReservationSkeleton from '#lib/components/skeletons/ReservationSkeleton.svelte';
+	import { photoTour } from '#lib/stays/stayPricing.ts';
+	import { useTripBooking } from '#lib/trips/tripBooking.svelte.ts';
 
 	const trip = useTripBooking(() => page.params.id ?? '');
 	const booking = $derived(trip.booking);
 	const listing = $derived(trip.listing);
-	const photos = $derived(listing?.photos ?? []);
+
+	function goBack() {
+		if (window.history.length > 1) window.history.back();
+		else void goto(resolve('/trips/[id]', { id: page.params.id ?? '' }));
+	}
 </script>
 
+<svelte:head>
+	<title>Reservation details · Better Guests</title>
+	<meta name="robots" content="noindex" />
+</svelte:head>
+
 {#snippet person(role: string, name: string, avatar: string | undefined)}
-	<section class="card bg-squircle">
+	<section class="part">
 		<h2>{role}</h2>
 		<p class="person">
 			<span class="avatar">
@@ -27,121 +37,115 @@
 	</section>
 {/snippet}
 
-<PageShell title="Reservation details" column="card">
-	{#snippet actions()}
-		<a class="back" href={resolve('/trips/[id]', { id: page.params.id ?? '' })}>
-			<Icon name="back" size={16} />
-			Trip
-		</a>
-	{/snippet}
-	{#if trip.failure}
-		<ProblemScreen error={trip.failure} onretry={trip.retry} backHref="/trips" />
-	{:else if booking}
-		{#if photos.length}
-			<ul class="photos" aria-label="Photos of your place">
-				{#each photos as photo, index (photo)}
-					<li>
-						<img
-							src={photo}
-							alt={listing?.photoAlts?.[index] ?? ''}
-							loading={index === 0 ? 'eager' : 'lazy'}
+<div class="shell">
+	<SiteBarSlot hideOnMobile back />
+	<main>
+		<ListingGallery
+			title={booking?.listingTitle ?? 'Your place'}
+			photos={listing?.photos ?? []}
+			sections={listing ? photoTour(listing) : []}
+			onback={goBack}
+		/>
+		<div class="content">
+			<h1>Reservation details</h1>
+			{#if trip.failure}
+				<ProblemScreen error={trip.failure} onretry={trip.retry} backHref="/trips" />
+			{:else if booking}
+				<section class="part">
+					<h2>Your place</h2>
+					<p><strong>{booking.listingTitle}</strong></p>
+					<p class="quiet">{booking.listingPlace}</p>
+					{#if listing}
+						<a href={resolve('/stays/[id]', { id: booking.listingId })}>View listing</a>
+					{/if}
+				</section>
+				<div class="part">
+					{#key booking.id}
+						<GuestTripCard
+							{booking}
+							flat
+							onrefresh={trip.refreshQuietly}
+							onchange={trip.show}
+							onrebook={trip.bookAgain}
 						/>
-					</li>
-				{/each}
-			</ul>
-		{:else if listing === undefined}
-			<span class="photo-wait">
-				<Skeleton height="100%" radius="var(--bg-radius-card)" />
-			</span>
-		{/if}
-		<section class="card bg-squircle">
-			<h2>Your place</h2>
-			<p><strong>{booking.listingTitle}</strong></p>
-			<p class="quiet">{booking.listingPlace}</p>
-			{#if listing}
-				<a href={resolve('/stays/[id]', { id: booking.listingId })}>View listing</a>
+					{/key}
+				</div>
+				{@render person('Who’s coming', booking.guestName, booking.guestAvatarUrl)}
+				{@render person('Hosted by', booking.hostName, booking.hostAvatarUrl)}
+				<section class="part">
+					<h2>Support</h2>
+					<a href={resolve('/help')}>Help center</a>
+				</section>
+			{:else}
+				<ReservationSkeleton photo={false} />
 			{/if}
-		</section>
-		{#key booking.id}
-			<GuestTripCard
-				{booking}
-				onrefresh={trip.refreshQuietly}
-				onchange={trip.show}
-				onrebook={trip.bookAgain}
-			/>
-		{/key}
-		{@render person('Who’s coming', booking.guestName, booking.guestAvatarUrl)}
-		{@render person('Hosted by', booking.hostName, booking.hostAvatarUrl)}
-		<section class="card bg-squircle">
-			<h2>Support</h2>
-			<a href={resolve('/help')}>Help center</a>
-		</section>
-	{:else}
-		<ReservationSkeleton />
-	{/if}
-</PageShell>
+		</div>
+	</main>
+</div>
 
 <style>
-	.back {
-		display: inline-flex;
-		align-items: center;
-		gap: 4px;
-		min-height: 44px;
-		color: var(--bg-ink);
-		font-weight: 600;
-		text-decoration: none;
-	}
-	.photo-wait {
-		display: block;
-		width: 88%;
-		aspect-ratio: 3 / 2;
-	}
-	.photos {
-		display: flex;
-		gap: 8px;
+	:global(body) {
 		margin: 0;
-		padding: 0;
-		overflow-x: auto;
-		list-style: none;
-		scroll-snap-type: x mandatory;
-		scrollbar-width: none;
+		background: var(--bg-ground);
+		color: var(--bg-ink);
+		font-family: var(--bg-sans);
+		-webkit-font-smoothing: antialiased;
 	}
-	.photos li {
-		flex: 0 0 88%;
-		scroll-snap-align: start;
+	.shell {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		min-height: 100dvh;
+		overflow-x: clip;
 	}
-	.photos li:only-child {
-		flex-basis: 100%;
-	}
-	.photos img {
-		display: block;
+	main {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+		box-sizing: border-box;
 		width: 100%;
-		aspect-ratio: 3 / 2;
-		object-fit: cover;
-		border-radius: var(--bg-radius-card);
+		max-width: calc(640px + 2 * var(--bg-page-x));
+		margin-inline: auto;
+		padding: 24px var(--bg-page-x) 96px;
 	}
-	.card {
+	.content {
+		display: flex;
+		flex-direction: column;
+	}
+	h1 {
+		margin: 0 0 24px;
+		font-size: clamp(24px, 3vw, 32px);
+		font-weight: 600;
+		letter-spacing: -0.02em;
+		line-height: 1.1;
+	}
+	.part {
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
 		gap: 8px;
-		padding: var(--bg-card-pad);
-		border-radius: var(--bg-radius-card);
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-raised);
+		padding: 24px 0;
+		border-top: 1px solid var(--bg-hairline);
 	}
-	.card h2 {
+	.part h2 {
 		margin: 0;
 		font-family: var(--bg-sans);
 		font-size: 18px;
 		font-weight: 600;
 	}
-	.card p {
+	.part p {
 		margin: 0;
 	}
-	.card a {
+	.part a {
 		color: var(--bg-ink);
 		font-weight: 600;
+	}
+	.part > :global(.timeline),
+	.part > :global(.trip) {
+		align-self: stretch;
+	}
+	.part > :global(.timeline) {
+		margin-bottom: 16px;
 	}
 	.quiet {
 		color: var(--bg-ink-2);
@@ -166,5 +170,22 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+	}
+	@media (max-width: 720px) {
+		main {
+			padding-top: 0;
+		}
+		.content {
+			order: 2;
+			position: relative;
+			z-index: 1;
+			margin: -48px calc(-1 * var(--bg-page-x)) 0;
+			padding: 32px var(--bg-page-x) 0;
+			border-radius: var(--bg-radius-sheet) var(--bg-radius-sheet) 0 0;
+			background: var(--bg-ground);
+		}
+		h1 {
+			text-align: center;
+		}
 	}
 </style>

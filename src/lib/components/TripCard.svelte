@@ -23,6 +23,7 @@
 		onmessage: () => void;
 		extras?: Snippet;
 		compact?: boolean;
+		flat?: boolean;
 	}
 
 	let {
@@ -36,7 +37,8 @@
 		onwithdraw,
 		onmessage,
 		extras,
-		compact = false
+		compact = false,
+		flat = false
 	}: Props = $props();
 
 	const guest = $derived(booking.role === 'guest');
@@ -49,7 +51,7 @@
 	let confirming = $state(false);
 </script>
 
-<aside class="trip" aria-label={guest ? 'Your trip' : 'This booking'}>
+<aside class="trip" class:flat aria-label={guest ? 'Your trip' : 'This booking'}>
 	<header role="status">
 		<h2>{model.headline}</h2>
 		{#if model.note}<p class="note">{model.note}</p>{/if}
@@ -232,6 +234,12 @@
 		box-shadow: var(--bg-shadow-floating);
 		text-align: left;
 		overflow-wrap: anywhere;
+	}
+	.trip.flat {
+		padding: 0;
+		border-radius: 0;
+		background: transparent;
+		box-shadow: none;
 	}
 	header {
 		display: flex;

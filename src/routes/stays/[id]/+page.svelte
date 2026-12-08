@@ -31,7 +31,7 @@
 	import ReviewSummary from '#lib/components/ReviewSummary.svelte';
 	import { formatClock } from '#lib/trips/trips.ts';
 	import { PETS_ALLOWED_RULE, hostRules } from '#lib/stays/houseRules.ts';
-	import PhotoTour from '#lib/components/PhotoTour.svelte';
+	import ListingGallery from '#lib/components/ListingGallery.svelte';
 	import BookingFields from '#lib/components/BookingFields.svelte';
 	import DatesSheet from '#lib/components/DatesSheet.svelte';
 	import { requestQuery, isoDay } from '#lib/requests/tripChange.ts';
@@ -44,7 +44,6 @@
 	import ReportDialog from '#lib/components/ReportDialog.svelte';
 	import { signedInToReport } from '#lib/reports/startReport.ts';
 	import { SHOWN, nextScrollTuck } from '#lib/ui/scrollTuck.ts';
-	import { backdropDrift } from '#lib/ui/parallax.ts';
 	import { recordCityVisit } from '#lib/stays/cityVisits.ts';
 	import { recordViewedStay } from '#lib/stays/viewedStays.svelte.ts';
 	import { dragScroll } from '#lib/dragScroll.ts';
@@ -107,17 +106,14 @@
 	);
 	let barScroll = $state.raw(SHOWN);
 
-	let driftsByScript = false;
+	let gallery = $state<{ openPhoto: (index: number) => void; openTour: () => void }>();
 	let galleryHeight = $state(0);
-	let scrolled = $state.raw(0);
-	const galleryDrift = $derived(backdropDrift(scrolled, galleryHeight));
 
 	let pastGallery = $state(false);
 
 	function trackScroll() {
 		barScroll = nextScrollTuck(barScroll, window.scrollY);
 		pastGallery = window.scrollY > galleryHeight - GALLERY_END_MARGIN_PX;
-		if (driftsByScript) scrolled = window.scrollY;
 	}
 
 	let bookingCard = $state<HTMLElement>();
@@ -167,8 +163,8 @@
 	}
 
 	function openBedroom(photoIndex: number) {
-		if (photoIndex >= 0) openPhoto(photoIndex);
-		else tourOpen = true;
+		if (photoIndex >= 0) gallery?.openPhoto(photoIndex);
+		else gallery?.openTour();
 	}
 
 	$effect(() => {
@@ -237,8 +233,6 @@
 		};
 	});
 
-	let tourOpen = $state(false);
-	let viewerIndex = $state(-1);
 	let amenitiesOpen = $state(false);
 	let openingChat = $state(false);
 	let reportingListing = $state(false);
@@ -263,8 +257,6 @@
 	let aboutOpen = $state(false);
 	let reviewsOpen = $state(false);
 	let rulesOpen = $state(false);
-
-	let slide = $state(1);
 
 	const nights = $derived(
 		start && end ? Math.round((end.getTime() - start.getTime()) / MS_PER_NIGHT) : 0
@@ -337,7 +329,6 @@
 
 	onMount(() => {
 		interactive = true;
-		driftsByScript = !CSS.supports('animation-timeline: scroll()');
 		trackScroll();
 	});
 
@@ -382,16 +373,6 @@
 
 	function formatShort(day: Date) {
 		return shortDay.format(day);
-	}
-
-	function trackSlide(event: Event & { currentTarget: HTMLElement }) {
-		const strip = event.currentTarget;
-		slide = Math.round(strip.scrollLeft / strip.clientWidth) + 1;
-	}
-
-	function openPhoto(index: number) {
-		if (window.matchMedia(PHONE_QUERY).matches) tourOpen = true;
-		else viewerIndex = index;
 	}
 
 	function goBack() {
@@ -475,12 +456,6 @@
 		</button>
 	{/snippet}
 
-	{#snippet backButton()}
-		<button class="round" type="button" aria-label="Back" onclick={goBack}>
-			<Icon name="back" size={20} />
-		</button>
-	{/snippet}
-
 	<div class="section-bar" class:shown={showSectionBar} inert={!showSectionBar}>
 		<div class="section-bar-inner">
 			<nav class="section-links" aria-label="Sections">
@@ -529,44 +504,15 @@
 			</div>
 		</div>
 
-		<section
-			id="photos"
-			class="gallery-wrap"
-			aria-label="Photos"
-			bind:clientHeight={galleryHeight}
-			style:--gallery-drift="{galleryDrift}px"
-		>
-			<div class="gallery" onscroll={trackSlide}>
-				{#each stay.photos as photo, index (photo)}
-					<button
-						class="photo-btn"
-						type="button"
-						aria-label="Open photo {index + 1} of {stay.photos.length}"
-						onclick={() => {
-							openPhoto(index);
-						}}
-					>
-						<img
-							class="photo"
-							src={photo}
-							alt="{stay.title} photo {index + 1}"
-							loading={index < 3 ? 'eager' : 'lazy'}
-						/>
-					</button>
-				{/each}
-			</div>
-			<span class="counter">{slide} / {stay.photos.length}</span>
-			<div class="float">
-				{@render backButton()}
-				<div class="topbar-right">
-					{@render roundActions()}
-				</div>
-			</div>
-			<button class="show-all glass" type="button" onclick={() => (tourOpen = true)}>
-				<Icon name="grid" size="lh" />
-				Show all photos
-			</button>
-		</section>
+		<ListingGallery
+			bind:this={gallery}
+			bind:height={galleryHeight}
+			title={stay.title}
+			photos={stay.photos}
+			sections={tourSections}
+			onback={goBack}
+			actions={roundActions}
+		/>
 
 		<div class="columns">
 			<div class="details">
@@ -813,7 +759,9 @@
 									<li><Icon name="chat" size={20} />Host {stay.host.replies}</li>
 								{/if}
 							</ul>
-							<Button variant="dark" size="md" disabled={openingChat} onclick={messageHost}>Message host</Button>
+							<Button variant="dark" size="md" disabled={openingChat} onclick={messageHost}
+								>Message host</Button
+							>
 							<span class="muted-line">Keep payments on Better Guests.</span>
 							{#key stay.id}
 								<ReportButton
@@ -1004,8 +952,6 @@
 	</article>
 {/snippet}
 
-<PhotoTour sections={tourSections} name={stay.title} bind:tourOpen bind:viewerIndex />
-
 <Modal bind:open={aboutOpen} title="About this place">
 	<div class="prose">
 		{#each stay.about as paragraph (paragraph)}
@@ -1095,13 +1041,6 @@
 		line-height: 1.5;
 	}
 
-	.glass {
-		border: 1px solid rgba(255, 255, 255, 0.14);
-		background: rgba(31, 27, 22, 0.42);
-		backdrop-filter: blur(22px) saturate(1.4);
-		color: #faf8f3;
-	}
-
 	.main {
 		--listing-max: var(--bg-detail-max);
 		display: flex;
@@ -1133,41 +1072,6 @@
 		line-height: 1.05;
 	}
 
-	.round {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		width: 40px;
-		height: 40px;
-		padding: 0;
-		border: 1px solid rgba(255, 255, 255, 0.14);
-		border-radius: var(--bg-radius-pill);
-		background: rgba(31, 27, 22, 0.42);
-		backdrop-filter: blur(22px) saturate(1.4);
-		box-shadow: var(--shadow-2, var(--bg-shadow-raised));
-		color: #faf8f3;
-		cursor: pointer;
-		user-select: none;
-		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
-	}
-	.round:hover {
-		background: rgba(31, 27, 22, 0.6);
-	}
-	.round:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
-	}
-	.float {
-		display: none;
-	}
-	.topbar-right {
-		--dots-size: 40px;
-		--dots-border: 1px solid rgba(255, 255, 255, 0.14);
-		--dots-surface: rgba(31, 27, 22, 0.42);
-		--dots-ink: #faf8f3;
-		display: flex;
-		gap: 10px;
-	}
 	.tools {
 		--dots-size: 48px;
 		--dots-border: 1px solid var(--bg-secondary-border);
@@ -1230,14 +1134,6 @@
 			scale: 1;
 		}
 	}
-	@keyframes gallery-delay {
-		from {
-			translate: 0 0;
-		}
-		to {
-			translate: 0 50%;
-		}
-	}
 	@keyframes ray-out {
 		from {
 			opacity: 1;
@@ -1247,80 +1143,6 @@
 			opacity: 0;
 			translate: 0 -5px;
 		}
-	}
-
-	.gallery-wrap {
-		position: relative;
-	}
-	.gallery {
-		display: grid;
-		grid-template-columns: minmax(0, 1.15fr) repeat(2, minmax(0, 1fr));
-		grid-template-rows: repeat(2, minmax(0, 1fr));
-		gap: 8px;
-		height: clamp(300px, 34vw, 440px);
-		overflow: hidden;
-		border-radius: var(--bg-radius-card);
-		corner-shape: var(--bg-corner);
-	}
-	.photo-btn {
-		display: block;
-		min-width: 0;
-		min-height: 0;
-		padding: 0;
-		overflow: hidden;
-		border: 0;
-		background: var(--bg-sunken);
-		cursor: pointer;
-	}
-	.photo-btn:first-child {
-		grid-row: span 2;
-	}
-	.photo-btn:nth-child(n + 6) {
-		display: none;
-	}
-	.photo-btn:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: -2px;
-	}
-	.photo {
-		display: block;
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		transition: transform var(--bg-card-time) var(--bg-card-ease);
-	}
-	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-		.photo-btn:hover .photo {
-			transform: scale(1.03);
-		}
-	}
-	.counter {
-		display: none;
-	}
-	.show-all {
-		position: absolute;
-		right: 16px;
-		bottom: 16px;
-		display: inline-flex;
-		align-items: center;
-		gap: 8px;
-		height: 40px;
-		padding: 0 18px;
-		border-radius: var(--bg-radius-pill);
-		font: inherit;
-		font-size: 14px;
-		font-weight: 500;
-		cursor: pointer;
-		user-select: none;
-		white-space: nowrap;
-		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
-	}
-	.show-all:hover {
-		background: rgba(31, 27, 22, 0.6);
-	}
-	.show-all:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
 	}
 
 	.columns {
@@ -1924,7 +1746,6 @@
 	.section-bar {
 		display: none;
 	}
-	#photos,
 	#rooms,
 	#amenities,
 	#reviews,
@@ -2103,9 +1924,6 @@
 		.know-col {
 			align-items: flex-start;
 		}
-		.gallery-wrap {
-			order: 1;
-		}
 		.title-row {
 			justify-content: center;
 		}
@@ -2216,72 +2034,10 @@
 			line-height: 1.05;
 			text-wrap: balance;
 		}
-		.float {
-			position: absolute;
-			top: calc(12px + env(safe-area-inset-top));
-			right: 16px;
-			left: 16px;
-			z-index: 2;
-			display: flex;
-			align-items: center;
-			justify-content: space-between;
-		}
 		.main {
 			gap: 16px;
 			padding-top: 0;
 			padding-bottom: 152px;
-		}
-		.gallery-wrap {
-			margin: 0 calc(-1 * var(--bg-page-x));
-			overflow: clip;
-		}
-		.gallery {
-			display: flex;
-			height: auto;
-			overflow-x: auto;
-			border-radius: 0;
-			scroll-snap-type: x mandatory;
-			scrollbar-width: none;
-		}
-		@media (prefers-reduced-motion: no-preference) {
-			.gallery {
-				translate: 0 var(--gallery-drift, 0px);
-			}
-			@supports (animation-timeline: scroll()) {
-				.gallery {
-					animation-name: gallery-delay;
-					animation-timing-function: linear;
-					animation-fill-mode: both;
-					animation-timeline: scroll(root block);
-					animation-range: 0px 75vw;
-				}
-			}
-		}
-		.photo-btn,
-		.photo-btn:nth-child(n + 6) {
-			display: block;
-			flex: 0 0 100%;
-			aspect-ratio: 4 / 3;
-			scroll-snap-align: start;
-		}
-		.photo-btn:first-child {
-			grid-row: auto;
-		}
-		.counter {
-			position: absolute;
-			right: 16px;
-			bottom: 64px;
-			display: block;
-			padding: 6px 12px;
-			border-radius: var(--bg-radius-pill);
-			background: rgba(21, 18, 15, 0.7);
-			color: #faf8f3;
-			font-size: 13px;
-			font-weight: 500;
-			pointer-events: none;
-		}
-		.show-all {
-			display: none;
 		}
 		.tools {
 			width: 100%;

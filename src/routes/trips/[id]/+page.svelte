@@ -173,6 +173,12 @@
 	{/if}
 {/snippet}
 
+{#snippet addButton()}
+	<button type="button" class="add" aria-label="Search the map" onclick={openSearch}>
+		<Icon name="plus" size={24} />
+	</button>
+{/snippet}
+
 {#snippet body()}
 	{#if trip.failure}
 		<ProblemScreen error={trip.failure} onretry={trip.retry} backHref="/trips" />
@@ -246,6 +252,7 @@
 				<Icon name="chevron" size={18} />
 			</a>
 			<CityStamp {city} year={booking.startsOn.slice(0, 4)} />
+			{#if narrow.current && home}{@render addButton()}{/if}
 		</div>
 	{/if}
 {/snippet}
@@ -294,15 +301,7 @@
 
 		{#if booking && home}
 			{#if mode === 'trip'}
-				<button
-					type="button"
-					class="add"
-					style:--dock="{dock}px"
-					aria-label="Search the map"
-					onclick={openSearch}
-				>
-					<Icon name="plus" size={24} />
-				</button>
+				{#if !narrow.current}{@render addButton()}{/if}
 			{:else if mode === 'results'}
 				<button type="button" class="pill" onclick={openSearch}>
 					<Icon name="search" size={16} />
@@ -497,11 +496,9 @@
 		color: var(--bg-ink-2);
 	}
 	.add {
-		position: fixed;
-		right: 16px;
-		bottom: calc(var(--dock) + 16px + env(safe-area-inset-bottom));
-		z-index: 31;
 		display: inline-flex;
+		flex: 0 0 auto;
+		align-self: center;
 		align-items: center;
 		justify-content: center;
 		width: 56px;
@@ -607,9 +604,10 @@
 			left: 440px;
 		}
 		.add {
-			right: auto;
+			position: absolute;
 			bottom: 32px;
 			left: 352px;
+			z-index: 31;
 		}
 	}
 </style>
