@@ -3,12 +3,12 @@
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { guestDiscountPercent } from '#lib/stays/guestDiscounts.svelte.ts';
 	import { isNewListing } from '#lib/stays/newListing.ts';
-	import { onMount, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import type { COETMap } from '@coet/map';
 	import { findPlace, type FoundPlace } from '#lib/stays/reverseAddress.ts';
 	import { destinationNamed } from '#lib/stays/destinations.ts';
 	import { macroRegionNamed, placeAround, staysInMacroRegion } from '#lib/stays/macroRegions.ts';
-	import { fade, fly, scale } from 'svelte/transition';
+	import { fade, fly, type TransitionConfig } from 'svelte/transition';
 	import { cubicOut, sineInOut } from 'svelte/easing';
 	import { afterNavigate, goto, refreshAll, snapshot } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -20,7 +20,28 @@
 	import BaseMap from '#lib/components/BaseMap.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import StayFiltersOverlay from '#lib/components/StayFiltersOverlay.svelte';
-	import { motionMs } from '#lib/ui/motion.ts';
+	import { motionMs, prefersReducedMotion } from '#lib/ui/motion.ts';
+	import PinCard from '#lib/components/PinCard.svelte';
+	import { showToast } from '#lib/ui/toast.svelte.ts';
+	import { UserLocation } from '#lib/stays/userLocation.svelte.ts';
+	import {
+		GLIDE_MS,
+		accuracyPixels,
+		easeOutCubic,
+		failureMessage,
+		glideStart,
+		locateZoom,
+		type Fix
+	} from '#lib/stays/geolocate.ts';
+	import { distanceKm } from '#lib/stays/geo.ts';
+	import {
+		FLING_VELOCITY,
+		releaseVelocity,
+		resistedTop,
+		stageAfterRelease,
+		type DragSample
+	} from '#lib/ui/sheetRelease.ts';
+	import { readViewed, rememberViewed, stayIdFromHref } from '#lib/stays/viewedStays.ts';
 	import { pullsSheetDown } from '#lib/ui/pullSheet.ts';
 	import StateScreen from '#lib/components/StateScreen.svelte';
 	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
@@ -83,7 +104,20 @@
 	const PREVIEW_ENTER_MS = 180;
 	const PREVIEW_EXIT_MS = 120;
 	const PREVIEW_START_SCALE = 0.94;
-	const LOCATION_TIMEOUT_MS = 6000;
+	const LOCATE_FLY_SECONDS = 1.4;
+	const LOCATE_HOP_MS = 800;
+	const LOCATE_FAR_KM = 150;
+	const MAX_ACCURACY_PX = 1200;
+	const TRAY_SNAP_MS = 320;
+	const TRAY_FLING_MS = 250;
+	const RUBBER_BAND_PX = 120;
+	const PIN_STAGGER_MAX = 14;
+	const CARD_PAN_MS = 380;
+	const CARD_GAP = 28;
+	const CARD_TOP_ROOM = 56;
+	const PIN_HALF = 20;
+	const PIN_EDGE = 44;
+	const SHAKE_MS = 300;
 	const TRAY_WIDTH = 480;
 	const SPLIT_GAP = 48;
 	const SPLIT_PAGE_TOP = 32;
@@ -261,14 +295,13 @@
 		filtersOpen = true;
 	}
 
-	const TRAY_STAGES = ['closed', 'half', 'full'] as const;
-	type TrayStage = (typeof TRAY_STAGES)[number];
+	const TRAY_ORDER = ['full', 'half', 'closed'] as const;
+	type TrayStage = (typeof TRAY_ORDER)[number];
 	const TRAY_FULL_TOP = SITE_BAR_HEIGHT + 8;
 	const phone = new MediaQuery('(max-width: 720px)');
 	const barHeight = SITE_BAR_HEIGHT;
 	const HALF_RATIO = 0.5;
 	const PEEK_HEIGHT = 84;
-	const SWIPE_THRESHOLD = 40;
 	let trayStage = $state<TrayStage>('half');
 	const trayOpen = $derived(trayStage !== 'closed');
 	const peeking = $derived(narrow && !trayOpen);
@@ -285,6 +318,8 @@
 	let dragStartX = 0;
 	let pressedOnPhotos = false;
 	let dragStartTop = 0;
+	let dragSamples: DragSample[] = [];
+	let snapMs = $state(TRAY_SNAP_MS);
 	const BAR_RETURN_SCROLL = 8;
 	let scrolledPastBar = $state(false);
 	const phoneList = $derived(phone.current && trayStage === 'full');
@@ -342,6 +377,7 @@
 		frozenHeight = liveHeight;
 		dragStartY = event.clientY;
 		dragStartX = event.clientX;
+		dragSamples = [{ y: event.clientY, time: event.timeStamp }];
 		pressedOnPhotos = event.target instanceof Element && !!event.target.closest('.track');
 		dragStartTop = trayTop;
 	}
@@ -363,20 +399,27 @@
 			dragTop = trayTop;
 			trayEl?.setPointerCapture(event.pointerId);
 		}
-		dragTop = Math.min(stageTops.closed, Math.max(stageTops.full, dragStartTop + delta));
-	}
-	function shiftStage(step: number) {
-		const index = TRAY_STAGES.indexOf(trayStage);
-		const next = TRAY_STAGES[Math.min(TRAY_STAGES.length - 1, Math.max(0, index + step))];
-		if (next) setStage(next);
+		dragSamples = [...dragSamples.slice(-7), { y: event.clientY, time: event.timeStamp }];
+		// Past the lowest stop the sheet keeps following the finger, but with growing resistance.
+		dragTop = Math.max(
+			stageTops.full,
+			resistedTop(dragStartTop + delta, stageTops.full, stageTops.closed, RUBBER_BAND_PX)
+		);
 	}
 	function onTrayPointerUp(event: PointerEvent) {
 		if (!pressed) return;
 		pressed = false;
 		if (dragTop !== null) {
-			const delta = event.clientY - dragStartY;
-			if (delta > SWIPE_THRESHOLD) shiftStage(-1);
-			else if (delta < -SWIPE_THRESHOLD) shiftStage(1);
+			// A flick carries on past the point the finger left; a slow drag settles on the nearest stop.
+			const velocity = releaseVelocity(dragSamples, event.timeStamp);
+			const next = stageAfterRelease(TRAY_ORDER, stageTops, {
+				start: trayStage,
+				top: dragTop,
+				velocity,
+				delta: event.clientY - dragStartY
+			});
+			snapMs = Math.abs(velocity) > FLING_VELOCITY ? TRAY_FLING_MS : TRAY_SNAP_MS;
+			if (next !== trayStage) setStage(next);
 			dragTop = null;
 		}
 		frozenHeight = null;
@@ -541,6 +584,94 @@
 	const previewStay = $derived(
 		preview ? [...stays, ...resultStays].find((stay) => stay.id === preview?.id) : undefined
 	);
+	// On a phone a tapped pin opens a card docked at the bottom, as the big map apps do.
+	let cardId = $state<string | null>(null);
+	let cardHeight = $state(0);
+	const cardStay = $derived(
+		cardId ? [...stays, ...resultStays].find((stay) => stay.id === cardId) : undefined
+	);
+	const viewed = readViewed();
+
+	function previewIn(_node: Element): TransitionConfig {
+		const drift = preview?.below ? -6 : 6;
+		return {
+			duration: motionMs(PREVIEW_ENTER_MS),
+			easing: cubicOut,
+			css: (t: number, u: number) =>
+				`opacity: ${Math.min(1, t * 1.6)}; transform: translateY(${u * drift}px) scale(${PREVIEW_START_SCALE + (1 - PREVIEW_START_SCALE) * t})`
+		};
+	}
+
+	function openStay(id: string) {
+		viewed.add(id);
+		pins[id]?.classList.add('viewed');
+		rememberViewed(id);
+		void goto(resolve('/stays/[id]', { id }));
+	}
+
+	function noteViewed(event: MouseEvent) {
+		const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+		const id = link
+			? stayIdFromHref(new URL(link.getAttribute('href') ?? '', window.location.href).pathname)
+			: null;
+		if (!id) return;
+		viewed.add(id);
+		pins[id]?.classList.add('viewed');
+		rememberViewed(id);
+	}
+
+	function openCard(id: string) {
+		spin?.hold();
+		hoveredId = null;
+		preview = null;
+		setStage('closed');
+		selectedId = id;
+		cardId = id;
+		void revealPin(id);
+	}
+
+	function closeCard() {
+		if (cardId === null) return;
+		cardId = null;
+		selectedId = null;
+		spin?.release();
+	}
+
+	// Slide the map just enough that the pin stays visible above the card, never more.
+	async function revealPin(id: string) {
+		await tick();
+		await new Promise<void>((done) => {
+			requestAnimationFrame(() => {
+				done();
+			});
+		});
+		const map = coetMap;
+		const stay = [...stays, ...resultStays].find((candidate) => candidate.id === id);
+		if (!map || !stay) return;
+		const canvas = map.map.getCanvas();
+		const point = map.project(stay.coords.lat, stay.coords.lon);
+		const top = barHeight + CARD_TOP_ROOM + PIN_HALF;
+		const bottom = canvas.clientHeight - cardHeight - CARD_GAP - PIN_HALF;
+		const inside =
+			point.y >= top &&
+			point.y <= bottom &&
+			point.x >= PIN_EDGE &&
+			point.x <= canvas.clientWidth - PIN_EDGE;
+		if (inside || bottom <= top) return;
+		map.map.panBy([point.x - canvas.clientWidth / 2, point.y - (top + bottom) / 2], {
+			duration: motionMs(CARD_PAN_MS),
+			easing: easeOutCubic,
+			essential: true
+		});
+	}
+
+	$effect(() => {
+		if (cardId !== null && (!narrow || trayStage !== 'closed')) untrack(closeCard);
+	});
+
+	function onWindowKeydown(event: KeyboardEvent) {
+		if (event.key === 'Escape') closeCard();
+	}
 
 	function showPreview(id: string, pin: HTMLElement) {
 		clearTimeout(previewTimer);
@@ -833,26 +964,29 @@
 		return holder;
 	}
 
-	function pinFor(stay: Stay) {
+	function pinFor(stay: Stay, index = 0) {
 		const pin = document.createElement('button');
 		pin.type = 'button';
 		pin.className = 'pin';
+		pin.classList.toggle('viewed', viewed.has(stay.id));
+		pin.style.setProperty('--pin-i', String(Math.min(index, PIN_STAGGER_MAX)));
 		pin.textContent = stay.total === null ? stay.title : formatUsd(nightlyPrice(stay));
 		pin.setAttribute('aria-label', `${stay.title}, ${stay.location}`);
 		// A finger has no hover: the first tap opens the preview card, the second opens the stay.
 		pin.addEventListener('click', (event) => {
 			event.stopPropagation();
-			if (
-				event instanceof PointerEvent &&
-				event.pointerType === 'touch' &&
-				preview?.id !== stay.id
-			) {
+			const touch = event instanceof PointerEvent && event.pointerType === 'touch';
+			if (touch && narrow && cardId !== stay.id) {
+				openCard(stay.id);
+				return;
+			}
+			if (touch && !narrow && preview?.id !== stay.id) {
 				spin?.hold();
 				selectedId = stay.id;
 				showPreview(stay.id, pin);
 				return;
 			}
-			void goto(resolve('/stays/[id]', { id: stay.id }));
+			openStay(stay.id);
 		});
 		pin.addEventListener('pointerenter', (event) => {
 			if (event.pointerType === 'touch') return;
@@ -870,8 +1004,8 @@
 	function setUpMap(instance: COETMap) {
 		instance.map.setPadding(mapPadding());
 		spin = spinGlobe(instance.map);
-		for (const stay of stays) {
-			const pin = pinFor(stay);
+		for (const [index, stay] of stays.entries()) {
+			const pin = pinFor(stay, index);
 			pins[stay.id] = pin;
 			instance.addMarker({ ...stay.coords, element: markerHolder(pin), anchor: 'center' });
 		}
@@ -880,6 +1014,7 @@
 		});
 		instance.map.on('click', (event) => {
 			preview = null;
+			closeCard();
 			selectedId = null;
 			hoveredId = null;
 			// A click on the globe dives into that area, deep enough to pull the homes apart.
@@ -910,25 +1045,117 @@
 		};
 	});
 
-	let userCity: LatLon | null = null;
+	const userLocation = new UserLocation();
+	const locating = $derived(userLocation.status === 'locating');
+	let centeredOnUser = $state(false);
+	let locateShake = $state(false);
+	let userDot: HTMLElement | undefined;
+	let userMarker: ReturnType<COETMap['addMarker']> | undefined;
+	let dotAt: LatLon | null = null;
+	let dotFix: Fix | null = null;
+	let glideFrame = 0;
 
-	function currentPosition() {
-		return new Promise<LatLon | null>((settle) => {
-			if (!('geolocation' in navigator)) {
-				settle(null);
-				return;
-			}
-			navigator.geolocation.getCurrentPosition(
-				({ coords }) => {
-					settle({ lat: coords.latitude, lon: coords.longitude });
-				},
-				() => {
-					settle(null);
-				},
-				{ timeout: LOCATION_TIMEOUT_MS, maximumAge: 600000 }
-			);
-		});
+	onMount(() => {
+		const detach = userLocation.attach();
+		return () => {
+			detach();
+			removeUserDot();
+		};
+	});
+
+	function userDotElement() {
+		const dot = document.createElement('div');
+		dot.className = 'user-dot';
+		dot.setAttribute('role', 'img');
+		dot.setAttribute('aria-label', 'Your location');
+		dot.innerHTML =
+			'<span class="accuracy"></span><span class="pulse"></span><span class="core"></span>';
+		return dot;
 	}
+
+	// The accuracy ring is metres on the ground, so its size in pixels follows the zoom.
+	function drawAccuracy() {
+		const map = coetMap;
+		if (!map || !userDot || !dotFix) return;
+		const pixels = accuracyPixels(dotFix.accuracy, dotFix.lat, map.map.getZoom());
+		// Ease the ring when a sharper fix shrinks it, but track the zoom without lag.
+		userDot.classList.toggle('settling', !map.map.isMoving());
+		userDot.style.setProperty('--accuracy', `${Math.min(pixels, MAX_ACCURACY_PX).toFixed(1)}px`);
+	}
+
+	function glideDot(to: Fix) {
+		cancelAnimationFrame(glideFrame);
+		const marker = userMarker;
+		const from = dotAt;
+		if (!marker || !from) return;
+		const started = performance.now();
+		const step = (now: number) => {
+			const eased = easeOutCubic(Math.min(1, (now - started) / GLIDE_MS));
+			dotAt = {
+				lat: from.lat + (to.lat - from.lat) * eased,
+				lon: from.lon + (to.lon - from.lon) * eased
+			};
+			marker.move(dotAt);
+			if (eased < 1) glideFrame = requestAnimationFrame(step);
+		};
+		glideFrame = requestAnimationFrame(step);
+	}
+
+	function showUserDot(map: COETMap, fix: Fix) {
+		const glide = glideStart(dotFix, fix) && !prefersReducedMotion();
+		dotFix = fix;
+		if (!userMarker) {
+			userDot = userDotElement();
+			userMarker = map.addMarker({
+				lat: fix.lat,
+				lon: fix.lon,
+				element: userDot,
+				anchor: 'center'
+			});
+			dotAt = { lat: fix.lat, lon: fix.lon };
+		} else if (glide) {
+			glideDot(fix);
+		} else {
+			cancelAnimationFrame(glideFrame);
+			dotAt = { lat: fix.lat, lon: fix.lon };
+			userMarker.move(dotAt);
+		}
+		drawAccuracy();
+	}
+
+	function removeUserDot() {
+		cancelAnimationFrame(glideFrame);
+		userMarker?.remove();
+		userMarker = undefined;
+		userDot = undefined;
+		dotAt = null;
+		dotFix = null;
+		centeredOnUser = false;
+	}
+
+	$effect(() => {
+		const map = coetMap;
+		const fix = userLocation.fix;
+		if (!map) return;
+		untrack(() => {
+			if (fix) showUserDot(map, fix);
+			else removeUserDot();
+		});
+	});
+
+	$effect(() => {
+		const map = coetMap;
+		if (!map) return;
+		const onMoveStart = (event: { originalEvent?: unknown }) => {
+			if (event.originalEvent) centeredOnUser = false;
+		};
+		map.map.on('zoom', drawAccuracy);
+		map.map.on('movestart', onMoveStart);
+		return () => {
+			map.map.off('zoom', drawAccuracy);
+			map.map.off('movestart', onMoveStart);
+		};
+	});
 
 	const tilt = new MapTilt();
 
@@ -1088,7 +1315,7 @@
 				return;
 			}
 			if (activeFilterCount === 0 || searchActive || areaBox || movedByUser) return;
-			const reference = userCity ?? {
+			const reference = userLocation.fix ?? {
 				lat: map.map.getCenter().lat,
 				lon: map.map.getCenter().lng
 			};
@@ -1096,12 +1323,64 @@
 		});
 	});
 
+	// The camera aims at the middle of the map the guest can see, not under the list sheet.
+	function visibleCenterOffset(map: COETMap): [number, number] {
+		if (!narrow) return [0, 0];
+		const height = map.map.getCanvas().clientHeight;
+		const middle = (barHeight + Math.min(trayTop, height)) / 2;
+		return [0, middle - height / 2];
+	}
+
+	function flyToUser(map: COETMap, fix: Fix) {
+		const canvas = map.map.getCanvas();
+		const zoom = locateZoom(
+			fix.accuracy,
+			fix.lat,
+			Math.min(canvas.clientWidth, canvas.clientHeight)
+		);
+		const here = map.map.getCenter();
+		const far = distanceKm({ lat: here.lat, lon: here.lng }, fix) > LOCATE_FAR_KM;
+		centeredOnUser = true;
+		const target = { center: [fix.lon, fix.lat] as [number, number], zoom, bearing: 0, pitch: 0 };
+		if (prefersReducedMotion()) {
+			map.cancelFlight();
+			map.map.jumpTo({ ...target, offset: visibleCenterOffset(map) });
+			return;
+		}
+		map.cancelFlight();
+		const offset = visibleCenterOffset(map);
+		if (far) {
+			// A long way off: rise over the map and dive in, as a place search does.
+			map.map.flyTo({ ...target, offset, duration: LOCATE_FLY_SECONDS * 1000, essential: true });
+		} else {
+			map.map.easeTo({
+				...target,
+				offset,
+				duration: LOCATE_HOP_MS,
+				easing: easeOutCubic,
+				essential: true
+			});
+		}
+	}
+
 	async function recenter() {
-		userCity ??= await currentPosition();
-		const camera = userCity
-			? { ...userCity, zoom: CITY_ZOOM, bearing: 0, pitch: 0 }
-			: globeCamera();
-		coetMap?.fly(camera, { duration: RECENTER_SECONDS, altitudeStyle: 'overviewFirst' });
+		const fix = await userLocation.locate();
+		const map = coetMap;
+		if (!map) return;
+		if (fix) {
+			flyToUser(map, fix);
+			return;
+		}
+		const status = userLocation.status;
+		if (status === 'denied' || status === 'timeout' || status === 'unavailable') {
+			showToast(failureMessage(status));
+		}
+		centeredOnUser = false;
+		locateShake = true;
+		window.setTimeout(() => {
+			locateShake = false;
+		}, SHAKE_MS);
+		map.fly(globeCamera(), { duration: RECENTER_SECONDS, altitudeStyle: 'overviewFirst' });
 	}
 </script>
 
@@ -1134,6 +1413,7 @@
 </svelte:head>
 
 <svelte:window
+	onkeydown={onWindowKeydown}
 	bind:innerHeight={liveHeight}
 	bind:innerWidth={viewportWidth}
 	onpointermove={onTrayPointerMove}
@@ -1142,8 +1422,11 @@
 />
 
 <div
-	class="page"
+	class="page map-page"
 	class:tray-closed={!trayOpen}
+	class:card-open={cardStay !== undefined}
+	style:--tray-ms="{snapMs}ms"
+	style:--card-height="{cardHeight}px"
 	style:--tray-width="{TRAY_WIDTH}px"
 	style:--split-gap="{SPLIT_GAP}px"
 	style:--split-top="{SPLIT_PAGE_TOP}px"
@@ -1208,8 +1491,23 @@
 			</button>
 		{/if}
 		{#if !mapFailed}
-			<button type="button" class="round recenter" aria-label="Recenter map" onclick={recenter}>
+			<button
+				type="button"
+				class="round recenter"
+				class:locating
+				class:located={userLocation.fix !== null}
+				class:centered={centeredOnUser}
+				class:shake={locateShake}
+				aria-label={locating
+					? 'Finding your location'
+					: userLocation.fix
+						? 'Go to my location'
+						: 'Show my location'}
+				aria-busy={locating}
+				onclick={recenter}
+			>
 				<Icon name="locate" size={18} />
+				{#if locating}<span class="locating-ring" aria-hidden="true"></span>{/if}
 			</button>
 		{/if}
 		<button
@@ -1242,13 +1540,17 @@
 		style:--tray-full-top="{stageTops.full}px"
 		style:--tray-offset="{Math.max(0, trayTop - stageTops.full)}px"
 		aria-label="Stays"
-		inert={!trayOpen && !narrow}
+		inert={(!trayOpen && !narrow) || cardStay !== undefined}
 		style:--peek-height="{PEEK_HEIGHT}px"
 	>
 		<div class="tray-head">
 			<span class="grab" aria-hidden="true"></span>
-			<span class="tray-title" aria-live="polite">{staysLabel}</span>
-			<span class="tray-count" aria-live="polite">{trayHeading}</span>
+			<span class="tray-title" aria-live="polite">
+				{#key staysLabel}<span class="swap">{staysLabel}</span>{/key}
+			</span>
+			<span class="tray-count" aria-live="polite">
+				{#key trayHeading}<span class="swap">{trayHeading}</span>{/key}
+			</span>
 			{#if peeking}
 				<button
 					type="button"
@@ -1259,12 +1561,14 @@
 					}}
 				></button>
 			{/if}
+			<span class="progress" class:on={searching} aria-hidden="true"></span>
 		</div>
 		<ul
 			class:stale={searching && !!result}
 			class="results"
 			{@attach holdListForPull}
 			bind:this={resultsEl}
+			onclickcapture={noteViewed}
 			onscroll={onResultsScroll}
 			aria-busy={!resultsReady}
 			inert={peeking}
@@ -1364,13 +1668,33 @@
 			style:left="{preview.left}px"
 			style:top="{preview.top}px"
 			style:width="{PREVIEW_WIDTH}px"
-			in:scale={{ start: PREVIEW_START_SCALE, duration: PREVIEW_ENTER_MS, easing: cubicOut }}
-			out:fade={{ duration: PREVIEW_EXIT_MS }}
+			in:previewIn
+			out:fade={{ duration: motionMs(PREVIEW_EXIT_MS) }}
+			onclickcapture={noteViewed}
 			onpointerenter={keepPreview}
 			onpointerleave={scheduleHidePreview}
 		>
 			{@render stayCard(previewStay)}
 		</div>
+	{/if}
+
+	{#if cardStay}
+		<PinCard
+			label="{cardStay.title}, {cardStay.location}"
+			bind:height={cardHeight}
+			onclose={closeCard}
+		>
+			{#key cardStay.id}
+				<div
+					class="docked"
+					role="presentation"
+					in:fade={{ duration: motionMs(160) }}
+					onclickcapture={noteViewed}
+				>
+					{@render stayCard(cardStay)}
+				</div>
+			{/key}
+		</PinCard>
 	{/if}
 
 	{#if stays.length === 0}
@@ -1404,6 +1728,15 @@
 		position: relative;
 		height: 100dvh;
 		overflow: hidden;
+	}
+	/* No grey flash on tap and no double-tap-to-zoom delay: this should feel like an app. */
+	.page :global(button),
+	.page :global(a) {
+		-webkit-tap-highlight-color: transparent;
+		touch-action: manipulation;
+	}
+	:global(html:has(.map-page)) {
+		overscroll-behavior: none;
 	}
 	.map {
 		position: absolute;
@@ -1460,9 +1793,50 @@
 		box-shadow: var(--bg-shadow-raised);
 		color: var(--bg-ink);
 		cursor: pointer;
+		transition:
+			scale var(--motion-press) var(--ease-out),
+			background-color var(--bg-hover-time) var(--bg-hover-ease),
+			color var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.round:active {
+		scale: 0.92;
 	}
 	.round.recenter {
 		display: flex;
+	}
+	.round.recenter.located {
+		color: var(--bg-trust);
+	}
+	.round.recenter :global(svg circle) {
+		transition: fill var(--bg-hover-time) var(--ease-out);
+	}
+	.round.recenter.centered :global(svg circle) {
+		fill: currentColor;
+	}
+	.round.recenter.locating :global(svg) {
+		opacity: 0.4;
+	}
+	.round.shake {
+		animation: bg-code-shake-a var(--motion-shake) linear;
+	}
+	.locating-ring {
+		position: absolute;
+		inset: 0;
+		border: 2px solid transparent;
+		border-top-color: var(--bg-trust);
+		border-radius: 50%;
+		animation: locate-spin 800ms linear infinite;
+		pointer-events: none;
+	}
+	@keyframes locate-spin {
+		to {
+			rotate: 360deg;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.locating-ring {
+			animation-duration: 2400ms;
+		}
 	}
 	.round:focus-visible {
 		outline: 2px solid var(--bg-focus);
@@ -1484,16 +1858,16 @@
 		translate: 0 100%;
 		visibility: hidden;
 		transition:
-			translate 320ms var(--bg-card-ease),
-			top 320ms var(--bg-card-ease),
+			translate var(--tray-ms, 320ms) var(--bg-card-ease),
+			top var(--tray-ms, 320ms) var(--bg-card-ease),
 			visibility 0s linear 320ms;
 	}
 	.tray.open {
 		translate: none;
 		visibility: visible;
 		transition:
-			translate 320ms var(--bg-card-ease),
-			top 320ms var(--bg-card-ease),
+			translate var(--tray-ms, 320ms) var(--bg-card-ease),
+			top var(--tray-ms, 320ms) var(--bg-card-ease),
 			left 320ms var(--bg-card-ease),
 			width 320ms var(--bg-card-ease);
 	}
@@ -1910,6 +2284,10 @@
 		font-weight: 600;
 		cursor: pointer;
 		translate: -50% 0;
+		transition: scale var(--motion-press) var(--ease-out);
+	}
+	.map-pill:active {
+		scale: 0.95;
 	}
 	.map-pill:focus-visible {
 		outline: 2px solid var(--bg-focus);
@@ -1979,6 +2357,75 @@
 			left: 12px;
 		}
 	}
+	.swap {
+		display: block;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		animation: swap-in 200ms var(--ease-out) backwards;
+	}
+	@keyframes swap-in {
+		from {
+			opacity: 0;
+			translate: 0 6px;
+		}
+	}
+	.progress {
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		left: 0;
+		height: 2px;
+		overflow: hidden;
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 160ms var(--ease-out);
+	}
+	.progress.on {
+		opacity: 1;
+	}
+	.progress.on::after {
+		content: '';
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: 40%;
+		border-radius: 1px;
+		background: var(--bg-ink);
+		animation: progress-slide 1.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+	}
+	@keyframes progress-slide {
+		from {
+			translate: -100% 0;
+		}
+		to {
+			translate: 250% 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.swap {
+			animation: none;
+		}
+		.progress.on::after {
+			width: 100%;
+			opacity: 0.4;
+			animation: none;
+		}
+	}
+	.docked :global(.bg-listing-card .media) {
+		aspect-ratio: 2 / 1;
+	}
+	.docked :global(.bg-listing-card .media),
+	.docked :global(.bg-listing-card .link::after) {
+		border-radius: 20px;
+	}
+	.docked :global(.bg-listing-card .body) {
+		padding: 0 8px 4px;
+	}
+	.docked :global(.bg-listing-card .rating),
+	.docked :global(.bg-listing-card .meta),
+	.docked :global(.bg-listing-card .price),
+	.docked :global(.bg-listing-card .saving) {
+		font-size: 14px;
+	}
 	.peek-open {
 		position: absolute;
 		inset: 0;
@@ -2012,8 +2459,8 @@
 			top: var(--tray-full-top);
 			translate: 0 var(--tray-offset);
 			transition:
-				translate 320ms var(--bg-card-ease),
-				top 320ms var(--bg-card-ease);
+				translate var(--tray-ms, 320ms) var(--bg-card-ease),
+				top var(--tray-ms, 320ms) var(--bg-card-ease);
 		}
 		.page .tray.open.peek:not(.dragging) {
 			top: var(--tray-full-top);
@@ -2022,6 +2469,13 @@
 		.page .tray.open.dragging {
 			transition: none;
 			will-change: translate;
+		}
+		.page.card-open .tray.open.peek:not(.dragging) {
+			translate: 0 calc(var(--tray-offset) + 100%);
+		}
+		.page.card-open :global(.maplibregl-ctrl-bottom-right) {
+			bottom: calc(var(--card-height, 0px) + 12px + env(safe-area-inset-bottom) + 8px);
+			transition: bottom 300ms var(--ease-out);
 		}
 	}
 	@media (max-width: 899px) and (prefers-reduced-motion: reduce) {
@@ -2049,6 +2503,15 @@
 		font-weight: 500;
 		transform: translateX(-50%);
 		cursor: pointer;
+		transition:
+			scale var(--motion-press) var(--ease-out),
+			background-color var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.search-area:hover {
+		background: var(--bg-sunken);
+	}
+	.search-area:active {
+		scale: 0.95;
 	}
 	.search-area:focus-visible {
 		outline: 2px solid var(--bg-focus);
@@ -2144,29 +2607,55 @@
 		font-weight: 600;
 		font-variant-numeric: tabular-nums;
 		cursor: pointer;
+		-webkit-tap-highlight-color: transparent;
+		touch-action: manipulation;
+		/* Pins rise into place, nearest the top of the list first. */
+		animation: pin-in 280ms var(--ease-out) calc(var(--pin-i, 0) * 24ms) backwards;
 		transition:
-			scale var(--bg-hover-time) var(--bg-hover-ease),
+			scale 180ms var(--ease-out),
+			opacity 180ms var(--ease-out),
 			visibility 0s,
 			background-color var(--bg-hover-time) var(--bg-hover-ease),
-			color var(--bg-hover-time) var(--bg-hover-ease);
+			color var(--bg-hover-time) var(--bg-hover-ease),
+			box-shadow var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	@keyframes pin-in {
+		from {
+			opacity: 0;
+			transform: translateY(8px) scale(0.7);
+		}
 	}
 	:global(.pin.hidden) {
 		visibility: hidden;
+		opacity: 0;
 		scale: 0.6;
 		pointer-events: none;
 		transition:
-			scale 220ms var(--bg-hover-ease),
-			visibility 0s 220ms;
+			scale 160ms var(--ease-in),
+			opacity 160ms var(--ease-in),
+			visibility 0s 160ms;
+	}
+	/* A home already opened this visit fades back, like Airbnb's greyed pins. */
+	:global(.pin.viewed) {
+		background: color-mix(in srgb, var(--bg-primary) 58%, var(--bg-card));
 	}
 	:global(.pin:hover),
 	:global(.pin.active) {
-		z-index: 3;
 		background: var(--bg-card);
 		color: var(--bg-ink);
 		box-shadow:
 			0 0 0 2px var(--bg-primary),
 			var(--bg-shadow-raised);
-		scale: 1.05;
+		scale: 1.08;
+	}
+	:global(.pin:active) {
+		scale: 0.94;
+		transition-duration: var(--motion-press);
+	}
+	/* Each marker is its own layer: lift the whole marker, not just the pin inside it. */
+	:global(.marker-holder:has(> .pin:hover)),
+	:global(.marker-holder:has(> .pin.active)) {
+		z-index: 3;
 	}
 	:global(.cluster) {
 		display: inline-flex;
@@ -2187,29 +2676,110 @@
 		font-weight: 600;
 		font-variant-numeric: tabular-nums;
 		cursor: pointer;
+		-webkit-tap-highlight-color: transparent;
+		touch-action: manipulation;
 		transition:
-			scale 220ms var(--bg-hover-ease),
+			scale 200ms var(--ease-out),
+			opacity 200ms var(--ease-out),
 			visibility 0s;
 	}
 	:global(.cluster.entering),
 	:global(.cluster.leaving) {
 		visibility: hidden;
+		opacity: 0;
 		scale: 0.6;
 		pointer-events: none;
 		transition:
-			scale 220ms var(--bg-hover-ease),
-			visibility 0s 220ms;
+			scale 200ms var(--ease-in),
+			opacity 200ms var(--ease-in),
+			visibility 0s 200ms;
 	}
 	:global(.cluster.entering) {
 		transition: none;
 	}
 	:global(.cluster:hover) {
-		scale: 1.05;
+		scale: 1.06;
+	}
+	:global(.cluster:active) {
+		scale: 0.94;
+		transition-duration: var(--motion-press);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		:global(.pin),
 		:global(.cluster) {
+			animation: none;
 			transition: none;
+		}
+	}
+	:global(.user-dot) {
+		position: relative;
+		width: 22px;
+		height: 22px;
+		pointer-events: none;
+	}
+	:global(.user-dot .core) {
+		position: absolute;
+		inset: 0;
+		border: 3px solid #fff;
+		border-radius: 50%;
+		background: var(--bg-trust);
+		box-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+		animation: dot-in 320ms var(--ease-out) backwards;
+	}
+	:global(.user-dot .pulse) {
+		position: absolute;
+		inset: 0;
+		border-radius: 50%;
+		background: var(--bg-trust);
+		opacity: 0;
+		animation: dot-pulse 2.4s var(--ease-out) 600ms infinite;
+	}
+	:global(.user-dot .accuracy) {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		width: var(--accuracy, 0px);
+		height: var(--accuracy, 0px);
+		border: 1px solid color-mix(in srgb, var(--bg-trust) 35%, transparent);
+		border-radius: 50%;
+		background: color-mix(in srgb, var(--bg-trust) 14%, transparent);
+		translate: -50% -50%;
+		animation: accuracy-in 500ms var(--ease-out) backwards;
+	}
+	:global(.user-dot.settling .accuracy) {
+		transition:
+			width 400ms var(--ease-out),
+			height 400ms var(--ease-out);
+	}
+	@keyframes dot-in {
+		from {
+			scale: 0;
+		}
+	}
+	@keyframes dot-pulse {
+		0% {
+			scale: 1;
+			opacity: 0.45;
+		}
+		70%,
+		100% {
+			scale: 2.8;
+			opacity: 0;
+		}
+	}
+	@keyframes accuracy-in {
+		from {
+			opacity: 0;
+			scale: 0.6;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		:global(.user-dot .core),
+		:global(.user-dot .accuracy) {
+			animation: none;
+		}
+		:global(.user-dot .pulse) {
+			display: none;
 		}
 	}
 	:global(.cluster:focus-visible) {

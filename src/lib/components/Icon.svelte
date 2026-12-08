@@ -272,6 +272,36 @@
 		],
 		checkin: [{ t: 'path', d: 'M14 4h6v16h-6M3 12h11M10 8l4 4-4 4' }],
 		checkout: [{ t: 'path', d: 'M10 4H4v16h6M21 12H10M17 8l4 4-4 4' }],
+		restaurant: [
+			{ t: 'path', d: 'M6 3v5a2.5 2.5 0 0 0 5 0V3M8.5 11v10', m: true },
+			{ t: 'path', d: 'M17 21V3c-2.4 1.6-3.5 4-3.5 7 0 1.6 1.2 2.6 3.5 2.6' }
+		],
+		coffee: [
+			{
+				t: 'path',
+				d: 'M4.5 9.5h11.5v3.5a5.5 5.5 0 0 1-5.5 5.5h-.5A5.5 5.5 0 0 1 4.5 13z',
+				m: true
+			},
+			{ t: 'path', d: 'M16 10.5h1.5a2.5 2.5 0 0 1 0 5H15.5' },
+			{ t: 'path', d: 'M8 3.5v2M11.5 3.5v2' }
+		],
+		drinks: [
+			{ t: 'path', d: 'M4.5 5h15L12 13z', m: true },
+			{ t: 'path', d: 'M12 13v7.5M8 20.5h8' }
+		],
+		groceries: [
+			{ t: 'path', d: 'M5.5 8.5h13l-1 11.5h-11z', m: true },
+			{ t: 'path', d: 'M9 8.5V7a3 3 0 0 1 6 0v1.5' }
+		],
+		pharmacy: [
+			{ t: 'circle', cx: 12, cy: 12, r: 9 },
+			{ t: 'path', d: 'M12 7.5v9M7.5 12h9', m: true }
+		],
+		gas: [
+			{ t: 'path', d: 'M5 20.5V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15.5M3.5 20.5h12', m: true },
+			{ t: 'path', d: 'M7.5 8.5h3.5' },
+			{ t: 'path', d: 'M14 9.5h2a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 0 3 0V9.2L18.2 7' }
+		],
 		trophy: [
 			{ t: 'path', d: 'M7.5 4h9v6a4.5 4.5 0 0 1-9 0z', m: true },
 			{ t: 'path', d: 'M7.5 6H4.5v1.5a3 3 0 0 0 3 3M16.5 6h3v1.5a3 3 0 0 1-3 3' },
