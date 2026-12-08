@@ -51,6 +51,7 @@
 	const error = $derived(attempted && !clean ? 'Give your wishlist a name' : undefined);
 
 	let selecting = $state(false);
+	let editing = $state(false);
 	let selected = $state<string[]>([]);
 	let doomed = $state<string[]>([]);
 	let grid = $state<HTMLElement>();
@@ -69,6 +70,13 @@
 
 	function toggleSelecting() {
 		selecting = !selecting;
+		editing = false;
+		selected = [];
+	}
+
+	function toggleEditing() {
+		editing = !editing;
+		selecting = false;
 		selected = [];
 	}
 
@@ -94,6 +102,7 @@
 		doomed = [];
 		selected = [];
 		selecting = false;
+		editing = false;
 		confirming = false;
 		const cards = [...(grid?.querySelectorAll<HTMLElement>('[data-list-id]') ?? [])].filter(
 			(card) => targets.includes(card.dataset.listId ?? '')
@@ -138,17 +147,29 @@
 	<header class="head">
 		{@render heading()}
 		{#if !busy && wishlists.items.length > 0}
-			<SelectionControls
-				active={selecting}
-				idleLabel="Edit"
-				count={selected.length}
-				total={wishlists.items.length}
-				ontoggle={toggleSelecting}
-				onall={() => (selected = toggleAll(selected, ids))}
-				ondelete={() => {
-					ask([...selected]);
-				}}
-			/>
+			<div class="actions">
+				{#if editing}
+					<Button variant="secondary" size="sm" aria-pressed="true" onclick={toggleEditing}>
+						Done
+					</Button>
+				{:else}
+					<SelectionControls
+						active={selecting}
+						count={selected.length}
+						total={wishlists.items.length}
+						ontoggle={toggleSelecting}
+						onall={() => (selected = toggleAll(selected, ids))}
+						ondelete={() => {
+							ask([...selected]);
+						}}
+					/>
+					{#if !selecting}
+						<Button variant="secondary" size="sm" aria-pressed="false" onclick={toggleEditing}>
+							Edit
+						</Button>
+					{/if}
+				{/if}
+			</div>
 		{/if}
 	</header>
 	{#if wishlists.failure && !wishlists.loaded}
@@ -170,7 +191,7 @@
 		<ul class="grid" bind:this={grid}>
 			{#each wishlists.items as list (list.id)}
 				{@const cover = coverOf(list)}
-				<li class="card" class:jiggle={selecting} data-list-id={list.id}>
+				<li class="card" class:jiggle={selecting || editing} data-list-id={list.id}>
 					<a class="list" href={resolve('/saved/[id]', { id: list.id })}>
 						<span class="cover" class:collage={cover.length > 1}>
 							{#if cover.length === 0}
@@ -190,6 +211,19 @@
 							selected={selected.includes(list.id)}
 							onclick={() => (selected = toggleOne(selected, list.id))}
 						/>
+					{:else if editing}
+						<div class="menu-spot">
+							<button
+								type="button"
+								class="remove"
+								aria-label={`Delete ${list.name}`}
+								onclick={() => {
+									ask([list.id]);
+								}}
+							>
+								<Icon name="close" size={18} />
+							</button>
+						</div>
 					{:else}
 						<div class="menu-spot">
 							<CardMenu
@@ -262,6 +296,38 @@
 		justify-content: space-between;
 		gap: 12px;
 		min-height: 36px;
+	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 8px;
+	}
+	.remove {
+		display: grid;
+		place-items: center;
+		width: 36px;
+		height: 36px;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: var(--bg-glass);
+		backdrop-filter: blur(18px) saturate(1.4);
+		color: #1f1b16;
+		cursor: pointer;
+	}
+	.remove:focus-visible {
+		outline: 2px solid var(--bg-focus);
+		outline-offset: 2px;
+	}
+	:global(:root[data-theme='dark']) .remove {
+		color: #ffffff;
+	}
+	@media (prefers-color-scheme: dark) {
+		:global(:root:not([data-theme='light'])) .remove {
+			color: #ffffff;
+		}
 	}
 	.grid {
 		display: grid;
