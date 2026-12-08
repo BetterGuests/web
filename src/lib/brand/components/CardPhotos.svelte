@@ -22,6 +22,7 @@
 	}
 	let index = $state(0);
 	let primed = $state(false);
+	let track = $state<HTMLDivElement>();
 
 	const photos = $derived(images.filter((url) => url && !failed.includes(url)));
 	const last = $derived(photos.length - 1);
@@ -38,11 +39,23 @@
 
 	function go(step: number) {
 		prime();
-		index = Math.min(Math.max(current + step, 0), last);
+		if (!track) return;
+		const target = Math.min(Math.max(current + step, 0), last);
+		const instant = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		track.scrollTo({ left: target * track.clientWidth, behavior: instant ? 'auto' : 'smooth' });
+	}
+
+	let frame = 0;
+	function onScroll() {
+		prime();
+		cancelAnimationFrame(frame);
+		frame = requestAnimationFrame(() => {
+			if (!track || track.clientWidth === 0) return;
+			index = Math.round(track.scrollLeft / track.clientWidth);
+		});
 	}
 
 	const DOT_WINDOW = 5;
-	const SWIPE_DISTANCE = 40;
 	const windowStart = $derived(
 		Math.min(
 			Math.max(current - Math.floor(DOT_WINDOW / 2), 0),
@@ -56,18 +69,6 @@
 			return { photo, active: photo === current, edge };
 		})
 	);
-
-	let swipeStart: number | null = null;
-	function startSwipe(event: PointerEvent) {
-		prime();
-		swipeStart = event.pointerType === 'mouse' ? null : event.clientX;
-	}
-	function endSwipe(event: PointerEvent) {
-		if (swipeStart === null) return;
-		const distance = event.clientX - swipeStart;
-		swipeStart = null;
-		if (Math.abs(distance) >= SWIPE_DISTANCE) go(distance < 0 ? 1 : -1);
-	}
 </script>
 
 {#if photos.length === 0}
@@ -76,11 +77,10 @@
 	<div
 		class="track"
 		role="presentation"
-		style:--index={current}
+		bind:this={track}
+		onscroll={onScroll}
 		onpointerenter={prime}
-		onpointerdown={startSwipe}
-		onpointerup={endSwipe}
-		onpointercancel={() => (swipeStart = null)}
+		onpointerdown={prime}
 	>
 		{#each photos as url, i (i)}
 			<div class="slide" class:ready={loaded.includes(url)}>
@@ -182,15 +182,23 @@
 	}
 	.track {
 		display: flex;
-		touch-action: pan-y;
 		width: 100%;
 		height: 100%;
-		transform: translateX(calc(var(--index) * -100%));
+		overflow-x: auto;
+		overflow-y: hidden;
+		overscroll-behavior-x: contain;
+		scroll-snap-type: x mandatory;
+		scrollbar-width: none;
 		scale: var(--rest-scale);
+	}
+	.track::-webkit-scrollbar {
+		display: none;
 	}
 	.slide {
 		position: relative;
 		flex: 0 0 100%;
+		scroll-snap-align: start;
+		scroll-snap-stop: always;
 		min-width: 0;
 		height: 100%;
 		overflow: hidden;
@@ -335,9 +343,7 @@
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.track {
-			transition:
-				transform var(--bg-card-time) var(--bg-card-ease),
-				scale var(--bg-card-time) var(--bg-card-ease);
+			transition: scale var(--bg-card-time) var(--bg-card-ease);
 		}
 		.dot {
 			transition:
