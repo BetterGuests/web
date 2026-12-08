@@ -216,7 +216,7 @@
 	});
 
 	$effect(() => {
-		if (sheetOpen) return tintRoot('var(--bg-ground)');
+		if (sheetOpen) return tintRoot('var(--bg-sheet)');
 	});
 
 	function startFlip() {
@@ -697,7 +697,7 @@
 		gap: 24px;
 		box-sizing: border-box;
 		padding: calc(81px + 24px) 24px calc(108px + env(safe-area-inset-bottom));
-		background: var(--bg-ground);
+		background: var(--bg-sheet);
 		overflow-y: auto;
 		overscroll-behavior: contain;
 		scrollbar-width: none;

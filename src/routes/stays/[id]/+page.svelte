@@ -814,7 +814,7 @@
 									<li><Icon name="chat" size={20} />Host {stay.host.replies}</li>
 								{/if}
 							</ul>
-							<Button size="md" disabled={openingChat} onclick={messageHost}>Message host</Button>
+							<Button variant="dark" size="md" disabled={openingChat} onclick={messageHost}>Message host</Button>
 							<span class="muted-line">Keep payments on Better Guests.</span>
 							{#key stay.id}
 								<ReportButton

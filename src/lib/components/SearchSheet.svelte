@@ -242,7 +242,7 @@
 	.veil {
 		position: absolute;
 		inset: 0;
-		background-color: var(--bg-ground);
+		background-color: var(--bg-sheet);
 	}
 	.tabs {
 		position: relative;

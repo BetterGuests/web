@@ -175,7 +175,7 @@
 		display: flex;
 		flex-direction: column;
 		overflow: hidden;
-		border: 1px solid var(--bg-hairline);
+		border: 1.5px solid var(--bg-accent);
 		border-radius: var(--bg-radius-card);
 		corner-shape: var(--bg-corner);
 	}
@@ -203,8 +203,9 @@
 		flex-shrink: 0;
 		margin: 0;
 		padding: 12px 16px;
-		background: var(--bg-accent);
-		color: #fff;
+		border-bottom: 1.5px solid var(--bg-accent);
+		background: transparent;
+		color: var(--bg-ink);
 		font-size: 15px;
 		line-height: 1.3;
 		text-align: center;
@@ -221,7 +222,7 @@
 		background: linear-gradient(
 			100deg,
 			transparent 30%,
-			rgb(255 255 255 / 0.5) 50%,
+			color-mix(in srgb, var(--bg-accent) 28%, transparent) 50%,
 			transparent 70%
 		);
 		translate: -100% 0;

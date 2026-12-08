@@ -5,6 +5,7 @@
 	--bg-field-line: color-mix(in srgb, var(--bg-ink) 24%, transparent);
 	--bg-ground: #faf8f3;
 	--bg-card: #ffffff;
+	--bg-sheet: #ffffff;
 	--bg-bubble-received: #f2ede4;
 	--bg-bubble-sent: #0071e3;
 	--bg-bubble-sent-ink: #ffffff;
@@ -82,6 +83,7 @@
 	:root:not([data-theme='light']) {
 		--bg-ground: #15120f;
 		--bg-card: #1f1b17;
+		--bg-sheet: #15120f;
 		--bg-bubble-received: #29241f;
 		--bg-sunken: #29241f;
 		--bg-ink: #f2ede4;
@@ -117,6 +119,7 @@
 :root[data-theme='dark'] {
 	--bg-ground: #15120f;
 	--bg-card: #1f1b17;
+	--bg-sheet: #15120f;
 	--bg-bubble-received: #29241f;
 	--bg-sunken: #29241f;
 	--bg-ink: #f2ede4;
