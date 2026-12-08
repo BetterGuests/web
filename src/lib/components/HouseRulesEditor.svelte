@@ -135,8 +135,4 @@
 		font-size: 14px;
 		line-height: 1.45;
 	}
-	.note a {
-		color: inherit;
-		font-weight: 600;
-	}
 </style>

@@ -380,9 +380,6 @@
 		font-size: 15px;
 		font-variant-numeric: tabular-nums;
 	}
-	.row + .row {
-		border-top: 1px solid var(--bg-hairline);
-	}
 	.row span {
 		color: var(--bg-ink-2);
 	}

@@ -13,8 +13,3 @@ export interface FireworksOptions {
 	readonly shells?: number;
 	readonly palette?: readonly string[];
 }
-
-export interface MoneyRainOptions {
-	readonly bills?: number;
-	readonly coins?: number;
-}

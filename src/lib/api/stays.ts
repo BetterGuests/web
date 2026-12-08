@@ -2,7 +2,7 @@ import { api } from '#lib/api/api.ts';
 import { isRecord, readBoolean, readField, readOptionalString, readString } from '#lib/api/json.ts';
 import type { FetchOptions } from '#lib/api/types.ts';
 import { checkoutOpensAt } from '#lib/trips/checkoutWindow.ts';
-import type { ArrivalGuide, ArrivalGuideInput, StayPhase, TripStay } from '#lib/trips/types.ts';
+import type { ArrivalGuide, StayPhase, TripStay } from '#lib/trips/types.ts';
 
 const PHASES: readonly StayPhase[] = [
 	'awaiting_confirmation',
@@ -98,24 +98,4 @@ const guidePath = (listingId: string) =>
 
 export async function getArrivalGuide(listingId: string): Promise<ArrivalGuide> {
 	return parseGuide(await api(guidePath(listingId)));
-}
-
-export async function saveArrivalGuide(
-	listingId: string,
-	guide: ArrivalGuideInput
-): Promise<ArrivalGuide> {
-	const raw = await api(guidePath(listingId), {
-		method: 'PUT',
-		body: {
-			check_in_time: guide.checkInTime,
-			check_out_time: guide.checkOutTime,
-			time_zone: guide.timeZone,
-			entry_instructions: guide.entryInstructions,
-			entry_code: guide.entryCode,
-			wifi_name: guide.wifiName,
-			wifi_password: guide.wifiPassword,
-			checkout_instructions: guide.checkoutInstructions
-		}
-	});
-	return parseGuide(raw);
 }

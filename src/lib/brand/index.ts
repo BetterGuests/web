@@ -4,17 +4,9 @@ export { default as BrandLoader } from './components/BrandLoader.svelte';
 export { default as CheckMark } from './components/CheckMark.svelte';
 export { default as TextField } from './components/TextField.svelte';
 export { default as ListingCard } from './components/ListingCard.svelte';
-export {
-	confetti,
-	fireworks,
-	moneyRain,
-	moneyRainInside,
-	prefersReducedMotion,
-	CONFETTI_PALETTE
-} from './components/celebrate.ts';
+export { confetti, fireworks, prefersReducedMotion } from './components/celebrate.ts';
 export { default as TopBar } from './components/TopBar.svelte';
 export { default as Row } from './components/Row.svelte';
-export { default as TaskRow } from './components/TaskRow.svelte';
 export { default as OtpInput } from './components/OtpInput.svelte';
 export { default as ProviderMark } from './components/ProviderMark.svelte';
 export { default as SocialButton } from './components/SocialButton.svelte';
