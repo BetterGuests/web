@@ -1,6 +1,8 @@
 <script lang="ts">
+	import type { OtterMotionName } from './otterPlayer.js';
+
 	interface Props {
-		motion: 'jump' | 'point' | 'surf' | 'uncleSam' | 'wave';
+		motion: OtterMotionName;
 		label?: string;
 		size?: string;
 	}

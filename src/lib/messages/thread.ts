@@ -43,6 +43,11 @@ function ordered(messages: ThreadMessage[]): ThreadMessage[] {
 	return [...confirmed, ...pending];
 }
 
+function keepingPhoto(known: ThreadMessage | undefined, fresh: ThreadMessage): ThreadMessage {
+	if (!known?.imageUrl || !fresh.imageUrl) return fresh;
+	return { ...fresh, imageUrl: known.imageUrl };
+}
+
 export function mergeMessages(
 	current: readonly ThreadMessage[],
 	incoming: readonly ThreadMessage[]
@@ -51,7 +56,7 @@ export function mergeMessages(
 	for (const message of incoming) {
 		const known = byId.get(message.id);
 		if (known && !isPending(known) && isPending(message)) continue;
-		byId.set(message.id, message);
+		byId.set(message.id, keepingPhoto(known, message));
 	}
 	return ordered([...byId.values()]);
 }
@@ -67,7 +72,11 @@ export function reconcileLatest(
 		if (!hasMore || !oldestLatest) return false;
 		return message.createdAt < oldestLatest;
 	});
-	return mergeMessages(kept, latest);
+	const byId = new Map(current.map((message) => [message.id, message]));
+	return mergeMessages(
+		kept,
+		latest.map((fresh) => keepingPhoto(byId.get(fresh.id), fresh))
+	);
 }
 
 export function withoutMessage(

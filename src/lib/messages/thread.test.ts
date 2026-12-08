@@ -151,3 +151,19 @@ void test('a conversation that failed to load is not missing', () => {
 		assert.equal(isMissingConversation(status), false, String(status));
 	}
 });
+
+void test('a refreshed photo keeps the address already on screen', () => {
+	const shown = {
+		id: 'photo',
+		conversationId: 'c',
+		senderRole: 'guest' as const,
+		body: '',
+		createdAt: '2026-01-01T00:00:00Z',
+		reactions: [],
+		imageUrl: 'first'
+	};
+	const fresh = { ...shown, imageUrl: 'second' };
+	assert.equal(mergeMessages([shown], [fresh])[0]?.imageUrl, 'first');
+	assert.equal(reconcileLatest([shown], [fresh], false)[0]?.imageUrl, 'first');
+	assert.equal(mergeMessages([{ ...shown, imageUrl: '' }], [fresh])[0]?.imageUrl, 'second');
+});

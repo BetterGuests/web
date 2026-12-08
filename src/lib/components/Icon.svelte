@@ -96,6 +96,17 @@
 			{ t: 'path', d: 'M12 5v14', m: true },
 			{ t: 'path', d: 'M5 12h14', m: true }
 		],
+		image: [
+			{ t: 'rect', x: 3.5, y: 4.5, w: 17, h: 15, rx: 3 },
+			{ t: 'circle', cx: 9, cy: 10, r: 1.6, m: true },
+			{ t: 'path', d: 'M4.5 17.5l5-5 3.5 3.5 3-3 4 4', m: true }
+		],
+		sticker: [
+			{ t: 'circle', cx: 12, cy: 12, r: 8.5 },
+			{ t: 'path', d: 'M8.5 14c.8 1.4 2 2.1 3.5 2.1s2.7-.7 3.5-2.1', m: true },
+			{ t: 'circle', cx: 9, cy: 9.8, r: 1, fill: true },
+			{ t: 'circle', cx: 15, cy: 9.8, r: 1, fill: true }
+		],
 		upload: [
 			{ t: 'path', d: 'M12 15V4.5M7.5 9L12 4.5 16.5 9', m: true },
 			{ t: 'path', d: 'M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3' }

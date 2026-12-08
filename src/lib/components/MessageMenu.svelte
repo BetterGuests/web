@@ -19,6 +19,7 @@
 		side: 'start' | 'end';
 		mine: boolean;
 		failed: boolean;
+		copyable?: boolean;
 		reacted: readonly string[];
 		onreact: (emoji: string) => void;
 		onreply: () => void;
@@ -33,6 +34,7 @@
 		side,
 		mine,
 		failed,
+		copyable = true,
 		reacted,
 		onreact,
 		onreply,
@@ -182,9 +184,11 @@
 				<Icon name="chat" size={18} /> Reply
 			</button>
 		{/if}
-		<button type="button" role="menuitem" onclick={pick(oncopy)}>
-			<Icon name="copy" size={18} /> Copy text
-		</button>
+		{#if copyable}
+			<button type="button" role="menuitem" onclick={pick(oncopy)}>
+				<Icon name="copy" size={18} /> Copy text
+			</button>
+		{/if}
 		{#if mine}
 			<button type="button" role="menuitem" class="danger" onclick={pick(ondelete)}>
 				<Icon name="trash" size={18} /> Delete

@@ -28,6 +28,7 @@ export { default as Banner } from './components/Banner.svelte';
 export { default as StayRow } from './components/StayRow.svelte';
 export { default as StayTile } from './components/StayTile.svelte';
 export { default as Skeleton } from './components/Skeleton.svelte';
+export { default as OtterMotion } from './components/OtterMotion.svelte';
 export { default as ListingCardSkeleton } from './components/ListingCardSkeleton.svelte';
 export { default as RowSkeleton } from './components/RowSkeleton.svelte';
 export { default as OtterPullToRefresh } from './components/OtterPullToRefresh.svelte';

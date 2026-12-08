@@ -1,4 +1,5 @@
-import { api } from '#lib/api/api.ts';
+import { ApiError, api } from '#lib/api/api.ts';
+import { preparePhoto, putPhoto } from '#lib/api/listingMedia.ts';
 import type { BookingStatus } from '#lib/api/bookings.ts';
 import { withoutPrivateDetails } from '#lib/messages/privateDetails.ts';
 import {
@@ -67,12 +68,19 @@ export interface ChatMessage {
 	readonly automatic?: boolean;
 	readonly private?: boolean;
 	readonly details?: string;
+	readonly imageUrl?: string;
+	readonly sticker?: string;
 }
+
+const MAX_CHAT_PHOTO_BYTES = 7 * 1024 * 1024;
 
 export interface OutgoingMessage {
 	readonly id: string;
 	readonly body: string;
 	readonly replyToId?: string;
+	readonly photo?: Blob;
+	readonly imageKey?: string;
+	readonly sticker?: string;
 }
 
 export interface MessagePage {
@@ -149,7 +157,9 @@ export function parseMessage(raw: unknown): ChatMessage {
 		reactions: parseReactions(readArray(raw, 'reactions')),
 		automatic: readBoolean(raw, 'automatic'),
 		private: readBoolean(raw, 'private'),
-		details: readOptionalString(raw, 'details')
+		details: readOptionalString(raw, 'details'),
+		imageUrl: readOptionalString(raw, 'image_url'),
+		sticker: readOptionalString(raw, 'sticker')
 	};
 }
 
@@ -204,9 +214,28 @@ export async function sendMessage(
 ): Promise<ChatMessage> {
 	const raw = await api(messagePath(conversationId), {
 		method: 'POST',
-		body: { id: outgoing.id, body: outgoing.body, reply_to_id: outgoing.replyToId }
+		body: {
+			id: outgoing.id,
+			body: outgoing.body,
+			reply_to_id: outgoing.replyToId,
+			image_key: outgoing.imageKey,
+			sticker: outgoing.sticker
+		}
 	});
 	return parseMessage(raw);
+}
+
+export async function prepareChatPhoto(file: File): Promise<Blob> {
+	const photo = await preparePhoto(file);
+	if (photo.size > MAX_CHAT_PHOTO_BYTES) {
+		throw new ApiError(0, 'That photo is too big. Pick another.');
+	}
+	return photo;
+}
+
+export async function uploadChatPhoto(conversationId: string, photo: Blob): Promise<string> {
+	const path = `/api/v1/conversations/${encodeURIComponent(conversationId)}/images`;
+	return readString(await putPhoto(path, photo), 'image_key');
 }
 
 export async function deleteMessage(conversationId: string, messageId: string): Promise<void> {

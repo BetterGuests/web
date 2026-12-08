@@ -4,6 +4,8 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { listingPanel } from '#lib/messages/listingPanel.svelte.ts';
 	import MessageMenu from '#lib/components/MessageMenu.svelte';
+	import StickerArt from '#lib/components/StickerArt.svelte';
+	import StickerTray from '#lib/components/StickerTray.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import { onMount, tick, untrack } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
@@ -19,8 +21,10 @@
 		markRead,
 		parseMessage,
 		parseReactions,
+		prepareChatPhoto,
 		sendMessage,
 		toggleReaction,
+		uploadChatPhoto,
 		type Conversation,
 		type OutgoingMessage
 	} from '#lib/api/messages.ts';
@@ -42,6 +46,7 @@
 	} from '#lib/messages/motion.ts';
 	import { snapAway } from '#lib/messages/snap.ts';
 	import { shownText } from '#lib/messages/privateDetails.ts';
+	import { previewText, stickerNamed } from '#lib/messages/stickers.ts';
 	import { armSandSound, playSandSound } from '#lib/ui/sandSound.ts';
 	import {
 		MAX_SEND_ATTEMPTS,
@@ -88,6 +93,11 @@
 		{ mine: false, width: '48%', height: '56px' }
 	];
 
+	interface Attachment {
+		readonly blob: Blob;
+		readonly url: string;
+	}
+
 	interface Props {
 		conversationId: string;
 		seed?: Conversation;
@@ -114,11 +124,17 @@
 	let scroller = $state<HTMLDivElement>();
 	let threadList = $state<HTMLOListElement>();
 	let field = $state<HTMLTextAreaElement>();
+	let attachment = $state<Attachment | null>(null);
+	let preparingPhoto = $state(false);
+	let stickersOpen = $state(false);
+	let picker = $state<HTMLInputElement>();
 
 	const rows = new Map<string, HTMLElement>();
 	const bubbles = new Map<string, HTMLElement>();
 	const outbox = new SvelteMap<string, OutgoingMessage>();
 	const vanishing = new SvelteMap<string, boolean>();
+	const photoUrls: string[] = [];
+	const refreshedPhotos: string[] = [];
 	const pinger = new TypingPinger();
 	const watch = new TypingWatch();
 	let typingTimer: ReturnType<typeof setTimeout> | undefined;
@@ -131,7 +147,9 @@
 	}
 
 	const latestBookingId = $derived(messages.findLast((message) => message.bookingId)?.bookingId);
-	const canSend = $derived(draft.trim().length > 0 && draft.length <= MAX_BODY);
+	const canSend = $derived(
+		(draft.trim().length > 0 || attachment !== null) && draft.length <= MAX_BODY && !preparingPhoto
+	);
 	const replyPace = $derived(replyTimeLabel(conversation?.counterpartyReplyMinutes));
 	const runEnds = $derived(runEndIds(messages, vanishing));
 	const menuMessage = $derived(
@@ -318,8 +336,19 @@
 		});
 	}
 
-	async function deliver(outgoing: OutgoingMessage, attempt = 1): Promise<void> {
+	async function withUploadedPhoto(outgoing: OutgoingMessage): Promise<OutgoingMessage> {
+		if (!outgoing.photo || outgoing.imageKey) return outgoing;
+		const imageKey = await uploadChatPhoto(conversationId, outgoing.photo);
+		const uploaded = { ...outgoing, imageKey };
+		if (outbox.has(outgoing.id)) outbox.set(outgoing.id, uploaded);
+		return uploaded;
+	}
+
+	async function deliver(queued: OutgoingMessage, attempt = 1): Promise<void> {
+		let outgoing = queued;
 		try {
+			outgoing = await withUploadedPhoto(queued);
+			if (!outbox.has(outgoing.id)) return;
 			const sent = await sendMessage(conversationId, outgoing);
 			outbox.delete(outgoing.id);
 			messages = mergeMessages(messages, [sent]);
@@ -342,9 +371,10 @@
 	function handBack(outgoing: OutgoingMessage, reason: string) {
 		outbox.delete(outgoing.id);
 		messages = withoutMessage(messages, outgoing.id);
-		if (!hasEnded() && !draft.trim()) {
+		if (!hasEnded() && !draft.trim() && !attachment && !outgoing.sticker) {
 			draft = outgoing.body;
 			rememberDraft();
+			if (outgoing.photo) attachment = attachmentOf(outgoing.photo);
 		}
 		showToast(reason);
 	}
@@ -356,32 +386,94 @@
 		void deliver(outgoing);
 	}
 
+	function attachmentOf(blob: Blob): Attachment {
+		const url = URL.createObjectURL(blob);
+		photoUrls.push(url);
+		return { blob, url };
+	}
+
+	async function choosePhoto(event: Event & { currentTarget: HTMLInputElement }) {
+		const input = event.currentTarget;
+		const file = input.files?.[0];
+		input.value = '';
+		if (!file) return;
+		stickersOpen = false;
+		preparingPhoto = true;
+		try {
+			attachment = attachmentOf(await prepareChatPhoto(file));
+			field?.focus({ preventScroll: true });
+		} catch (error) {
+			showToast(failureOf(error).message);
+		} finally {
+			preparingPhoto = false;
+		}
+	}
+
+	async function post(
+		content: { body: string; photo?: Attachment; sticker?: string },
+		arrival: Arrival
+	) {
+		if (!conversation) return;
+		const { body, photo, sticker } = content;
+		const target = replyingTo;
+		const id = crypto.randomUUID();
+		const outgoing: OutgoingMessage = {
+			id,
+			body,
+			sticker,
+			photo: photo?.blob,
+			replyToId: target?.id
+		};
+		const pending: ThreadMessage = {
+			id,
+			conversationId,
+			senderRole: conversation.role,
+			body,
+			sticker,
+			imageUrl: photo?.url,
+			createdAt: new Date().toISOString(),
+			reactions: [],
+			replyTo: target
+				? {
+						id: target.id,
+						senderRole: target.senderRole,
+						body: previewText(target).slice(0, 200)
+					}
+				: undefined,
+			status: 'sending'
+		};
+		outbox.set(id, outgoing);
+		replyingTo = null;
+		await appendLive([pending], arrival);
+		void deliver(outgoing);
+	}
+
 	async function send(event?: SubmitEvent) {
 		event?.preventDefault();
 		if (!canSend || !conversation) return;
 		const body = draft.trim();
-		const target = replyingTo;
-		const outgoing: OutgoingMessage = { id: crypto.randomUUID(), body, replyToId: target?.id };
-		const pending: ThreadMessage = {
-			id: outgoing.id,
-			conversationId,
-			senderRole: conversation.role,
-			body,
-			createdAt: new Date().toISOString(),
-			reactions: [],
-			replyTo: target
-				? { id: target.id, senderRole: target.senderRole, body: target.body.slice(0, 200) }
-				: undefined,
-			status: 'sending'
-		};
-		const from = field ? snapshotComposer(field) : null;
-		outbox.set(outgoing.id, outgoing);
+		const photo = attachment ?? undefined;
+		const from = field && !photo ? snapshotComposer(field) : null;
 		draft = '';
-		replyingTo = null;
+		attachment = null;
+		stickersOpen = false;
 		pinger.reset();
 		forgetDraft();
-		await appendLive([pending], from ? { kind: 'sent', from } : { kind: 'received' });
-		void deliver(outgoing);
+		await post({ body, photo }, from ? { kind: 'sent', from } : { kind: 'received' });
+		if (photo) await scrollToBottom();
+	}
+
+	async function sendSticker(sticker: string) {
+		stickersOpen = false;
+		await post({ body: '', sticker }, { kind: 'received' });
+		await scrollToBottom();
+	}
+
+	async function refreshPhoto(message: ThreadMessage) {
+		if (message.status || refreshedPhotos.includes(message.id)) return;
+		refreshedPhotos.push(message.id);
+		messages = messages.map((each) => (each.id === message.id ? { ...each, imageUrl: '' } : each));
+		await catchUp();
 	}
 
 	function dayHeading(row: HTMLElement | undefined): HTMLElement | undefined {
@@ -614,6 +706,11 @@
 	}
 
 	function onKeydown(event: KeyboardEvent) {
+		if (event.key === 'Escape' && stickersOpen) {
+			event.preventDefault();
+			stickersOpen = false;
+			return;
+		}
 		if (event.key === 'Escape' && replyingTo) {
 			event.preventDefault();
 			replyingTo = null;
@@ -726,6 +823,7 @@
 			unsubscribe();
 			clearTimeout(typingTimer);
 			cancelPress();
+			for (const url of photoUrls) URL.revokeObjectURL(url);
 			document.removeEventListener('visibilitychange', onVisible);
 			disarmSand();
 		};
@@ -737,7 +835,9 @@
 	}
 
 	function closeMoreOnEscape(event: KeyboardEvent) {
-		if (event.key === 'Escape') moreOpen = false;
+		if (event.key !== 'Escape') return;
+		moreOpen = false;
+		stickersOpen = false;
 	}
 
 	function chipIn(node: Element) {
@@ -837,7 +937,9 @@
 		</div>
 		<div class="composer column" aria-hidden="true">
 			<div class="entry-placeholder">
-				<Skeleton height="100%" radius="inherit" />
+				<span class="tool"><Skeleton width="24px" height="24px" radius="6px" /></span>
+				<span class="tool"><Skeleton width="24px" height="24px" radius="6px" /></span>
+				<span class="field-placeholder"><Skeleton height="100%" radius="inherit" /></span>
 			</div>
 		</div>
 	{:else if phase === 'error'}
@@ -907,6 +1009,7 @@
 							{:else}
 								{@const mine = isMine(message)}
 								{@const groups = groupReactions(message.reactions, conversation.role)}
+								{@const sticker = stickerNamed(message.sticker)}
 								<li class="line" class:mine {@attach register(message.id, rows)}>
 									{#if !mine}
 										<span class="face">
@@ -957,9 +1060,12 @@
 											class:tail={runEnds.has(message.id)}
 											class:held={menu?.id === message.id}
 											class:failed={message.status === 'failed'}
+											class:sticker={sticker !== undefined}
+											class:photo={message.imageUrl !== undefined}
 											tabindex="0"
 											role="article"
-											aria-label="{authorName(message)}: {shownText(message)}"
+											aria-label="{authorName(message)}: {sticker?.label ??
+												previewText({ ...message, body: shownText(message) })}"
 											{@attach register(message.id, bubbles)}
 											oncontextmenu={(event) => {
 												onBubbleContextMenu(event, message);
@@ -971,7 +1077,31 @@
 											onpointerup={cancelPress}
 											onpointercancel={cancelPress}
 										>
-											<p>{shownText(message)}</p>
+											{#if message.imageUrl}
+												<a
+													class="picture"
+													href={message.imageUrl}
+													target="_blank"
+													rel="external noreferrer"
+													aria-label="Open photo"
+												>
+													<img
+														src={message.imageUrl}
+														alt="Shared in this chat"
+														width="240"
+														height="240"
+														draggable="false"
+														onerror={() => void refreshPhoto(message)}
+													/>
+												</a>
+											{/if}
+											{#if sticker}
+												<StickerArt {sticker} size="160px" />
+											{:else if shownText(message)}
+												<p>{shownText(message)}</p>
+											{:else if !message.imageUrl}
+												<p>{previewText(message)}</p>
+											{/if}
 											{#if message.automatic}
 												<span class="auto">
 													{message.private ? 'Automatic · Private stay details' : 'Automatic'}
@@ -1061,7 +1191,7 @@
 								? 'yourself'
 								: authorName(replyingTo)}</strong
 						>
-						<span>{replyingTo.body.slice(0, REPLY_PREVIEW_CHARS)}</span>
+						<span>{previewText(replyingTo).slice(0, REPLY_PREVIEW_CHARS)}</span>
 					</div>
 					<button
 						type="button"
@@ -1074,6 +1204,32 @@
 					</button>
 				</div>
 			{/if}
+			{#if stickersOpen}
+				<div transition:slide={{ duration: reducedMotion() ? 0 : 180 }}>
+					<StickerTray onpick={(name: string) => void sendSticker(name)} />
+				</div>
+			{/if}
+			{#if attachment}
+				<div class="attached" transition:slide={{ duration: reducedMotion() ? 0 : 180 }}>
+					<img src={attachment.url} alt="Ready to send" width="72" height="72" />
+					<button
+						type="button"
+						class="cancel"
+						aria-label="Remove photo"
+						onmousedown={keepKeyboardUp}
+						onclick={() => (attachment = null)}
+					>
+						<Icon name="close" size={18} />
+					</button>
+				</div>
+			{/if}
+			<input
+				bind:this={picker}
+				type="file"
+				accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
+				hidden
+				onchange={choosePhoto}
+			/>
 			<div class="entry">
 				<textarea
 					bind:this={field}
@@ -1084,6 +1240,32 @@
 					maxlength={MAX_BODY}
 					placeholder="Write a message"
 					aria-label="Message to {conversation.counterpartyName}"></textarea>
+				<div class="tools">
+					<button
+						type="button"
+						class="tool"
+						aria-label="Add a photo"
+						aria-busy={preparingPhoto}
+						disabled={preparingPhoto}
+						onclick={() => picker?.click()}
+					>
+						{#if preparingPhoto}
+							<span class="spinner" aria-hidden="true"></span>
+						{:else}
+							<Icon name="image" size={22} />
+						{/if}
+					</button>
+					<button
+						type="button"
+						class="tool"
+						aria-label="Otter stickers"
+						aria-expanded={stickersOpen}
+						onmousedown={keepKeyboardUp}
+						onclick={() => (stickersOpen = !stickersOpen)}
+					>
+						<Icon name="sticker" size={22} />
+					</button>
+				</div>
 				<button
 					type="submit"
 					class="send"
@@ -1131,6 +1313,7 @@
 		onretry={() => {
 			retry(target.id);
 		}}
+		copyable={shownText(target) !== ''}
 		onclose={closeMenu}
 	/>
 {/if}
@@ -1399,9 +1582,16 @@
 		margin-top: 8px;
 	}
 	.entry-placeholder {
+		display: flex;
+		align-items: center;
 		height: 48px;
-		border-radius: 24px;
+	}
+	.field-placeholder {
+		flex: 1;
+		height: 100%;
+		margin-left: 4px;
 		overflow: hidden;
+		border-radius: 24px;
 	}
 	.placeholder {
 		flex: 1;
@@ -1502,6 +1692,39 @@
 		right: -5px;
 		left: auto;
 		transform: scaleX(-1);
+	}
+	.line .bubble.photo {
+		padding: 4px;
+	}
+	.bubble.photo p,
+	.bubble.photo time,
+	.bubble.photo .sending,
+	.bubble.photo .unsent {
+		padding-inline: 10px;
+	}
+	.bubble.photo p {
+		max-width: 220px;
+		padding-top: 6px;
+	}
+	.picture {
+		display: block;
+		-webkit-touch-callout: none;
+	}
+	.picture img {
+		display: block;
+		width: min(240px, 60vw);
+		height: auto;
+		aspect-ratio: 1;
+		border-radius: 14px;
+		object-fit: cover;
+	}
+	.picture:focus-visible {
+		outline: 2px solid var(--bg-focus);
+	}
+	.line .bubble.sticker {
+		padding: 0;
+		background: none;
+		color: var(--bg-ink);
 	}
 	.bubble.held {
 		transform: scale(1.02);
@@ -1754,6 +1977,48 @@
 	.cancel:focus-visible {
 		outline: 2px solid var(--bg-focus);
 	}
+	.attached {
+		position: relative;
+		width: fit-content;
+		margin-bottom: 8px;
+	}
+	.attached img {
+		display: block;
+		border-radius: 12px;
+		object-fit: cover;
+	}
+	.attached .cancel {
+		position: absolute;
+		top: -6px;
+		right: -14px;
+		width: 28px;
+		height: 28px;
+		background: var(--bg-ink);
+		color: var(--bg-ground);
+	}
+	.tools {
+		display: flex;
+		order: -1;
+		margin-right: 4px;
+	}
+	.tool {
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 48px;
+		padding: 0;
+		border: 0;
+		border-radius: var(--bg-radius-pill);
+		background: transparent;
+		color: var(--bg-ink-2);
+		cursor: pointer;
+	}
+	.tool[aria-expanded='true'] {
+		color: var(--bg-ink);
+	}
+	.tool:focus-visible {
+		outline: 2px solid var(--bg-focus);
+	}
 	.entry {
 		position: relative;
 		display: flex;
@@ -1921,8 +2186,9 @@
 			background: var(--bg-sunken);
 		}
 		.entry {
-			flex-direction: column;
-			align-items: stretch;
+			display: grid;
+			grid-template-columns: 1fr auto;
+			align-items: end;
 			border: 1px solid var(--bg-ink-2);
 			border-radius: 12px;
 			background: var(--bg-ground);
@@ -1932,7 +2198,7 @@
 			box-shadow: 0 0 0 1px var(--bg-ink);
 		}
 		textarea {
-			flex: none;
+			grid-column: 1 / -1;
 			min-height: 64px;
 			padding: 18px 20px 8px;
 			border-radius: 12px;
@@ -1943,7 +2209,20 @@
 		}
 		.entry-placeholder {
 			height: 116px;
+		}
+		.entry-placeholder .tool {
+			display: none;
+		}
+		.field-placeholder {
+			margin-left: 0;
 			border-radius: 12px;
+		}
+		.tools {
+			order: 0;
+			margin: 0 0 11px 10px;
+		}
+		.tool {
+			height: 40px;
 		}
 		.who-placeholder {
 			display: grid;
@@ -1961,7 +2240,6 @@
 		}
 		.send {
 			position: static;
-			align-self: flex-end;
 			margin: 0 12px 12px;
 		}
 	}

@@ -165,7 +165,7 @@ async function decodePhoto(file: File): Promise<ImageBitmap> {
 	}
 }
 
-async function withoutHiddenData(file: File): Promise<Blob> {
+export async function preparePhoto(file: File): Promise<Blob> {
 	const bitmap = await decodePhoto(file);
 	const size = fittedSize(bitmap.width, bitmap.height);
 	const canvas = document.createElement('canvas');
@@ -182,7 +182,12 @@ async function withoutHiddenData(file: File): Promise<Blob> {
 }
 
 async function sendPhoto(ticketPath: string, file: File): Promise<string> {
-	const photo = await withoutHiddenData(file);
+	const photo = await preparePhoto(file);
+	const ticket = await putPhoto(ticketPath, photo);
+	return readString(ticket, 'photo_key');
+}
+
+export async function putPhoto(ticketPath: string, photo: Blob): Promise<unknown> {
 	const ticket = await api(ticketPath, {
 		method: 'POST',
 		body: { content_type: UPLOAD_TYPE, size_bytes: photo.size }
@@ -198,7 +203,7 @@ async function sendPhoto(ticketPath: string, file: File): Promise<string> {
 		throw new ApiError(0, 'The upload did not finish. Check your connection and try again.');
 	}
 	if (!response.ok) throw new ApiError(response.status, 'The upload was refused.');
-	return readString(ticket, 'photo_key');
+	return ticket;
 }
 
 export async function uploadListingPhoto(id: string, file: File): Promise<ListingSetup> {
