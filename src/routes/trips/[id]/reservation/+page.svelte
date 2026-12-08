@@ -9,6 +9,7 @@
 	import ReservationSkeleton from '#lib/components/skeletons/ReservationSkeleton.svelte';
 	import { photoTour } from '#lib/stays/stayPricing.ts';
 	import { useTripBooking } from '#lib/trips/tripBooking.svelte.ts';
+	import { swipeDismiss } from '#lib/ui/swipeDismiss.ts';
 
 	const trip = useTripBooking(() => page.params.id ?? '');
 	const booking = $derived(trip.booking);
@@ -39,7 +40,7 @@
 
 <div class="shell">
 	<SiteBarSlot hideOnMobile back />
-	<main>
+	<main {@attach swipeDismiss({ ondismiss: goBack, page: true })}>
 		<ListingGallery
 			title={booking?.listingTitle ?? 'Your place'}
 			photos={listing?.photos ?? []}

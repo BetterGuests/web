@@ -2,6 +2,7 @@
 	import { watchKeyboardInset } from '#lib/ui/keyboardInset.ts';
 	import { showDialog } from '#lib/ui/showDialog.ts';
 	import { originFrame } from '#lib/ui/originFlight.ts';
+	import { swipeDismiss } from '#lib/ui/swipeDismiss.ts';
 	import CloseButton from '#lib/brand/components/CloseButton.svelte';
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { cssMs, prefersReducedMotion } from '#lib/ui/motion.ts';
@@ -117,40 +118,13 @@
 		});
 	}
 
-	const PULL_TO_CLOSE = 96;
-	let pullStart: number | null = null;
-	let pulled = 0;
-
 	$effect(() => {
 		if (open) dialog?.style.removeProperty('translate');
 	});
 
-	function startPull(event: PointerEvent) {
-		if (narrow || !(event.currentTarget instanceof HTMLElement)) return;
-		if (event.target instanceof Element && event.target.closest('button')) return;
-		pullStart = event.clientY;
-		pulled = 0;
-		event.currentTarget.setPointerCapture(event.pointerId);
-	}
-
-	function movePull(event: PointerEvent) {
-		if (pullStart === null || !dialog) return;
-		pulled = Math.max(0, event.clientY - pullStart);
-		dialog.style.translate = `0 ${pulled}px`;
-	}
-
-	function endPull() {
-		if (pullStart === null || !dialog) return;
-		pullStart = null;
-		if (pulled > PULL_TO_CLOSE && allowsClosing()) {
-			dialog.close();
-			return;
-		}
-		dialog.animate([{ translate: `0 ${pulled}px` }, { translate: '0 0' }], {
-			duration: 200,
-			easing: 'ease-out'
-		});
-		dialog.style.removeProperty('translate');
+	function dismissBySwipe() {
+		if (!allowsClosing()) return false;
+		return dialog?.close();
 	}
 
 	function allowsClosing(): boolean {
@@ -205,17 +179,10 @@
 	oncancel={handleCancel}
 	onkeydown={handleKey}
 	onclick={handleBackdrop}
+	{@attach narrow ? undefined : swipeDismiss({ ondismiss: dismissBySwipe })}
 >
 	<div class="sheet">
-		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<header
-			class="head"
-			class:backed={!!onback}
-			onpointerdown={startPull}
-			onpointermove={movePull}
-			onpointerup={endPull}
-			onpointercancel={endPull}
-		>
+		<header class="head" class:backed={!!onback}>
 			{#if !narrow}<span class="grabber" aria-hidden="true"></span>{/if}
 			{#if !compact && !(backReplacesClose && onback)}
 				<div class="dismiss">

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { showDialog } from '#lib/ui/showDialog.ts';
+	import { swipeDismiss } from '#lib/ui/swipeDismiss.ts';
 	import { beforeNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { useClerkContext } from 'svelte-clerk/client';
@@ -338,6 +339,7 @@
 	aria-label="Settings"
 	onclose={closeSettings}
 	onclick={handleBackdrop}
+	{@attach swipeDismiss({ ondismiss: closeSettings })}
 >
 	<div class="shell">
 		<nav class="side" aria-label="Settings sections">

@@ -63,6 +63,7 @@
 		stayCharge,
 		photoTour
 	} from '#lib/stays/stayPricing.ts';
+	import { swipeDismiss } from '#lib/ui/swipeDismiss.ts';
 
 	const SHARE_NOTE_MS = 2000;
 	const PHONE_QUERY = '(max-width: 720px)';
@@ -415,7 +416,7 @@
 
 <svelte:window onscroll={trackScroll} />
 
-<div class="page">
+<div class="page" {@attach swipeDismiss({ ondismiss: goBack, page: true })}>
 	<AppBanner />
 	<SiteBarSlot hideOnMobile back hidden={barScroll.tucked} />
 

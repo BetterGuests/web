@@ -16,6 +16,7 @@
 	import { tileFields } from '#lib/stays/stayPricing.ts';
 	import { toggleSavedStay } from '#lib/stays/saveToWishlist.svelte.ts';
 	import { isSaved } from '#lib/stays/wishlists.svelte.ts';
+	import { swipeDismiss } from '#lib/ui/swipeDismiss.ts';
 
 	const PUBLIC_TABS = [
 		{ value: 'listings', label: 'Listings' },
@@ -26,6 +27,11 @@
 	const LISTINGS_PREFETCH_MARGIN = '480px';
 
 	let { data }: PageProps = $props();
+
+	function goBack() {
+		if (window.history.length > 1) window.history.back();
+		else window.location.assign('/');
+	}
 
 	let publicTab = $state('listings');
 	let copied = $state(false);
@@ -101,7 +107,7 @@
 	<title>{profile.name} · Better Guests</title>
 </svelte:head>
 
-<div class="page">
+<div class="page" {@attach swipeDismiss({ ondismiss: goBack, page: true })}>
 	<span class="toolbar-ground" aria-hidden="true"></span>
 	<SiteBarSlot placement="fixed" overlay clearOver={cover} statusTint={ACCENT_STATUS_TINT} />
 
