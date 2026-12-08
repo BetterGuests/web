@@ -40,12 +40,12 @@
 	const ROUTE_PADDING = { top: 96, right: 56, bottom: 176, left: 56 };
 	const ROUTE_PADDING_NARROW = { top: 128, right: 32, bottom: 200, left: 32 };
 	const QUICK_SEARCHES = [
-		'Restaurants',
-		'Coffee',
-		'Drinks',
-		'Groceries',
-		'Pharmacy',
-		'Gas'
+		{ label: 'Restaurants', icon: 'restaurant' },
+		{ label: 'Coffee', icon: 'coffee' },
+		{ label: 'Drinks', icon: 'drinks' },
+		{ label: 'Groceries', icon: 'groceries' },
+		{ label: 'Pharmacy', icon: 'pharmacy' },
+		{ label: 'Gas', icon: 'gas' }
 	] as const;
 	const PLACES_CREDIT =
 		'Places by <a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer">Geoapify</a>';
@@ -93,6 +93,8 @@
 	const expanded = $derived(embedded && narrow.current && page.state.nearbyMap === stay.id);
 	let wasExpanded = false;
 	const cardInSheet = $derived(narrow.current && selectedPlace !== undefined && !listShown);
+	// On a phone the search is a compact pill at the top; it opens into a sheet while typing or listing.
+	const sheeted = $derived(narrow.current && (searching || listShown));
 
 	const commitQuery = debounce((value: string) => {
 		query = value.trim();
@@ -408,7 +410,7 @@
 	class:embedded
 	class:expanded
 	class:typing
-	style:--search-height="{searchHeight}px"
+	style:--search-height="{cardInSheet ? searchHeight : 0}px"
 	style:--keyboard-height="{keyboardHeight}px"
 >
 	<div
@@ -456,8 +458,8 @@
 		</div>
 	</header>
 
-	<div class="search" bind:offsetHeight={searchHeight}>
-		{#if cardInSheet && selectedPlace}
+	{#if cardInSheet && selectedPlace}
+		<div class="place-sheet" bind:offsetHeight={searchHeight}>
 			<div class="sheet-place" role="group" aria-label="Directions to {selectedPlace.name}">
 				<div class="sheet-place-head">
 					{@render placeText(selectedPlace)}
@@ -467,7 +469,9 @@
 				</div>
 				{@render placeLinks(selectedPlace)}
 			</div>
-		{:else}
+		</div>
+	{:else}
+		<div class="search" class:sheeted>
 			<form class="query" role="search" onsubmit={submitSearch}>
 				<label class="field" data-theme="light">
 					<Icon name="search" size={18} />
@@ -498,7 +502,7 @@
 
 			{#if !listShown}
 				<div class="quick" role="group" aria-label="Quick searches">
-					{#each QUICK_SEARCHES as label (label)}
+					{#each QUICK_SEARCHES as { label, icon } (label)}
 						<button
 							type="button"
 							class="chip"
@@ -506,6 +510,7 @@
 								quickSearch(label);
 							}}
 						>
+							<Icon name={icon} size={20} />
 							{label}
 						</button>
 					{/each}
@@ -547,8 +552,8 @@
 					{/if}
 				</ul>
 			{/if}
-		{/if}
-	</div>
+		</div>
+	{/if}
 
 	{#if selectedPlace && !listShown && !narrow.current}
 		<div class="place-card" role="group" aria-label="Directions to {selectedPlace.name}">
@@ -582,7 +587,12 @@
 	.map-skeleton {
 		background: var(--bg-sunken);
 	}
+	.page:not(.embedded),
+	.page.expanded {
+		--safe-top: env(safe-area-inset-top);
+	}
 	.bar {
+		transition: opacity 160ms var(--ease-out);
 		position: absolute;
 		top: 16px;
 		left: 16px;
@@ -708,8 +718,11 @@
 	}
 	.chip {
 		flex-shrink: 0;
-		height: 36px;
-		padding: 0 16px;
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		height: 40px;
+		padding: 0 16px 0 12px;
 		border: 0;
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-card);
@@ -720,7 +733,14 @@
 		font-weight: 500;
 		white-space: nowrap;
 		cursor: pointer;
-		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
+		-webkit-tap-highlight-color: transparent;
+		touch-action: manipulation;
+		transition:
+			scale var(--motion-press) var(--ease-out),
+			background-color var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.chip:active {
+		scale: 0.95;
 	}
 	.chip:hover {
 		background: var(--bg-sunken);
@@ -874,6 +894,13 @@
 	}
 
 	@media (max-width: 720px) {
+		.page {
+			--safe-top: 0px;
+		}
+		.page:not(.embedded),
+		.page.expanded {
+			--safe-top: env(safe-area-inset-top);
+		}
 		.tilt {
 			justify-content: center;
 			width: 44px;
@@ -889,24 +916,111 @@
 			background: var(--bg-primary);
 			color: var(--bg-on-primary);
 		}
+		/* The pill and the quick searches sit at the top of the map; the buttons drop below them. */
+		.bar {
+			top: calc(var(--safe-top) + 126px);
+		}
+		.page.expanded .bar {
+			top: calc(var(--safe-top) + 126px);
+		}
+		.page.typing .bar {
+			opacity: 0;
+		}
+		.page.typing .bar > :global(*) {
+			pointer-events: none;
+		}
 		.search {
-			position: fixed;
-			top: auto;
+			position: absolute;
+			top: calc(12px + var(--safe-top));
+			right: 12px;
+			left: 12px;
+			z-index: 3;
+			display: flex;
+			flex-direction: column;
+			box-sizing: border-box;
+			width: auto;
+			padding: 0;
+			border-radius: var(--bg-radius-card);
+			corner-shape: var(--bg-corner);
+			background-color: transparent;
+			box-shadow: 0 0 0 transparent;
+			transform: none;
+			pointer-events: none;
+			transition:
+				padding 280ms var(--bg-card-ease),
+				background-color 280ms var(--bg-card-ease),
+				box-shadow 280ms var(--bg-card-ease);
+		}
+		.search > :global(*) {
+			pointer-events: auto;
+		}
+		.search.sheeted {
+			max-height: calc(100dvh - var(--keyboard-height) - 24px - var(--safe-top));
+			padding: 10px 12px 12px;
+			background-color: var(--bg-card);
+			box-shadow: var(--bg-shadow-floating);
+			pointer-events: auto;
+		}
+		.field {
+			height: 44px;
+			padding: 0 14px;
+			transition:
+				background-color 280ms var(--bg-card-ease),
+				box-shadow 280ms var(--bg-card-ease);
+		}
+		.search.sheeted .field {
+			background: var(--bg-sunken);
+			box-shadow: none;
+		}
+		.quick {
+			margin: 10px -12px 0;
+			padding: 4px 12px 8px;
+		}
+		.chip {
+			height: 44px;
+			font-size: 15px;
+		}
+		.search.sheeted .chip {
+			background: var(--bg-sunken);
+			box-shadow: none;
+		}
+		.search.sheeted .quick {
+			margin-top: 6px;
+			padding-bottom: 2px;
+		}
+		.cancel {
+			animation: cancel-in 240ms var(--ease-out) backwards;
+		}
+		@keyframes cancel-in {
+			from {
+				opacity: 0;
+				translate: 12px 0;
+			}
+		}
+		.results {
+			flex: 1 1 auto;
+			min-height: 0;
+			max-height: none;
+			margin: 8px 0 0;
+			padding: 0;
+			border-radius: 0;
+			background: transparent;
+			box-shadow: none;
+		}
+		.place-sheet {
+			position: absolute;
 			right: 0;
 			bottom: 0;
 			left: 0;
 			z-index: 3;
-			transform: none;
-			display: flex;
-			flex-direction: column-reverse;
 			box-sizing: border-box;
-			width: 100%;
 			padding: 24px 16px calc(16px + env(safe-area-inset-bottom));
 			border-radius: var(--bg-radius-sheet) var(--bg-radius-sheet) 0 0;
 			background: var(--bg-card);
 			box-shadow: var(--bg-shadow-up);
+			animation: place-up 300ms var(--ease-out) backwards;
 		}
-		.search::before {
+		.place-sheet::before {
 			content: '';
 			position: absolute;
 			top: 8px;
@@ -917,20 +1031,10 @@
 			background: var(--bg-clear);
 			transform: translateX(-50%);
 		}
-		.field {
-			background: var(--bg-sunken);
-			box-shadow: none;
-		}
-		.quick {
-			margin: 0 -16px 12px;
-			padding: 0 16px;
-		}
-		.chip {
-			background: var(--bg-sunken);
-			box-shadow: none;
-		}
-		.page.embedded .search {
-			position: absolute;
+		@keyframes place-up {
+			from {
+				translate: 0 100%;
+			}
 		}
 		.expand {
 			display: none;
@@ -942,9 +1046,6 @@
 			height: auto;
 			border-radius: 0;
 		}
-		.page.expanded .bar {
-			top: calc(16px + env(safe-area-inset-top));
-		}
 		.clear {
 			width: 36px;
 			height: 36px;
@@ -952,23 +1053,17 @@
 		.sheet-place .place-links a {
 			background: var(--bg-sunken);
 		}
-		.page.typing .search {
-			bottom: var(--keyboard-height);
-			padding-bottom: 12px;
-		}
-		.page.typing .results {
-			max-height: min(256px, 32dvh);
-		}
 		.page :global(.maplibregl-ctrl-bottom-left) {
 			bottom: var(--search-height);
 		}
-		.results {
-			max-height: 45dvh;
-			margin: 0 0 12px;
-			padding: 0;
-			border-radius: 0;
-			background: transparent;
-			box-shadow: none;
+		@media (prefers-reduced-motion: reduce) {
+			.search,
+			.field,
+			.place-sheet,
+			.cancel {
+				transition: none;
+				animation: none;
+			}
 		}
 	}
 
