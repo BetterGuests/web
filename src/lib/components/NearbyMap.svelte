@@ -40,12 +40,12 @@
 	const ROUTE_PADDING = { top: 96, right: 56, bottom: 176, left: 56 };
 	const ROUTE_PADDING_NARROW = { top: 128, right: 32, bottom: 200, left: 32 };
 	const QUICK_SEARCHES = [
-		{ label: 'Restaurants', icon: 'restaurant' },
-		{ label: 'Coffee', icon: 'coffee' },
-		{ label: 'Drinks', icon: 'drinks' },
-		{ label: 'Groceries', icon: 'groceries' },
-		{ label: 'Pharmacy', icon: 'pharmacy' },
-		{ label: 'Gas', icon: 'gas' }
+		{ label: 'Restaurants', color: '#e8590c', icon: 'restaurant' },
+		{ label: 'Coffee', color: '#9a6b45', icon: 'coffee' },
+		{ label: 'Drinks', color: '#9c36b5', icon: 'drinks' },
+		{ label: 'Groceries', color: '#2f9e44', icon: 'groceries' },
+		{ label: 'Pharmacy', color: '#e03131', icon: 'pharmacy' },
+		{ label: 'Gas', color: '#1c7ed6', icon: 'gas' }
 	] as const;
 	const PLACES_CREDIT =
 		'Places by <a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer">Geoapify</a>';
@@ -503,7 +503,7 @@
 
 			{#if !listShown}
 				<div class="quick" role="group" aria-label="Quick searches">
-					{#each QUICK_SEARCHES as { label, icon } (label)}
+					{#each QUICK_SEARCHES as { label, icon, color } (label)}
 						<button
 							type="button"
 							class="chip"
@@ -511,7 +511,7 @@
 								quickSearch(label);
 							}}
 						>
-							<Icon name={icon} size={20} />
+							<span class="chip-icon" style:color={color}><Icon name={icon} size={20} /></span>
 							{label}
 						</button>
 					{/each}
@@ -747,6 +747,9 @@
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}
+	.chip-icon {
+		display: inline-flex;
+	}
 	.cancel {
 		flex-shrink: 0;
 		height: 44px;
@@ -800,7 +803,6 @@
 		border-radius: var(--bg-radius-card);
 		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-floating);
 		list-style: none;
 		scrollbar-width: thin;
 		scrollbar-color: var(--bg-clear) transparent;
@@ -955,9 +957,7 @@
 		.search.sheeted {
 			max-height: calc(100dvh - var(--keyboard-height) - 24px - var(--safe-top));
 			bottom: calc(12px + var(--keyboard-height));
-			padding: 10px 12px 12px;
-			background-color: var(--bg-card);
-			pointer-events: auto;
+			pointer-events: none;
 		}
 		.field {
 			height: 44px;
@@ -965,10 +965,6 @@
 			transition:
 				background-color 280ms var(--bg-card-ease),
 				box-shadow 280ms var(--bg-card-ease);
-		}
-		.search.sheeted .field {
-			background: var(--bg-sunken);
-			box-shadow: none;
 		}
 		.query {
 			order: 1;
@@ -981,14 +977,6 @@
 		.chip {
 			height: 44px;
 			font-size: 15px;
-		}
-		.search.sheeted .chip {
-			background: var(--bg-sunken);
-			box-shadow: none;
-		}
-		.search.sheeted .quick {
-			margin-top: 6px;
-			padding-bottom: 2px;
 		}
 		.cancel {
 			animation: cancel-in 240ms var(--ease-out) backwards;
@@ -1005,9 +993,10 @@
 			max-height: none;
 			order: 0;
 			margin: 0 0 8px;
-			padding: 0;
-			border-radius: 0;
-			background: transparent;
+			padding: 12px 8px;
+			border-radius: var(--bg-radius-card);
+			corner-shape: var(--bg-corner);
+			background: var(--bg-card);
 			box-shadow: none;
 		}
 		.place-sheet {
