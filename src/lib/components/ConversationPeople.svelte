@@ -82,12 +82,14 @@
 			onclick={() => (open = !open)}
 		></button>
 	{:else}
-		<a class="plain" href={profileHref}>
+		<a class="face" href={profileHref} tabindex="-1" aria-hidden="true">
 			<Avatar
 				name={conversation.counterpartyName}
 				src={conversation.counterpartyAvatarUrl}
 				size="sm"
 			/>
+		</a>
+		<a class="name-link" href={profileHref}>
 			<h1>{conversation.counterpartyName}</h1>
 		</a>
 		<a class="title-link" href={stayHref}>{conversation.listingTitle}</a>
@@ -197,7 +199,7 @@
 	}
 	.part:focus-visible,
 	.toggle:focus-visible,
-	.plain:focus-visible,
+	.name-link:focus-visible,
 	.title-link:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
@@ -218,19 +220,19 @@
 	.open .toggle {
 		pointer-events: none;
 	}
-	.plain {
+	.face {
 		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 2px;
-		max-width: 100%;
+		border-radius: var(--bg-radius-pill);
 		color: inherit;
 		text-decoration: none;
 	}
-	a.plain[href]:hover h1,
-	.title-link:hover {
-		text-decoration: underline;
-		text-underline-offset: 3px;
+	a.face[href]:hover :global(.bg-avatar) {
+		box-shadow: 0 0 0 2px var(--bg-ink);
+	}
+	.name-link {
+		max-width: 100%;
+		color: inherit;
+		text-decoration: none;
 	}
 	h1,
 	p,
@@ -264,21 +266,12 @@
 			text-align: left;
 		}
 		.faces,
-		.plain :global(.bg-avatar) {
+		.face {
 			grid-row: 1 / 3;
 		}
 		.stacked h1,
 		h1 {
 			margin: 0;
-		}
-		.plain {
-			display: grid;
-			grid-template-columns: auto minmax(0, auto);
-			column-gap: 12px;
-			align-items: center;
-		}
-		.title-link {
-			grid-column: 2;
 		}
 		.open .stay {
 			transform: none;

@@ -5,7 +5,6 @@
 	import type { Conversation } from '#lib/api/messages.ts';
 	import { Avatar, Skeleton } from '#lib/brand/index.ts';
 	import Icon from '#lib/components/Icon.svelte';
-	import { listingPanel } from '#lib/messages/listingPanel.svelte.ts';
 	import { toStay } from '#lib/stays/stays.ts';
 	import type { Stay } from '#lib/stays/types.ts';
 	import { formatClock } from '#lib/trips/trips.ts';
@@ -37,13 +36,6 @@
 		{:else}
 			<Skeleton width="120px" height="14px" />
 		{/if}
-		<button
-			type="button"
-			aria-label="Close {heading.toLowerCase()} panel"
-			onclick={() => (listingPanel.open = false)}
-		>
-			<Icon name="close" size={18} />
-		</button>
 	</header>
 {/snippet}
 
@@ -82,9 +74,9 @@
 	</aside>
 {/snippet}
 
-{#if listingPanel.open && !conversation}
+{#if !conversation}
 	{@render placeholder()}
-{:else if listingPanel.open && conversation}
+{:else}
 	{#await listing}
 		{@render placeholder()}
 	{:then stay}
@@ -163,7 +155,6 @@
 		display: flex;
 		flex: none;
 		align-items: center;
-		justify-content: space-between;
 		box-sizing: border-box;
 		height: var(--messages-head-height);
 		padding: 0 24px;
@@ -173,18 +164,6 @@
 		margin: 0;
 		font-size: 18px;
 		font-weight: 600;
-	}
-	header button {
-		display: grid;
-		place-items: center;
-		width: 36px;
-		height: 36px;
-		padding: 0;
-		border: 0;
-		border-radius: 50%;
-		background: var(--bg-sunken);
-		color: var(--bg-ink);
-		cursor: pointer;
 	}
 	.body {
 		display: flex;

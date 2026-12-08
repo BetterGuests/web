@@ -8,6 +8,7 @@
 	interface Props {
 		x: number;
 		y: number;
+		align?: 'start' | 'end';
 		pinned: boolean;
 		canDelete: boolean;
 		onpin: () => void;
@@ -15,7 +16,7 @@
 		onclose: () => void;
 	}
 
-	let { x, y, pinned, canDelete, onpin, ondelete, onclose }: Props = $props();
+	let { x, y, align = 'start', pinned, canDelete, onpin, ondelete, onclose }: Props = $props();
 
 	let menu = $state<HTMLDivElement>();
 	let left = $state(0);
@@ -24,7 +25,8 @@
 
 	function place() {
 		const box = menu?.getBoundingClientRect() ?? new DOMRect();
-		left = Math.min(Math.max(EDGE_PX, x), window.innerWidth - box.width - EDGE_PX);
+		const start = align === 'end' ? x - (menu?.offsetWidth ?? 0) : x;
+		left = Math.min(Math.max(EDGE_PX, start), window.innerWidth - box.width - EDGE_PX);
 		top = Math.min(Math.max(EDGE_PX, y), window.innerHeight - box.height - EDGE_PX);
 		placed = true;
 	}
@@ -81,6 +83,7 @@
 <div
 	class="menu"
 	class:placed
+	class:from-end={align === 'end'}
 	class:still={prefersReducedMotion()}
 	role="menu"
 	aria-label="Conversation actions"
@@ -128,6 +131,9 @@
 		color: var(--bg-ink);
 		visibility: hidden;
 		transform-origin: top left;
+	}
+	.menu.from-end {
+		transform-origin: top right;
 	}
 	.menu.placed {
 		visibility: visible;

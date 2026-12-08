@@ -899,11 +899,6 @@
 		font-weight: 600;
 		text-decoration: none;
 	}
-	.pane-head a:hover,
-	.attachment:hover {
-		text-decoration: underline;
-		text-underline-offset: 3px;
-	}
 	.preview {
 		width: 100%;
 		height: 440px;

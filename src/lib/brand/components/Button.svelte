@@ -223,8 +223,6 @@
 	.link {
 		background: transparent;
 		color: var(--bg-ink);
-		text-underline-offset: 4px;
-		text-decoration-thickness: 1px;
 	}
 
 	.full {
@@ -256,9 +254,6 @@
 		.ghost:not(:disabled):not([aria-disabled]):hover {
 			background: color-mix(in srgb, var(--bg-ink) 7%, transparent);
 			color: var(--bg-ink);
-		}
-		.link:not(:disabled):not([aria-disabled]):hover {
-			text-decoration-line: underline;
 		}
 	}
 

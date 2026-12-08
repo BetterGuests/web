@@ -2,7 +2,6 @@
 	import ConversationPeople from '#lib/components/ConversationPeople.svelte';
 	import ReportDialog from '#lib/components/ReportDialog.svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import { listingPanel } from '#lib/messages/listingPanel.svelte.ts';
 	import MessageMenu from '#lib/components/MessageMenu.svelte';
 	import StickerArt from '#lib/components/StickerArt.svelte';
 	import StickerTray from '#lib/components/StickerTray.svelte';
@@ -10,7 +9,7 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { cubicOut } from 'svelte/easing';
-	import { fly, scale, slide } from 'svelte/transition';
+	import { scale, slide } from 'svelte/transition';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { failureOf } from '#lib/api/api.ts';
@@ -22,14 +21,12 @@
 		parseMessage,
 		parseReactions,
 		prepareChatPhoto,
-		sendMessage,
 		toggleReaction,
-		uploadChatPhoto,
 		type Conversation,
 		type OutgoingMessage
 	} from '#lib/api/messages.ts';
 	import { isRecord, readArray, readBoolean, readString } from '#lib/api/json.ts';
-	import { sendRealtime, subscribeRealtime, realtime } from '#lib/api/realtime.svelte.ts';
+	import { sendRealtime, subscribeRealtime } from '#lib/api/realtime.svelte.ts';
 	import { Avatar, Button, Skeleton } from '#lib/brand/index.ts';
 	import {
 		burst,
@@ -47,20 +44,17 @@
 	import { snapAway } from '#lib/messages/snap.ts';
 	import { shownText } from '#lib/messages/privateDetails.ts';
 	import { previewText, stickerNamed } from '#lib/messages/stickers.ts';
+	import { outbox } from '#lib/messages/outbox.ts';
+	import type { Delivery } from '#lib/messages/sendQueue.ts';
 	import { armSandSound, playSandSound } from '#lib/ui/sandSound.ts';
 	import {
-		MAX_SEND_ATTEMPTS,
 		groupReactions,
 		isMissingConversation,
-		isRefusedContent,
-		isRetryable,
 		mergeMessages,
 		reconcileLatest,
 		replyTimeLabel,
-		retryDelay,
 		toggledLocally,
 		withReactions,
-		withStatus,
 		withRemovalNote,
 		withoutMessage,
 		type ThreadMessage
@@ -131,7 +125,6 @@
 
 	const rows = new Map<string, HTMLElement>();
 	const bubbles = new Map<string, HTMLElement>();
-	const outbox = new SvelteMap<string, OutgoingMessage>();
 	const vanishing = new SvelteMap<string, boolean>();
 	const photoUrls: string[] = [];
 	const refreshedPhotos: string[] = [];
@@ -320,70 +313,47 @@
 		}
 	}
 
-	function waitBeforeRetry(attempt: number): Promise<void> {
-		return new Promise((done) => {
-			if (navigator.onLine) {
-				setTimeout(done, retryDelay(attempt));
-				return;
-			}
-			window.addEventListener(
-				'online',
-				() => {
-					done();
-				},
-				{ once: true }
-			);
+	function queuedMessages(): ThreadMessage[] {
+		return outbox.waiting(conversationId).map(({ outgoing, message }) => {
+			if (!outgoing.photo) return message;
+			return { ...message, imageUrl: attachmentOf(outgoing.photo).url };
 		});
 	}
 
-	async function withUploadedPhoto(outgoing: OutgoingMessage): Promise<OutgoingMessage> {
-		if (!outgoing.photo || outgoing.imageKey) return outgoing;
-		const imageKey = await uploadChatPhoto(conversationId, outgoing.photo);
-		const uploaded = { ...outgoing, imageKey };
-		if (outbox.has(outgoing.id)) outbox.set(outgoing.id, uploaded);
-		return uploaded;
-	}
-
-	async function deliver(queued: OutgoingMessage, attempt = 1): Promise<void> {
-		let outgoing = queued;
-		try {
-			outgoing = await withUploadedPhoto(queued);
-			if (!outbox.has(outgoing.id)) return;
-			const sent = await sendMessage(conversationId, outgoing);
-			outbox.delete(outgoing.id);
-			messages = mergeMessages(messages, [sent]);
+	function onDelivery(delivery: Delivery) {
+		if (delivery.kind === 'sent') {
+			messages = mergeMessages(messages, [delivery.message]);
 			onactivity();
-		} catch (error) {
-			const { status, message } = failureOf(error);
-			if (!hasEnded() && isRetryable(status) && attempt < MAX_SEND_ATTEMPTS) {
-				await waitBeforeRetry(attempt);
-				if (hasEnded() || !outbox.has(outgoing.id)) return;
-				return deliver(outgoing, attempt + 1);
-			}
-			if (isRefusedContent(status)) {
-				handBack(outgoing, message);
-				return;
-			}
-			messages = withStatus(messages, outgoing.id, 'failed', message);
+			return;
 		}
+		const failed = outbox.entry(delivery.id)?.message;
+		messages = messages.map((message) =>
+			message.id === delivery.id
+				? { ...message, status: failed?.status, failure: delivery.reason }
+				: message
+		);
 	}
 
-	function handBack(outgoing: OutgoingMessage, reason: string) {
-		outbox.delete(outgoing.id);
+	function editRefused(outgoing: OutgoingMessage) {
+		outbox.remove(outgoing.id);
 		messages = withoutMessage(messages, outgoing.id);
-		if (!hasEnded() && !draft.trim() && !attachment && !outgoing.sticker) {
-			draft = outgoing.body;
-			rememberDraft();
-			if (outgoing.photo) attachment = attachmentOf(outgoing.photo);
-		}
-		showToast(reason);
+		if (draft.trim() || attachment || outgoing.sticker) return;
+		draft = outgoing.body;
+		rememberDraft();
+		if (outgoing.photo) attachment = attachmentOf(outgoing.photo);
 	}
 
 	function retry(id: string) {
-		const outgoing = outbox.get(id);
-		if (!outgoing) return;
-		messages = withStatus(messages, id, 'sending');
-		void deliver(outgoing);
+		const queued = outbox.entry(id);
+		if (!queued) return;
+		if (queued.refused) {
+			editRefused(queued.outgoing);
+			return;
+		}
+		messages = messages.map((message) =>
+			message.id === id ? { ...message, status: 'sending', failure: undefined } : message
+		);
+		outbox.retry(id);
 	}
 
 	function attachmentOf(blob: Blob): Attachment {
@@ -442,10 +412,10 @@
 				: undefined,
 			status: 'sending'
 		};
-		outbox.set(id, outgoing);
 		replyingTo = null;
-		await appendLive([pending], arrival);
-		void deliver(outgoing);
+		const shown = appendLive([pending], arrival);
+		outbox.add(conversationId, outgoing, pending);
+		await shown;
 	}
 
 	async function send(event?: SubmitEvent) {
@@ -537,7 +507,7 @@
 
 	async function remove(message: ThreadMessage) {
 		if (message.status) {
-			outbox.delete(message.id);
+			outbox.remove(message.id);
 			await vanish(message.id, false, true);
 			return;
 		}
@@ -810,6 +780,8 @@
 		} catch {
 			draft = '';
 		}
+		messages = queuedMessages();
+		const unfollow = outbox.subscribe(conversationId, onDelivery);
 		void load();
 		const unsubscribe = subscribeRealtime((frame) => {
 			void onFrame(frame.type, frame.data);
@@ -821,6 +793,7 @@
 			emitTyping(pinger.stop());
 			announcePresence(false);
 			unsubscribe();
+			unfollow();
 			clearTimeout(typingTimer);
 			cancelPress();
 			for (const url of photoUrls) URL.revokeObjectURL(url);
@@ -873,15 +846,6 @@
 		</a>
 		{#if conversation}
 			<ConversationPeople {conversation} bookingId={latestBookingId} />
-			<button
-				class="panel-toggle"
-				type="button"
-				aria-label="Show listing details"
-				aria-expanded={listingPanel.open}
-				onclick={() => (listingPanel.open = !listingPanel.open)}
-			>
-				<Icon name="chevron" size={16} />
-			</button>
 			{@const other = conversation.role === 'guest' ? 'host' : 'guest'}
 			<div class="more" bind:this={moreRoot}>
 				<button
@@ -925,9 +889,6 @@
 				<span class="who-name"><Skeleton width="96px" height="14px" /></span>
 				<span class="who-note"><Skeleton width="160px" height="10px" /></span>
 			</div>
-			<span class="panel-toggle" aria-hidden="true">
-				<Skeleton width="36px" height="36px" radius="50%" />
-			</span>
 		{/if}
 	</header>
 
@@ -945,16 +906,6 @@
 	{:else if phase === 'error'}
 		<ProblemScreen error={failure} onretry={load} />
 	{:else if conversation}
-		{#if !realtime.connected}
-			<p
-				class="reconnecting"
-				role="status"
-				transition:fly={{ y: -24, duration: reducedMotion() ? 0 : 220, easing: cubicOut }}
-			>
-				<span class="spinner" aria-hidden="true"></span>
-				Reconnecting
-			</p>
-		{/if}
 		<div class="viewport">
 			<div
 				class="scroll"
@@ -1115,7 +1066,10 @@
 														retry(message.id);
 													}}
 												>
-													<Icon name="warn" size={14} /> Not sent. Tap to try again
+													<Icon name="warn" size={14} />
+													{outbox.entry(message.id)?.refused
+														? `Not sent: ${message.failure} · Tap to edit`
+														: 'Not sent. Tap to try again'}
 												</button>
 											{:else if message.status === 'sending'}
 												<span class="sending">Sending</span>
@@ -1365,9 +1319,6 @@
 		position: relative;
 		grid-column: 3;
 	}
-	.panel-toggle {
-		display: none;
-	}
 	.more-trigger {
 		display: flex;
 		align-items: center;
@@ -1438,25 +1389,6 @@
 		border-radius: inherit;
 		background: inherit;
 		animation: ripple 2.4s ease-out infinite;
-	}
-	.reconnecting {
-		position: fixed;
-		top: calc(env(safe-area-inset-top) + 8px);
-		left: 50%;
-		z-index: 80;
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		margin: 0;
-		padding: 10px 18px 10px 14px;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-primary);
-		box-shadow: var(--bg-shadow-floating);
-		color: var(--bg-on-primary);
-		font-size: 14px;
-		font-weight: 500;
-		white-space: nowrap;
-		translate: -50% 0;
 	}
 	.spinner {
 		width: 14px;
@@ -1640,6 +1572,9 @@
 		text-decoration: none;
 		cursor: pointer;
 	}
+	a.profile:hover :global(.bg-avatar) {
+		box-shadow: 0 0 0 2px var(--bg-ink);
+	}
 	.profile:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
@@ -1694,17 +1629,27 @@
 		transform: scaleX(-1);
 	}
 	.line .bubble.photo {
-		padding: 4px;
-	}
-	.bubble.photo p,
-	.bubble.photo time,
-	.bubble.photo .sending,
-	.bubble.photo .unsent {
-		padding-inline: 10px;
+		padding: 0;
+		background: none;
+		color: var(--bg-ink);
 	}
 	.bubble.photo p {
-		max-width: 220px;
-		padding-top: 6px;
+		box-sizing: border-box;
+		width: fit-content;
+		max-width: min(240px, 60vw);
+		margin-top: 4px;
+		padding: 10px 14px;
+		border-radius: 18px;
+		background: var(--bg-bubble-received);
+	}
+	.mine .bubble.photo p {
+		margin-left: auto;
+		background: var(--bg-bubble-sent);
+		color: var(--bg-bubble-sent-ink);
+	}
+	.mine .bubble.photo time,
+	.mine .bubble.photo .sending {
+		text-align: right;
 	}
 	.picture {
 		display: block;
@@ -1715,7 +1660,7 @@
 		width: min(240px, 60vw);
 		height: auto;
 		aspect-ratio: 1;
-		border-radius: 14px;
+		border-radius: 18px;
 		object-fit: cover;
 	}
 	.picture:focus-visible {
@@ -2241,25 +2186,6 @@
 		.send {
 			position: static;
 			margin: 0 12px 12px;
-		}
-	}
-	@media (min-width: 1200px) {
-		.panel-toggle {
-			display: grid;
-			flex: none;
-			place-items: center;
-			width: 36px;
-			height: 36px;
-			padding: 0;
-			border: 0;
-			border-radius: 50%;
-			background: var(--bg-sunken);
-			color: var(--bg-ink);
-			cursor: pointer;
-		}
-		.panel-toggle:focus-visible {
-			outline: 2px solid var(--bg-focus);
-			outline-offset: 2px;
 		}
 	}
 </style>

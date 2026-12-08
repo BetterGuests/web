@@ -355,7 +355,4 @@
 		font-size: 14px;
 		text-decoration: none;
 	}
-	.team:hover {
-		text-decoration: underline;
-	}
 </style>

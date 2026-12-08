@@ -20,7 +20,6 @@ const DAY = 24 * HOUR;
 
 const RETRY_BASE_MS = 1000;
 const RETRY_MAX_MS = 8000;
-export const MAX_SEND_ATTEMPTS = 4;
 
 const TOO_MANY_REQUESTS = 429;
 const REQUEST_TIMEOUT = 408;

@@ -17,6 +17,7 @@
 
 	const LONG_PRESS_MS = 500;
 	const PRESS_SLOP_PX = 10;
+	const MENU_GAP_PX = 4;
 
 	interface Props {
 		conversations: readonly Conversation[];
@@ -32,6 +33,7 @@
 		readonly conversation: Conversation;
 		readonly x: number;
 		readonly y: number;
+		readonly align: 'start' | 'end';
 	}
 
 	const pinOverrides = new SvelteMap<string, boolean>();
@@ -65,8 +67,13 @@
 		hiddenExpanded ?? hidden.some((conversation) => conversation.id === activeId)
 	);
 
-	function openMenu(conversation: Conversation, x: number, y: number) {
-		menu = { conversation, x, y };
+	function openMenu(
+		conversation: Conversation,
+		x: number,
+		y: number,
+		align: OpenMenu['align'] = 'start'
+	) {
+		menu = { conversation, x, y, align };
 	}
 
 	function onContextMenu(event: MouseEvent, conversation: Conversation) {
@@ -193,19 +200,19 @@
 				<span class="stay">{stayLine(conversation.stay, conversation.listingTitle)}</span>
 			</span>
 		</a>
-		{#if conversation.canDelete}
-			<button
-				type="button"
-				class="discard"
-				aria-label="Delete conversation with {conversation.counterpartyName}"
-				title="Delete conversation"
-				onclick={() => {
-					askToDelete(conversation);
-				}}
-			>
-				<Icon name="trash" size={18} />
-			</button>
-		{/if}
+		<button
+			type="button"
+			class="options"
+			aria-label="Options for conversation with {conversation.counterpartyName}"
+			aria-haspopup="menu"
+			aria-expanded={menu?.conversation.id === conversation.id}
+			onclick={(event) => {
+				const box = event.currentTarget.getBoundingClientRect();
+				openMenu(conversation, box.right, box.bottom + MENU_GAP_PX, 'end');
+			}}
+		>
+			<Icon name="more" size={20} />
+		</button>
 	</li>
 {/snippet}
 
@@ -282,6 +289,7 @@
 	<ConversationMenu
 		x={menu.x}
 		y={menu.y}
+		align={menu.align}
 		pinned={target.pinned}
 		canDelete={target.canDelete}
 		onpin={() => void togglePin(target)}
@@ -326,7 +334,7 @@
 	.list {
 		display: flex;
 		flex-direction: column;
-		margin: 0 -6px;
+		margin: 0 -10px;
 		padding: 0;
 		list-style: none;
 	}
@@ -337,7 +345,7 @@
 		display: flex;
 		align-items: center;
 		gap: 14px;
-		padding: 10px 6px;
+		padding: 10px;
 		border-radius: 14px;
 		--row-surface: var(--bg-ground);
 		color: inherit;
@@ -362,11 +370,6 @@
 		gap: 1px;
 		min-width: 0;
 	}
-	.top {
-		display: flex;
-		justify-content: space-between;
-		gap: 8px;
-	}
 	.name {
 		display: flex;
 		align-items: center;
@@ -375,6 +378,15 @@
 		font-weight: 600;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	.top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+	}
+	.when {
+		flex: none;
 	}
 	.pinned {
 		display: inline-flex;
@@ -445,52 +457,57 @@
 		font-size: 12px;
 		font-weight: 600;
 	}
-	.discard {
+	.options {
 		position: absolute;
-		top: 50%;
+		top: 5px;
 		right: 10px;
 		display: grid;
 		place-items: center;
-		width: 36px;
-		height: 36px;
+		width: 32px;
+		height: 32px;
 		padding: 0;
-		border: 0;
+		border: 1px solid transparent;
 		border-radius: 50%;
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-rest);
-		color: var(--bg-ink-2);
+		background: transparent;
+		color: var(--bg-ink);
 		cursor: pointer;
 		opacity: 0;
-		transform: translateY(-50%);
-		transition:
-			opacity var(--bg-hover-time) var(--bg-hover-ease),
-			color var(--bg-hover-time) var(--bg-hover-ease),
-			background-color var(--bg-hover-time) var(--bg-hover-ease);
 	}
-	.item:hover .discard,
-	.item:focus-within .discard {
+	.item:hover .options,
+	.item:has(:focus-visible) .options,
+	.options[aria-expanded='true'] {
 		opacity: 1;
 	}
-	.discard:hover,
-	.discard:focus-visible {
-		background: color-mix(in srgb, var(--bg-error) 14%, var(--bg-card));
-		color: var(--bg-error);
+	.item:hover .when,
+	.item:has(:focus-visible) .when,
+	.item:has(.options[aria-expanded='true']) .when {
+		visibility: hidden;
 	}
-	.discard:focus-visible {
+	.options:hover,
+	.options[aria-expanded='true'] {
+		border-color: var(--bg-hairline);
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-rest);
+	}
+	.options:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}
 	@media (hover: none) {
-		.discard {
+		.options {
 			display: none;
+		}
+		.item:hover .when {
+			visibility: visible;
 		}
 	}
 	.toggle {
 		display: flex;
 		align-items: center;
 		gap: 10px;
-		width: 100%;
-		padding: 10px 8px;
+		width: calc(100% + 20px);
+		margin: 0 -10px;
+		padding: 10px;
 		border: 0;
 		border-radius: 14px;
 		background: transparent;
