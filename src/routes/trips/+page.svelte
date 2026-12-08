@@ -3,7 +3,7 @@
 	import { onMount } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { resolve } from '$app/paths';
-		import { listMyBookings, type BookingDetail } from '#lib/api/bookings.ts';
+	import { listMyBookings, type BookingDetail } from '#lib/api/bookings.ts';
 	import { dependOn } from '#lib/ui/dependOn.ts';
 	import { subscribeRealtime } from '#lib/api/realtime.svelte.ts';
 	import { listPendingReviews } from '#lib/api/reviews.ts';
@@ -155,7 +155,11 @@
 					trips={groups.upcoming}
 					onfocus={focusTrip}
 				/>{/if}
-			{#if groups.past.length}<TripRow label="Past stays" trips={groups.past} onfocus={focusTrip} />{/if}
+			{#if groups.past.length}<TripRow
+					label="Past stays"
+					trips={groups.past}
+					onfocus={focusTrip}
+				/>{/if}
 		{/if}
 	</div>
 	{#if phase === 'ready' && groups.cancelled.length}

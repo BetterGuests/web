@@ -21,10 +21,10 @@ export async function reflow(container: HTMLElement, mutate: () => Promise<void>
 		const dx = from.left - to.left;
 		const dy = from.top - to.top;
 		if (Math.abs(dx) < MIN_SHIFT_PX && Math.abs(dy) < MIN_SHIFT_PX) continue;
-		child.animate(
-			[{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }],
-			{ duration: glideDuration(Math.hypot(dx, dy)), easing: REFLOW_EASE }
-		);
+		child.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], {
+			duration: glideDuration(Math.hypot(dx, dy)),
+			easing: REFLOW_EASE
+		});
 	}
 }
 

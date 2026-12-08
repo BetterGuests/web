@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
 	import { tick } from 'svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
 	import {
@@ -18,15 +17,16 @@
 	let adopted = $state(siteBarReady());
 
 	$effect.pre(() => {
-		if (browser) setSiteBarProps({ ...props });
+		if (!import.meta.env.SSR) setSiteBarProps({ ...props });
 	});
 
-	async function adopt(node: HTMLElement) {
-		if (!adopted) {
-			adopted = true;
-			await tick();
+	function adopt(node: HTMLElement) {
+		if (adopted) {
+			node.append(siteBarElement());
+			return;
 		}
-		node.append(siteBarElement());
+		adopted = true;
+		void tick().then(() => node.append(siteBarElement()));
 	}
 </script>
 

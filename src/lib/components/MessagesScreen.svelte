@@ -89,12 +89,7 @@
 			{:else if conversations.length === 0}
 				{@render emptyInbox('No messages yet')}
 			{:else}
-				<ConversationList
-					{conversations}
-					{activeId}
-					empty={noCurrentMessages}
-					onchange={refresh}
-				/>
+				<ConversationList {conversations} {activeId} empty={noCurrentMessages} onchange={refresh} />
 			{/if}
 		</aside>
 		<main class="chat">
