@@ -18,9 +18,16 @@
 	const PHONE_QUERY = '(max-width: 720px)';
 	const OTTER_MAX = 190;
 	const OTTER_SHARE = 0.54;
+	const OTTER_SINK = 0.08;
+	const GRIP_PHASE = 0;
+	const OTTER_MARGIN = 0.26;
+	const DUST = [-1, -0.7, -0.42, -0.18, 0.2, 0.45, 0.72, 1];
 
-	let phase = $state<'idle' | 'waiting' | 'playing'>('idle');
-	let drag = $state(0);
+	let phase = $state<'idle' | 'waiting' | 'playing' | 'done'>('idle');
+	let pull = $state(0);
+	let landed = $state(false);
+	let headHeight = $state(0);
+	const staged = $derived(phase === 'waiting' || phase === 'playing');
 
 	function pinnedInPlace(node: HTMLElement): boolean {
 		for (let element = node.parentElement; element; element = element.parentElement) {
@@ -32,10 +39,12 @@
 		return false;
 	}
 
-	function otterShow(canvas: HTMLCanvasElement) {
-		const stage = canvas.parentElement;
+	function otterShow(stage: HTMLElement) {
+		const canvas = document.createElement('canvas');
 		const context = canvas.getContext('2d');
-		if (!stage || !context || prefersReducedMotion()) return;
+		if (!context || prefersReducedMotion()) return;
+		canvas.setAttribute('aria-hidden', 'true');
+		canvas.style.cssText = 'position:absolute;top:0;left:0;z-index:70;pointer-events:none';
 		phase = 'waiting';
 		let frame = 0;
 
@@ -46,21 +55,38 @@
 
 		const play = () => {
 			phase = 'playing';
-			const width = stage.clientWidth;
-			const size = Math.min(OTTER_MAX, width * OTTER_SHARE);
-			canvas.style.width = `${size}px`;
+			const size = Math.min(OTTER_MAX, stage.clientWidth * OTTER_SHARE);
+			canvas.style.width = canvas.style.height = `${size}px`;
 			canvas.width = canvas.height = Math.round(size * window.devicePixelRatio);
+			stage.append(canvas);
 			let started: number | undefined;
+			const reach = (drawOtter(context, 'drag', GRIP_PHASE) - 0.5) * size;
 			const tick = (now: number) => {
 				started ??= now;
-				const scene = sceneAt(now - started);
-				drag = scene.drag;
+				const box = stage.getBoundingClientRect();
+				const viewportWidth = document.documentElement.clientWidth;
+				const keep = size * OTTER_MARGIN;
+				const beside = (edge: number) =>
+					(Math.min(Math.max(edge, keep), viewportWidth - keep) - box.left) / box.width;
+				const scene = sceneAt(now - started, {
+					left: (-size / 2 - box.left) / box.width,
+					right: (viewportWidth + size / 2 - box.left) / box.width,
+					grab: reach / box.width,
+					release: 0.5 + reach / box.width,
+					taunt: beside(box.right)
+				});
 				if (scene.done) {
-					phase = 'idle';
+					canvas.remove();
+					phase = 'done';
 					return;
 				}
-				canvas.style.transform = `translateX(${scene.at * width - size / 2}px)`;
+				const top = stage.offsetHeight - size * (1 - OTTER_SINK);
+				const left = scene.at * box.width - size / 2;
+				const flip = scene.mirrored ? ' scaleX(-1)' : '';
+				canvas.style.transform = `translate(${left}px, ${top}px)${flip}`;
 				drawOtter(context, scene.move, scene.cycle);
+				pull = scene.pull;
+				landed = scene.landed;
 				frame = requestAnimationFrame(tick);
 			};
 			frame = requestAnimationFrame(tick);
@@ -88,24 +114,33 @@
 		return () => {
 			stop();
 			cancelAnimationFrame(frame);
+			canvas.remove();
 		};
 	}
 </script>
 
-<div class="stage">
-	<div class="compare" aria-label="Price compared with Airbnb">
-		<p class="compare-head">
-			You'll save <strong>{formatUsd(extra)}</strong> by booking with BetterGuests
-		</p>
-		<div
-			class="compare-body"
-			class:staged={phase !== 'idle'}
-			style:--drag={phase === 'idle' ? 1 : drag}
-		>
+<div class="stage" {@attach otterShow}>
+	<div
+		class="compare"
+		class:short={staged && !landed}
+		class:thud={landed}
+		style:--head="{headHeight}px"
+		aria-label="Price compared with Airbnb"
+	>
+		<div class="compare-banner">
+			<div class="compare-clip">
+				<p bind:offsetHeight={headHeight} class="compare-head" class:lit={landed}>
+					<span>You'll save <strong>{formatUsd(extra)}</strong> by booking with BetterGuests</span>
+				</p>
+			</div>
+		</div>
+		<div class="compare-body" class:staged style:--pull={pull}>
 			<div class="compare-col ours">
-				<Logo linked={false} size={18} />
-				<span class="compare-price">{formatUsd(charge)}</span>
-				<span class="compare-pill best">Best price</span>
+				<div class="ours-content">
+					<Logo linked={false} size={18} />
+					<span class="compare-price">{formatUsd(charge)}</span>
+					<span class="compare-pill best">Best price</span>
+				</div>
 			</div>
 			<!-- eslint-disable svelte/no-navigation-without-resolve -->
 			<a
@@ -122,14 +157,19 @@
 			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		</div>
 	</div>
-	<canvas class="otter" class:playing={phase === 'playing'} aria-hidden="true" {@attach otterShow}
-	></canvas>
+	{#if landed && phase === 'playing'}
+		<div class="dust" aria-hidden="true">
+			{#each DUST as spread (spread)}
+				<span style:--spread={spread}></span>
+			{/each}
+		</div>
+	{/if}
 </div>
 
 <style>
 	.stage {
 		position: relative;
-		clip-path: inset(-200px 0 -40px 0);
+		display: flow-root;
 	}
 	.compare {
 		display: flex;
@@ -137,15 +177,66 @@
 		overflow: hidden;
 		border: 1px solid var(--bg-hairline);
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
+	}
+	.compare.short {
+		margin-top: var(--head);
+	}
+	.compare-banner {
+		display: grid;
+		grid-template-rows: 1fr;
+	}
+	.short .compare-banner {
+		grid-template-rows: 0fr;
+	}
+	.compare-clip {
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+		min-height: 0;
+		overflow: hidden;
+	}
+	.thud .compare-banner {
+		transition: grid-template-rows 500ms var(--bg-card-ease);
 	}
 	.compare-head {
+		flex-shrink: 0;
 		margin: 0;
 		padding: 12px 16px;
-		background: color-mix(in srgb, var(--bg-accent) 16%, var(--bg-card));
-		color: var(--bg-ink-2);
+		background: var(--bg-accent);
+		color: #fff;
 		font-size: 15px;
 		line-height: 1.3;
 		text-align: center;
+		position: relative;
+		overflow: hidden;
+	}
+	.compare-head.lit {
+		animation: fade-in 600ms ease-out;
+	}
+	.compare-head.lit::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(
+			100deg,
+			transparent 30%,
+			rgb(255 255 255 / 0.5) 50%,
+			transparent 70%
+		);
+		transform: translateX(-100%);
+		animation: shine 1100ms ease-in-out 600ms forwards;
+		pointer-events: none;
+	}
+	@keyframes fade-in {
+		from {
+			opacity: 0;
+		}
+	}
+	@keyframes shine {
+		to {
+			transform: translateX(100%);
+		}
 	}
 	.compare-head strong {
 		color: inherit;
@@ -155,7 +246,8 @@
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		height: fit-content;
 	}
-	.compare-col {
+	.compare-col,
+	.ours-content {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
@@ -164,6 +256,16 @@
 		height: 100%;
 		box-sizing: border-box;
 		min-width: 0;
+		padding: 16px 8px;
+		container-type: inline-size;
+	}
+	.compare-col.ours {
+		padding: 0;
+		overflow: hidden;
+		container-type: normal;
+	}
+	.ours-content {
+		width: 100%;
 		padding: 16px 8px;
 		container-type: inline-size;
 	}
@@ -178,17 +280,77 @@
 		font-size: min(18px, 11.5cqi);
 		white-space: nowrap;
 	}
+	.staged {
+		container-type: inline-size;
+		grid-template-columns: calc(var(--pull) * 50%) minmax(0, 1fr);
+	}
 	.staged .ours {
 		position: relative;
-		z-index: 1;
+		align-items: flex-end;
 		background: var(--bg-card);
-		box-shadow: 0 0 0 1px var(--bg-hairline);
-		transform: translateX(calc((1 - var(--drag)) * 50%));
-		opacity: min(1, calc(var(--drag) * 5));
 	}
-	.staged .theirs {
-		border-left-color: transparent;
-		transform: translateX(calc((1 - min(1, var(--drag) * 4)) * -50%));
+	.staged .ours-content {
+		flex: none;
+		width: 50cqi;
+	}
+	.staged .ours::after {
+		content: '';
+		position: absolute;
+		inset: 0 0 0 auto;
+		width: 5px;
+		border-radius: 999px;
+		background: var(--bg-ink-2);
+		opacity: min(1, var(--pull) * 20);
+	}
+	.thud .staged .ours::after {
+		display: none;
+	}
+	.compare.thud {
+		animation: thud 280ms ease-out;
+		transition: margin-top 500ms var(--bg-card-ease);
+	}
+	@keyframes thud {
+		25% {
+			transform: translateY(5px);
+		}
+		55% {
+			transform: translateY(-2px);
+		}
+		80% {
+			transform: translateY(1px);
+		}
+	}
+	.dust {
+		position: absolute;
+		bottom: 0;
+		left: 50%;
+		pointer-events: none;
+	}
+	.dust span {
+		position: absolute;
+		bottom: -6px;
+		left: -9px;
+		width: 18px;
+		height: 18px;
+		border-radius: 50%;
+		border: 2px solid #a98f79;
+		background: #f1e2d2;
+		opacity: 0;
+		animation: puff 650ms cubic-bezier(0.2, 0.7, 0.3, 1);
+	}
+	@keyframes puff {
+		from {
+			opacity: 0.9;
+			transform: translate(calc(var(--spread) * 30px), 0) scale(0.5);
+		}
+		to {
+			opacity: 0;
+			transform: translate(
+					calc(var(--spread) * 130px),
+					calc((1.1 - max(var(--spread), -1 * var(--spread))) * -34px)
+				)
+				scale(1.7);
+		}
 	}
 	.compare-link {
 		color: inherit;
@@ -219,18 +381,5 @@
 	.compare-pill.more {
 		background: color-mix(in srgb, #dc2626 14%, var(--bg-card));
 		color: #dc2626;
-	}
-	.otter {
-		position: absolute;
-		z-index: 2;
-		bottom: 0;
-		left: 0;
-		aspect-ratio: 1;
-		translate: 0 8%;
-		visibility: hidden;
-		pointer-events: none;
-	}
-	.otter.playing {
-		visibility: visible;
 	}
 </style>

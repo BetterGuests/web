@@ -167,7 +167,7 @@
 		box-sizing: border-box;
 		width: 100%;
 		padding: 9px 12px;
-		border: 1px solid color-mix(in srgb, var(--bg-ink) 12%, transparent);
+		border: 1px solid var(--bg-field-line);
 		border-radius: 10px;
 		background: color-mix(in srgb, var(--bg-ground) 60%, transparent);
 		color: var(--bg-ink);
@@ -177,7 +177,7 @@
 		cursor: pointer;
 	}
 	.trigger:hover {
-		border-color: color-mix(in srgb, var(--bg-ink) 22%, transparent);
+		border-color: color-mix(in srgb, var(--bg-ink) 40%, transparent);
 	}
 	.trigger:focus-visible {
 		outline: 2px solid var(--bg-focus);

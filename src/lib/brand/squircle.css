@@ -1,0 +1,22 @@
+:root {
+	--sq-shadow: 31 27 22;
+}
+@media (prefers-color-scheme: dark) {
+	:root {
+		--sq-shadow: 0 0 0;
+	}
+}
+:root[data-theme='light'] {
+	--sq-shadow: 31 27 22;
+}
+:root[data-theme='dark'] {
+	--sq-shadow: 0 0 0;
+}
+
+.bg-squircle {
+	border-radius: var(--bg-radius-card);
+	corner-shape: var(--bg-corner);
+	box-shadow:
+		0 1px 3px rgb(var(--sq-shadow) / 0.06),
+		0 8px 24px rgb(var(--sq-shadow) / 0.08);
+}

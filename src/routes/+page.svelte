@@ -39,9 +39,11 @@
 	});
 	let trustRow = $state<HTMLElement>();
 	let trustMore = $state(false);
+	let trustPassed = $state(false);
 
 	const updateTrustMore = () => {
 		if (!trustRow) return;
+		trustPassed = trustRow.scrollLeft > 4;
 		trustMore = trustRow.scrollLeft + trustRow.clientWidth < trustRow.scrollWidth - 4;
 	};
 	const scrollTrust = () => {
@@ -269,7 +271,11 @@
 								</article>
 							{/each}
 						</section>
+						{#if trustPassed}
+							<span class="trust-fade start" aria-hidden="true"></span>
+						{/if}
 						{#if trustMore}
+							<span class="trust-fade end" aria-hidden="true"></span>
 							<button type="button" class="trust-next" aria-label="Next" onclick={scrollTrust}>
 								<Icon name="chevron" size={20} />
 							</button>
@@ -482,17 +488,39 @@
 		align-items: center;
 		gap: 16px;
 		box-sizing: border-box;
-		padding: 16px;
+		padding: var(--bg-card-pad);
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-raised);
 		scroll-snap-align: start;
+	}
+	.trust-fade {
+		position: absolute;
+		top: -24px;
+		bottom: -24px;
+		z-index: 1;
+		width: calc(var(--page-padding) + clamp(32px, 10vw, 160px));
+		background: linear-gradient(var(--fade-to), var(--bg-ground), transparent);
+		-webkit-backdrop-filter: blur(6px);
+		backdrop-filter: blur(6px);
+		-webkit-mask-image: linear-gradient(var(--fade-to), #000 25%, transparent);
+		mask-image: linear-gradient(var(--fade-to), #000 25%, transparent);
+		pointer-events: none;
+	}
+	.trust-fade.start {
+		--fade-to: to right;
+		left: calc(-1 * var(--page-padding));
+	}
+	.trust-fade.end {
+		--fade-to: to left;
+		right: calc(-1 * var(--page-padding));
 	}
 	.trust-next {
 		position: absolute;
 		top: 50%;
 		right: clamp(4px, 2vw, 24px);
-		z-index: 1;
+		z-index: 2;
 		display: flex;
 		align-items: center;
 		justify-content: center;

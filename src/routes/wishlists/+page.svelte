@@ -1,12 +1,13 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
+	import { OtterPullToRefresh } from '#lib/brand/index.ts';
 	import Footer from '#lib/components/Footer.svelte';
 	import ProfileStaysRow from '#lib/components/ProfileStaysRow.svelte';
 	import SiteBar from '#lib/components/SiteBar.svelte';
 	import WishlistGrid from '#lib/components/WishlistGrid.svelte';
 	import type { Stay } from '#lib/stays/types.ts';
 	import { loadViewedStays, viewedStays } from '#lib/stays/viewedStays.svelte.ts';
-	import { loadWishlists } from '#lib/stays/wishlists.svelte.ts';
+	import { loadWishlists, refreshWishlists, wishlists } from '#lib/stays/wishlists.svelte.ts';
 
 	let { data }: PageProps = $props();
 
@@ -39,6 +40,11 @@
 		};
 	});
 
+	async function reload() {
+		await refreshWishlists();
+		if (wishlists.failure) throw new Error('Wishlists did not refresh');
+	}
+
 	$effect(() => {
 		loadWishlists();
 		loadViewedStays();
@@ -52,18 +58,23 @@
 
 <div class="shell">
 	<SiteBar />
-	<main class="wishlists-page">
-		<h1 class="heading">Wishlists</h1>
-		<div class="content">
-			<WishlistGrid {stays} loading={!staysLoaded} />
-			{#if featured.length > 0}
-				<ProfileStaysRow id="featured" title="Featured stays" stays={featured} />
-			{/if}
-			{#if viewedList.length > 0}
-				<ProfileStaysRow id="viewed" title="Recently viewed" stays={viewedList} />
-			{/if}
-		</div>
-	</main>
+	<OtterPullToRefresh onrefresh={reload}>
+		<main class="wishlists-page">
+			<div class="content">
+				<WishlistGrid {stays} loading={!staysLoaded}>
+					{#snippet heading()}
+						<h1 class="heading">Wishlists</h1>
+					{/snippet}
+				</WishlistGrid>
+				{#if featured.length > 0}
+					<ProfileStaysRow id="featured" title="Featured stays" stays={featured} />
+				{/if}
+				{#if viewedList.length > 0}
+					<ProfileStaysRow id="viewed" title="Recently viewed" stays={viewedList} />
+				{/if}
+			</div>
+		</main>
+	</OtterPullToRefresh>
 	<div class="foot">
 		<Footer />
 	</div>
@@ -94,7 +105,7 @@
 		padding: var(--page-top) var(--bg-page-x) 64px;
 	}
 	.heading {
-		margin: 0 0 24px;
+		margin: 0;
 		font-family: var(--bg-sans);
 		font-size: clamp(24px, 3vw, 32px);
 		font-weight: 600;

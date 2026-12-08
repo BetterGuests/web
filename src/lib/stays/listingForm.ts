@@ -38,18 +38,13 @@ export interface ListingForm {
 export type ListingFormErrors = Partial<Record<keyof ListingForm, string>>;
 
 export interface ListingStep {
-	id: 'pms' | 'place' | 'access' | 'address' | 'space' | 'story';
+	id: 'place' | 'access' | 'address' | 'space' | 'story';
 	heading: string;
 	lede?: string;
 	fields: readonly (keyof ListingForm)[];
 }
 
 export const LISTING_STEPS: readonly [ListingStep, ...ListingStep[]] = [
-	{
-		id: 'pms',
-		heading: 'Have a property system?',
-		fields: []
-	},
 	{
 		id: 'place',
 		heading: 'What are you listing?',

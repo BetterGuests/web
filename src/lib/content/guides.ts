@@ -22,7 +22,7 @@ export const GUIDES: Readonly<Record<GuideId, Guide>> = {
 				key: 'scan',
 				art: 'scan',
 				title: 'Photograph your ID.',
-				body: 'License, state ID or passport. New Hampshire and Rhode Island residents use a passport.'
+				body: 'License, state ID or passport. New Hampshire and Rhode Island residents use a passport, or can ask for a short live video check.'
 			},
 			{
 				key: 'review',

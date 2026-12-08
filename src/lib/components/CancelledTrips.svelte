@@ -35,6 +35,7 @@
 		padding: 0 16px;
 		border: 0;
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-sunken);
 		color: inherit;
 		font: inherit;

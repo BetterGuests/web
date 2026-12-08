@@ -53,8 +53,9 @@
 		box-sizing: border-box;
 		justify-content: space-between;
 		max-width: none;
-		padding: 16px;
+		padding: var(--bg-card-pad);
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}

@@ -19,7 +19,7 @@
 	);
 </script>
 
-<svelte:element this={href ? 'a' : 'div'} class="listing" {href}>
+<svelte:element this={href ? 'a' : 'div'} class="listing bg-squircle" {href}>
 	<span class="cover">
 		{#if cover}<img src={cover} alt="" />{/if}
 	</span>
@@ -44,10 +44,8 @@
 		box-sizing: border-box;
 		width: 100%;
 		min-width: 0;
-		padding: 12px;
-		border-radius: var(--bg-radius-chip);
+		padding: var(--bg-card-pad);
 		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-lift);
 		color: inherit;
 		text-decoration: none;
 		transition: background var(--bg-hover-time) var(--bg-hover-ease);
@@ -61,10 +59,11 @@
 	}
 	.cover {
 		flex: none;
+		corner-shape: var(--bg-corner);
 		width: 96px;
 		aspect-ratio: 1;
 		overflow: hidden;
-		border-radius: 8px;
+		border-radius: var(--bg-radius-nested);
 		background: var(--bg-sunken);
 	}
 	img {

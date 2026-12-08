@@ -127,8 +127,7 @@ function basePose(t) {
 		tailLift: 0,
 		tailSwish: 0,
 		shake: 0,
-		blush: 0.55,
-		finger: 0,
+		wink: 0,
 		tongueOut: 0,
 		slams: [],
 		stride: [0, 0],
@@ -302,74 +301,30 @@ function laugh(P, t, K) {
 	P.tailLift = 22 * over * Math.abs(late);
 	P.brow = [4 * back + 2, 4 * back + 2];
 	P.slams = [0.375, 0.545];
-	P.blush = 0.55 + 0.45 * env;
 }
-function pull(P, t) {
-	let q = t * TAU,
-		step = sin(q),
-		heave = Math.abs(cos(q));
-	P.lean += 24;
-	P.headX += 14;
-	P.tilt = 0.12 + 0.03 * step;
-	P.yaw = -0.35;
-	P.hip[0] += 8;
-	P.rise += 4 * heave;
-	P.stride = [16 * step, -16 * step];
-	P.lift = [14 * Math.max(0, cos(q)), 14 * Math.max(0, -cos(q))];
-	[-1, 1].forEach((s, i) => {
-		P.arms[i] = {
-			wrist: s > 0 ? [62, 42 + 3 * step] : [128, 56 - 3 * step],
-			bend: s > 0 ? 10 : -8,
-			angle: s * 1.5,
-			front: true,
-			hand: 'grip'
-		};
-	});
-	P.browTilt = -0.35;
-	P.brow = [-2, -2];
-	P.mouth = 0.35 * heave;
-	P.tailSwish = 14 * step;
-	P.blush = 0.9;
-}
-function flip(P, t, K) {
-	P.blush = 0;
-	let out = K(0, 0, 0.08, 0, 0.14, -0.16, 0.27, 1.12, 0.33, 1, 0.8, 1, 0.92, 0, 1, 0),
+function tease(P, t, K) {
+	let out = K(0, 0, 0.06, 0, 0.12, -0.12, 0.24, 1.1, 0.3, 1, 0.82, 1, 0.92, 0, 1, 0),
 		g = clamp(out);
-	let pop = K(0, 0, 0.25, 0, 0.34, 1.2, 0.39, 1, 0.8, 1, 0.86, 0, 1, 0);
-	let jab = pulse(t, 0.46, 0.11) + pulse(t, 0.61, 0.11);
+	let jab = pulse(t, 0.4, 0.11) + pulse(t, 0.58, 0.11);
 	P.arms[0] = {
-		wrist: [lerp(-24, -98, out) - 12 * jab, lerp(93, -6, out)],
-		bend: lerp(-13, -18, g),
-		angle: 0.12,
-		elbow: [-52, 34],
+		wrist: [lerp(-24, -92, out) - 14 * jab, lerp(93, 14, out)],
+		bend: lerp(-13, -6, g),
+		angle: lerp(0.12, 1.57, g),
 		front: g > 0.08,
-		hand: g > 0.5 ? 'bird' : 'rest',
+		hand: g > 0.5 ? 'point' : 'rest',
 		reach: g
 	};
-	P.arms[1] = {
-		wrist: [lerp(24, -102, out) - 12 * jab, lerp(93, 42, out)],
-		bend: lerp(13, 8, g),
-		angle: 0.12,
-		elbow: [-30, 70],
-		front: g > 0.08,
-		hand: g > 0.5 ? 'bird' : 'rest',
-		reach: g
-	};
-	P.shrugLift = [13 * out + 5 * jab, 7 * out + 4 * jab];
-	P.finger = pop;
-	P.hip[0] += 15 * out - 5 * jab;
-	P.lean += -4 * out - 9 * jab;
+	P.shrugLift = [9 * g + 4 * jab, 0];
+	P.hip[0] += 8 * out - 5 * jab;
+	P.lean += -6 * out - 7 * jab;
 	P.headX += -6 * out - 5 * jab;
-	P.yaw = K(0, 0, 0.1, 0.3, 0.24, -0.6, 0.8, -0.54, 0.92, 0, 1, 0);
-	P.gaze = [K(0, 0, 0.1, 0, 0.15, -1, 0.8, -1, 0.88, 0, 1, 0), 0];
-	P.tilt += K(0, 0, 0.14, 0.08, 0.3, -0.14, 0.8, -0.12, 0.92, 0, 1, 0) - 0.06 * jab;
-	P.pitch = K(0, 0, 0.12, 0.24, 0.28, -0.12, 0.46, 0, 0.52, 0.14, 0.8, -0.06, 0.92, 0, 1, 0);
-	P.lid = 0.46 * K(0, 0, 0.16, 0, 0.28, 1, 0.8, 1, 0.9, 0, 1, 0);
-	P.brow = [-2 * g, 7 * g];
-	P.tongueOut = K(0, 0, 0.38, 0, 0.44, 1.15, 0.5, 1, 0.76, 1, 0.81, 0, 1, 0);
-	P.teeth = K(0, 0, 0.2, 0, 0.29, 1.1, 0.34, 1, 0.8, 1, 0.88, 0, 1, 0);
-	P.blink = Math.max(blinkAt(t, 0.1), blinkAt(t, 0.86));
-	P.sy = 1 + K(0, 0, 0.12, -0.05, 0.28, 0.05, 0.36, 0, 1, 0) + 0.02 * jab;
+	P.yaw = K(0, 0, 0.1, 0.25, 0.24, -0.24, 0.82, -0.2, 0.92, 0, 1, 0);
+	P.tilt += K(0, 0, 0.14, 0.06, 0.3, -0.14, 0.82, -0.12, 0.92, 0, 1, 0) - 0.04 * jab;
+	P.wink = K(0, 0, 0.3, 0, 0.36, 1, 0.74, 1, 0.8, 0, 1, 0);
+	P.tongueOut = K(0, 0, 0.32, 0, 0.4, 1.15, 0.46, 1, 0.74, 1, 0.8, 0, 1, 0);
+	P.brow = [-2 * g, 6 * g];
+	P.blink = Math.max(blinkAt(t, 0.1), blinkAt(t, 0.9));
+	P.sy = 1 + K(0, 0, 0.1, -0.04, 0.26, 0.04, 0.34, 0, 1, 0) + 0.02 * jab;
 	P.tailSwish = 18 * sin(t * TAU * 4) * g;
 }
 function scurry(P, t) {
@@ -396,7 +351,85 @@ function scurry(P, t) {
 	P.tailSwish = 22 * step;
 	P.tailLift = 18 * hop;
 }
-const motions = { idle, laugh, pull, flip, scurry };
+function crawl(P, t) {
+	let q = t * TAU,
+		ext = pulse(t, 0.18, 0.72),
+		land = pulse(t, 0, 0.16),
+		arch = spline(t, 0, 0.55, 0.1, 1, 0.26, 0.15, 0.5, -0.12, 0.8, 0, 0.92, 0.35, 1, 0.55),
+		height = spline(t, 0, 0, 0.12, -3, 0.3, 10, 0.52, 46, 0.74, 30, 0.9, 6, 1, 0),
+		nose = spline(t, 0, -6, 0.12, -10, 0.3, 6, 0.5, 14, 0.72, 2, 0.9, -12, 1, -6),
+		reach = spline(t, 0, 60, 0.14, 24, 0.24, -8, 0.4, 44, 0.62, 70, 0.82, 74, 1, 60),
+		airArm = spline(t, 0, 0, 0.16, 0, 0.34, 1, 0.8, 1, 1, 0),
+		hindX = spline(t, 0, 22, 0.1, 14, 0.28, -56, 0.4, -66, 0.55, -58, 0.8, -8, 1, 22),
+		hindUp = spline(t, 0, 22, 0.1, 0, 0.28, 0, 0.4, 26, 0.55, 30, 0.8, 34, 1, 22),
+		trail = pulse(t, 0.24, 0.62),
+		hipX = -52;
+	P.hip = [hipX, 378 - height];
+	P.lean = 112 + 20 * ext - 14 * arch;
+	P.rise = 96 + nose;
+	P.arch = 8 + 34 * arch;
+	P.headX = 40 + 8 * ext;
+	P.headY = 56 + 5 * arch - 4 * ext;
+	P.side = true;
+	P.yaw = 1;
+	P.pitch = 0.06 - 0.06 * ext;
+	P.tilt = spline(t, 0, 0.1, 0.2, -0.14, 0.45, -0.04, 0.65, 0.14, 0.85, 0.16, 1, 0.1);
+	P.sy = 1 - 0.05 * land + 0.03 * ext;
+	P.hop = height / 46;
+	let chestX = hipX + P.lean,
+		chestY = P.hip[1] - 115 + P.rise;
+	P.stride = [-1, 1].map((s, i) => hipX + hindX + (i ? 7 : -7) - s * 39);
+	P.lift = [-1, 1].map((s, i) => hindUp + (i ? 0 : 4) + height);
+	P.footAngle = [1.05 * trail, 1.05 * trail];
+	P.tuck = 0.4 * arch;
+	[-1, 1].forEach((s, i) => {
+		let ground = 404,
+			flight = chestY + 54 + (i ? 0 : 6),
+			wy = ground + (flight - ground) * airArm;
+		P.arms[i] = {
+			world: true,
+			wrist: [chestX + reach + (i ? 9 : -9), wy],
+			bend: 0,
+			angle: lerp(0.2, 1.3, airArm),
+			front: false,
+			hand: 'rest'
+		};
+	});
+	P.mouth = 0.3 + 0.35 * ext;
+	P.tailUp = 0.16 + 0.34 * arch - 0.12 * ext;
+	P.tailWave = 0.5;
+	P.tailPhase = q;
+}
+function drag(P, t) {
+	let q = t * TAU,
+		step = sin(q),
+		strain = Math.abs(cos(q));
+	P.hip[1] += 12 + 5 * strain;
+	P.rise += 8;
+	P.lean -= 14;
+	P.headX -= 4;
+	P.yaw = 0.55;
+	P.pitch = 0.06;
+	P.gaze = [0.6, 0];
+	P.stride = [20 * step, -20 * step];
+	P.lift = [14 * Math.max(0, cos(q)), 14 * Math.max(0, -cos(q))];
+	[-1, 1].forEach((s, i) => {
+		P.arms[i] = {
+			wrist: [s < 0 ? 74 : 96, s < 0 ? -14 : -34],
+			bend: s < 0 ? 24 : 14,
+			angle: 1.8,
+			front: true,
+			overHead: false,
+			rooted: true,
+			hand: 'grip'
+		};
+	});
+	P.browTilt = -0.35;
+	P.brow = [-2, -2];
+	P.mouth = 0.35 * strain;
+	P.tailSwish = 16 * step;
+}
+const motions = { idle, laugh, drag, tease, scurry, crawl };
 function pose(m, t) {
 	let P = basePose(t),
 		K = (...k) => spline(t, ...k);
@@ -537,27 +570,6 @@ function drawEar(s, P, flop) {
 	});
 }
 
-function drawBlush(P, amount) {
-	for (let s of [-1, 1]) {
-		let [x, y, z] = P([s * 37, 1]);
-		if (z < 0.1) continue;
-		at([x, y], s * 0.08, () => {
-			c.scale(clamp(z * 1.35, 0.45, 1), 1);
-			let glow = c.createRadialGradient(0, 0, 1, 0, 0, 15);
-			glow.addColorStop(0, 'rgba(255,92,120,' + 0.78 * amount + ')');
-			glow.addColorStop(0.62, 'rgba(255,112,128,' + 0.5 * amount + ')');
-			glow.addColorStop(1, 'rgba(255,130,130,0)');
-			c.scale(1, 0.62);
-			oval(0, 0, 15, 15, glow);
-			c.scale(1, 1 / 0.62);
-			c.globalAlpha *= clamp(amount * 1.1);
-			for (let i of [-1, 0, 1])
-				path('M' + [i * 6 + 2.4, -3.4] + ' L' + [i * 6 - 2.4, 3.4], null, '#e0486a', 1.7);
-			c.globalAlpha /= clamp(amount * 1.1) || 1;
-		});
-	}
-}
-
 function drawFace(S, sway) {
 	let P = projector(S.yaw * 0.62, S.pitch),
 		pitch = S.pitch,
@@ -595,7 +607,6 @@ function drawFace(S, sway) {
 		true
 	);
 	paint(cream);
-	drawBlush(P, S.blush);
 	if (face > 0.02) {
 		c.globalAlpha = face;
 		for (let s of [-1, 1]) drawEye(s, P, S);
@@ -702,7 +713,7 @@ function drawEye(s, P, S) {
 		ey = -15,
 		[, , z] = P([ex, ey]);
 	if (z < 0.12) return;
-	let lid = Math.max(S.blink, smooth(0.3, 0.55, P.pitch)),
+	let lid = Math.max(S.blink, s > 0 ? S.wink : 0, smooth(0.3, 0.55, P.pitch)),
 		gx = S.gaze[0] * 3.2,
 		gy = S.gaze[1] * 2.4;
 	if (S.joy > 0.5) {
@@ -1046,8 +1057,8 @@ function handAngle(G) {
 function drawHand(G, S) {
 	let kind = G.A.hand,
 		angle = handAngle(G);
-	if (kind === 'bird') {
-		drawBird(G, S);
+	if (kind === 'point') {
+		drawPoint(G);
 		return;
 	}
 	at(G.wrist, 0, () => {
@@ -1084,86 +1095,21 @@ function drawHand(G, S) {
 	cuff(G.wrist, [G.wrist[0] - G.control[0], G.wrist[1] - G.control[1]], 12.5);
 }
 
-function drawBird(G, S) {
-	let rise = lerp(14, 46, S.finger);
-	let dx = G.wrist[0] - G.control[0],
-		dy = G.wrist[1] - G.control[1],
-		len = Math.hypot(dx, dy) || 1,
-		ux = dx / len,
-		uy = dy / len;
-	at(plus(G.wrist, ux * 9, uy * 9 - 3), -0.3, () => {
-		c.scale(1.18, 1.18);
-		path(
-			'M-7 -12 L-7 ' +
-				(-rise + 6) +
-				' C-7 ' +
-				(-rise - 5) +
-				' 7 ' +
-				(-rise - 5) +
-				' 7 ' +
-				(-rise + 6) +
-				' L7 -12Z',
-			paw,
-			ink,
-			2.8
-		);
-		path(
-			'M-4 ' + -rise * 0.58 + ' Q0 ' + (-rise * 0.58 + 3) + ' 4 ' + -rise * 0.58,
-			null,
-			ink,
-			1.5
-		);
-		path('M-3 ' + (-rise + 7) + ' L-3 ' + -rise * 0.7, null, '#b06a4a', 2.2);
-		path(
-			'M-17 2 C-22 -10 -17 -22 -10 -20 C-7 -24 -5 -18 -6 -12 L7 -12 C6 -21 13 -23 15 -17 C23 -18 22 -6 18 2 C17 17 -14 19 -17 2Z',
-			paw,
-			ink,
-			2.8
-		);
-		path('M-9 -17 L-8 -7 M15 -15 L13 -6', null, ink, 1.7);
-		path('M-15 3 Q-4 -5 8 1 Q12 7 3 8 Q-6 6 -12 11', paw, ink, 2.2);
+function drawPoint(G) {
+	let aim = Math.atan2(G.wrist[1] - G.control[1], G.wrist[0] - G.control[0]);
+	at(G.wrist, aim, () => {
+		path('M6 -9 L34 -8 C43 -8 43 3 34 3 L6 4Z', paw, ink, 2.8);
+		path('M-6 -13 C8 -17 21 -10 19 0 C24 6 18 13 12 11 C13 18 2 20 -2 15 L-6 13Z', paw, ink, 2.8);
+		path('M12 11 Q8 8 3 9 M19 1 Q13 -1 8 2', null, ink, 1.7);
 	});
-	let sleeve = quadPoints(G.shoulder, G.control, G.wrist, 0.74, 1);
-	limb(sleeve, ink, 31);
-	limb(quadPoints(G.shoulder, G.control, G.wrist, 0.64, 1), fur, 25);
-	at(G.wrist, -Math.atan2(ux, uy), () => {
-		path('M-12.5 -3 L-12.5 0 L-9 7 L-5 1 L-1 9 L3 1 L8 7 L12.5 0 L12.5 -3Z', fur, null);
-		path('M-14 -1 L-12.5 0 L-9 7 L-5 1 L-1 9 L3 1 L8 7 L12.5 0 L14 -1', null, ink, 1.6);
-	});
-}
-
-function softArm(a, b, d) {
-	let left = [],
-		right = [];
-	for (let i = 0; i <= 30; i++) {
-		let u = i / 30,
-			p = curvePoint(a, b, d, u),
-			n = curvePoint(a, b, d, Math.min(1, u + 0.01)),
-			m = curvePoint(a, b, d, Math.max(0, u - 0.01));
-		let dx = n[0] - m[0],
-			dy = n[1] - m[1],
-			len = Math.hypot(dx, dy) || 1,
-			half = 12.5 * smooth(-0.12, 0.34, u);
-		left.push([p[0] - (dy / len) * half, p[1] + (dx / len) * half]);
-		right.push([p[0] + (dy / len) * half, p[1] - (dx / len) * half]);
-	}
-	path('M' + left.join(' L') + ' L' + right.slice().reverse().join(' L') + 'Z', fur, null);
-	for (let edge of [left, right])
-		for (let i = 1; i <= 30; i++) {
-			let u = i / 30;
-			if (u > 0.3)
-				path('M' + edge[i - 1] + ' L' + edge[i], null, ink, 3 * smooth(0.3, 0.6, u) + 0.01);
-		}
+	cuff(G.wrist, [G.wrist[0] - G.control[0], G.wrist[1] - G.control[1]], 12.5);
 }
 
 function drawArm(G) {
-	if (G.soft) {
-		softArm(G.shoulder, G.control, G.wrist);
-		return;
-	}
 	if (G.A.front) {
 		taperedEdges(G.shoulder, G.control, G.wrist, 12.5, 0.26);
-		limb(quadPoints(G.shoulder, G.control, G.wrist, 0.12, 1), fur, 25);
+		if (G.A.rooted) path(quadPoints(G.shoulder, G.control, G.wrist, 0, 1), null, fur, 25);
+		else limb(quadPoints(G.shoulder, G.control, G.wrist, 0.12, 1), fur, 25);
 	}
 }
 
@@ -1183,7 +1129,44 @@ function slamState(t, slams) {
 	return { lift, hit, age };
 }
 
+function drawSideTail(S, sway) {
+	const N = 18,
+		length = 118;
+	let [x, y] = S.hip,
+		px = x - 26,
+		py = y - 22,
+		a = 0,
+		spine = [[px, py, 0]],
+		seg = length / N;
+	for (let i = 1; i <= N; i++) {
+		let u = i / N;
+		a = S.tailUp + S.tailWave * u ** 1.2 * sin(S.tailPhase - 4.4 * u) - 0.011 * sway.tail * u;
+		px -= seg * cos(a);
+		py -= seg * sin(a);
+		spine.push([px, py, a]);
+	}
+	let top = [],
+		low = [];
+	spine.forEach(([sx, sy, ang], i) => {
+		let u = i / N,
+			half = lerp(23, 7, u ** 0.85),
+			nx = -sin(ang),
+			ny = cos(ang);
+		top.push([sx + nx * half, sy + ny * half]);
+		low.push([sx - nx * half, sy - ny * half]);
+	});
+	let [tx, ty, ta] = spine[N],
+		cap = [];
+	for (let j = 1; j < 6; j++) {
+		let f = ta + pi / 2 + (pi * j) / 6;
+		cap.push([tx - 7 * sin(f), ty + 7 * cos(f)]);
+	}
+	path('M' + top.join(' L') + ' L' + cap.join(' L') + ' L' + low.reverse().join(' L') + 'Z', fur);
+	return spine;
+}
+
 function drawTail(t, S, sway) {
+	if (S.side) return drawSideTail(S, sway);
 	let [x, y] = S.hip,
 		q = t * TAU,
 		slam = slamState(t, S.slams),
@@ -1289,7 +1272,7 @@ function legs(S) {
 }
 
 function drawFoot(L, S) {
-	at(L.ankle, -L.s * S.spread * 0.8, () => {
+	at(L.ankle, -L.s * S.spread * 0.8 + (S.footAngle ? S.footAngle[L.s < 0 ? 0 : 1] : 0), () => {
 		c.scale(L.s, 1);
 		path('M-17 -7 Q-20 11 -13 15 Q9 20 42 13 C54 12 40 -7 16 -7 Q0 -13 -17 -7Z', paw, ink, 3);
 		path('M25 13 Q24 6 18 4 M35 13 Q34 7 28 5', null, ink, 1.8);
@@ -1364,7 +1347,58 @@ function taperedEdges(a, b, d, half, from) {
 	}
 }
 
+function sideTorso(S) {
+	let [x, y] = S.hip,
+		[a, h] = S.chest,
+		y0 = y - 28,
+		y1 = h - 12,
+		lift = 1.33 * (S.arch || 0),
+		spine = [],
+		N = 20;
+	const P = [
+		[x, y0],
+		[x + 0.3 * (a - x), y0 + 0.3 * (y1 - y0) - lift],
+		[x + 0.7 * (a - x), y0 + 0.7 * (y1 - y0) - 0.8 * lift],
+		[a, y1]
+	];
+	for (let i = 0; i <= N; i++) {
+		let u = i / N,
+			v = 1 - u,
+			w = [v ** 3, 3 * u * v * v, 3 * u * u * v, u ** 3],
+			d = [
+				3 * v * v * (P[1][0] - P[0][0]) + 6 * u * v * (P[2][0] - P[1][0]) + 3 * u * u * (P[3][0] - P[2][0]),
+				3 * v * v * (P[1][1] - P[0][1]) + 6 * u * v * (P[2][1] - P[1][1]) + 3 * u * u * (P[3][1] - P[2][1])
+			],
+			m = Math.hypot(d[0], d[1]) || 1,
+			ang = Math.atan2(d[1], d[0]);
+		spine.push({
+			p: [0, 1].map((k) => w[0] * P[0][k] + w[1] * P[1][k] + w[2] * P[2][k] + w[3] * P[3][k]),
+			n: [d[1] / m, -d[0] / m],
+			r: lerp(43, 40, u),
+			ang
+		});
+	}
+	S.spine = spine;
+	let out = spine.map(({ p, n, r }) => [p[0] + n[0] * r, p[1] + n[1] * r]);
+	let end = spine[N];
+	for (let j = 1; j < 8; j++) {
+		let f = end.ang - pi / 2 + (pi * j) / 8;
+		out.push([end.p[0] + end.r * cos(f), end.p[1] + end.r * sin(f)]);
+	}
+	for (let i = N; i >= 0; i--) {
+		let { p, n, r } = spine[i];
+		out.push([p[0] - n[0] * r, p[1] - n[1] * r]);
+	}
+	let start = spine[0];
+	for (let j = 1; j < 8; j++) {
+		let f = start.ang + pi / 2 + (pi * j) / 8;
+		out.push([start.p[0] + start.r * cos(f), start.p[1] + start.r * sin(f)]);
+	}
+	return 'M' + out.join(' L') + 'Z';
+}
+
 function torsoPath(S) {
+	if (S.side) return sideTorso(S);
 	let [x, y] = S.hip,
 		[a, h] = S.chest,
 		[u, v] = S.head,
@@ -1394,6 +1428,22 @@ function torsoPath(S) {
 		[u + 41, top] +
 		'Z'
 	);
+}
+
+function drawSideBelly(S, body) {
+	let N = S.spine.length - 1,
+		edge = (k) =>
+			S.spine.map(({ p, n, r }, i) => {
+				let f = k(i / N);
+				return [p[0] - n[0] * r * f, p[1] - n[1] * r * f];
+			});
+	let inner = edge((u) => 1 - 0.46 * sin(u * pi) ** 0.6),
+		outer = edge(() => 1.3);
+	c.save();
+	c.clip(new Path2D(body));
+	path('M' + inner.join(' L') + ' L' + outer.reverse().join(' L') + 'Z', cream, null);
+	c.restore();
+	path(body, null, ink);
 }
 
 function drawBelly(S) {
@@ -1473,9 +1523,9 @@ function strokes(x, y, angle, spread, r0, r1, count, alpha, width = 4) {
 
 function effects(m, t, S) {
 	let [hx, hy] = S.head;
-	if (m === 'flip') {
-		let u = clamp(pulse(t, 0.28, 0.14) + pulse(t, 0.47, 0.1) + pulse(t, 0.61, 0.1));
-		strokes(S.hands[0][0] - 22, S.hands[0][1] - 26, pi + 0.35, 1.6, 14, 20 + 22 * u, 4, u, 4.5);
+	if (m === 'tease') {
+		let u = clamp(pulse(t, 0.26, 0.12) + pulse(t, 0.41, 0.1) + pulse(t, 0.59, 0.1));
+		strokes(S.hands[0][0] - 36, S.hands[0][1], pi, 1.6, 14, 20 + 18 * u, 4, u, 4.5);
 	}
 	if (m === 'laugh') {
 		for (let [from, len] of [
@@ -1533,8 +1583,7 @@ export function drawOtter(context, m, t) {
 	const k = c.canvas.width / VIEW.size;
 	c.setTransform(1, 0, 0, 1, 0, 0);
 	c.clearRect(0, 0, c.canvas.width, c.canvas.height);
-	const mirrored = m === 'flip';
-	c.setTransform(mirrored ? -k : k, 0, 0, k, -VIEW.x * k, -VIEW.y * k);
+	c.setTransform(k, 0, 0, k, -VIEW.x * k, -VIEW.y * k);
 	c.lineCap = c.lineJoin = 'round';
 	let S = pose(m, t);
 	const lag = (name, read, stiff = 260, damp = 13) => follow(m, name, read, stiff, damp)(t);
@@ -1549,9 +1598,14 @@ export function drawOtter(context, m, t) {
 	let slam = slamState(t, S.slams),
 		jolt = slam.hit ** 3 * 5 * sin(slam.age * 34);
 	c.translate(0, jolt);
-	oval(-4, FLOOR + 3, 108, 9, '#35171014');
+	oval(-4, FLOOR + 3, 108 * (1 - 0.3 * (S.hop || 0)), 9, '#35171014');
 	slamEffects(S, slam);
 	c.save();
+	if (m === 'crawl') {
+		c.translate(-10, FLOOR);
+		c.scale(0.9, 0.9);
+		c.translate(10, -FLOOR);
+	}
 	let sy = S.sy * S.sx ** -0.5,
 		sx = S.sx * S.sy ** -0.62;
 	c.translate(S.shake, FLOOR);
@@ -1559,16 +1613,12 @@ export function drawOtter(context, m, t) {
 	c.translate(0, -FLOOR);
 	let feet = legs(S),
 		geo = [armGeometry(-1, S, S.arms[0]), armGeometry(1, S, S.arms[1])];
-	if (mirrored && geo[1].A.front) {
-		geo[1].soft = true;
-		geo[1].shoulder = plus(geo[1].shoulder, 7, 6);
-	}
 	drawTail(t, S, sway);
 	let body = torsoPath(S);
 	for (let outer of [true, false]) {
 		for (let L of feet)
 			limb('M' + L.base + ' Q' + L.knee + ' ' + L.ankle, outer ? ink : fur, outer ? 38 : 32);
-		for (let G of geo.filter((arm) => !arm.soft))
+		for (let G of geo)
 			limb(
 				G.A.front
 					? 'M' +
@@ -1583,17 +1633,19 @@ export function drawOtter(context, m, t) {
 			);
 		path(body, fur, outer ? ink : null);
 	}
-	drawBelly(S);
+	if (m === 'crawl') drawSideBelly(S, body);
+	else drawBelly(S);
 	for (let L of feet) drawFoot(L, S);
 	let arms = (G) => {
 		drawArm(G);
-		if (!mirrored) drawHand(G, S);
+		drawHand(G, S);
 	};
-	geo.filter((G) => !G.A.overHead).forEach(arms);
-	if (mirrored) geo.forEach((G) => drawHand(G, S));
+	let farArmFirst = geo.every((G) => G.A.rooted) ? [...geo].reverse() : geo;
+	farArmFirst.filter((G) => !G.A.overHead).forEach(arms);
 	at(S.head, S.tilt, () => drawFace(S, sway));
 	geo.filter((G) => G.A.overHead).forEach(arms);
 	S.hands = geo.map((G) => G.wrist);
 	effects(m, t, S);
 	c.restore();
+	return ((S.hands[0][0] + S.hands[1][0]) / 2 - VIEW.x) / VIEW.size;
 }

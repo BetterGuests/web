@@ -17,16 +17,31 @@ void test('starts when a pinned card cannot rise to the line, and never offscree
 	assert.equal(shouldStart({ ...view, top: 1200, bottom: 1400, pinned: true }), false);
 });
 
-void test('drags the card in, flips, crosses over, laughs and leaves', () => {
-	const moves: string[] = [];
-	let drag = 0;
+const edges = { left: -2, right: 4, grab: 0.2, release: 0.7, taunt: 0.96 };
+
+void test('keeps hold of the price edge for the whole drag from left to right', () => {
 	for (let ms = 0; ms < SCENE_MS; ms += 50) {
-		const frame = sceneAt(ms);
-		if (moves.at(-1) !== frame.move) moves.push(frame.move);
-		assert.ok(frame.drag >= drag);
-		drag = frame.drag;
+		const frame = sceneAt(ms, edges);
+		if (frame.move !== 'drag') continue;
+		assert.equal(frame.mirrored, true);
+		const handsAt = edges.grab + (edges.release - edges.grab) * frame.pull;
+		assert.ok(Math.abs(frame.at - handsAt) < 1e-9);
 	}
-	assert.deepEqual(moves, ['scurry', 'pull', 'flip', 'scurry', 'laugh', 'scurry']);
-	assert.equal(sceneAt(SCENE_MS).done, true);
-	assert.equal(sceneAt(SCENE_MS).drag, 1);
+});
+
+void test('crawls in, drags the price across, lands it, taunts and leaves the site', () => {
+	const moves: string[] = [];
+	let pull = 0;
+	for (let ms = 0; ms < SCENE_MS; ms += 50) {
+		const frame = sceneAt(ms, edges);
+		if (moves.at(-1) !== frame.move) moves.push(frame.move);
+		assert.ok(frame.pull >= pull);
+		if (frame.landed) assert.equal(frame.pull, 1);
+		pull = frame.pull;
+	}
+	assert.deepEqual(moves, ['crawl', 'drag', 'crawl', 'tease', 'laugh', 'crawl']);
+	assert.equal(sceneAt(0, edges).pull, 0);
+	assert.equal(sceneAt(0, edges).at, edges.left);
+	assert.ok(sceneAt(SCENE_MS - 1, edges).at > 3.9);
+	assert.equal(sceneAt(SCENE_MS, edges).done, true);
 });

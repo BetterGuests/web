@@ -85,8 +85,9 @@
 		display: flex;
 		align-items: center;
 		gap: 12px;
-		padding: 16px;
+		padding: var(--bg-card-pad);
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
 		text-align: left;

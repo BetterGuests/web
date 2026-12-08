@@ -38,12 +38,10 @@
 
 	const narrow = new MediaQuery('max-width: 960px', false);
 	const phone = new MediaQuery('max-width: 720px', false);
-	let viewportHeight = $state(800);
 	let viewportWidth = $state(1280);
 	let pageEl = $state<HTMLElement>();
 	let barHeight = $state(DEFAULT_BAR_HEIGHT);
 	let sheetStage = $state<SheetStage>('half');
-	let sheetTops = $state<Record<SheetStage, number>>();
 
 	let phase = $state<'loading' | 'ready' | 'error'>('loading');
 	let bookings = $state<BookingDetail[]>([]);
@@ -69,10 +67,9 @@
 	);
 	let focusedTrip = $state<string | null>(null);
 	const dockClearance = $derived(phone.current ? DOCK_CLEARANCE : 0);
-	const mapInsetBottom = $derived.by(() => {
-		if (!narrow.current || !sheetTops) return 0;
-		return viewportHeight - sheetTops.half;
-	});
+	// The map sits below the top bar and runs to the bottom of the screen, so a
+	// bottom inset equal to the bar height puts the globe at mid-height of the viewport.
+	const mapInsetBottom = $derived(narrow.current ? barHeight : 0);
 	const sheetTitle = $derived.by(() => {
 		if (phase !== 'ready') return 'Trips';
 		const count = shownTrips.length;
@@ -210,7 +207,7 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<svelte:window bind:innerHeight={viewportHeight} bind:innerWidth={viewportWidth} />
+<svelte:window bind:innerWidth={viewportWidth} />
 
 <div class="shell" class:sheeted={narrow.current}>
 	<SiteBar />
@@ -219,7 +216,6 @@
 			{@render mapPanel()}
 			<BottomSheet
 				bind:stage={sheetStage}
-				bind:tops={sheetTops}
 				label="Trips"
 				title={sheetTitle}
 				fullTop={barHeight + SHEET_TOP_GAP}
@@ -228,7 +224,7 @@
 			>
 				{@render list(true)}
 			</BottomSheet>
-			{#if sheetStage === 'full' && phase === 'ready'}
+			{#if sheetStage === 'full' && phase === 'ready' && shownTrips.length > 0}
 				<div class="map-pill" style:--dock-clearance="{dockClearance}px">
 					<Button
 						variant="dark"
@@ -345,6 +341,9 @@
 		flex-direction: column;
 		gap: 20px;
 		min-width: 0;
+		/* Room inside the scroller so card shadows are not clipped at its edges. */
+		padding: 8px 12px 28px;
+		margin: -8px -12px 0;
 	}
 	.nudges {
 		display: grid;
@@ -367,8 +366,9 @@
 		gap: 4px;
 		box-sizing: border-box;
 		height: 100%;
-		padding: 16px;
+		padding: var(--bg-card-pad);
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-sand);
 		color: var(--bg-sand-ink);
 		text-decoration: none;

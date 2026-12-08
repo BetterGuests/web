@@ -108,8 +108,9 @@
 		gap: 12px;
 		box-sizing: border-box;
 		width: min(88vw, 360px);
-		padding: 16px;
+		padding: var(--bg-card-pad);
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
 		text-align: center;

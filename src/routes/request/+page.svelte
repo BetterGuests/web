@@ -24,6 +24,7 @@
 	import { findOverlapping, findSameStay, isConfirmedTrip } from '#lib/requests/otherTrip.ts';
 	import { datesProblem, isoDay, requestQuery } from '#lib/requests/tripChange.ts';
 	import { keepTrip } from '#lib/requests/tripMemory.ts';
+	import { otterSendOff } from '#lib/otter/sendOff.ts';
 	import type { ErrorMessage } from '#lib/requests/types.ts';
 	import { useListingReturn } from '#lib/stays/listingReturn.ts';
 	import { discountRow } from '#lib/stays/guestDiscount.ts';
@@ -181,6 +182,7 @@
 			});
 			trackConversion('booking_requested');
 			showToast(REQUEST_SENT, { tone: 'info' });
+			otterSendOff();
 			await goto(resolve(tripCardPath({ id: readString(booking, 'id') }) as '/'), {
 				replace: true
 			});
@@ -522,8 +524,9 @@
 		display: flex;
 		flex-direction: column;
 		gap: 14px;
-		padding: 16px;
+		padding: var(--bg-card-pad);
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}
@@ -551,7 +554,8 @@
 		flex: none;
 		width: 96px;
 		height: 96px;
-		border-radius: var(--bg-radius-chip);
+		border-radius: var(--bg-radius-nested);
+		corner-shape: var(--bg-corner);
 		object-fit: cover;
 	}
 	.stay h2 {

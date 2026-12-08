@@ -308,6 +308,5 @@
 	.own {
 		display: flex;
 		align-items: stretch;
-		--create-card-radius: calc(var(--bg-radius-card) + 2px);
 	}
 </style>

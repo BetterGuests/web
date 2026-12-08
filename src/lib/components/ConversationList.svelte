@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { MediaQuery, SvelteMap, SvelteSet } from 'svelte/reactivity';
+	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { slide } from 'svelte/transition';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -9,26 +9,24 @@
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import ConversationMenu from '#lib/components/ConversationMenu.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import { Skeleton } from '#lib/brand/index.ts';
 	import StayFace from '#lib/components/StayFace.svelte';
-	import { Avatar } from '#lib/brand/index.ts';
-	import { stayCover } from '#lib/messages/stayCovers.svelte.ts';
-	import { groupByListing, stayLine } from '#lib/messages/stayGroups.ts';
+	import { stayLine } from '#lib/messages/stayLine.ts';
 	import { prefersReducedMotion } from '#lib/ui/motion.ts';
 	import { shortTime } from '../../routes/messages/messageTime.ts';
 
 	const LONG_PRESS_MS = 500;
 	const PRESS_SLOP_PX = 10;
-	const phone = new MediaQuery('max-width: 720px');
 
 	interface Props {
 		conversations: readonly Conversation[];
 		activeId?: string;
-		flat?: boolean;
+		loading?: boolean;
 		empty?: Snippet;
 		onchange?: () => void | Promise<void>;
 	}
 
-	let { conversations, activeId, flat = false, empty, onchange }: Props = $props();
+	let { conversations, activeId, loading = false, empty, onchange }: Props = $props();
 
 	interface OpenMenu {
 		readonly conversation: Conversation;
@@ -151,9 +149,9 @@
 	}
 </script>
 
-{#snippet row(conversation: Conversation, grouped: boolean)}
+{#snippet row(conversation: Conversation)}
 	{@const unread = conversation.unreadCount > 0 && conversation.id !== activeId}
-	<li class="item" class:deletable={conversation.canDelete}>
+	<li class="item">
 		<a
 			class="row"
 			class:unread
@@ -171,15 +169,7 @@
 			onpointercancel={cancelPress}
 			onclick={onRowClick}
 		>
-			{#if grouped}
-				<Avatar
-					name={conversation.counterpartyName}
-					src={conversation.counterpartyAvatarUrl}
-					size="md"
-				/>
-			{:else}
-				<StayFace {conversation} />
-			{/if}
+			<StayFace {conversation} />
 			<span class="text">
 				<span class="top">
 					<span class="name">
@@ -190,19 +180,18 @@
 					</span>
 					<span class="when">{shortTime(conversation.lastMessageAt)}</span>
 				</span>
-				{#if !grouped}
-					<span class="stay">{conversation.listingTitle}</span>
-				{/if}
-				<span class="stay">{stayLine(conversation.stay)}</span>
-				<span class="preview">
-					{conversation.lastMessagePreview || 'No messages yet'}
+				<span class="latest">
+					<span class="preview">
+						{conversation.lastMessagePreview || 'No messages yet'}
+					</span>
+					{#if unread}
+						<span class="badge" aria-label="{conversation.unreadCount} unread">
+							{conversation.unreadCount}
+						</span>
+					{/if}
 				</span>
+				<span class="stay">{stayLine(conversation.stay, conversation.listingTitle)}</span>
 			</span>
-			{#if unread}
-				<span class="badge" aria-label="{conversation.unreadCount} unread">
-					{conversation.unreadCount}
-				</span>
-			{/if}
 		</a>
 		{#if conversation.canDelete}
 			<button
@@ -223,46 +212,37 @@
 {#snippet rows(shown: readonly Conversation[])}
 	<ul class="list">
 		{#each shown as conversation (conversation.id)}
-			{@render row(conversation, flat)}
+			{@render row(conversation)}
 		{/each}
 	</ul>
 {/snippet}
 
-{#snippet listings(shown: readonly Conversation[])}
-	{#each groupByListing(shown) as group (group.listingId)}
-		{@const cover = stayCover(group.listingId)}
-		<section class="listing" aria-labelledby="listing-{group.listingId}">
-			<h3 class="listing-head" id="listing-{group.listingId}">
-				<a href={resolve('/stays/[id]', { id: group.listingId })}>
-					{#if cover}
-						<img src={cover.url} alt="" draggable="false" />
-					{/if}
-					<span class="listing-title">{group.listingTitle}</span>
-				</a>
-				{#if group.hosting}
-					<span class="mine">Your listing</span>
-				{/if}
-			</h3>
+<div class="lists">
+	{#if loading}
+		<div class="group" aria-busy="true" aria-label="Loading conversations">
 			<ul class="list">
-				{#each group.conversations as conversation (conversation.id)}
-					{@render row(conversation, true)}
+				{#each [1, 2, 3, 4] as placeholder (placeholder)}
+					<li class="row">
+						<span class="art">
+							<span class="art-cover">
+								<Skeleton width="44px" height="44px" radius="10px" />
+							</span>
+							<span class="art-face">
+								<Skeleton width="28px" height="28px" radius="50%" />
+							</span>
+						</span>
+						<span class="text">
+							<span class="name bar"><Skeleton width="35%" height="0.75em" /></span>
+							<span class="preview bar"><Skeleton width="90%" height="0.75em" /></span>
+							<span class="stay bar"><Skeleton width="65%" height="0.75em" /></span>
+						</span>
+					</li>
 				{/each}
 			</ul>
-		</section>
-	{/each}
-{/snippet}
-
-<div class="lists">
-	{#if pinned.length > 0 || current.length > 0}
-		<div class="groups">
-			{#if pinned.length > 0}
-				{@render rows(pinned)}
-			{/if}
-			{#if !phone.current && !flat}
-				{@render listings(current)}
-			{:else if current.length > 0}
-				{@render rows(current)}
-			{/if}
+		</div>
+	{:else if pinned.length > 0 || current.length > 0}
+		<div class="group">
+			{@render rows([...pinned, ...current])}
 		</div>
 	{:else if empty}
 		<div class="vacant">
@@ -287,14 +267,10 @@
 			{#if showHidden}
 				<div
 					id="hidden-conversations"
-					class="groups"
+					class="group"
 					transition:slide={{ duration: prefersReducedMotion() ? 0 : 220 }}
 				>
-					{#if phone.current || flat}
-						{@render rows(hidden)}
-					{:else}
-						{@render listings(hidden)}
-					{/if}
+					{@render rows(hidden)}
 				</div>
 			{/if}
 		</section>
@@ -336,7 +312,7 @@
 		justify-content: flex-start;
 		gap: 16px;
 	}
-	.groups,
+	.group,
 	.hidden {
 		width: 100%;
 		max-width: 720px;
@@ -350,8 +326,7 @@
 	.list {
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
-		margin: 0;
+		margin: 0 -6px;
 		padding: 0;
 		list-style: none;
 	}
@@ -362,10 +337,9 @@
 		display: flex;
 		align-items: center;
 		gap: 14px;
-		padding: 12px 14px;
-		border-radius: calc(var(--bg-radius-chip) + 2px);
-		background: var(--bg-card);
-		box-shadow: var(--bg-shadow-raised);
+		padding: 10px 6px;
+		border-radius: 14px;
+		--row-surface: var(--bg-ground);
 		color: inherit;
 		text-decoration: none;
 		-webkit-user-select: none;
@@ -379,13 +353,13 @@
 	}
 	.row:focus-visible {
 		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
+		outline-offset: -2px;
 	}
 	.text {
 		display: flex;
 		flex: 1;
 		flex-direction: column;
-		gap: 2px;
+		gap: 1px;
 		min-width: 0;
 	}
 	.top {
@@ -418,7 +392,14 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
+	.latest {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+	}
 	.preview {
+		min-width: 0;
 		color: var(--bg-ink-2);
 		font-size: 15px;
 	}
@@ -427,8 +408,31 @@
 		color: var(--bg-ink);
 		font-weight: 600;
 	}
+	.bar {
+		display: flex;
+		align-items: center;
+		height: 1lh;
+	}
+	.art {
+		position: relative;
+		flex: none;
+		width: 52px;
+		height: 52px;
+	}
+	.art-cover {
+		display: flex;
+	}
+	.art-face {
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		display: flex;
+		border-radius: 50%;
+		box-shadow: 0 0 0 2px var(--bg-ground);
+	}
 	.badge {
 		display: inline-flex;
+		flex: none;
 		align-items: center;
 		justify-content: center;
 		min-width: 22px;
@@ -515,65 +519,8 @@
 		font-size: 15px;
 		font-weight: 600;
 	}
-	.hidden .groups {
+	.hidden .group {
 		padding-top: 8px;
-	}
-	.groups {
-		display: flex;
-		flex-direction: column;
-		gap: 20px;
-	}
-	.listing {
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-	}
-	.listing-head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
-		min-width: 0;
-		margin: 0;
-		font-size: 15px;
-		font-weight: 600;
-	}
-	.listing-head a {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		min-width: 0;
-		border-radius: 10px;
-		color: var(--bg-ink);
-		text-decoration: none;
-	}
-	.listing-head a:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
-	}
-	.listing-head img {
-		flex: none;
-		width: 36px;
-		height: 36px;
-		border-radius: 10px;
-		object-fit: cover;
-		background: var(--bg-sunken);
-	}
-	.listing-title {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	.mine {
-		flex: none;
-		color: var(--bg-ink-2);
-		font-size: 13px;
-		font-weight: 400;
-	}
-	@media (max-width: 720px) {
-		.row {
-			border-radius: calc(var(--bg-radius-chip) + 2px);
-		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.chevron {

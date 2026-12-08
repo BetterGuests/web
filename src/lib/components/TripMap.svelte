@@ -22,12 +22,13 @@
 	let { spots, focused = null, insetTop = 0, insetBottom = 0, bleed = false }: Props = $props();
 
 	const GLOBE = { lat: 20, lon: -95 };
-	const GLOBE_FILL = 0.78;
+	const GLOBE_FILL = 0.98;
 	const GLOBE_START_ZOOM = MAP_MIN_ZOOM + 0.15;
 	const SINGLE_SPOT_ZOOM = 9;
 	const FIT_MAX_ZOOM = 11;
 	const FIT_PADDING = 72;
-	const FLY_SECONDS = 2.2;
+	const FLY_MS = 2200;
+	const SPOTS_SETTLE_MS = 250;
 	const INSET_EASE_MS = 320;
 
 	let map = $state.raw<COETMap>();
@@ -35,9 +36,11 @@
 	let drawn = $state(false);
 	let pins: Record<string, HTMLElement> = {};
 	let framedTrips = '';
+	let facingTrips = false;
 	let spin: GlobeSpin | undefined;
 
 	const camera = { ...GLOBE, zoom: GLOBE_START_ZOOM, bearing: 0, pitch: 0 };
+	const tripsOnMap = $derived(spots.map((spot) => spot.id).join(','));
 
 	function reducedMotion(): boolean {
 		return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -59,9 +62,17 @@
 	}
 
 	function frame(shown: COETMap, target: { lat: number; lon: number; zoom: number }) {
-		const position = { ...target, bearing: 0, pitch: 0 };
-		if (reducedMotion()) shown.jump(position);
-		else shown.fly(position, { duration: FLY_SECONDS, altitudeStyle: 'overviewFirst' });
+		const center: [number, number] = [target.lon, target.lat];
+		const zoom = Math.max(target.zoom, globeFitZoom(shown));
+		if (!facingTrips) shown.map.jumpTo({ center });
+		facingTrips = true;
+		shown.map.easeTo({
+			center,
+			zoom,
+			bearing: 0,
+			pitch: 0,
+			duration: reducedMotion() ? 0 : FLY_MS
+		});
 	}
 
 	function centerPoint(center: LngLatLike): [number, number] {
@@ -123,6 +134,7 @@
 			spinning.stop();
 			spin = undefined;
 			framedTrips = '';
+			facingTrips = false;
 		};
 	});
 
@@ -151,14 +163,18 @@
 			pins[spot.id] = element;
 			return shown.addMarker({ lat: spot.lat, lon: spot.lon, element, anchor: 'top' });
 		});
-		const tripsOnMap = spots.map((spot) => spot.id).join(',');
-		if (tripsOnMap !== framedTrips) {
-			framedTrips = tripsOnMap;
-			showAll();
-		}
 		return () => {
 			for (const marker of markers) marker.remove();
 			pins = {};
+		};
+	});
+
+	$effect(() => {
+		if (!map) return;
+		framedTrips = tripsOnMap;
+		const settled = setTimeout(showAll, SPOTS_SETTLE_MS);
+		return () => {
+			clearTimeout(settled);
 		};
 	});
 
@@ -222,6 +238,7 @@
 		height: 100%;
 		overflow: hidden;
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-sunken);
 		isolation: isolate;
 	}

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ErrorToast from '#lib/components/ErrorToast.svelte';
+	import ManualChecks from '#lib/components/identity/ManualChecks.svelte';
 	import { onDestroy, onMount } from 'svelte';
 	import { BrandLoader, Button, TopBar } from '#lib/brand/index.ts';
 	import { failureOf } from '#lib/api/api.ts';
@@ -109,6 +110,7 @@
 
 <main class="page">
 	<ErrorToast {message} />
+	{#if !open}<ManualChecks />{/if}
 
 	{#if open}
 		<section aria-labelledby="review-title" class="review">

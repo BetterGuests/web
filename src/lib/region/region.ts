@@ -1,4 +1,5 @@
 import { pages } from '#lib/content/legal.ts';
+import { isPlayPath } from '#lib/gate/gate.ts';
 import type { Visitor } from '#lib/region/types.ts';
 
 export const COUNTRY_HEADER = 'cf-ipcountry';
@@ -12,5 +13,7 @@ export function visitorFrom(countryHeader: string | null): Visitor {
 }
 
 export function isOpenAbroad(pathname: string): boolean {
-	return pathname === WAITLIST_PATH || pages[pathname.slice(1)]?.legal === true;
+	return (
+		pathname === WAITLIST_PATH || isPlayPath(pathname) || pages[pathname.slice(1)]?.legal === true
+	);
 }

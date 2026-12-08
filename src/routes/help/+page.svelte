@@ -225,7 +225,8 @@
 		gap: 8px;
 		height: 44px;
 		padding: 0 16px 0 10px;
-		border-radius: var(--bg-radius-chip);
+		border-radius: var(--bg-radius-nested);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 		box-shadow: inset 0 0 0 1px var(--bg-secondary-border);
 		color: var(--bg-ink);
@@ -364,6 +365,7 @@
 		box-sizing: border-box;
 		padding: var(--bg-space-card);
 		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 		box-shadow: inset 0 0 0 1px var(--bg-hairline);
 		scroll-snap-align: start;
@@ -422,7 +424,8 @@
 			gap: 8px;
 			height: auto;
 			padding: 14px 8px 12px;
-			border-radius: var(--bg-radius-chip);
+			border-radius: var(--bg-radius-nested);
+			corner-shape: var(--bg-corner);
 			font-size: 13px;
 			line-height: 1.3;
 			text-align: center;

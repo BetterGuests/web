@@ -26,7 +26,7 @@
 
 	const UNAUTHORIZED = 401;
 	const JOIN_PATH = '/onboarding/step-1-join';
-	const CARD_PATH = '/onboarding/step-3-subscribe';
+	const CARD_PATH = '/onboarding/step-4-card';
 	const DEFAULT_TIER = 'featured';
 
 	let loading = $state(true);
@@ -247,7 +247,8 @@
 		gap: 14px;
 		padding: 20px;
 		border: 1px solid var(--bg-hairline);
-		border-radius: 16px;
+		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
 	}
 	h2 {
