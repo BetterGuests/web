@@ -185,3 +185,32 @@ export async function decide(
 		})
 	);
 }
+
+const MANUAL = '/api/v1/admin/identity/manual-checks';
+
+export interface ManualCheck {
+	accountId: string;
+	name: string;
+	email: string;
+	issuer: string;
+	requestedAt: string;
+}
+
+/** A New Hampshire or Rhode Island guest without a passport asks for a live video check. */
+export async function requestManualCheck(issuer: string): Promise<void> {
+	await api(`${BASE}/manual-check`, { method: 'POST', body: { issuer } });
+}
+
+export async function manualChecks(): Promise<ManualCheck[]> {
+	return readArray(await api(MANUAL), 'requests').map((raw) => ({
+		accountId: readString(raw, 'account_id'),
+		name: readString(raw, 'name'),
+		email: readString(raw, 'email'),
+		issuer: readString(raw, 'issuer'),
+		requestedAt: readString(raw, 'requested_at')
+	}));
+}
+
+export async function passManualCheck(accountId: string): Promise<void> {
+	await api(`${MANUAL}/${encodeURIComponent(accountId)}/verify`, { method: 'POST' });
+}

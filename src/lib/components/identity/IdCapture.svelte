@@ -8,7 +8,13 @@
 	import Dropdown from '#lib/components/Dropdown.svelte';
 	import IdArt from '#lib/components/identity/IdArt.svelte';
 	import { failureOf } from '#lib/api/api.ts';
-	import { cancelSession, sessionStatus, submitSession, uploadSide } from '#lib/identity/api.ts';
+	import {
+		cancelSession,
+		requestManualCheck,
+		sessionStatus,
+		submitSession,
+		uploadSide
+	} from '#lib/identity/api.ts';
 	import type { Device } from '#lib/identity/device.ts';
 	import {
 		DOCUMENT_LABELS,
@@ -108,6 +114,23 @@
 	function usePassport() {
 		chosenKind = 'passport';
 		void go('passport');
+	}
+
+	let manualAsked = $state(false);
+
+	// New Hampshire and Rhode Island residents without a passport can ask the
+	// team for a short live video check instead. Nothing is recorded.
+	async function askManualCheck() {
+		busy = true;
+		message = '';
+		try {
+			await requestManualCheck(issuer);
+			manualAsked = true;
+		} catch (error) {
+			message = failureOf(error).message || 'We couldn’t send your request. Try again.';
+		} finally {
+			busy = false;
+		}
 	}
 
 	$effect(() => {
@@ -250,6 +273,16 @@
 					<Button variant="accent" size="md" disabled={busy} onclick={usePassport}>
 						Switch to passport
 					</Button>
+					{#if manualAsked}
+						<p role="status">
+							Request sent. We’ll email you to set up a short live video call where you hold your
+							license up to the camera. Nothing is recorded.
+						</p>
+					{:else}
+						<Button variant="secondary" size="md" disabled={busy} onclick={askManualCheck}>
+							No passport? Ask for a live video check
+						</Button>
+					{/if}
 				{/if}
 			</div>
 		{:else}
