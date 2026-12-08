@@ -95,6 +95,8 @@
 	const listShown = $derived(resultsOpen && text.trim().length >= NEARBY_MIN_QUERY_LENGTH);
 	const typing = $derived(narrow.current && searching);
 	const expanded = $derived(embedded && narrow.current && page.state.nearbyMap === stay.id);
+	// On a phone the embedded preview leaves touch to the page; a tap opens the full map.
+	const previewing = $derived(embedded && narrow.current && !expanded);
 	let wasExpanded = false;
 	const cardInSheet = $derived(narrow.current && selectedPlace !== undefined && !listShown);
 	// On a phone the search is a compact pill at the top; it opens into a sheet while typing or listing.
@@ -193,6 +195,23 @@
 		const selected = selectedId;
 		for (const [id, dot] of Object.entries(markers)) {
 			dot.classList.toggle('active', id === selected);
+		}
+	});
+
+	$effect(() => {
+		const instance = coetMap;
+		if (!instance) return;
+		const { map } = instance;
+		const handlers = [
+			map.dragPan,
+			map.touchZoomRotate,
+			map.touchPitch,
+			map.doubleClickZoom,
+			map.dragRotate
+		];
+		for (const handler of handlers) {
+			if (previewing) handler.disable();
+			else handler.enable();
 		}
 	});
 
@@ -443,13 +462,20 @@
 	style:--search-clearance="{cardInSheet ? 0 : 126}px"
 	style:--keyboard-height="{keyboardHeight}px"
 >
+	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -- keyboard users open the full map from the Expand link -->
 	<div
 		bind:this={mapEl}
 		class="map"
 		role="application"
 		aria-label="Map around {stay.title}"
 		onpointerdown={endSearch}
+		onclick={() => {
+			if (previewing) expand();
+		}}
 	></div>
+	{#if previewing}
+		<span class="explore-hint" aria-hidden="true">Tap to explore</span>
+	{/if}
 	{#if !coetMap}
 		<div class="map-skeleton" aria-hidden="true"></div>
 	{/if}
@@ -613,6 +639,28 @@
 	.map-skeleton {
 		position: absolute;
 		inset: 0;
+	}
+	.page.embedded .map :global(.maplibregl-canvas-container),
+	.page.embedded .map :global(.maplibregl-canvas) {
+		touch-action: auto;
+	}
+	.explore-hint {
+		position: absolute;
+		top: 12px;
+		left: 12px;
+		z-index: 1;
+		padding: 8px 14px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-card);
+		color: var(--bg-ink);
+		font-size: 13px;
+		font-weight: 500;
+		pointer-events: none;
+	}
+	@media (min-width: 721px) {
+		.explore-hint {
+			display: none;
+		}
 	}
 	.map-skeleton {
 		background: var(--bg-sunken);
