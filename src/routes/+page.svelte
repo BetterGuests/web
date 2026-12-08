@@ -46,10 +46,10 @@
 		trustPassed = trustRow.scrollLeft > 4;
 		trustMore = trustRow.scrollLeft + trustRow.clientWidth < trustRow.scrollWidth - 4;
 	};
-	const scrollTrust = () => {
+	const scrollTrust = (direction: 1 | -1) => {
 		const card = trustRow?.querySelector<HTMLElement>('.trust-card');
 		if (!trustRow || !card) return;
-		trustRow.scrollBy({ left: card.offsetWidth + 20, behavior: 'smooth' });
+		trustRow.scrollBy({ left: direction * (card.offsetWidth + 20), behavior: 'smooth' });
 	};
 
 	$effect(() => {
@@ -273,10 +273,27 @@
 						</section>
 						{#if trustPassed}
 							<span class="trust-fade start" aria-hidden="true"></span>
+							<button
+								type="button"
+								class="trust-arrow previous"
+								aria-label="Previous"
+								onclick={() => {
+									scrollTrust(-1);
+								}}
+							>
+								<Icon name="chevron" size={20} />
+							</button>
 						{/if}
 						{#if trustMore}
 							<span class="trust-fade end" aria-hidden="true"></span>
-							<button type="button" class="trust-next" aria-label="Next" onclick={scrollTrust}>
+							<button
+								type="button"
+								class="trust-arrow next"
+								aria-label="Next"
+								onclick={() => {
+									scrollTrust(1);
+								}}
+							>
 								<Icon name="chevron" size={20} />
 							</button>
 						{/if}
@@ -497,15 +514,21 @@
 	}
 	.trust-fade {
 		position: absolute;
-		top: -24px;
-		bottom: -24px;
+		top: -48px;
+		bottom: -48px;
 		z-index: 1;
 		width: calc(var(--page-padding) + clamp(32px, 10vw, 160px));
 		background: linear-gradient(var(--fade-to), var(--bg-ground), transparent);
 		-webkit-backdrop-filter: blur(6px);
 		backdrop-filter: blur(6px);
-		-webkit-mask-image: linear-gradient(var(--fade-to), #000 25%, transparent);
-		mask-image: linear-gradient(var(--fade-to), #000 25%, transparent);
+		-webkit-mask-image:
+			linear-gradient(var(--fade-to), #000 25%, transparent),
+			linear-gradient(transparent, #000 48px calc(100% - 48px), transparent);
+		mask-image:
+			linear-gradient(var(--fade-to), #000 25%, transparent),
+			linear-gradient(transparent, #000 48px calc(100% - 48px), transparent);
+		-webkit-mask-composite: source-in;
+		mask-composite: intersect;
 		pointer-events: none;
 	}
 	.trust-fade.start {
@@ -516,10 +539,9 @@
 		--fade-to: to left;
 		right: calc(-1 * var(--page-padding));
 	}
-	.trust-next {
+	.trust-arrow {
 		position: absolute;
 		top: 50%;
-		right: clamp(4px, 2vw, 24px);
 		z-index: 2;
 		display: flex;
 		align-items: center;
@@ -536,10 +558,17 @@
 		translate: 0 -50%;
 		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
 	}
-	.trust-next:hover {
+	.trust-arrow.next {
+		right: clamp(4px, 2vw, 24px);
+	}
+	.trust-arrow.previous {
+		left: clamp(4px, 2vw, 24px);
+		rotate: 180deg;
+	}
+	.trust-arrow:hover {
 		background: var(--bg-sunken);
 	}
-	.trust-next:focus-visible {
+	.trust-arrow:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 3px;
 	}
@@ -625,7 +654,7 @@
 			align-items: stretch;
 			gap: 12px;
 		}
-		.trust-next {
+		.trust-arrow {
 			display: none;
 		}
 		.trust-art {
