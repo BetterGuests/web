@@ -614,11 +614,13 @@
 		return visible.map((stay) => ({ id: stay.id, ...stay.coords }));
 	}
 
-	// The zoom that pulls the most homes apart around `center`, not just the
-	// first split: a clump of homes should open into as many pins as fit.
+	// The zoom that pulls the most of the clump's own homes apart, centred on
+	// the clump: tapping a group opens that group, not whatever sits nearby.
 	function splitZoom(map: COETMap, group: Cluster) {
 		const center = { lat: group.lat, lon: group.lon };
-		return spreadZoom(nearbyPoints(visiblePoints(), center), center, viewportSize(map), {
+		const members = new Set(group.ids);
+		const homes = visiblePoints().filter((point) => members.has(point.id));
+		return spreadZoom(homes, center, viewportSize(map), {
 			minZoom: Math.min(map.map.getZoom() + MIN_SPREAD_STEP, MAP_MAX_ZOOM),
 			maxZoom: MAP_MAX_ZOOM
 		});
