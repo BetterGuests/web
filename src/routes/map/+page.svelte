@@ -1929,19 +1929,25 @@
 			box-shadow: var(--bg-shadow-lift);
 		}
 		.page .result :global(.bg-listing-card .body) {
-			gap: 0;
+			gap: 2px;
 			padding: 0 12px;
-			line-height: 20px;
+			line-height: 24px;
 		}
 		.page .result :global(.bg-listing-card .title),
-		.page .result :global(.bg-listing-card .rating),
+		.page .result :global(.bg-listing-card .rating) {
+			font-size: 18px;
+			line-height: 24px;
+		}
 		.page .result :global(.bg-listing-card .meta),
 		.page .result :global(.bg-listing-card .price) {
+			font-size: 17px;
+			line-height: 24px;
+		}
+		.page .result :global(.bg-listing-card .saving) {
 			font-size: 14px;
-			line-height: 20px;
 		}
 		.page .result :global(.bg-listing-card .price) {
-			margin-top: 4px;
+			margin-top: 6px;
 		}
 		.page .result :global(.bg-listing-card .media),
 		.page .result :global(.bg-listing-card .link::after) {
