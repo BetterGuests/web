@@ -1,6 +1,6 @@
 <script lang="ts">
 	import '#lib/brand/components/stay-row.css';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { listHostListings } from '#lib/api/hosting.ts';
 	import { ListingCardSkeleton } from '#lib/brand/index.ts';
@@ -11,6 +11,7 @@
 	import SelectableListingCard from '#lib/components/SelectableListingCard.svelte';
 	import SelectionControls from '#lib/components/SelectionControls.svelte';
 	import { dragScroll } from '#lib/dragScroll.ts';
+	import { dustAway } from '#lib/ui/dustAway.ts';
 	import type { AskToDelete, HostListing } from '#lib/stays/hostListings.ts';
 	import { toggleAll, toggleOne } from '#lib/ui/selection.ts';
 
@@ -19,6 +20,7 @@
 	let listings = $state<HostListing[]>([]);
 	let selecting = $state(false);
 	let selected = $state<string[]>([]);
+	let row = $state<HTMLElement>();
 
 	const ids = $derived(listings.map((listing) => listing.id));
 	const chosen = $derived(listings.filter((listing) => selected.includes(listing.id)));
@@ -39,9 +41,17 @@
 		selected = [];
 	}
 
-	function drop(gone: readonly string[]) {
-		selected = selected.filter((entry) => !gone.includes(entry));
-		listings = listings.filter((listing) => !gone.includes(listing.id));
+	async function drop(gone: readonly string[]) {
+		const commit = async () => {
+			selected = selected.filter((entry) => !gone.includes(entry));
+			listings = listings.filter((listing) => !gone.includes(listing.id));
+			await tick();
+		};
+		const cards = [...(row?.querySelectorAll<HTMLElement>('[data-listing-id]') ?? [])].filter(
+			(card) => gone.includes(card.dataset.listingId ?? '')
+		);
+		if (row && cards.length) await dustAway(cards, row, commit);
+		else await commit();
 	}
 
 	onMount(() => {
@@ -69,9 +79,9 @@
 						}}
 					/>
 				{/if}
-				<ul class="bg-stay-list places" use:dragScroll>
+				<ul class="bg-stay-list places" use:dragScroll bind:this={row}>
 					{#each listings as listing (listing.id)}
-						<li class="bg-stay-item">
+						<li class="bg-stay-item" data-listing-id={listing.id}>
 							<SelectableListingCard
 								{listing}
 								{selecting}
