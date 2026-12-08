@@ -98,6 +98,8 @@
 	let wasExpanded = false;
 	const cardInSheet = $derived(narrow.current && selectedPlace !== undefined && !listShown);
 	const sheeted = $derived(narrow.current && (searching || listShown));
+	const open = $derived(searching || listShown);
+	const docked = $derived(embedded && !narrow.current);
 
 	const commitQuery = debounce((value: string) => {
 		query = value.trim();
@@ -316,6 +318,12 @@
 		if (embedded && narrow.current && !expanded) expand();
 	}
 
+	async function openSearch() {
+		startSearch();
+		await tick();
+		inputEl?.focus();
+	}
+
 	function expand() {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		void goto(page.url.href, { state: { ...page.state, nearbyMap: stay.id }, shallow: true });
@@ -486,6 +494,12 @@
 				Back to stay
 			</a>
 		{/if}
+		{#if embedded && !open}
+			<button type="button" class="back control search-pill" onclick={openSearch}>
+				<Icon name="search" size={16} />
+				Search
+			</button>
+		{/if}
 		<div class="actions">
 			{#if tilt.offered}
 				<button
@@ -516,7 +530,7 @@
 			</div>
 		</div>
 	{:else}
-		<div class="search" class:sheeted>
+		<div class="search" class:sheeted class:open>
 			<form class="query" role="search" onsubmit={submitSearch}>
 				<label class="field" data-theme="light">
 					<Icon name="search" size={18} />
@@ -540,12 +554,12 @@
 						</button>
 					{/if}
 				</label>
-				{#if typing}
+				{#if typing || (docked && open)}
 					<button type="button" class="cancel" onclick={cancelSearch}>Cancel</button>
 				{/if}
 			</form>
 
-			{#if !listShown}
+			{#if !listShown && !(docked && selectedPlace)}
 				<div class="quick" role="group" aria-label="Quick searches">
 					{#each QUICK_SEARCHES as { label, icon, color } (label)}
 						<button
@@ -555,7 +569,7 @@
 								quickSearch(label);
 							}}
 						>
-							<span class="chip-icon" style:color={color}><Icon name={icon} size={20} /></span>
+							<span class="chip-icon" style:color><Icon name={icon} size={20} /></span>
 							{label}
 						</button>
 					{/each}
@@ -619,7 +633,6 @@
 		height: 640px;
 	}
 	.page.embedded {
-		container-type: inline-size;
 		border-radius: var(--bg-radius-card);
 		corner-shape: var(--bg-corner);
 		isolation: isolate;
@@ -691,6 +704,9 @@
 		display: flex;
 		gap: 8px;
 		margin-left: auto;
+	}
+	.search-pill {
+		display: none;
 	}
 	.control {
 		border: 0;
@@ -1260,12 +1276,74 @@
 	}
 
 	@media (min-width: 721px) {
-		@container (max-width: 760px) {
-			.page.embedded .search {
-				top: 72px;
-				left: 16px;
-				width: min(420px, calc(100% - 32px));
-				transform: none;
+		.page.embedded .search-pill {
+			position: absolute;
+			left: 50%;
+			display: inline-flex;
+			translate: -50% 0;
+		}
+		.page.embedded .search {
+			top: auto;
+			right: 12px;
+			bottom: 12px;
+			left: 12px;
+			width: auto;
+			transform: none;
+			pointer-events: none;
+		}
+		.page.embedded .search > :global(*) {
+			pointer-events: auto;
+		}
+		.page.embedded .search:not(.open) .query {
+			display: none;
+		}
+		.page.embedded .search.open {
+			padding: 12px;
+			border-radius: var(--bg-radius-card);
+			corner-shape: var(--bg-corner);
+			background: var(--bg-card);
+			box-shadow: var(--bg-shadow-raised);
+			pointer-events: auto;
+			animation: sheet-up 280ms var(--ease-out) backwards;
+		}
+		.page.embedded .search.open .field,
+		.page.embedded .search.open .chip {
+			background: var(--bg-sunken);
+		}
+		.page.embedded .search.open .results {
+			padding: 0;
+		}
+		.page.embedded .quick {
+			gap: 6px;
+			margin-top: 0;
+			padding: 2px;
+		}
+		.page.embedded .search.open .quick {
+			margin-top: 8px;
+		}
+		.page.embedded .chip {
+			flex: 1 0 auto;
+			justify-content: center;
+			gap: 6px;
+			padding: 0 10px;
+			font-size: 13px;
+		}
+		.page.embedded .chip-icon :global(svg) {
+			width: 16px;
+			height: 16px;
+		}
+		.page.embedded :global(.maplibregl-ctrl-bottom-left) {
+			bottom: 56px;
+		}
+		@keyframes sheet-up {
+			from {
+				opacity: 0;
+				translate: 0 24px;
+			}
+		}
+		@media (prefers-reduced-motion: reduce) {
+			.page.embedded .search.open {
+				animation: none;
 			}
 		}
 	}
