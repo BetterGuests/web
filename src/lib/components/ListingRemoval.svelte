@@ -3,6 +3,8 @@
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { failureOf } from '#lib/api/api.ts';
 	import { deleteListing } from '#lib/api/listings.ts';
+	import { onMount } from 'svelte';
+	import { armSandSound } from '#lib/ui/sandSound.ts';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import {
 		forgetHostListing,
@@ -19,7 +21,7 @@
 	import { showToast } from '#lib/ui/toast.svelte.ts';
 
 	interface Props {
-		ondeleted: (ids: readonly string[]) => void;
+		ondeleted: (ids: readonly string[]) => void | Promise<void>;
 		onfinished: () => void;
 		children: Snippet<[AskToDelete]>;
 	}
@@ -27,6 +29,8 @@
 	let { ondeleted, onfinished, children }: Props = $props();
 
 	const ctx = useClerkContext();
+
+	onMount(armSandSound);
 
 	let doomed = $state.raw<readonly HostListing[]>([]);
 	let confirming = $state(false);
@@ -43,10 +47,10 @@
 		confirming = true;
 	}
 
-	function drop(gone: readonly string[]) {
+	async function drop(gone: readonly string[]) {
 		const userId = ctx.auth.userId;
 		if (userId) for (const listingId of gone) forgetHostListing(userId, listingId);
-		ondeleted(gone);
+		await ondeleted(gone);
 	}
 
 	async function destroy() {
@@ -59,11 +63,11 @@
 			deleteListing,
 			failureOf
 		);
-		drop(gone);
+		if (!kept.length) confirming = false;
+		await drop(gone);
 		deleting = false;
 		if (gone.length) showToast(deletedNotice(gone.length), { tone: 'info' });
 		if (!kept.length) {
-			confirming = false;
 			onfinished();
 			return;
 		}

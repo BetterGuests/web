@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { onMount, tick, type Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import type { Stay, Wishlist } from '#lib/stays/types.ts';
 	import { Button, TextField } from '#lib/brand/index.ts';
@@ -21,6 +21,8 @@
 		renameWishlist,
 		wishlists
 	} from '#lib/stays/wishlists.svelte.ts';
+	import { dustAway } from '#lib/ui/dustAway.ts';
+	import { armSandSound } from '#lib/ui/sandSound.ts';
 	import { toggleAll, toggleOne } from '#lib/ui/selection.ts';
 	import { showToast } from '#lib/ui/toast.svelte.ts';
 
@@ -38,6 +40,8 @@
 	const photosByStay = $derived(
 		Object.fromEntries(stays.map((stay) => [stay.id, stay.cardPhotos[0]]))
 	);
+	onMount(armSandSound);
+
 	const busy = $derived(loading || !wishlists.loaded);
 
 	let createOpen = $state(false);
@@ -49,6 +53,7 @@
 	let selecting = $state(false);
 	let selected = $state<string[]>([]);
 	let doomed = $state<string[]>([]);
+	let grid = $state<HTMLElement>();
 	let confirming = $state(false);
 	let renaming = $state('');
 	let renameOpen = $state(false);
@@ -80,23 +85,32 @@
 		renameOpen = false;
 	}
 
-	function destroy() {
-		const count = doomed.length;
-		const image = doomed
+	async function destroy() {
+		const targets = doomed;
+		const count = targets.length;
+		const image = targets
 			.map((listId) => wishlists.items.find((list) => list.id === listId))
 			.flatMap((list) => (list ? coverOf(list) : []))[0];
-		const undos = doomed.map((listId) => deleteWishlist(listId)).reverse();
-		showToast(count === 1 ? 'Wishlist deleted' : `${count} wishlists deleted`, {
-			tone: 'info',
-			image,
-			undo: () => {
-				for (const undo of undos) undo();
-			}
-		});
 		doomed = [];
 		selected = [];
 		selecting = false;
 		confirming = false;
+		const cards = [...(grid?.querySelectorAll<HTMLElement>('[data-list-id]') ?? [])].filter(
+			(card) => targets.includes(card.dataset.listId ?? '')
+		);
+		const commit = async () => {
+			const undos = targets.map((listId) => deleteWishlist(listId)).reverse();
+			showToast(count === 1 ? 'Wishlist deleted' : `${count} wishlists deleted`, {
+				tone: 'info',
+				image,
+				undo: () => {
+					for (const undo of undos) undo();
+				}
+			});
+			await tick();
+		};
+		if (grid && cards.length) await dustAway(cards, grid, commit);
+		else await commit();
 	}
 
 	function coverOf(list: Wishlist) {
@@ -153,10 +167,10 @@
 			href="/"
 		/>
 	{:else}
-		<ul class="grid">
+		<ul class="grid" bind:this={grid}>
 			{#each wishlists.items as list (list.id)}
 				{@const cover = coverOf(list)}
-				<li class="card" class:jiggle={selecting}>
+				<li class="card" class:jiggle={selecting} data-list-id={list.id}>
 					<a class="list" href={resolve('/saved/[id]', { id: list.id })}>
 						<span class="cover" class:collage={cover.length > 1}>
 							{#if cover.length === 0}

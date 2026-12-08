@@ -38,9 +38,11 @@ interface Grain {
 	readonly vy: number;
 	readonly life: number;
 	readonly size: number;
-	readonly ink: boolean;
+	readonly fill: string;
 	readonly phase: number;
 }
+
+type Palette = (x: number, y: number) => string | null;
 
 function shrinkAt(elapsed: number): number {
 	const progress = Math.min(1, Math.max(0, elapsed / SWEEP_MS));
@@ -86,7 +88,13 @@ function onText(lines: readonly DOMRect[], x: number, y: number): boolean {
 	);
 }
 
-function makeGrains(bubble: HTMLElement, rect: DOMRect, radius: number): Grain[] {
+function makeGrains(
+	bubble: HTMLElement,
+	rect: DOMRect,
+	radius: number,
+	colors: { surface: string; ink: string },
+	palette: Palette | null
+): Grain[] {
 	const spacing = Math.max(MIN_GRAIN_SPACING, Math.sqrt((rect.width * rect.height) / MAX_GRAINS));
 	const lines = textLines(bubble, rect);
 	const grains: Grain[] = [];
@@ -107,7 +115,9 @@ function makeGrains(bubble: HTMLElement, rect: DOMRect, radius: number): Grain[]
 				vy: Math.sin(angle) * speed,
 				life: random(LIFE_MIN_MS, LIFE_MAX_MS),
 				size: random(GRAIN_SIZE_MIN, GRAIN_SIZE_MAX),
-				ink: onText(lines, x, y) && Math.random() < INK_CHANCE,
+				fill:
+					palette?.(x, y) ??
+					(onText(lines, x, y) && Math.random() < INK_CHANCE ? colors.ink : colors.surface),
 				phase: random(0, Math.PI * 2)
 			});
 		}
@@ -158,16 +168,24 @@ function overlay(
 	return { canvas, context };
 }
 
+function bucket(grains: readonly Grain[]): Map<string, Grain[]> {
+	const groups = new Map<string, Grain[]>();
+	for (const grain of grains) {
+		const group = groups.get(grain.fill);
+		if (group) group.push(grain);
+		else groups.set(grain.fill, [grain]);
+	}
+	return groups;
+}
+
 function drawGrains(
 	context: CanvasRenderingContext2D,
-	grains: readonly Grain[],
-	elapsed: number,
-	colors: { surface: string; ink: string }
+	groups: ReadonlyMap<string, readonly Grain[]>,
+	elapsed: number
 ): void {
-	for (const ink of [false, true]) {
-		context.fillStyle = ink ? colors.ink : colors.surface;
+	for (const [fill, grains] of groups) {
+		context.fillStyle = fill;
 		for (const grain of grains) {
-			if (grain.ink !== ink) continue;
 			const age = elapsed - grain.releaseAt;
 			if (age < 0 || age > grain.life) continue;
 			const progress = age / grain.life;
@@ -179,6 +197,96 @@ function drawGrains(
 		}
 	}
 	context.globalAlpha = 1;
+}
+
+const SAMPLE_SIZE = 24;
+const SAMPLE_TIMEOUT_MS = 350;
+
+async function bitmapOf(image: HTMLImageElement): Promise<HTMLImageElement | ImageBitmap | null> {
+	if (!image.complete || image.naturalWidth === 0) return null;
+	const probe = document.createElement('canvas').getContext('2d');
+	if (!probe) return null;
+	try {
+		probe.drawImage(image, 0, 0, 1, 1);
+		probe.getImageData(0, 0, 1, 1);
+		return image;
+	} catch {
+		// Cross-origin without CORS headers: try a CORS fetch, which the cache usually serves.
+	}
+	try {
+		const response = await fetch(image.currentSrc || image.src, { mode: 'cors' });
+		return await createImageBitmap(await response.blob());
+	} catch {
+		return null;
+	}
+}
+
+interface Sampled {
+	readonly box: DOMRect;
+	readonly data: Uint8ClampedArray;
+}
+
+async function sampleImage(image: HTMLImageElement, origin: DOMRect): Promise<Sampled | null> {
+	const source = await bitmapOf(image);
+	if (!source) return null;
+	const canvas = document.createElement('canvas');
+	canvas.width = SAMPLE_SIZE;
+	canvas.height = SAMPLE_SIZE;
+	const context = canvas.getContext('2d', { willReadFrequently: true });
+	if (!context) return null;
+	const box = image.getBoundingClientRect();
+	const width = source instanceof HTMLImageElement ? source.naturalWidth : source.width;
+	const height = source instanceof HTMLImageElement ? source.naturalHeight : source.height;
+	const cover = Math.max(box.width / width, box.height / height);
+	const cropW = box.width / cover;
+	const cropH = box.height / cover;
+	try {
+		context.drawImage(
+			source,
+			(width - cropW) / 2,
+			(height - cropH) / 2,
+			cropW,
+			cropH,
+			0,
+			0,
+			SAMPLE_SIZE,
+			SAMPLE_SIZE
+		);
+		return {
+			box: new DOMRect(box.left - origin.left, box.top - origin.top, box.width, box.height),
+			data: context.getImageData(0, 0, SAMPLE_SIZE, SAMPLE_SIZE).data
+		};
+	} catch {
+		return null;
+	}
+}
+
+async function photoPalette(root: HTMLElement, origin: DOMRect): Promise<Palette | null> {
+	const images = [...root.querySelectorAll('img')];
+	if (images.length === 0) return null;
+	const work = Promise.all(images.map((image) => sampleImage(image, origin)));
+	const timeout = new Promise<null>((done) => {
+		setTimeout(done, SAMPLE_TIMEOUT_MS, null);
+	});
+	const found = await Promise.race([work, timeout]);
+	const samples = (found ?? []).filter((sample): sample is Sampled => sample !== null);
+	if (samples.length === 0) return null;
+	return (x, y) => {
+		const hit = samples.find(
+			({ box }) => x >= box.left && x <= box.right && y >= box.top && y <= box.bottom
+		);
+		if (!hit) return null;
+		const column = Math.min(
+			SAMPLE_SIZE - 1,
+			Math.floor(((x - hit.box.left) / hit.box.width) * SAMPLE_SIZE)
+		);
+		const row = Math.min(
+			SAMPLE_SIZE - 1,
+			Math.floor(((y - hit.box.top) / hit.box.height) * SAMPLE_SIZE)
+		);
+		const at = (row * SAMPLE_SIZE + column) * 4;
+		return `rgb(${hit.data[at]} ${hit.data[at + 1]} ${hit.data[at + 2]})`;
+	};
 }
 
 function visible(rect: DOMRect): boolean {
@@ -208,6 +316,8 @@ async function pop(bubble: HTMLElement): Promise<void> {
 export interface SnapOptions {
 	readonly ondissolve?: (seconds: number) => void;
 	readonly onsweep?: (milliseconds: number) => void;
+	/** Dust the element's photos in their own colors instead of one flat surface color. */
+	readonly photos?: boolean;
 }
 
 export async function snapAway(bubble: HTMLElement, options: SnapOptions = {}): Promise<void> {
@@ -221,7 +331,9 @@ export async function snapAway(bubble: HTMLElement, options: SnapOptions = {}): 
 	const style = getComputedStyle(bubble);
 	const colors = { surface: style.backgroundColor, ink: style.color };
 	const radius = Math.min(parseFloat(style.borderTopLeftRadius) || 0, rect.height / 2);
-	const grains = makeGrains(bubble, rect, radius);
+	const palette = options.photos ? await photoPalette(bubble, rect) : null;
+	const grains = makeGrains(bubble, rect, radius, colors, palette);
+	const groups = bucket(grains);
 	const layer = overlay(rect);
 	if (!layer) return;
 	const { canvas, context } = layer;
@@ -249,7 +361,7 @@ export async function snapAway(bubble: HTMLElement, options: SnapOptions = {}): 
 			elapsed += Math.min(MAX_FRAME_MS, now - previous);
 			previous = now;
 			context.clearRect(-MARGIN_SIDE, -MARGIN_TOP, canvas.width, canvas.height);
-			drawGrains(context, grains, elapsed, colors);
+			drawGrains(context, groups, elapsed);
 			if (elapsed < end) {
 				requestAnimationFrame(frame);
 				return;
