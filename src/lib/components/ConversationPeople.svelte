@@ -121,7 +121,7 @@
 		color: inherit;
 		text-decoration: none;
 		transition:
-			transform 420ms var(--spring),
+			translate 420ms var(--spring),
 			width 320ms ease,
 			height 320ms ease;
 	}
@@ -175,10 +175,10 @@
 		pointer-events: none;
 	}
 	.open .stay {
-		transform: translateX(-34px);
+		translate: -34px 0;
 	}
 	.open .person {
-		transform: translate(30px, -4px);
+		translate: 30px -4px;
 	}
 	.open .stay img,
 	.open .person :global(.bg-avatar) {
@@ -274,18 +274,18 @@
 			margin: 0;
 		}
 		.open .stay {
-			transform: none;
+			translate: none;
 		}
 		.open .person {
-			transform: translate(40px, -4px);
+			translate: 40px -4px;
 		}
 		.open h1,
 		.open p {
-			transform: translateX(52px);
+			translate: 52px 0;
 		}
 		h1,
 		p {
-			transition: transform 320ms ease;
+			transition: translate 320ms ease;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

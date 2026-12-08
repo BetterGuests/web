@@ -59,7 +59,7 @@
 		class="slider"
 		class:visible={slider.visible}
 		class:travel={slider.travel}
-		style:left="{slider.left}px"
+		style:translate="{slider.left}px 0"
 		style:width="{slider.width}px"
 		aria-hidden="true"
 	></span>
@@ -151,6 +151,7 @@
 	}
 	.slider {
 		position: absolute;
+		left: 0;
 		top: 5px;
 		bottom: 5px;
 		border-radius: var(--bg-radius-pill);
@@ -187,7 +188,7 @@
 		}
 		.slider.travel {
 			transition:
-				left var(--spring-smooth-time) var(--spring-smooth),
+				translate var(--spring-smooth-time) var(--spring-smooth),
 				width var(--spring-smooth-time) var(--spring-smooth),
 				opacity 200ms var(--ease-out),
 				scale var(--spring-smooth-time) var(--spring-smooth);

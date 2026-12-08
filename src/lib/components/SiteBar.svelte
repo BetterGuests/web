@@ -547,7 +547,6 @@
 			background-color 360ms cubic-bezier(0.2, 0.8, 0.2, 1),
 			opacity 360ms cubic-bezier(0.2, 0.8, 0.2, 1),
 			translate 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
-			padding 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
 			box-shadow 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
 	}
 	.site-bar.fixed {
