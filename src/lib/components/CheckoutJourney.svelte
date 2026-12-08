@@ -482,7 +482,7 @@
 	@keyframes rise {
 		from {
 			opacity: 0;
-			transform: translateY(8px);
+			translate: 0 8px;
 		}
 	}
 </style>

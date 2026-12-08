@@ -183,10 +183,12 @@
 @keyframes bg-panel-in {
 	from {
 		opacity: 0;
-		transform: translateY(-16px) scale(0.94);
+		translate: 0 -16px;
+		transform: scale(0.94);
 	}
 	to {
 		opacity: 1;
+		translate: none;
 		transform: none;
 	}
 }
@@ -223,11 +225,11 @@
 @keyframes bg-row-in {
 	from {
 		opacity: 0;
-		transform: translateY(10px);
+		translate: 0 10px;
 	}
 	to {
 		opacity: 1;
-		transform: none;
+		translate: none;
 	}
 }
 
@@ -243,10 +245,12 @@
 @keyframes bg-bump {
 	from {
 		opacity: 0;
-		transform: translateY(45%) scale(0.7);
+		translate: 0 45%;
+		transform: scale(0.7);
 	}
 	to {
 		opacity: 1;
+		translate: none;
 		transform: none;
 	}
 }

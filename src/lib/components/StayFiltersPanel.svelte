@@ -495,7 +495,7 @@
 	@keyframes group-in {
 		from {
 			opacity: 0;
-			transform: translateY(12px);
+			translate: 0 12px;
 		}
 	}
 	@media (prefers-reduced-motion: no-preference) {

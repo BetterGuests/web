@@ -359,7 +359,7 @@
 	}
 	.dt-root[data-state='resetting'] .dt-btn {
 		opacity: var(--btn-in, 1);
-		transform: translateY(calc(var(--drop, 0) * var(--u)));
+		translate: 0 calc(var(--drop, 0) * var(--u));
 		transition: none;
 	}
 
@@ -427,7 +427,7 @@
 		font-size: calc(var(--u) * 0.29);
 		letter-spacing: -0.012em;
 		color: var(--dt-text);
-		transform: translateX(calc(var(--w) * -0.051 * (1 - var(--word, 0))));
+		translate: calc(var(--w) * -0.051 * (1 - var(--word, 0))) 0;
 		opacity: var(--word, 0);
 	}
 
@@ -461,7 +461,7 @@
 			transition: opacity 0.18s linear;
 		}
 		.dt-word {
-			transform: none;
+			translate: none;
 		}
 		.dt-tick path {
 			stroke-dashoffset: 0;

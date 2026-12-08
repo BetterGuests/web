@@ -169,13 +169,13 @@
 		.art {
 			transition:
 				opacity 360ms linear,
-				transform 360ms linear;
+				translate 360ms linear;
 		}
 		.art[data-state='before'] {
-			transform: translate3d(-56px, 0, 0);
+			translate: -56px 0;
 		}
 		.art[data-state='after'] {
-			transform: translate3d(56px, 0, 0);
+			translate: 56px 0;
 		}
 		.slide {
 			transition: opacity 360ms ease-out;

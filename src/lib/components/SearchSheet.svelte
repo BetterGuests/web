@@ -5,6 +5,7 @@
 	import { shareInterest } from '#lib/api/emailPreferences.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import SearchPanel from '#lib/components/SearchPanel.svelte';
+	import SearchSlider from '#lib/components/SearchSlider.svelte';
 	import { recordSearch } from '#lib/stays/recentSearches.ts';
 	import { wherePlaceholder } from '#lib/stays/smartSearch.ts';
 	import { describesTrip, smartSearchFlag } from '#lib/stays/smartSearchFlag.svelte.ts';
@@ -48,8 +49,6 @@
 	const active = $derived(SECTIONS.find((section) => section.key === panel) ?? SECTIONS[0]);
 
 	let tabNodes = $state<Partial<Record<PanelName, HTMLButtonElement>>>({});
-	let slider = $state({ left: 0, width: 0, visible: false, travel: false });
-	let lastOpen: PanelName | null = null;
 	let scroller = $state<HTMLDivElement>();
 	let whereInput = $state<HTMLInputElement>();
 	let canScrollMore = $state(false);
@@ -80,25 +79,6 @@
 
 	$effect(() => {
 		if (criteria.open === 'where') whereInput?.focus();
-	});
-
-	$effect(() => {
-		const node = tabNodes[panel];
-		if (!open) {
-			lastOpen = null;
-			return;
-		}
-		if (!node) {
-			slider.visible = false;
-			return;
-		}
-		slider = {
-			left: node.offsetLeft,
-			width: node.offsetWidth,
-			visible: true,
-			travel: lastOpen !== null
-		};
-		lastOpen = panel;
 	});
 
 	function submitSearch(event: SubmitEvent) {
@@ -138,14 +118,7 @@
 			in:fade|global={{ delay: motionMs(SETTLE_DELAY_MS), duration: motionMs(SETTLE_MS) }}
 			out:fade|global={{ duration: motionMs(LEAVE_MS) }}
 		>
-			<span
-				class="slider"
-				class:visible={slider.visible}
-				class:travel={slider.travel}
-				style:translate="{slider.left}px 0"
-				style:width="{slider.width}px"
-				aria-hidden="true"
-			></span>
+			<SearchSlider nodes={tabNodes} active={panel} inset={3} />
 			{#each SECTIONS as section (section.key)}
 				<button
 					type="button"
@@ -313,21 +286,6 @@
 	.tab.on {
 		color: var(--bg-ink);
 	}
-	.slider {
-		position: absolute;
-		left: 0;
-		top: 3px;
-		bottom: 3px;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-sunken);
-		opacity: 0;
-		pointer-events: none;
-		scale: 0.92;
-	}
-	.slider.visible {
-		opacity: 1;
-		scale: 1;
-	}
 	.card {
 		position: relative;
 		display: flex;
@@ -431,20 +389,5 @@
 	button:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.slider {
-			transition:
-				opacity 200ms var(--ease-out),
-				scale var(--spring-smooth-time) var(--spring-smooth);
-		}
-		.slider.travel {
-			transition:
-				translate var(--spring-smooth-time) var(--spring-smooth),
-				width var(--spring-smooth-time) var(--spring-smooth),
-				opacity 200ms var(--ease-out),
-				scale var(--spring-smooth-time) var(--spring-smooth);
-		}
 	}
 </style>

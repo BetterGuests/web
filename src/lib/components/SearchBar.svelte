@@ -6,6 +6,7 @@
 	import { describesTrip } from '#lib/stays/smartSearchFlag.svelte.ts';
 	import { smartSearch } from '#lib/stays/smartSearch.svelte.ts';
 	import SearchPanel from '#lib/components/SearchPanel.svelte';
+	import SearchSlider from '#lib/components/SearchSlider.svelte';
 	import type { Search, SearchPanel as PanelName } from '#lib/stays/types.ts';
 
 	interface Props {
@@ -15,8 +16,6 @@
 	let { search }: Props = $props();
 
 	let fieldNodes = $state<Partial<Record<PanelName, HTMLElement>>>({});
-	let slider = $state({ left: 0, width: 0, visible: false, travel: false });
-	let lastOpen: PanelName | null = null;
 	let whereInput = $state<HTMLInputElement>();
 	const formId = $props.id();
 
@@ -24,23 +23,6 @@
 		search.openPanel('where');
 		whereInput?.focus();
 	}
-
-	$effect(() => {
-		const open = search.state.open;
-		const node = open ? fieldNodes[open] : undefined;
-		if (!open || !node) {
-			slider.visible = false;
-			lastOpen = null;
-			return;
-		}
-		slider = {
-			left: node.offsetLeft,
-			width: node.offsetWidth,
-			visible: true,
-			travel: lastOpen !== null
-		};
-		lastOpen = open;
-	});
 </script>
 
 <form
@@ -55,14 +37,7 @@
 		void shareInterest({ place: search.state.where });
 	}}
 >
-	<span
-		class="slider"
-		class:visible={slider.visible}
-		class:travel={slider.travel}
-		style:translate="{slider.left}px 0"
-		style:width="{slider.width}px"
-		aria-hidden="true"
-	></span>
+	<SearchSlider nodes={fieldNodes} active={search.state.open} inset={5} />
 	<input type="hidden" name="where" value={search.state.where} />
 	<input type="hidden" name="dates" value={search.whenText} />
 	<input type="hidden" name="guests" value={search.whoText} />
@@ -149,21 +124,6 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	.slider {
-		position: absolute;
-		left: 0;
-		top: 5px;
-		bottom: 5px;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-sunken);
-		opacity: 0;
-		pointer-events: none;
-		scale: 0.92;
-	}
-	.slider.visible {
-		opacity: 1;
-		scale: 1;
-	}
 	.xfield {
 		position: relative;
 		z-index: 1;
@@ -178,21 +138,6 @@
 	.xfield:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.slider {
-			transition:
-				opacity 200ms var(--ease-out),
-				scale var(--spring-smooth-time) var(--spring-smooth);
-		}
-		.slider.travel {
-			transition:
-				translate var(--spring-smooth-time) var(--spring-smooth),
-				width var(--spring-smooth-time) var(--spring-smooth),
-				opacity 200ms var(--ease-out),
-				scale var(--spring-smooth-time) var(--spring-smooth);
-		}
 	}
 
 	.xfield {

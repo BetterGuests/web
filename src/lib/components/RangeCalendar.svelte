@@ -249,7 +249,7 @@
 		top: 50%;
 		height: var(--cal-band, 36px);
 		background: var(--bg-sand);
-		transform: translateY(-50%);
+		translate: 0 -50%;
 	}
 	.daycell.between::before {
 		right: 0;

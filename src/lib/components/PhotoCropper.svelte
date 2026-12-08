@@ -300,7 +300,7 @@
 					onload={handleLoad}
 					style:width="{shownWidth}px"
 					style:height="{shownHeight}px"
-					style:transform="translate({offsetX}px, {offsetY}px)"
+					style:translate="{offsetX}px {offsetY}px"
 				/>
 				<span class="grid" aria-hidden="true"></span>
 			</div>
