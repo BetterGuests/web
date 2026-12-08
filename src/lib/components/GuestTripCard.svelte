@@ -19,9 +19,10 @@
 		onrefresh: () => void;
 		onchange: (updated: BookingDetail) => void;
 		onrebook: () => void;
+		compact?: boolean;
 	}
 
-	let { booking, onrefresh, onchange, onrebook }: Props = $props();
+	let { booking, onrefresh, onchange, onrebook, compact = false }: Props = $props();
 
 	const details = useTripDetails(
 		() => booking,
@@ -89,6 +90,7 @@
 
 <TripCard
 	{booking}
+	{compact}
 	{model}
 	stay={details.stay}
 	{busy}

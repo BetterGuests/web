@@ -22,6 +22,7 @@
 		onwithdraw?: () => void;
 		onmessage: () => void;
 		extras?: Snippet;
+		compact?: boolean;
 	}
 
 	let {
@@ -34,7 +35,8 @@
 		onrebook,
 		onwithdraw,
 		onmessage,
-		extras
+		extras,
+		compact = false
 	}: Props = $props();
 
 	const guest = $derived(booking.role === 'guest');
@@ -88,7 +90,7 @@
 		</Button>
 	{/if}
 
-	{#if address}
+	{#if address && !compact}
 		<section class="part" aria-label="Address">
 			<h3>Address</h3>
 			<p class="words">{addressLines(address).join('\n')}</p>
@@ -122,7 +124,7 @@
 		</section>
 	{/if}
 
-	{#if model.steps.length}
+	{#if model.steps.length && !compact}
 		<ol class="steps" aria-label="Progress">
 			{#each model.steps as step (step.key)}
 				<li class={step.state} aria-current={step.state === 'now' ? 'step' : undefined}>
@@ -139,53 +141,57 @@
 		</ol>
 	{/if}
 
-	<dl class="part lines money">
-		{#if !model.steps.length}
+	{#if !compact}
+		<dl class="part lines money">
+			{#if !model.steps.length}
+				<div>
+					<dt>Dates</dt>
+					<dd>{formatDay(booking.startsOn)} to {formatDay(booking.endsOn)}</dd>
+				</div>
+			{/if}
 			<div>
-				<dt>Dates</dt>
-				<dd>{formatDay(booking.startsOn)} to {formatDay(booking.endsOn)}</dd>
+				<dt>
+					{stayLine(
+						booking.nightlyPriceCents,
+						booking.stayBeforeDiscountCents ?? booking.stayCents,
+						booking.nights,
+						(cents) => formatMoney(cents, booking.currency)
+					)}
+				</dt>
+				<dd>
+					{formatMoney(booking.stayBeforeDiscountCents ?? booking.stayCents, booking.currency)}
+				</dd>
 			</div>
-		{/if}
-		<div>
-			<dt>
-				{stayLine(
-					booking.nightlyPriceCents,
-					booking.stayBeforeDiscountCents ?? booking.stayCents,
-					booking.nights,
-					(cents) => formatMoney(cents, booking.currency)
-				)}
-			</dt>
-			<dd>{formatMoney(booking.stayBeforeDiscountCents ?? booking.stayCents, booking.currency)}</dd>
-		</div>
-		{#if discount}
-			<div>
-				<dt>{discount.label}</dt>
-				<dd>{discount.amount}</dd>
+			{#if discount}
+				<div>
+					<dt>{discount.label}</dt>
+					<dd>{discount.amount}</dd>
+				</div>
+			{/if}
+			<div class="total">
+				<dt>Total</dt>
+				<dd>{formatMoney(booking.totalCents, booking.currency)}</dd>
 			</div>
-		{/if}
-		<div class="total">
-			<dt>Total</dt>
-			<dd>{formatMoney(booking.totalCents, booking.currency)}</dd>
-		</div>
-	</dl>
+		</dl>
 
-	<div class="part actions">
-		<Button size="md" variant="secondary" fullWidth disabled={messaging} onclick={onmessage}>
-			Message {guest ? booking.hostName : booking.guestName}
-		</Button>
-		{#if model.canWithdraw}
-			<Button
-				size="md"
-				variant="danger"
-				fullWidth
-				loading={busy}
-				onclick={() => (confirming = true)}
-			>
-				Cancel request
+		<div class="part actions">
+			<Button size="md" variant="secondary" fullWidth disabled={messaging} onclick={onmessage}>
+				Message {guest ? booking.hostName : booking.guestName}
 			</Button>
-		{/if}
-		{@render extras?.()}
-	</div>
+			{#if model.canWithdraw}
+				<Button
+					size="md"
+					variant="danger"
+					fullWidth
+					loading={busy}
+					onclick={() => (confirming = true)}
+				>
+					Cancel request
+				</Button>
+			{/if}
+			{@render extras?.()}
+		</div>
+	{/if}
 </aside>
 
 <ConfirmDelete

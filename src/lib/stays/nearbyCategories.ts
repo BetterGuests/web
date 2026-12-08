@@ -35,6 +35,10 @@ const CATEGORIES: readonly NearbyCategory[] = [
 		keywords: ['food', 'restaurant', 'restaurants', 'eat', 'breakfast', 'brunch', 'lunch', 'dinner']
 	},
 	{ id: 'groceries', keywords: ['grocery', 'groceries', 'supermarket'] },
+	{ id: 'beaches', keywords: ['beach', 'beaches'] },
+	{ id: 'shopping', keywords: ['shopping', 'shops', 'mall'] },
+	{ id: 'transit', keywords: ['transit', 'bus stop', 'train station', 'subway'] },
+	{ id: 'attractions', keywords: ['attraction', 'attractions', 'sights', 'things to do'] },
 	{ id: 'pharmacy', keywords: ['pharmacy', 'drugstore'] },
 	{ id: 'gas', keywords: ['gas', 'gas station', 'fuel', 'petrol'] }
 ];
