@@ -25,6 +25,7 @@
 	import NotificationBanners from '#lib/components/NotificationBanners.svelte';
 	import NotificationCenter from '#lib/components/NotificationCenter.svelte';
 	import NotificationsOverlay from '#lib/components/NotificationsOverlay.svelte';
+	import SiteBarHost from '#lib/components/SiteBarHost.svelte';
 	import RouteGate from '#lib/components/RouteGate.svelte';
 	import SaveToWishlist from '#lib/components/SaveToWishlist.svelte';
 	import SettingsOverlay from '#lib/components/SettingsOverlay.svelte';
@@ -84,6 +85,7 @@
 {/if}
 
 <ClerkProvider publishableKey={data.clerkPublishableKey}>
+	<SiteBarHost />
 	{#if data.locked && !data.visitor.waitlisted}
 		{#if isOpenWhileLocked(page.url.pathname)}
 			{@render children()}

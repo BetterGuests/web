@@ -38,7 +38,7 @@
 	import { keepTrip, keptTrip } from '#lib/requests/tripMemory.ts';
 	import { loadBooked } from '#lib/api/availability.ts';
 	import { defaultSelection, type BookedRange } from '#lib/stays/availability.ts';
-	import SiteBar from '#lib/components/SiteBar.svelte';
+	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
 	import AppBanner from '#lib/components/AppBanner.svelte';
 	import ReportButton from '#lib/components/ReportButton.svelte';
 	import ReportDialog from '#lib/components/ReportDialog.svelte';
@@ -436,7 +436,7 @@
 
 <div class="page">
 	<AppBanner />
-	<SiteBar hideOnMobile back hidden={barScroll.tucked} />
+	<SiteBarSlot hideOnMobile back hidden={barScroll.tucked} />
 
 	{#snippet heartGlyph()}
 		<span class="heart">
@@ -1233,10 +1233,10 @@
 	}
 	@keyframes gallery-delay {
 		from {
-			transform: translate3d(0, 0, 0);
+			translate: 0 0;
 		}
 		to {
-			transform: translate3d(0, 50%, 0);
+			translate: 0 50%;
 		}
 	}
 	@keyframes ray-out {
@@ -1942,11 +1942,11 @@
 			display: block;
 			background: var(--bg-ground);
 			box-shadow: 0 1px 0 var(--bg-hairline);
-			transform: translateY(-100%);
+			translate: 0 -100%;
 			visibility: hidden;
 		}
 		.section-bar.shown {
-			transform: none;
+			translate: none;
 			visibility: visible;
 		}
 		.section-bar-inner {
@@ -1994,7 +1994,7 @@
 		@media (prefers-reduced-motion: no-preference) {
 			.section-bar {
 				transition:
-					transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
+					translate 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
 					visibility 240ms;
 			}
 		}
@@ -2246,7 +2246,7 @@
 		}
 		@media (prefers-reduced-motion: no-preference) {
 			.gallery {
-				transform: translate3d(0, var(--gallery-drift, 0px), 0);
+				translate: 0 var(--gallery-drift, 0px);
 			}
 			@supports (animation-timeline: scroll()) {
 				.gallery {

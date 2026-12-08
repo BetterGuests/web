@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import DashboardTabs from '#lib/components/DashboardTabs.svelte';
-	import SiteBar from '#lib/components/SiteBar.svelte';
+	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
 	import { activeTab } from '#lib/content/activeTab.ts';
 	import type { DashboardTab } from '#lib/content/dashboardTabs.ts';
 
@@ -28,7 +28,7 @@
 	{#snippet areaTabs()}
 		<DashboardTabs {tabs} label={area} />
 	{/snippet}
-	<SiteBar center={tabs.length > 0 ? areaTabs : undefined} />
+	<SiteBarSlot center={tabs.length > 0 ? areaTabs : undefined} />
 	<main class="body">
 		<h1 class="heading">{title}</h1>
 		{#if sections}

@@ -8,7 +8,7 @@
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
-	import SiteBar from '#lib/components/SiteBar.svelte';
+	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
 	import { tileFields } from '#lib/stays/stayPricing.ts';
 	import { wishlistsHref } from '#lib/stays/wishlistRoutes.ts';
 	import { wishlistView, type WishlistStaysPhase } from '#lib/stays/wishlistView.ts';
@@ -148,7 +148,7 @@
 </svelte:head>
 
 <div class="page">
-	<SiteBar hideOnMobile />
+	<SiteBarSlot hideOnMobile />
 
 	<main class="main">
 		{#if signedIn && !list && wishlists.failure}

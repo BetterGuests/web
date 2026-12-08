@@ -6,7 +6,7 @@
 	import ArcadeCabinet from '#lib/components/ArcadeCabinet.svelte';
 	import ArcadeGame from '#lib/components/ArcadeGame.svelte';
 	import Footer from '#lib/components/Footer.svelte';
-	import SiteBar from '#lib/components/SiteBar.svelte';
+	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
 	import { prefersReducedMotion } from '#lib/ui/motion.ts';
 
 	/**
@@ -129,7 +129,7 @@
 
 <div class="lost" bind:this={root}>
 	<div class="scene" class:away={stage === 'inside'} inert={stage !== 'docked'} bind:this={scene}>
-		<SiteBar />
+		<SiteBarSlot />
 		<main>
 			<div class="copy">
 				<p class="code">404</p>

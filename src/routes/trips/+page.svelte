@@ -20,7 +20,7 @@
 	import type { SheetStage } from '#lib/ui/bottomSheet.ts';
 	import Footer from '#lib/components/Footer.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
-	import SiteBar from '#lib/components/SiteBar.svelte';
+	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
 
 	const SKELETON_CARDS = [1, 2, 3];
 	const DEFAULT_BAR_HEIGHT = 80;
@@ -183,7 +183,7 @@
 <svelte:window bind:innerWidth={viewportWidth} />
 
 <div class="shell" class:sheeted={narrow.current}>
-	<SiteBar />
+	<SiteBarSlot />
 	<main class="trips-page" style:--site-bar-height="{barHeight}px" bind:this={pageEl}>
 		{#if narrow.current}
 			{@render mapPanel()}

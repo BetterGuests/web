@@ -8,7 +8,7 @@
 	import { scrollTrail } from '#lib/components/early/scrollTrail.ts';
 	import ShareActions from '#lib/components/early/ShareActions.svelte';
 	import Footer from '#lib/components/Footer.svelte';
-	import SiteBar from '#lib/components/SiteBar.svelte';
+	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
 	import { FAQ, IMPORT_PROVIDERS, PILLARS, STEPS } from '#lib/content/hostLanding.ts';
 
 	interface Props {
@@ -57,7 +57,7 @@
 	];
 </script>
 
-<SiteBar gate={{ links: sectionLinks, signedIn, onstart, onsignout }} />
+<SiteBarSlot gate={{ links: sectionLinks, signedIn, onstart, onsignout }} />
 
 <div class="landing">
 	<main>

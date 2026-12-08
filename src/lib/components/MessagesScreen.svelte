@@ -7,7 +7,7 @@
 	import ConversationList from '#lib/components/ConversationList.svelte';
 	import ConversationListing from '#lib/components/ConversationListing.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
-	import SiteBar from '#lib/components/SiteBar.svelte';
+	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
 	import AutomaticMessagesButton from '#lib/components/AutomaticMessagesButton.svelte';
 	import { setInbox } from '#lib/messages/inbox.ts';
 	import { hostState } from '#lib/stays/hostState.svelte.ts';
@@ -75,7 +75,7 @@
 {/snippet}
 
 <div class="screen" class:reading={activeId}>
-	<SiteBar hideOnMobile={Boolean(activeId)} />
+	<SiteBarSlot hideOnMobile={Boolean(activeId)} />
 	<div class="panes">
 		<aside class="inbox" aria-labelledby="inbox-heading">
 			<h2 id="inbox-heading">Messages</h2>

@@ -14,7 +14,7 @@
 	import { BrandLoader } from '#lib/brand/index.ts';
 	import FormSkeleton from '#lib/components/FormSkeleton.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
-	import SiteBar from '#lib/components/SiteBar.svelte';
+	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -85,7 +85,7 @@
 {:else if open}
 	{@render children()}
 {:else}
-	<SiteBar />
+	<SiteBarSlot />
 	<main class="gate">
 		{#if prompt && userId === null}
 			<ProfileEmpty

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { OtterPullToRefresh } from '#lib/brand/index.ts';
-	import SiteBar from '#lib/components/SiteBar.svelte';
+	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
 
 	interface Props {
 		title: string;
@@ -40,7 +40,7 @@
 {/snippet}
 
 <div class="shell">
-	<SiteBar />
+	<SiteBarSlot />
 	{#if onrefresh}
 		<OtterPullToRefresh {onrefresh}>
 			{@render page()}

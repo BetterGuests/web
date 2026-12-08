@@ -23,7 +23,7 @@
 	import { motionMs } from '#lib/ui/motion.ts';
 	import { pullsSheetDown } from '#lib/ui/pullSheet.ts';
 	import StateScreen from '#lib/components/StateScreen.svelte';
-	import SiteBar from '#lib/components/SiteBar.svelte';
+	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
 	import { createSearch } from '#lib/stays/search.svelte.ts';
 	import { guestsFromText, whenFromText } from '#lib/stays/searchText.ts';
 	import type { PageData } from './$types';
@@ -1150,7 +1150,7 @@
 		<div class="map-skeleton" aria-hidden="true"></div>
 	{/if}
 
-	<SiteBar
+	<SiteBarSlot
 		{search}
 		placement="fixed"
 		tucked={barTucked}
@@ -1468,18 +1468,18 @@
 		border-radius: 28px 28px 0 0;
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-floating);
-		transform: translateY(100%);
+		translate: 0 100%;
 		visibility: hidden;
 		transition:
-			transform 320ms var(--bg-card-ease),
+			translate 320ms var(--bg-card-ease),
 			top 320ms var(--bg-card-ease),
 			visibility 0s linear 320ms;
 	}
 	.tray.open {
-		transform: none;
+		translate: none;
 		visibility: visible;
 		transition:
-			transform 320ms var(--bg-card-ease),
+			translate 320ms var(--bg-card-ease),
 			top 320ms var(--bg-card-ease),
 			left 320ms var(--bg-card-ease),
 			width 320ms var(--bg-card-ease);
@@ -1551,7 +1551,7 @@
 		height: 4px;
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-clear);
-		transform: translateX(-50%);
+		translate: -50% 0;
 	}
 	.tray-count {
 		position: absolute;
@@ -1567,7 +1567,7 @@
 		line-height: 1.2;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		transform: translate(-50%, -50%);
+		translate: -50% -50%;
 	}
 	.tray-title {
 		font-size: 28px;
@@ -1599,7 +1599,8 @@
 	@keyframes result-in {
 		from {
 			opacity: 0;
-			transform: translateY(18px) scale(0.97);
+			translate: 0 18px;
+			transform: scale(0.97);
 		}
 	}
 	.more-sentinel {
@@ -1687,7 +1688,7 @@
 		height: 4px;
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-clear);
-		transform: translateX(-50%);
+		translate: -50% 0;
 	}
 	.tray-count {
 		position: absolute;
@@ -1703,7 +1704,7 @@
 		line-height: 1.2;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		transform: translate(-50%, -50%);
+		translate: -50% -50%;
 	}
 	.tray-title {
 		font-size: 28px;
@@ -1996,15 +1997,15 @@
 	@media (max-width: 899px) {
 		.page .tray.open {
 			top: var(--tray-full-top);
-			transform: translate3d(0, var(--tray-offset), 0);
+			translate: 0 var(--tray-offset);
 			transition:
-				transform 320ms var(--bg-card-ease),
+				translate 320ms var(--bg-card-ease),
 				top 320ms var(--bg-card-ease);
-			will-change: transform;
+			will-change: translate;
 		}
 		.page .tray.open.peek:not(.dragging) {
 			top: var(--tray-full-top);
-			transform: translate3d(0, calc(var(--tray-offset) - env(safe-area-inset-bottom)), 0);
+			translate: 0 calc(var(--tray-offset) - env(safe-area-inset-bottom));
 		}
 		.page .tray.open.dragging {
 			transition: none;
@@ -2106,7 +2107,7 @@
 		transform-origin: 50% 0;
 	}
 	.preview:not(.below) {
-		transform: translateY(-100%);
+		translate: 0 -100%;
 	}
 	:global(.marker-holder),
 	:global(.marker-holder *) {
@@ -2263,7 +2264,7 @@
 		.grab {
 			position: static;
 			background: var(--bg-hairline);
-			transform: none;
+			translate: none;
 			border-radius: 2px;
 		}
 		.tray-count {
@@ -2273,7 +2274,7 @@
 			font-size: 15px;
 			font-weight: 600;
 			letter-spacing: normal;
-			transform: none;
+			translate: none;
 		}
 	}
 </style>

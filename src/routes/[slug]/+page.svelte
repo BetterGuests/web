@@ -3,7 +3,7 @@
 	import { page as current } from '$app/state';
 	import Footer from '#lib/components/Footer.svelte';
 	import Logo from '#lib/components/Logo.svelte';
-	import SiteBar from '#lib/components/SiteBar.svelte';
+	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
 	import { UPDATED } from '#lib/content/legal.ts';
 
 	let { data }: PageProps = $props();
@@ -19,7 +19,7 @@
 	{#if current.data.visitor?.waitlisted}
 		<Logo />
 	{:else}
-		<SiteBar />
+		<SiteBarSlot />
 	{/if}
 	<main class="doc">
 		<header class="head">

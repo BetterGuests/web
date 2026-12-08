@@ -12,7 +12,7 @@
 	import ProfilePhotoCropper from '#lib/components/ProfilePhotoCropper.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import ProfileReviews from '#lib/components/ProfileReviews.svelte';
-	import SiteBar from '#lib/components/SiteBar.svelte';
+	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
 	import Stamp from '#lib/components/Stamp.svelte';
 	import { tripsHref, wishlistsHref } from '#lib/stays/wishlistRoutes.ts';
 	import { banner, clearBanner, loadBanner, saveBanner } from '#lib/ui/banner.svelte.ts';
@@ -145,7 +145,7 @@
 
 <div class="page still">
 	<span class="toolbar-ground" aria-hidden="true"></span>
-	<SiteBar
+	<SiteBarSlot
 		placement="fixed"
 		overlay
 		clearOver={cover}
@@ -510,10 +510,10 @@
 		white-space: nowrap;
 		pointer-events: none;
 		opacity: 0;
-		transform: translate(-50%, -4px);
+		translate: -50% -4px;
 		transition:
 			opacity var(--bg-hover-time) var(--bg-hover-ease),
-			transform var(--bg-hover-time) var(--bg-hover-ease);
+			translate var(--bg-hover-time) var(--bg-hover-ease);
 	}
 	.verified-tip::before {
 		content: '';
@@ -524,12 +524,13 @@
 		height: 10px;
 		border-radius: 2px;
 		background: var(--bg-bubble-sent);
-		transform: translateX(-50%) rotate(45deg);
+		translate: -50% 0;
+		transform: rotate(45deg);
 	}
 	.verified-badge:hover .verified-tip,
 	.verified-badge:focus-visible .verified-tip {
 		opacity: 1;
-		transform: translate(-50%, 0);
+		translate: -50% 0;
 	}
 	.meta {
 		color: var(--bg-ink-3);
@@ -641,7 +642,7 @@
 	@keyframes hint-in {
 		from {
 			opacity: 0;
-			transform: translateY(-6px);
+			translate: 0 -6px;
 		}
 	}
 	.bar-right {
