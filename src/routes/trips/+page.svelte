@@ -3,12 +3,11 @@
 	import { onMount } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { resolve } from '$app/paths';
-	import { page } from '$app/state';
-	import { listMyBookings, type BookingDetail } from '#lib/api/bookings.ts';
+		import { listMyBookings, type BookingDetail } from '#lib/api/bookings.ts';
 	import { dependOn } from '#lib/ui/dependOn.ts';
 	import { subscribeRealtime } from '#lib/api/realtime.svelte.ts';
 	import { listPendingReviews } from '#lib/api/reviews.ts';
-	import { Button, Segmented, Skeleton } from '#lib/brand/index.ts';
+	import { Button, Skeleton } from '#lib/brand/index.ts';
 	import BottomSheet from '#lib/components/BottomSheet.svelte';
 	import CancelledTrips from '#lib/components/CancelledTrips.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -29,13 +28,6 @@
 	const PEEK_HEIGHT = 84;
 	const SHEET_TOP_GAP = 8;
 
-	const TRIP_TABS = [
-		{ value: 'upcoming', label: 'Upcoming' },
-		{ value: 'past', label: 'Past' }
-	];
-
-	let tripsTab = $state('upcoming');
-
 	const narrow = new MediaQuery('max-width: 960px', false);
 	const phone = new MediaQuery('max-width: 720px', false);
 	let viewportWidth = $state(1280);
@@ -47,10 +39,7 @@
 	let bookings = $state<BookingDetail[]>([]);
 	let pending = $state<PendingReview[]>([]);
 	const groups = $derived(groupTrips(bookings, localDay(new Date())));
-	const upcomingCount = $derived(groups.now.length + groups.upcoming.length);
-	const shownTrips = $derived(
-		tripsTab === 'upcoming' ? [...groups.now, ...groups.upcoming] : groups.past
-	);
+	const shownTrips = $derived([...groups.now, ...groups.upcoming, ...groups.past]);
 	const spots = $derived(
 		shownTrips.flatMap((trip): TripSpot[] => {
 			const place = tripPlace(trip.listingId);
@@ -73,8 +62,7 @@
 	const sheetTitle = $derived.by(() => {
 		if (phase !== 'ready') return 'Trips';
 		const count = shownTrips.length;
-		const kind = tripsTab === 'upcoming' ? 'upcoming' : 'past';
-		return `${count} ${kind} ${count === 1 ? 'trip' : 'trips'}`;
+		return `${count} ${count === 1 ? 'trip' : 'trips'}`;
 	});
 
 	function focusTrip(tripId: string | null) {
@@ -120,24 +108,14 @@
 	$effect(() => {
 		if (phase === 'error') sheetStage = 'full';
 	});
-
-	$effect(() => {
-		const anchor = page.url.hash.slice(1);
-		if (TRIP_TABS.some((tab) => tab.value === anchor)) tripsTab = anchor;
-	});
 </script>
 
 {#snippet list(inSheet: boolean)}
-	<header class="head" class:in-sheet={inSheet}>
-		{#if !inSheet}<h3 class="heading">Trips</h3>{/if}
-		<Segmented
-			label="Trips"
-			options={TRIP_TABS}
-			bind:value={tripsTab}
-			mode="radio"
-			fullWidth={inSheet}
-		/>
-	</header>
+	{#if !inSheet}
+		<header class="head">
+			<h3 class="heading">Trips</h3>
+		</header>
+	{/if}
 	<div class="trips">
 		{#if pending.length}
 			<ul class="nudges" aria-label="Reviews to write">
@@ -159,30 +137,25 @@
 			</div>
 		{:else if phase === 'error'}
 			<ProblemScreen error={failure} onretry={load} />
-		{:else if tripsTab === 'upcoming'}
-			{#if upcomingCount === 0}
-				<ProfileEmpty
-					image="/icons/leather-suitcase.png"
-					title="No upcoming trips"
-					actionLabel="Find a stay"
-					href="/"
-				/>
-			{:else}
-				{#if groups.now.length}<TripRow
-						title="Staying now"
-						trips={groups.now}
-						onfocus={focusTrip}
-					/>{/if}
-				{#if groups.upcoming.length}<TripRow
-						label="Coming up"
-						trips={groups.upcoming}
-						onfocus={focusTrip}
-					/>{/if}
-			{/if}
-		{:else if groups.past.length === 0}
-			<ProfileEmpty image="/icons/leather-suitcase.png" title="No past trips" reserveAction />
+		{:else if shownTrips.length === 0}
+			<ProfileEmpty
+				image="/icons/leather-suitcase.png"
+				title="No trips yet"
+				actionLabel="Find a stay"
+				href="/"
+			/>
 		{:else}
-			<TripRow label="Past stays" trips={groups.past} onfocus={focusTrip} />
+			{#if groups.now.length}<TripRow
+					title="Staying now"
+					trips={groups.now}
+					onfocus={focusTrip}
+				/>{/if}
+			{#if groups.upcoming.length}<TripRow
+					label="Coming up"
+					trips={groups.upcoming}
+					onfocus={focusTrip}
+				/>{/if}
+			{#if groups.past.length}<TripRow label="Past stays" trips={groups.past} onfocus={focusTrip} />{/if}
 		{/if}
 	</div>
 	{#if phase === 'ready' && groups.cancelled.length}
@@ -376,9 +349,6 @@
 	.nudges a:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
-	}
-	.head.in-sheet {
-		margin-bottom: 12px;
 	}
 	.map-pill {
 		position: fixed;
