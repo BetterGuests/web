@@ -23,6 +23,7 @@
 		renameWishlist,
 		wishlists
 	} from '#lib/stays/wishlists.svelte.ts';
+	import { swipeDismiss } from '#lib/ui/swipeDismiss.ts';
 
 	let { data }: PageProps = $props();
 
@@ -147,7 +148,7 @@
 	<title>{list ? `${list.name} · Better Guests` : 'Wishlist · Better Guests'}</title>
 </svelte:head>
 
-<div class="page">
+<div class="page" {@attach swipeDismiss({ ondismiss: goBack, page: true })}>
 	<SiteBarSlot hideOnMobile />
 
 	<main class="main">

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { sheetKind, sheetSteps } from './sheetNavigation.ts';
+import { fadeSteps, originSteps, sheetKind, sheetSteps } from './sheetNavigation.ts';
 
 const phone = { narrow: true };
 const desktop = { narrow: false };
@@ -67,4 +67,36 @@ void test('a drop slides the old page away and leaves the new one alone', () => 
 	assert.equal(steps.length, 1);
 	assert.equal(steps[0]?.layer, 'old');
 	assert.equal(steps[0].keyframes.at(1)?.translate, '0 100%');
+});
+
+void test('trip, profile and wishlist pages rise and drop like listings', () => {
+	for (const to of ['/trips/t1', '/users/7', '/saved/abc']) {
+		assert.equal(sheetKind({ from: '/', to, type: 'link', ...desktop }), 'rise');
+		assert.equal(sheetKind({ from: to, to: '/', type: 'popstate', ...phone }), 'drop');
+	}
+});
+
+void test('reservation details rise from the trip and drop back to it', () => {
+	const trip = '/trips/t1';
+	const reservation = '/trips/t1/reservation';
+	assert.equal(sheetKind({ from: trip, to: reservation, type: 'link', ...desktop }), 'rise');
+	assert.equal(sheetKind({ from: reservation, to: trip, type: 'link', ...desktop }), 'drop');
+	assert.equal(sheetKind({ from: trip, to: '/trips', type: 'link', ...phone }), 'drop');
+});
+
+void test('reduced motion only changes opacity', () => {
+	for (const kind of ['rise', 'drop'] as const) {
+		for (const step of fadeSteps(kind)) {
+			assert.deepEqual(
+				step.keyframes.flatMap((frame) => Object.keys(frame)),
+				['opacity', 'opacity']
+			);
+		}
+	}
+});
+
+void test('a rise from a card starts at the card and a drop returns to it', () => {
+	const card = { translate: '10px 20px', clipPath: 'inset(1px 2px round 3px)' };
+	assert.equal(originSteps('rise', card)[0]?.keyframes.at(0)?.translate, '10px 20px');
+	assert.equal(originSteps('drop', card)[0]?.keyframes.at(1)?.translate, '10px 20px');
 });

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { showDialog } from '#lib/ui/showDialog.ts';
+	import { swipeDismiss } from '#lib/ui/swipeDismiss.ts';
 	import CloseButton from '#lib/brand/components/CloseButton.svelte';
 	import { tick } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -132,6 +133,11 @@
 	onclose={() => (viewerIndex = -1)}
 	onkeydown={handleKey}
 	onclick={closeOnBackdrop}
+	{@attach swipeDismiss({
+		ondismiss: () => {
+			viewerIndex = -1;
+		}
+	})}
 >
 	<header class="viewer-head">
 		<CloseButton label="Close photo viewer" tone="onDark" onclick={() => (viewerIndex = -1)} />
