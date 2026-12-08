@@ -31,6 +31,33 @@ export function straightRoute(from: LatLon, to: LatLon): LatLon[] {
 	return [from, to];
 }
 
+/** The first `fraction` (0–1) of a path, measured by distance, ending on an interpolated point. */
+export function partialRoute(points: readonly LatLon[], fraction: number): LatLon[] {
+	const [start] = points;
+	if (!start) return [];
+	if (fraction >= 1) return [...points];
+	const legs = points.slice(1).map((to, index) => {
+		const from = points[index] ?? to;
+		return { from, to, km: distanceKm(from, to) };
+	});
+	let remaining = Math.max(0, fraction) * legs.reduce((total, leg) => total + leg.km, 0);
+	const drawn: LatLon[] = [start];
+	for (const { from, to, km } of legs) {
+		if (remaining >= km) {
+			drawn.push(to);
+			remaining -= km;
+			continue;
+		}
+		const share = km > 0 ? remaining / km : 0;
+		drawn.push({
+			lat: from.lat + (to.lat - from.lat) * share,
+			lon: from.lon + (to.lon - from.lon) * share
+		});
+		break;
+	}
+	return drawn;
+}
+
 export function routeBounds(points: readonly LatLon[]): [Corner, Corner] {
 	const lons = points.map((point) => point.lon);
 	const lats = points.map((point) => point.lat);

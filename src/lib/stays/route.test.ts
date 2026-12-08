@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
 	formatMinutes,
+	partialRoute,
 	routeBounds,
 	routeLine,
 	routeMidpoint,
@@ -79,4 +80,14 @@ void test('a very short trip still reads as one minute', () => {
 void test('long trips read in hours and minutes', () => {
 	assert.equal(formatMinutes(3600), '1 hr');
 	assert.equal(formatMinutes(3900), '1 hr 5 min');
+});
+
+test('partialRoute grows from the start along the path', () => {
+	const path = [HOME, BEACH, { lat: 20.8, lon: -156.5 }];
+	assert.deepEqual(partialRoute(path, 0), [HOME, HOME]);
+	assert.deepEqual(partialRoute(path, 1), path);
+	const quarter = partialRoute(path, 0.25);
+	assert.equal(quarter.length, 2);
+	assert.ok(Math.abs((quarter[1]?.lat ?? 0) - (HOME.lat + BEACH.lat) / 2) < 1e-3);
+	assert.equal(partialRoute(path, 0.75).length, 3);
 });

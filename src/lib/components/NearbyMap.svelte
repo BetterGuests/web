@@ -24,6 +24,7 @@
 		formatMinutes,
 		routeBounds,
 		routeLine,
+		partialRoute,
 		routeMidpoint,
 		ROUTE_COLOR,
 		straightRoute
@@ -34,6 +35,8 @@
 	const HOME_PITCH = 0.55;
 	const MIN_ZOOM = 9;
 	const FLY_SECONDS = 1.2;
+	const ROUTE_PAUSE_MS = 700;
+	const ROUTE_DRAW_MS = 1100;
 	const PLACE_ZOOM = 16;
 	const TOOLTIP_CARET_PX = 6;
 	const NARROW_VIEWPORT_PX = 720;
@@ -85,6 +88,7 @@
 	let routing: AbortController | undefined;
 	let route = $state<LatLon[] | null>(null);
 	let driveSeconds = $state<number | null>(null);
+	let drawn = $state<LatLon[] | null>(null);
 	let routeShown = false;
 	let resultsOpen = $state(true);
 	const selectedPlace = $derived(results.find((place) => place.id === selectedId));
@@ -195,7 +199,7 @@
 	$effect(() => {
 		const instance = coetMap;
 		if (!instance) return;
-		const points = route;
+		const points = drawn;
 		if (!points && !routeShown) return;
 		routeShown = points !== null;
 		instance.setOverlays(points ? [{ id: 'route', type: 'line', data: routeLine(points) }] : []);
@@ -234,15 +238,32 @@
 		});
 	}
 
-	function showRoute(points: LatLon[], seconds: number | null = null) {
-		route = points;
-		driveSeconds = seconds;
-		fitRoute(points);
+	function wait(ms: number) {
+		return new Promise<void>((done) => setTimeout(done, ms));
+	}
+
+	function drawRoute(points: LatLon[], signal: AbortSignal) {
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			drawn = points;
+			return Promise.resolve();
+		}
+		return new Promise<void>((done) => {
+			const began = performance.now();
+			const step = (now: number) => {
+				if (signal.aborted) return done();
+				const t = Math.min(1, (now - began) / ROUTE_DRAW_MS);
+				drawn = partialRoute(points, 1 - (1 - t) ** 3);
+				if (t < 1) requestAnimationFrame(step);
+				else done();
+			};
+			requestAnimationFrame(step);
+		});
 	}
 
 	function clearRoute() {
 		routing?.abort();
 		route = null;
+		drawn = null;
 		driveSeconds = null;
 		selectedId = null;
 	}
@@ -254,12 +275,20 @@
 		routing?.abort();
 		const controller = new AbortController();
 		routing = controller;
-		showRoute(straightRoute(origin, place));
-		fetchRoute(origin, place, controller.signal)
-			.then(({ points, durationSeconds }) => {
-				if (!controller.signal.aborted) showRoute(points, durationSeconds);
-			})
-			.catch(() => undefined);
+		const { signal } = controller;
+		// Frame the trip first and hold back the line so no straight placeholder flashes up.
+		fitRoute(straightRoute(origin, place));
+		void Promise.all([
+			fetchRoute(origin, place, signal).catch(() => null),
+			wait(ROUTE_PAUSE_MS)
+		]).then(async ([found]) => {
+			if (signal.aborted) return;
+			const points = found?.points ?? straightRoute(origin, place);
+			route = points;
+			fitRoute(points);
+			await drawRoute(points, signal);
+			if (!signal.aborted) driveSeconds = found?.durationSeconds ?? null;
+		});
 	}
 
 	function recenter() {
