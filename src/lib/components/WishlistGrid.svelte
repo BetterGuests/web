@@ -126,6 +126,7 @@
 		{#if !busy && wishlists.items.length > 0}
 			<SelectionControls
 				active={selecting}
+				idleLabel="Edit"
 				count={selected.length}
 				total={wishlists.items.length}
 				ontoggle={toggleSelecting}
@@ -155,7 +156,7 @@
 		<ul class="grid">
 			{#each wishlists.items as list (list.id)}
 				{@const cover = coverOf(list)}
-				<li class="card">
+				<li class="card" class:jiggle={selecting}>
 					<a class="list" href={resolve('/saved/[id]', { id: list.id })}>
 						<span class="cover" class:collage={cover.length > 1}>
 							{#if cover.length === 0}
@@ -317,6 +318,29 @@
 		outline-offset: 4px;
 		border-radius: var(--bg-radius-photo);
 		corner-shape: var(--bg-corner);
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.card.jiggle {
+			animation: jiggle 0.26s ease-in-out infinite alternate;
+		}
+		.card.jiggle:nth-child(2n) {
+			animation-duration: 0.3s;
+			animation-direction: alternate-reverse;
+		}
+		.card.jiggle:nth-child(3n) {
+			animation-delay: -0.11s;
+		}
+		.card.jiggle:nth-child(5n) {
+			animation-delay: -0.19s;
+		}
+		@keyframes jiggle {
+			from {
+				rotate: -1.2deg;
+			}
+			to {
+				rotate: 1.2deg;
+			}
+		}
 	}
 	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
 		.cover img {

@@ -8,9 +8,10 @@
 		ontoggle: () => void;
 		onall: () => void;
 		ondelete: () => void;
+		idleLabel?: string;
 	}
 
-	let { active, count, total, ontoggle, onall, ondelete }: Props = $props();
+	let { active, count, total, ontoggle, onall, ondelete, idleLabel = 'Select' }: Props = $props();
 </script>
 
 <div class="controls">
@@ -23,7 +24,7 @@
 		</Button>
 	{/if}
 	<Button variant="secondary" size="sm" aria-pressed={active} onclick={ontoggle}>
-		{active ? 'Done' : 'Select'}
+		{active ? 'Done' : idleLabel}
 	</Button>
 </div>
 
