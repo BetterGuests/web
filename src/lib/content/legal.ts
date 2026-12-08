@@ -14,7 +14,7 @@ const PICKS_UPDATED = 'November 29, 2026';
 const BOOKING_PAYMENT_UPDATED = 'December 3, 2026';
 const HEALTH_DATA_UPDATED = 'November 30, 2026';
 const BIOMETRIC_POLICY_UPDATED = 'December 3, 2026';
-const AI_ASSISTANT_UPDATED = 'December 6, 2026';
+const AI_ASSISTANT_UPDATED = 'December 7, 2026';
 
 export const pages: Readonly<Record<string, LegalPage>> = {
 	privacy: {
