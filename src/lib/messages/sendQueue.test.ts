@@ -82,16 +82,7 @@ void test('keeps a refused message with its reason and moves on to the next', as
 	const kept = queue.entry('a');
 	assert.ok(kept);
 	assert.equal(kept.message.status, 'failed');
-	assert.equal(kept.refused, true);
-});
-
-void test('sends again on request after a failure', async () => {
-	const { queue, sent } = harness([403, 'ok']);
-	queue.add('c', { id: 'a', body: 'a' }, pending('a'));
-	await settle();
-	queue.retry('a');
-	await settle();
-	assert.deepEqual(sent, ['a']);
+	assert.equal(kept.message.failure, 'no');
 });
 
 void test('never sends a message removed while it was waiting', async () => {

@@ -18,14 +18,12 @@
 		anchor: DOMRect;
 		side: 'start' | 'end';
 		mine: boolean;
-		failed: boolean;
 		copyable?: boolean;
 		reacted: readonly string[];
 		onreact: (emoji: string) => void;
 		onreply: () => void;
 		oncopy: () => void;
 		ondelete: () => void;
-		onretry: () => void;
 		onclose: () => void;
 	}
 
@@ -33,14 +31,12 @@
 		anchor,
 		side,
 		mine,
-		failed,
 		copyable = true,
 		reacted,
 		onreact,
 		onreply,
 		oncopy,
 		ondelete,
-		onretry,
 		onclose
 	}: Props = $props();
 
@@ -143,30 +139,28 @@
 		event.preventDefault();
 	}}
 >
-	{#if !failed}
-		<div
-			class="reactions"
-			role="group"
-			aria-label="React"
-			bind:this={reactionsBar}
-			style:left="{reactionsAt.left}px"
-			style:top="{reactionsAt.top}px"
-		>
-			{#each REACTION_EMOJI as emoji, index (emoji)}
-				<button
-					type="button"
-					class="emoji"
-					class:on={reacted.includes(emoji)}
-					style:animation-delay="{index * STAGGER_MS}ms"
-					aria-pressed={reacted.includes(emoji)}
-					aria-label="React with {emoji}"
-					onclick={pick(() => {
-						onreact(emoji);
-					})}>{emoji}</button
-				>
-			{/each}
-		</div>
-	{/if}
+	<div
+		class="reactions"
+		role="group"
+		aria-label="React"
+		bind:this={reactionsBar}
+		style:left="{reactionsAt.left}px"
+		style:top="{reactionsAt.top}px"
+	>
+		{#each REACTION_EMOJI as emoji, index (emoji)}
+			<button
+				type="button"
+				class="emoji"
+				class:on={reacted.includes(emoji)}
+				style:animation-delay="{index * STAGGER_MS}ms"
+				aria-pressed={reacted.includes(emoji)}
+				aria-label="React with {emoji}"
+				onclick={pick(() => {
+					onreact(emoji);
+				})}>{emoji}</button
+			>
+		{/each}
+	</div>
 	<div
 		class="actions"
 		role="menu"
@@ -175,15 +169,9 @@
 		style:left="{actionsAt.left}px"
 		style:top="{actionsAt.top}px"
 	>
-		{#if failed}
-			<button type="button" role="menuitem" onclick={pick(onretry)}>
-				<Icon name="arrow" size={18} /> Try again
-			</button>
-		{:else}
-			<button type="button" role="menuitem" onclick={pick(onreply)}>
-				<Icon name="chat" size={18} /> Reply
-			</button>
-		{/if}
+		<button type="button" role="menuitem" onclick={pick(onreply)}>
+			<Icon name="chat" size={18} /> Reply
+		</button>
 		{#if copyable}
 			<button type="button" role="menuitem" onclick={pick(oncopy)}>
 				<Icon name="copy" size={18} /> Copy text

@@ -1,11 +1,10 @@
 import type { ChatMessage, OutgoingMessage } from '#lib/api/messages.ts';
-import { isRefusedContent, isRetryable, type ThreadMessage } from './thread.ts';
+import { isRetryable, type ThreadMessage } from './thread.ts';
 
 export interface QueuedSend {
 	readonly conversationId: string;
 	readonly outgoing: OutgoingMessage;
 	readonly message: ThreadMessage;
-	readonly refused: boolean;
 }
 
 export type Delivery =
@@ -61,7 +60,6 @@ export function createSendQueue(transport: SendQueueTransport) {
 		const reason = reasonOf(error);
 		entries.set(id, {
 			...entry,
-			refused: isRefusedContent(statusOf(error)),
 			message: { ...entry.message, status: 'failed', failure: reason }
 		});
 		announce(entry.conversationId, { kind: 'failed', id, reason });
@@ -102,15 +100,8 @@ export function createSendQueue(transport: SendQueueTransport) {
 		waiting,
 		entry: (id: string) => entries.get(id),
 		add(conversationId: string, outgoing: OutgoingMessage, message: ThreadMessage) {
-			entries.set(outgoing.id, { conversationId, outgoing, message, refused: false });
+			entries.set(outgoing.id, { conversationId, outgoing, message });
 			void drain(conversationId);
-		},
-		retry(id: string) {
-			const entry = entries.get(id);
-			if (!entry) return;
-			const message = { ...entry.message, status: 'sending' as const, failure: undefined };
-			entries.set(id, { ...entry, message, refused: false });
-			void drain(entry.conversationId);
 		},
 		remove(id: string) {
 			entries.delete(id);

@@ -74,6 +74,8 @@
 	}
 
 	const MAX_BODY = 4000;
+	const UNSENT_LINGER_MS = 700;
+	const UNSENT_NOTICE_MS = 6000;
 	const NEAR_BOTTOM_PX = 120;
 	const LONG_PRESS_MS = 450;
 	const LONG_PRESS_SLOP_PX = 8;
@@ -122,6 +124,8 @@
 	let preparingPhoto = $state(false);
 	let stickersOpen = $state(false);
 	let picker = $state<HTMLInputElement>();
+	let unsentReason = $state('');
+	let unsentTimer: ReturnType<typeof setTimeout> | undefined;
 
 	const rows = new Map<string, HTMLElement>();
 	const bubbles = new Map<string, HTMLElement>();
@@ -326,34 +330,36 @@
 			onactivity();
 			return;
 		}
-		const failed = outbox.entry(delivery.id)?.message;
-		messages = messages.map((message) =>
-			message.id === delivery.id
-				? { ...message, status: failed?.status, failure: delivery.reason }
-				: message
-		);
+		void discardUnsent(delivery.id);
 	}
 
-	function editRefused(outgoing: OutgoingMessage) {
-		outbox.remove(outgoing.id);
-		messages = withoutMessage(messages, outgoing.id);
-		if (draft.trim() || attachment || outgoing.sticker) return;
-		draft = outgoing.body;
+	function handBackDraft({ body, photo, sticker }: OutgoingMessage) {
+		if (draft.trim() || attachment || sticker) return;
+		draft = body;
 		rememberDraft();
-		if (outgoing.photo) attachment = attachmentOf(outgoing.photo);
+		if (photo) attachment = attachmentOf(photo);
 	}
 
-	function retry(id: string) {
+	function showUnsent(reason: string) {
+		clearTimeout(unsentTimer);
+		unsentReason = reason ? `Not sent: ${reason}` : 'Message not sent.';
+		unsentTimer = setTimeout(() => (unsentReason = ''), UNSENT_NOTICE_MS);
+	}
+
+	async function discardUnsent(id: string) {
+		await new Promise((done) => setTimeout(done, UNSENT_LINGER_MS));
 		const queued = outbox.entry(id);
-		if (!queued) return;
-		if (queued.refused) {
-			editRefused(queued.outgoing);
-			return;
+		if (hasEnded() || !queued) return;
+		outbox.remove(id);
+		handBackDraft(queued.outgoing);
+		showUnsent(queued.message.failure ?? '');
+		await vanish(id);
+	}
+
+	function discardLeftovers() {
+		for (const { outgoing, message } of outbox.waiting(conversationId)) {
+			if (message.status === 'failed') void discardUnsent(outgoing.id);
 		}
-		messages = messages.map((message) =>
-			message.id === id ? { ...message, status: 'sending', failure: undefined } : message
-		);
-		outbox.retry(id);
 	}
 
 	function attachmentOf(blob: Blob): Attachment {
@@ -413,6 +419,7 @@
 			status: 'sending'
 		};
 		replyingTo = null;
+		unsentReason = '';
 		const shown = appendLive([pending], arrival);
 		outbox.add(conversationId, outgoing, pending);
 		await shown;
@@ -782,7 +789,7 @@
 		}
 		messages = queuedMessages();
 		const unfollow = outbox.subscribe(conversationId, onDelivery);
-		void load();
+		void load().then(discardLeftovers);
 		const unsubscribe = subscribeRealtime((frame) => {
 			void onFrame(frame.type, frame.data);
 		});
@@ -795,6 +802,7 @@
 			unsubscribe();
 			unfollow();
 			clearTimeout(typingTimer);
+			clearTimeout(unsentTimer);
 			cancelPress();
 			for (const url of photoUrls) URL.revokeObjectURL(url);
 			document.removeEventListener('visibilitychange', onVisible);
@@ -1058,20 +1066,7 @@
 													{message.private ? 'Automatic · Private stay details' : 'Automatic'}
 												</span>
 											{/if}
-											{#if message.status === 'failed'}
-												<button
-													type="button"
-													class="unsent"
-													onclick={() => {
-														retry(message.id);
-													}}
-												>
-													<Icon name="warn" size={14} />
-													{outbox.entry(message.id)?.refused
-														? `Not sent: ${message.failure} · Tap to edit`
-														: 'Not sent. Tap to try again'}
-												</button>
-											{:else if message.status === 'sending'}
+											{#if message.status === 'sending'}
 												<span class="sending">Sending</span>
 											{:else}
 												<time datetime={message.createdAt}>{clockTime(message.createdAt)}</time>
@@ -1127,6 +1122,12 @@
 			{theyAreTyping ? `${conversation.counterpartyName} is typing` : ''}
 		</p>
 		<form class="composer column" onsubmit={send}>
+			{#if unsentReason}
+				<p class="unsent-reason" role="alert">
+					<Icon name="warn" size={14} />
+					{unsentReason}
+				</p>
+			{/if}
 			{#if replyPace}
 				<p class="pace" role="note">
 					<span class="pulse" aria-hidden="true"></span>
@@ -1250,7 +1251,6 @@
 		anchor={menu.anchor}
 		side={isMine(target) ? 'end' : 'start'}
 		mine={isMine(target)}
-		failed={target.status === 'failed'}
 		reacted={target.reactions
 			.filter((reaction) => reaction.role === conversation?.role)
 			.map((reaction) => reaction.emoji)}
@@ -1263,9 +1263,6 @@
 		oncopy={() => void copy(target)}
 		ondelete={() => {
 			void remove(target);
-		}}
-		onretry={() => {
-			retry(target.id);
 		}}
 		copyable={shownText(target) !== ''}
 		onclose={closeMenu}
@@ -1365,6 +1362,22 @@
 		.more-menu button:hover {
 			background: var(--bg-sunken);
 		}
+	}
+	.unsent-reason {
+		display: flex;
+		align-items: center;
+		align-self: center;
+		gap: 6px;
+		width: fit-content;
+		max-width: 100%;
+		margin: 0 auto 8px;
+		padding: 8px 14px;
+		box-sizing: border-box;
+		border-radius: var(--bg-radius-pill);
+		background: color-mix(in srgb, var(--bg-error) 14%, var(--bg-ground));
+		color: var(--bg-error);
+		font-size: 13px;
+		font-weight: 600;
 	}
 	.pace {
 		display: flex;
@@ -1749,21 +1762,6 @@
 		.echo:not(:disabled):hover {
 			opacity: 0.7;
 		}
-	}
-	.unsent {
-		display: flex;
-		align-items: center;
-		gap: 4px;
-		margin-top: 6px;
-		padding: 0;
-		border: 0;
-		background: none;
-		color: inherit;
-		font: inherit;
-		font-size: 12px;
-		font-weight: 600;
-		text-decoration: underline;
-		cursor: pointer;
 	}
 	.chips {
 		position: relative;
