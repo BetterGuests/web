@@ -5,7 +5,9 @@ import type { LatLon } from '#lib/stays/types.ts';
 const TILE_SIZE = 512;
 const ZOOM_STEP = 0.25;
 const MAX_LAT = 85.0511;
+const STACK_GAP_PX = 40;
 export const NEARBY_KM = 250;
+export const STACK_ZOOM = 16;
 
 interface Viewport {
 	width: number;
@@ -47,12 +49,29 @@ export function markerCount(
 	return clusterPoints(inView, radius).length;
 }
 
+export function separates(
+	points: readonly (LatLon & { id: string })[],
+	zoom: number,
+	radius = CLUSTER_RADIUS_PX
+): boolean {
+	const pixels = points.map((point) => ({ ...point, ...worldPixels(point.lat, point.lon, zoom) }));
+	return clusterPoints(pixels, radius).length > 1;
+}
+
+export function stackOffsets(ids: readonly string[]): [string, number][] {
+	const middle = (ids.length - 1) / 2;
+	return [...ids].sort().map((id, index) => [id, (index - middle) * STACK_GAP_PX]);
+}
+
 export function spreadZoom(
 	points: readonly (LatLon & { id: string })[],
 	center: LatLon,
 	viewport: Viewport,
 	{ minZoom, maxZoom, radius }: SpreadOptions
 ): number {
+	if (points.length > 1 && !separates(points, maxZoom, radius)) {
+		return Math.max(minZoom, Math.min(STACK_ZOOM, maxZoom));
+	}
 	let best = minZoom;
 	let bestCount = -1;
 	for (let zoom = minZoom; zoom <= maxZoom; zoom += ZOOM_STEP) {

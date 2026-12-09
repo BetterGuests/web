@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { centroid, markerCount, nearbyPoints, nearestTo, spreadZoom } from './spreadZoom.ts';
+import {
+	STACK_ZOOM,
+	centroid,
+	markerCount,
+	nearbyPoints,
+	nearestTo,
+	separates,
+	spreadZoom,
+	stackOffsets
+} from './spreadZoom.ts';
 
 const view = { width: 1000, height: 700 };
 const bounds = { minZoom: 2, maxZoom: 18 };
@@ -28,6 +37,33 @@ void test('spreadZoom does not zoom past the homes into empty map', () => {
 	const center = { lat: 40.74, lon: -73.97 };
 	const zoom = spreadZoom(homes, center, view, bounds);
 	assert.ok(markerCount(homes, center, zoom, view) >= markerCount(homes, center, 18, view));
+});
+
+const sameBuilding = [
+	{ id: 'a', lat: 25.7617, lon: -80.1918 },
+	{ id: 'b', lat: 25.7617, lon: -80.1918 }
+];
+
+void test('homes that can never split are reached in one zoom', () => {
+	const center = { lat: 25.7617, lon: -80.1918 };
+	assert.equal(separates(sameBuilding, 18), false);
+	assert.equal(spreadZoom(sameBuilding, center, view, { minZoom: 6, maxZoom: 18 }), STACK_ZOOM);
+});
+
+void test('homes that can never split never zoom back out', () => {
+	const center = { lat: 25.7617, lon: -80.1918 };
+	assert.equal(spreadZoom(sameBuilding, center, view, { minZoom: 17, maxZoom: 18 }), 17);
+});
+
+void test('homes that can split are told apart from stacked ones', () => {
+	assert.equal(separates(homes, 18), true);
+});
+
+void test('stackOffsets fans pins evenly around the shared spot', () => {
+	assert.deepEqual(stackOffsets(['b', 'a']), [
+		['a', -20],
+		['b', 20]
+	]);
 });
 
 void test('nearbyPoints, centroid and nearestTo', () => {

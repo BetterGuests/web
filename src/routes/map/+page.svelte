@@ -57,7 +57,10 @@
 		centroid,
 		nearbyPoints,
 		nearestTo,
-		spreadZoom
+		STACK_ZOOM,
+		separates,
+		spreadZoom,
+		stackOffsets
 	} from '#lib/stays/spreadZoom.ts';
 	import { SPIN_MAX_ZOOM, spinGlobe, type GlobeSpin } from '#lib/stays/globeSpin.ts';
 	import { MapTilt } from '#lib/stays/mapTilt.svelte.ts';
@@ -97,6 +100,7 @@
 	const GLOBE_CLICK_KM = 2500;
 	const GLOBE_CLICK_FALLBACK_ZOOM = 5;
 	const MIN_SPREAD_STEP = 0.5;
+	const ZOOM_TOLERANCE = 0.01;
 	const CLUSTER_ZOOM_MS = 700;
 	const CLUSTER_ZOOM_MS_PER_LEVEL = 200;
 	const CLUSTER_ZOOM_MAX_MS = 1800;
@@ -803,6 +807,21 @@
 		}, CLUSTER_FADE_MS);
 	}
 
+	function isStacked(map: COETMap, group: Cluster) {
+		if (map.map.getZoom() < STACK_ZOOM - ZOOM_TOLERANCE) return false;
+		const members = new Set(group.ids);
+		const homes = visiblePoints().filter((point) => members.has(point.id));
+		return !separates(homes, MAP_MAX_ZOOM);
+	}
+
+	function fanOut(stacks: Cluster[]) {
+		const offsets = new Map(stacks.flatMap((group) => stackOffsets(group.ids)));
+		for (const [id, pin] of Object.entries(pins)) {
+			const offset = offsets.get(id);
+			pin.style.translate = offset === undefined ? '' : `0 ${offset}px`;
+		}
+	}
+
 	function recluster() {
 		const map = coetMap;
 		if (!map) return;
@@ -811,7 +830,10 @@
 			...stay.coords,
 			...map.project(stay.coords.lat, stay.coords.lon)
 		}));
-		const groups = clusterPoints(points).filter((group) => group.ids.length > 1);
+		const crowded = clusterPoints(points).filter((group) => group.ids.length > 1);
+		const stacks = crowded.filter((group) => isStacked(map, group));
+		const groups = crowded.filter((group) => !stacks.includes(group));
+		fanOut(stacks);
 		const nextKeys = new Set(groups.map((group) => clusterKey(group.ids)));
 		for (const entry of clusterMarkers) {
 			if (!nextKeys.has(entry.key)) retireCluster(entry);
@@ -2584,6 +2606,7 @@
 		touch-action: manipulation;
 		animation: pin-in 280ms var(--ease-out) calc(var(--pin-i, 0) * 24ms) backwards;
 		transition:
+			translate 180ms var(--ease-out),
 			scale 180ms var(--ease-out),
 			opacity 180ms var(--ease-out),
 			visibility 0s,
