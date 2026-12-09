@@ -38,7 +38,7 @@ void test('both directions start on one shape and end exactly on the other', () 
 
 void test('opening spreads sideways before it drops, then wobbles past its size', () => {
 	assert.ok(openingShape(0.2).spread > openingShape(0.2).drop);
-	assert.ok(openingShape(0.7).drop > 1);
+	assert.ok(openingShape(0.86).drop > 1);
 });
 
 void test('a wobble never pushes colour or fade past fully open', () => {

@@ -1,4 +1,4 @@
-import { readArray, readNumber, readString } from '../api/json.ts';
+import { isRecord, readArray, readNumber, readString } from '../api/json.ts';
 
 export type GuestTier = 'new' | 'good' | 'great' | 'top';
 
@@ -108,4 +108,13 @@ export function givenDiscount(fields: DiscountFields, money: (cents: number) => 
 	const { discountPercent = 0, discountCents = 0 } = fields;
 	if (discountPercent <= 0 || discountCents <= 0) return '';
 	return `${discountPercent}% off, ${money(discountCents)}`;
+}
+
+export function parseGuestDiscounts(body: unknown): Record<string, number> {
+	const raw = isRecord(body) && isRecord(body.discounts) ? body.discounts : {};
+	const percents: Record<string, number> = {};
+	for (const [listingId, percent] of Object.entries(raw)) {
+		if (typeof percent === 'number' && percent > 0) percents[listingId] = percent;
+	}
+	return percents;
 }

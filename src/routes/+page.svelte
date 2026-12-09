@@ -16,6 +16,7 @@
 	import { groupByPlace, type PlaceGroup } from '#lib/stays/placeGroups.ts';
 	import { openHowItWorks } from '#lib/content/howItWorks.svelte.ts';
 	import type { GuideId } from '#lib/content/guides.ts';
+	import { guestDiscountPercent } from '#lib/stays/guestDiscounts.svelte.ts';
 	import { tileFields } from '#lib/stays/stayPricing.ts';
 	import { toggleSavedStay } from '#lib/stays/saveToWishlist.svelte.ts';
 	import { isSaved } from '#lib/stays/wishlists.svelte.ts';
@@ -66,7 +67,7 @@
 		id: stay.id,
 		location: stay.location,
 		title: stay.title,
-		...tileFields(stay)
+		...tileFields(stay, guestDiscountPercent(stay.id))
 	});
 
 	const rowTitle = (group: { title: string }) => group.title;

@@ -13,6 +13,7 @@
 	import Stamp from '#lib/components/Stamp.svelte';
 	import StayFiltersOverlay from '#lib/components/StayFiltersOverlay.svelte';
 	import { DEFAULT_FILTERS, countActiveFilters, matchesFilters } from '#lib/stays/stayFilters.ts';
+	import { guestDiscountPercent } from '#lib/stays/guestDiscounts.svelte.ts';
 	import { tileFields } from '#lib/stays/stayPricing.ts';
 	import { toggleSavedStay } from '#lib/stays/saveToWishlist.svelte.ts';
 	import { isSaved } from '#lib/stays/wishlists.svelte.ts';
@@ -194,7 +195,7 @@
 				{:else}
 					<ul class="listings">
 						{#each shown as stay, index (stay.id)}
-							{@const fields = tileFields(stay)}
+							{@const fields = tileFields(stay, guestDiscountPercent(stay.id))}
 							<li class="listing">
 								<StayTile
 									href={`/stays/${stay.id}`}

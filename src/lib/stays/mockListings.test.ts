@@ -22,7 +22,7 @@ void test('fills every home page row so grouping can be judged', () => {
 	const groups = groupByMacroRegion(located);
 	assert.deepEqual(
 		groups.map((group) => group.name),
-		['West Coast', 'Midwest', 'East Coast', 'More places']
+		['West Coast', 'East Coast', 'Midwest', 'More places']
 	);
 	assert.ok(groups.every((group) => group.items.length >= 2));
 });

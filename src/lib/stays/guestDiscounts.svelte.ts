@@ -1,16 +1,7 @@
 import { api } from '#lib/api/api.ts';
-import { isRecord } from '#lib/api/json.ts';
+import { parseGuestDiscounts } from '#lib/stays/guestDiscount.ts';
 
 const state = $state<{ percents: Record<string, number> }>({ percents: {} });
-
-export function parseGuestDiscounts(body: unknown): Record<string, number> {
-	const raw = isRecord(body) && isRecord(body.discounts) ? body.discounts : {};
-	const percents: Record<string, number> = {};
-	for (const [listingId, percent] of Object.entries(raw)) {
-		if (typeof percent === 'number' && percent > 0) percents[listingId] = percent;
-	}
-	return percents;
-}
 
 export async function loadGuestDiscounts(): Promise<void> {
 	try {

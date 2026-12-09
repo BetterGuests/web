@@ -9,6 +9,7 @@
 	import Modal from '#lib/components/Modal.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
+	import { guestDiscountPercent } from '#lib/stays/guestDiscounts.svelte.ts';
 	import { tileFields } from '#lib/stays/stayPricing.ts';
 	import { wishlistsHref } from '#lib/stays/wishlistRoutes.ts';
 	import { wishlistView, type WishlistStaysPhase } from '#lib/stays/wishlistView.ts';
@@ -208,7 +209,7 @@
 							<StayTile
 								href={`/stays/${stay.id}`}
 								title={stay.title}
-								{...tileFields(stay)}
+								{...tileFields(stay, guestDiscountPercent(stay.id))}
 								favorite
 								onfavoritetoggle={() => {
 									unsave(stay.id);

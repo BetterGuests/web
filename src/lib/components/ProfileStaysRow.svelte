@@ -4,6 +4,7 @@
 	import { StayTile } from '#lib/brand/index.ts';
 	import RowArrows from '#lib/brand/components/RowArrows.svelte';
 	import { toggleSavedStay } from '#lib/stays/saveToWishlist.svelte.ts';
+	import { guestDiscountPercent } from '#lib/stays/guestDiscounts.svelte.ts';
 	import { tileFields } from '#lib/stays/stayPricing.ts';
 	import type { Stay } from '#lib/stays/types.ts';
 	import { isSaved } from '#lib/stays/wishlists.svelte.ts';
@@ -28,7 +29,7 @@
 	</header>
 	<ul class="bg-stay-list bleed" use:dragScroll>
 		{#each stays as stay, index (stay.id)}
-			{@const fields = tileFields(stay)}
+			{@const fields = tileFields(stay, guestDiscountPercent(stay.id))}
 			<li class="bg-stay-item">
 				<StayTile
 					href={`/stays/${stay.id}`}

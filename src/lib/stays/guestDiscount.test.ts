@@ -7,6 +7,7 @@ import {
 	discountsProblem,
 	givenDiscount,
 	parseDiscountTiers,
+	parseGuestDiscounts,
 	tierName
 } from './guestDiscount.ts';
 
@@ -101,4 +102,13 @@ void test('hosts see the discount given', () => {
 	);
 	assert.equal(tierName('top'), 'Top guest');
 	assert.equal(tierName(''), '');
+});
+
+void test('a guest keeps only positive percents by listing id', () => {
+	assert.deepEqual(parseGuestDiscounts({ discounts: { a: 10, b: 0, c: 'x' } }), { a: 10 });
+});
+
+void test('an unexpected guest discount answer holds nothing', () => {
+	assert.deepEqual(parseGuestDiscounts(null), {});
+	assert.deepEqual(parseGuestDiscounts({ discounts: [] }), {});
 });

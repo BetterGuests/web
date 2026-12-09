@@ -18,5 +18,10 @@ void test('the total a guest sees is the nights only', () => {
 	assert.equal(stayCharge(listing(20000), 2), 400);
 	assert.equal(stayCharge(listing(9950), 3), 298.5);
 	assert.equal(stayCharge(listing(20000), 0), 0);
-	assert.equal(tileFields(listing(20000)).price, '$600 for 3 nights');
+	assert.equal(tileFields(listing(20000), 0).price, '$600 for 3 nights');
+});
+
+void test('a tile shows the discount the guest has earned', () => {
+	assert.equal(tileFields(listing(20000), 10).discount, '10% off');
+	assert.equal(tileFields(listing(20000), 0).discount, undefined);
 });
