@@ -35,14 +35,14 @@
 
 	const HOME_ZOOM = 14.5;
 	const HOME_PITCH = 0.55;
-	const MIN_ZOOM = 9;
+	const MIN_ZOOM = 7;
 	const FLY_SECONDS = 1.2;
 	const ROUTE_PAUSE_MS = 700;
 	const ROUTE_DRAW_MS = 1100;
 	const PLACE_ZOOM = 16;
 	const TOOLTIP_CARET_PX = 6;
 	const NARROW_VIEWPORT_PX = 720;
-	const ROUTE_PADDING = { top: 96, right: 56, bottom: 176, left: 56 };
+	const ROUTE_PADDING = { top: 96, right: 56, bottom: 232, left: 56 };
 	const ROUTE_PADDING_NARROW = { top: 128, right: 32, bottom: 200, left: 32 };
 	const QUICK_SEARCHES = [
 		{ label: 'Restaurants', color: '#e8590c', icon: 'restaurant' },
@@ -293,12 +293,12 @@
 			fetchRoute(origin, place, signal).catch(() => null),
 			wait(ROUTE_PAUSE_MS)
 		]).then(async ([found]) => {
-			if (signal.aborted) return;
-			const points = found?.points ?? straightRoute(origin, place);
+			if (signal.aborted || !found) return;
+			const { points } = found;
 			route = points;
 			fitRoute(points);
 			await drawRoute(points, signal);
-			if (!signal.aborted) driveSeconds = found?.durationSeconds ?? null;
+			if (!signal.aborted) driveSeconds = found.durationSeconds;
 		});
 	}
 
@@ -541,7 +541,7 @@
 			<div class="sheet-body" use:smoothHeight>
 				<div class="sheet-track">
 					<form class="query" role="search" onsubmit={submitSearch}>
-						<label class="field" data-theme="light">
+						<label class="field">
 							<Icon name="search" size={18} />
 							<input
 								bind:this={inputEl}
@@ -764,24 +764,6 @@
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-card);
 		color: var(--bg-ink-2);
-	}
-	.field:focus-within {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
-	}
-	@media (prefers-color-scheme: dark) {
-		:global(:root:not([data-theme='light'])) .field {
-			background: var(--bg-card);
-		}
-		:global(:root:not([data-theme='light'])) .field:focus-within {
-			outline-color: #f2ede4;
-		}
-	}
-	:global(:root[data-theme='dark']) .field {
-		background: var(--bg-card);
-	}
-	:global(:root[data-theme='dark']) .field:focus-within {
-		outline-color: #f2ede4;
 	}
 	.field input {
 		flex: 1;
@@ -1291,6 +1273,28 @@
 	}
 
 	@media (min-width: 721px) {
+		.page:not(.embedded) .search {
+			--field-width: min(420px, calc(100% - 420px));
+			right: 0;
+			left: 0;
+			width: auto;
+			transform: none;
+			pointer-events: none;
+		}
+		.page:not(.embedded) .search > :global(*) {
+			pointer-events: auto;
+		}
+		.page:not(.embedded) :is(.query, .results) {
+			width: var(--field-width);
+			margin-inline: auto;
+		}
+		.page:not(.embedded) .quick {
+			padding-inline: calc((100% - var(--field-width)) / 2) 16px;
+			pointer-events: none;
+		}
+		.page:not(.embedded) .chip {
+			pointer-events: auto;
+		}
 		.page.embedded .search-pill {
 			position: absolute;
 			left: 50%;
