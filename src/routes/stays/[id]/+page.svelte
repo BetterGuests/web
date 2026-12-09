@@ -146,6 +146,7 @@
 	}
 
 	let bedroomRow = $state<HTMLElement>();
+	let bedroomsBefore = $state(false);
 	let bedroomsMore = $state(false);
 
 	function bedroomPhotoIndex(alts: string[], number: number): number {
@@ -154,13 +155,14 @@
 		return number === 1 ? alts.findIndex((alt) => /bedroom/i.test(alt)) : -1;
 	}
 
-	function updateBedroomsMore() {
+	function updateBedroomEdges() {
 		if (!bedroomRow) return;
+		bedroomsBefore = bedroomRow.scrollLeft > 4;
 		bedroomsMore = bedroomRow.scrollLeft + bedroomRow.clientWidth < bedroomRow.scrollWidth - 4;
 	}
 
-	function scrollBedrooms() {
-		bedroomRow?.scrollBy({ left: BEDROOM_STEP_PX, behavior: 'smooth' });
+	function scrollBedrooms(direction: 1 | -1) {
+		bedroomRow?.scrollBy({ left: direction * BEDROOM_STEP_PX, behavior: 'smooth' });
 	}
 
 	function openBedroom(photoIndex: number) {
@@ -170,8 +172,8 @@
 
 	$effect(() => {
 		if (!bedroomRow) return;
-		updateBedroomsMore();
-		const observer = new ResizeObserver(updateBedroomsMore);
+		updateBedroomEdges();
+		const observer = new ResizeObserver(updateBedroomEdges);
 		observer.observe(bedroomRow);
 		return () => {
 			observer.disconnect();
@@ -651,7 +653,7 @@
 							class="bedrooms"
 							bind:this={bedroomRow}
 							use:dragScroll
-							onscroll={updateBedroomsMore}
+							onscroll={updateBedroomEdges}
 						>
 							{#each bedroomCards as room (room.name)}
 								<li class="bedroom-item">
@@ -669,12 +671,28 @@
 								</li>
 							{/each}
 						</ul>
-						{#if bedroomsMore}
+						{#if bedroomsBefore}
+							<div class="bedrooms-fade start" aria-hidden="true"></div>
 							<button
 								type="button"
-								class="bedrooms-next"
+								class="bedrooms-arrow start"
+								aria-label="Previous bedrooms"
+								onclick={() => {
+									scrollBedrooms(-1);
+								}}
+							>
+								<Icon name="chevron" size={18} />
+							</button>
+						{/if}
+						{#if bedroomsMore}
+							<div class="bedrooms-fade end" aria-hidden="true"></div>
+							<button
+								type="button"
+								class="bedrooms-arrow end"
 								aria-label="Next bedrooms"
-								onclick={scrollBedrooms}
+								onclick={() => {
+									scrollBedrooms(1);
+								}}
 							>
 								<Icon name="chevron" size={18} />
 							</button>
@@ -1291,12 +1309,12 @@
 
 	.bedrooms-frame {
 		position: relative;
+		--shadow-room: 40px;
+		--shadow-side: min(var(--shadow-room), var(--bg-page-x));
 	}
 	.bedrooms {
 		display: flex;
 		gap: 12px;
-		--shadow-room: 40px;
-		--shadow-side: min(var(--shadow-room), var(--bg-page-x));
 		margin: calc(-1 * var(--shadow-room)) calc(-1 * var(--shadow-side));
 		padding: var(--shadow-room) var(--shadow-side);
 		scroll-padding-inline: var(--shadow-side);
@@ -1352,12 +1370,38 @@
 			translate: 0 -2px;
 		}
 	}
-	.bedrooms-next {
+	.bedrooms-fade {
+		position: absolute;
+		top: -12px;
+		bottom: -12px;
+		z-index: 1;
+		width: calc(var(--shadow-side) + 64px);
+		background: linear-gradient(var(--fade-to), var(--bg-ground), transparent);
+		-webkit-backdrop-filter: blur(6px);
+		backdrop-filter: blur(6px);
+		-webkit-mask-image:
+			linear-gradient(var(--fade-to), #000 25%, transparent),
+			linear-gradient(transparent, #000 12px calc(100% - 12px), transparent);
+		mask-image:
+			linear-gradient(var(--fade-to), #000 25%, transparent),
+			linear-gradient(transparent, #000 12px calc(100% - 12px), transparent);
+		-webkit-mask-composite: source-in;
+		mask-composite: intersect;
+		pointer-events: none;
+	}
+	.bedrooms-fade.start {
+		--fade-to: to right;
+		left: calc(-1 * var(--shadow-side));
+	}
+	.bedrooms-fade.end {
+		--fade-to: to left;
+		right: calc(-1 * var(--shadow-side));
+	}
+	.bedrooms-arrow {
 		position: absolute;
 		top: 50%;
-		right: 0;
-		z-index: 1;
-		display: flex;
+		z-index: 2;
+		display: none;
 		align-items: center;
 		justify-content: center;
 		width: 44px;
@@ -1372,10 +1416,24 @@
 		translate: 0 -50%;
 		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
 	}
-	.bedrooms-next:hover {
+	.bedrooms-arrow.start {
+		left: 0;
+	}
+	.bedrooms-arrow.start :global(svg) {
+		rotate: 180deg;
+	}
+	.bedrooms-arrow.end {
+		right: 0;
+	}
+	@media (hover: hover) and (pointer: fine) {
+		.bedrooms-arrow {
+			display: flex;
+		}
+	}
+	.bedrooms-arrow:hover {
 		background: var(--bg-sunken);
 	}
-	.bedrooms-next:focus-visible {
+	.bedrooms-arrow:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 3px;
 	}
