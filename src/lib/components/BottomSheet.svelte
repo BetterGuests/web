@@ -14,6 +14,7 @@
 		tops?: Record<SheetStage, number>;
 		label: string;
 		title: string;
+		largeTitle?: boolean;
 		fullTop: number;
 		bottomInset?: number;
 		peekHeight?: number;
@@ -27,6 +28,7 @@
 		tops = $bindable(),
 		label,
 		title,
+		largeTitle = false,
 		fullTop,
 		bottomInset = 0,
 		peekHeight = 84,
@@ -161,7 +163,7 @@
 >
 	<div class="head">
 		<span class="grab" aria-hidden="true"></span>
-		<span class="title" aria-live="polite">{title}</span>
+		<span class="title" class:large={largeTitle} aria-live="polite">{title}</span>
 		<button
 			type="button"
 			class="head-action"
@@ -230,6 +232,10 @@
 		font-size: 15px;
 		font-weight: 600;
 		line-height: 1.2;
+	}
+	.title.large {
+		font-size: 28px;
+		letter-spacing: -0.02em;
 	}
 	.head-action {
 		position: absolute;
