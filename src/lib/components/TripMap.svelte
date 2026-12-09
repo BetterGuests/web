@@ -4,7 +4,6 @@
 	import { untrack } from 'svelte';
 	import { Skeleton } from '#lib/brand/index.ts';
 	import BaseMap from '#lib/components/BaseMap.svelte';
-	import Icon from '#lib/components/Icon.svelte';
 	import { zoomForVisibleGlobeRadius } from '#lib/stays/globeGlow.ts';
 	import { SPIN_MAX_ZOOM, spinGlobe, type GlobeSpin } from '#lib/stays/globeSpin.ts';
 	import { MAP_MIN_ZOOM } from '#lib/stays/mapZoom.ts';
@@ -182,10 +181,6 @@
 		if (!map) return;
 		for (const spot of spots) pins[spot.id]?.classList.toggle('focused', spot.id === focused);
 	});
-
-	function zoom(step: number) {
-		map?.zoomBy(step);
-	}
 </script>
 
 <div class="map" class:bleed>
@@ -197,38 +192,6 @@
 	{/if}
 	{#if failed}
 		<p class="note">The map could not load.</p>
-	{:else if map}
-		<div class="controls">
-			<div class="zoom">
-				<button
-					type="button"
-					aria-label="Zoom in"
-					onclick={() => {
-						zoom(1);
-					}}
-				>
-					<Icon name="plus" size={18} />
-				</button>
-				<button
-					type="button"
-					aria-label="Zoom out"
-					onclick={() => {
-						zoom(-1);
-					}}
-				>
-					<span class="minus" aria-hidden="true"></span>
-				</button>
-			</div>
-			<button
-				type="button"
-				class="solo"
-				aria-label="Show all trips"
-				disabled={spots.length === 0}
-				onclick={showAll}
-			>
-				<Icon name="locate" size={18} />
-			</button>
-		</div>
 	{/if}
 </div>
 
@@ -267,59 +230,6 @@
 		border: 1px solid var(--bg-hairline);
 		font-size: 13px;
 		translate: -50% 0;
-	}
-	.controls {
-		position: absolute;
-		top: 16px;
-		right: 16px;
-		z-index: 1;
-		display: flex;
-		flex-direction: column;
-		gap: 12px;
-	}
-	.zoom {
-		display: flex;
-		flex-direction: column;
-		overflow: hidden;
-		border-radius: var(--bg-radius-pill);
-		border: 1px solid var(--bg-hairline);
-		background: var(--bg-card);
-	}
-	.zoom button + button {
-		border-top: 1px solid var(--bg-hairline);
-	}
-	button {
-		display: grid;
-		place-items: center;
-		width: 44px;
-		height: 44px;
-		padding: 0;
-		border: 0;
-		background: var(--bg-card);
-		color: var(--bg-ink);
-		cursor: pointer;
-		transition: background 150ms ease-out;
-	}
-	button:hover {
-		background: var(--bg-sunken);
-	}
-	button:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: -2px;
-	}
-	button:disabled {
-		color: var(--bg-ink-2);
-		cursor: default;
-	}
-	.solo {
-		border: 1px solid var(--bg-hairline);
-		border-radius: 50%;
-	}
-	.minus {
-		width: 14px;
-		height: 2px;
-		border-radius: 1px;
-		background: currentColor;
 	}
 	.map :global(.trip-pin) {
 		display: flex;

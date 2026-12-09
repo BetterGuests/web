@@ -57,11 +57,6 @@
 	let focusedTrip = $state<string | null>(null);
 	const dockClearance = $derived(phone.current ? DOCK_CLEARANCE : 0);
 	const mapInsetBottom = $derived(narrow.current ? barHeight : 0);
-	const sheetTitle = $derived.by(() => {
-		if (phase !== 'ready') return 'Trips';
-		const count = shownTrips.length;
-		return `${count} ${count === 1 ? 'trip' : 'trips'}`;
-	});
 
 	function focusTrip(tripId: string | null) {
 		focusedTrip = tripId;
@@ -188,7 +183,8 @@
 			<BottomSheet
 				bind:stage={sheetStage}
 				label="Trips"
-				title={sheetTitle}
+				title="Trips"
+				largeTitle
 				fullTop={barHeight + SHEET_TOP_GAP}
 				bottomInset={dockClearance}
 				peekHeight={PEEK_HEIGHT}

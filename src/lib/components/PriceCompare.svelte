@@ -137,7 +137,7 @@
 		<div class="compare-body" class:staged style:--pull={pull}>
 			<div class="compare-col ours">
 				<div class="ours-content">
-					<Logo linked={false} size={18} />
+					<Logo linked={false} />
 					<span class="compare-price">{formatUsd(charge)}</span>
 					<span class="compare-pill best">Best price</span>
 				</div>
@@ -150,7 +150,7 @@
 				rel="noopener noreferrer"
 				aria-label="View this stay on Airbnb, {formatUsd(airbnbTotal)}"
 			>
-				<AirbnbLogo size={22} />
+				<AirbnbLogo />
 				<span class="compare-price">{formatUsd(airbnbTotal)}</span>
 				<span class="compare-pill more">{formatUsd(extra)} more</span>
 			</a>
@@ -246,6 +246,7 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		height: fit-content;
+		container-type: inline-size;
 	}
 	.compare-col,
 	.ours-content {
@@ -258,31 +259,39 @@
 		box-sizing: border-box;
 		min-width: 0;
 		padding: 16px 8px;
-		container-type: inline-size;
 	}
 	.compare-col.ours {
 		padding: 0;
 		overflow: hidden;
-		container-type: normal;
 	}
 	.ours-content {
 		width: 100%;
 		padding: 16px 8px;
-		container-type: inline-size;
 	}
 	.compare-col + .compare-col {
 		border-left: 1px solid var(--bg-hairline);
 	}
-	.ours :global(.brand) {
+	.compare-col :global(:is(.brand, .airbnb-logo)) {
+		--compare-logo: min(19px, 5cqi);
 		gap: 6px;
+		height: calc(var(--compare-logo) * 1.15);
 		max-width: 100%;
 	}
-	.ours :global(.brand .wordmark) {
-		font-size: min(18px, 11.5cqi);
+	.compare-col :global(:is(.brand, .airbnb-logo) .wordmark) {
+		font-size: var(--compare-logo);
+		line-height: 1;
 		white-space: nowrap;
 	}
+	.compare-col :global(:is(.brand, .airbnb-logo) svg) {
+		flex-shrink: 0;
+		width: calc(var(--compare-logo) * 1.15);
+		height: calc(var(--compare-logo) * 1.15);
+	}
+	.compare-col :global(.airbnb-logo svg) {
+		width: calc(var(--compare-logo) * 1.07);
+		height: calc(var(--compare-logo) * 1.07);
+	}
 	.staged {
-		container-type: inline-size;
 		grid-template-columns: calc(var(--pull) * 50%) minmax(0, 1fr);
 	}
 	.staged .ours {
