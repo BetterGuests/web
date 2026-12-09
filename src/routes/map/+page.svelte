@@ -1713,6 +1713,17 @@
 </div>
 
 <style>
+	/* Not inherited: these change on every pointer move while the tray is dragged, and
+	   inheriting them would restyle every result card under the tray each time. */
+	@property --tray-offset {
+		syntax: '*';
+		inherits: false;
+	}
+	@property --tray-top {
+		syntax: '*';
+		inherits: false;
+	}
+
 	:global(body) {
 		margin: 0;
 		background: var(--bg-ground);
@@ -2461,9 +2472,11 @@
 			top: var(--tray-full-top);
 			translate: 0 calc(var(--tray-offset) - env(safe-area-inset-bottom));
 		}
+		.page .tray.open {
+			will-change: translate;
+		}
 		.page .tray.open.dragging {
 			transition: none;
-			will-change: translate;
 		}
 		.page.card-open .tray.open.peek:not(.dragging) {
 			translate: 0 calc(var(--tray-offset) + 100%);

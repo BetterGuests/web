@@ -107,6 +107,11 @@
 </div>
 
 <style>
+	@property --drag {
+		syntax: '*';
+		inherits: false;
+	}
+
 	.pin-card {
 		position: fixed;
 		right: 12px;
