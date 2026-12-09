@@ -45,7 +45,7 @@
 		</span>
 		<div class="row-wrap">
 			<div class="row bg-squircle">
-				<span class="art"><Icon name="checkin" size={26} /></span>
+				<span class="art"><img src="/icons/door-open.webp" alt="" /></span>
 				<span class="text">
 					<strong>Check-in</strong>
 					<span>After {checkInTime}</span>
@@ -67,7 +67,7 @@
 					aria-controls="checkout-details"
 					onclick={() => (open = !open)}
 				>
-					<span class="art"><Icon name="checkout" size={26} /></span>
+					<span class="art"><img src="/icons/door-closed.webp" alt="" /></span>
 					<span class="text">
 						<strong>Checkout</strong>
 						<span>Before {checkOutTime}</span>
@@ -202,6 +202,11 @@
 		corner-shape: var(--bg-corner);
 		background: var(--bg-sunken);
 		color: var(--bg-ink);
+	}
+	.art img {
+		width: 56px;
+		height: 56px;
+		object-fit: contain;
 	}
 	.text {
 		display: flex;

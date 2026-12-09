@@ -17,6 +17,7 @@
 
 	function goBack() {
 		if (window.history.length > 1) window.history.back();
+		else if (booking?.status === 'cancelled') void goto(resolve('/trips'));
 		else void goto(resolve('/trips/[id]', { id: page.params.id ?? '' }));
 	}
 </script>

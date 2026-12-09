@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { Button, Skeleton } from '#lib/brand/index.ts';
@@ -110,6 +111,12 @@
 
 	$effect(() => {
 		if (page.params.id) closeSearch();
+	});
+
+	$effect(() => {
+		if (narrow.current && booking?.status === 'cancelled') {
+			void goto(resolve('/trips/[id]/reservation', { id: booking.id }), { replace: true });
+		}
 	});
 </script>
 
