@@ -177,6 +177,13 @@
 </section>
 
 <style>
+	/* Not inherited: dragging rewrites this on every pointer move, and an inherited
+	   custom property would restyle the whole list inside the sheet each time. */
+	@property --sheet-offset {
+		syntax: '*';
+		inherits: false;
+	}
+
 	.sheet {
 		position: fixed;
 		top: var(--sheet-full);
@@ -191,8 +198,6 @@
 		box-shadow: var(--bg-shadow-floating);
 		translate: 0 var(--sheet-offset);
 		transition: translate 320ms var(--bg-card-ease);
-	}
-	.sheet.dragging {
 		will-change: translate;
 	}
 	.sheet.dragging,
