@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, tick, untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
+	import { fade } from 'svelte/transition';
 	import type { COETMap } from '@coet/map';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -9,6 +10,7 @@
 	import googleMapsIcon from '#lib/assets/google-maps.png';
 	import Icon from '#lib/components/Icon.svelte';
 	import { debounce } from '#lib/ui/debounce.ts';
+	import { motionMs, smoothHeight } from '#lib/ui/motion.ts';
 	import { watchKeyboardInset } from '#lib/ui/keyboardInset.ts';
 	import { LOCATION_SECTION, useListingReturn } from '#lib/stays/listingReturn.ts';
 	import { MAP_MAX_ZOOM, MAP_TRACKPAD_ZOOM_RATE, MAP_WHEEL_ZOOM_RATE } from '#lib/stays/mapZoom.ts';
@@ -495,7 +497,12 @@
 			</a>
 		{/if}
 		{#if embedded && !open}
-			<button type="button" class="back control search-pill" onclick={openSearch}>
+			<button
+				type="button"
+				class="back control search-pill"
+				transition:fade={{ duration: motionMs(140) }}
+				onclick={openSearch}
+			>
 				<Icon name="search" size={16} />
 				Search
 			</button>
@@ -531,86 +538,90 @@
 		</div>
 	{:else}
 		<div class="search" class:sheeted class:open>
-			<form class="query" role="search" onsubmit={submitSearch}>
-				<label class="field" data-theme="light">
-					<Icon name="search" size={18} />
-					<input
-						bind:this={inputEl}
-						type="search"
-						placeholder="Search nearby"
-						autocomplete="off"
-						autocapitalize="off"
-						enterkeyhint="search"
-						spellcheck="true"
-						aria-controls={listShown ? 'nearby-results' : undefined}
-						bind:value={text}
-						oninput={onSearchInput}
-						onfocus={startSearch}
-						onkeydown={onSearchKey}
-					/>
-					{#if text}
-						<button type="button" class="clear" aria-label="Clear search" onclick={clearSearch}>
-							<Icon name="close" size={14} />
-						</button>
-					{/if}
-				</label>
-				{#if typing || (docked && open)}
-					<button type="button" class="cancel" onclick={cancelSearch}>Cancel</button>
-				{/if}
-			</form>
+			<div class="sheet-body" use:smoothHeight>
+				<div class="sheet-track">
+					<form class="query" role="search" onsubmit={submitSearch}>
+						<label class="field" data-theme="light">
+							<Icon name="search" size={18} />
+							<input
+								bind:this={inputEl}
+								type="search"
+								placeholder="Search nearby"
+								autocomplete="off"
+								autocapitalize="off"
+								enterkeyhint="search"
+								spellcheck="true"
+								aria-controls={listShown ? 'nearby-results' : undefined}
+								bind:value={text}
+								oninput={onSearchInput}
+								onfocus={startSearch}
+								onkeydown={onSearchKey}
+							/>
+							{#if text}
+								<button type="button" class="clear" aria-label="Clear search" onclick={clearSearch}>
+									<Icon name="close" size={14} />
+								</button>
+							{/if}
+						</label>
+						{#if typing || (docked && open)}
+							<button type="button" class="cancel" onclick={cancelSearch}>Cancel</button>
+						{/if}
+					</form>
 
-			{#if !listShown && !(docked && selectedPlace)}
-				<div class="quick" role="group" aria-label="Quick searches">
-					{#each QUICK_SEARCHES as { label, icon, color } (label)}
-						<button
-							type="button"
-							class="chip"
-							onclick={() => {
-								quickSearch(label);
-							}}
-						>
-							<span class="chip-icon" style:color><Icon name={icon} size={20} /></span>
-							{label}
-						</button>
-					{/each}
-				</div>
-			{/if}
-
-			{#if listShown}
-				<ul id="nearby-results" class="results" aria-busy={status === 'loading'}>
-					{#if status === 'loading' || (status === 'idle' && text.trim() !== query)}
-						{#each [1, 2, 3] as n (n)}
-							<li class="skeleton-row" aria-hidden="true">
-								<span class="skeleton-line w1"></span>
-								<span class="skeleton-line w2"></span>
-							</li>
-						{/each}
-					{:else if status === 'error'}
-						<li class="note">Search unavailable. Try again.</li>
-					{:else if results.length === 0}
-						<li class="note">No results</li>
-					{:else}
-						{#each results as place (place.id)}
-							<li>
+					{#if !listShown && !(docked && selectedPlace)}
+						<div class="quick" role="group" aria-label="Quick searches">
+							{#each QUICK_SEARCHES as { label, icon, color } (label)}
 								<button
 									type="button"
-									class="result"
-									class:selected={place.id === selectedId}
+									class="chip"
 									onclick={() => {
-										choose(place);
+										quickSearch(label);
 									}}
 								>
-									<span class="result-text">
-										<span class="result-name">{place.name}</span>
-										{#if place.detail}<span class="result-detail">{place.detail}</span>{/if}
-									</span>
-									<span class="result-distance">{formatMiles(place.distanceKm)}</span>
+									<span class="chip-icon" style:color><Icon name={icon} size={20} /></span>
+									{label}
 								</button>
-							</li>
-						{/each}
+							{/each}
+						</div>
 					{/if}
-				</ul>
-			{/if}
+
+					{#if listShown}
+						<ul id="nearby-results" class="results" aria-busy={status === 'loading'}>
+							{#if status === 'loading' || (status === 'idle' && text.trim() !== query)}
+								{#each [1, 2, 3] as n (n)}
+									<li class="skeleton-row" aria-hidden="true">
+										<span class="skeleton-line w1"></span>
+										<span class="skeleton-line w2"></span>
+									</li>
+								{/each}
+							{:else if status === 'error'}
+								<li class="note">Search unavailable. Try again.</li>
+							{:else if results.length === 0}
+								<li class="note">No results</li>
+							{:else}
+								{#each results as place (place.id)}
+									<li>
+										<button
+											type="button"
+											class="result"
+											class:selected={place.id === selectedId}
+											onclick={() => {
+												choose(place);
+											}}
+										>
+											<span class="result-text">
+												<span class="result-name">{place.name}</span>
+												{#if place.detail}<span class="result-detail">{place.detail}</span>{/if}
+											</span>
+											<span class="result-distance">{formatMiles(place.distanceKm)}</span>
+										</button>
+									</li>
+								{/each}
+							{/if}
+						</ul>
+					{/if}
+				</div>
+			</div>
 		</div>
 	{/if}
 
@@ -732,6 +743,10 @@
 		z-index: 2;
 		width: min(420px, calc(100% - 420px));
 		transform: translateX(-50%);
+	}
+	.sheet-body,
+	.sheet-track {
+		display: contents;
 	}
 	.query {
 		display: flex;
@@ -1288,23 +1303,50 @@
 			bottom: 12px;
 			left: 12px;
 			width: auto;
+			padding: 0;
+			border-radius: var(--bg-radius-card);
+			corner-shape: var(--bg-corner);
+			background-color: transparent;
+			box-shadow: 0 0 0 transparent;
 			transform: none;
 			pointer-events: none;
+			transition:
+				padding var(--motion-slow) var(--ease-out),
+				background-color var(--motion-slow) var(--ease-out),
+				box-shadow var(--motion-slow) var(--ease-out);
 		}
-		.page.embedded .search > :global(*) {
+		.page.embedded .sheet-body {
+			display: flex;
+			flex-direction: column;
+			justify-content: flex-end;
+			margin: 0 -12px;
+			transition: height var(--motion-slow) var(--ease-out);
+		}
+		.page.embedded .sheet-track {
+			display: flow-root;
+			flex-shrink: 0;
+			padding: 0 12px;
+		}
+		.page.embedded :is(.query, .quick, .results) {
 			pointer-events: auto;
+		}
+		.page.embedded .search.open :is(.query, .results) {
+			animation: sheet-content-in var(--motion-slow) var(--ease-out) backwards;
 		}
 		.page.embedded .search:not(.open) .query {
 			display: none;
 		}
 		.page.embedded .search.open {
 			padding: 12px;
-			border-radius: var(--bg-radius-card);
-			corner-shape: var(--bg-corner);
-			background: var(--bg-card);
+			background-color: var(--bg-card);
 			box-shadow: var(--bg-shadow-raised);
 			pointer-events: auto;
-			animation: sheet-up 280ms var(--ease-out) backwards;
+		}
+		.page.embedded .field {
+			transition: background-color var(--motion-slow) var(--ease-out);
+		}
+		.page.embedded .place-card {
+			animation: card-in var(--motion-slow) var(--ease-out) backwards;
 		}
 		.page.embedded .search.open .field,
 		.page.embedded .search.open .chip {
@@ -1315,8 +1357,8 @@
 		}
 		.page.embedded .quick {
 			gap: 6px;
-			margin-top: 0;
-			padding: 2px;
+			margin: 0 -12px;
+			padding: 2px 12px;
 		}
 		.page.embedded .search.open .quick {
 			margin-top: 8px;
@@ -1335,14 +1377,22 @@
 		.page.embedded :global(.maplibregl-ctrl-bottom-left) {
 			bottom: 56px;
 		}
-		@keyframes sheet-up {
+		@keyframes sheet-content-in {
 			from {
 				opacity: 0;
-				translate: 0 24px;
+			}
+		}
+		@keyframes card-in {
+			from {
+				opacity: 0;
+				translate: 0 var(--motion-slide);
 			}
 		}
 		@media (prefers-reduced-motion: reduce) {
-			.page.embedded .search.open {
+			.page.embedded :is(.search, .sheet-body, .field) {
+				transition: none;
+			}
+			.page.embedded :is(.query, .quick, .results, .place-card) {
 				animation: none;
 			}
 		}
