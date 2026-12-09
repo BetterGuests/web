@@ -175,7 +175,7 @@
 		display: flex;
 		flex-direction: column;
 		overflow: hidden;
-		border: 1.5px solid var(--bg-accent);
+		border: 1px solid var(--bg-hairline);
 		border-radius: var(--bg-radius-card);
 		corner-shape: var(--bg-corner);
 	}
@@ -203,7 +203,7 @@
 		flex-shrink: 0;
 		margin: 0;
 		padding: 12px 16px;
-		border-bottom: 1.5px solid var(--bg-accent);
+		border-bottom: 1px solid var(--bg-hairline);
 		background: transparent;
 		color: var(--bg-ink);
 		font-size: 15px;
