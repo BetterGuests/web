@@ -562,7 +562,7 @@
 	}
 	.bar {
 		display: grid;
-		grid-template-columns: 1fr auto 1fr;
+		grid-template-columns: 1fr auto;
 		align-items: center;
 		gap: 12px;
 	}
@@ -737,7 +737,6 @@
 		}
 		.bar {
 			gap: 20px 8px;
-			grid-template-columns: 1fr auto;
 			grid-template-areas: 'left right';
 		}
 		.bar-left {
