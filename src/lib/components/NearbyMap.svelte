@@ -1165,7 +1165,7 @@
 		font-size: 13px;
 	}
 	.place-links {
-		display: grid;
+		display: flex;
 		grid-template-columns: 1fr;
 		gap: 8px;
 	}

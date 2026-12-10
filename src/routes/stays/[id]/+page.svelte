@@ -771,7 +771,6 @@
 
 				<section id="location" class="block" aria-labelledby="where-title">
 					<h2 id="where-title" class="serif">Where you’ll be</h2>
-					<p class="lead">{stay.location}</p>
 					{#key stay.id}
 						<NearbyMap {stay} embedded />
 					{/key}
