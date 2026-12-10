@@ -6,7 +6,7 @@
 	import { Avatar } from '#lib/brand/index.ts';
 	import { adminState, refreshAdmin } from '#lib/auth/adminState.svelte.ts';
 	import { hostState, refreshHosting } from '#lib/stays/hostState.svelte.ts';
-	import { mainNav, NAV, navAlerts, type NavItem } from '#lib/content/navigation.ts';
+	import { mainNav, NAV, navAlerts, NOTIFICATIONS_ITEM, type NavItem } from '#lib/content/navigation.ts';
 	import { notificationState } from '#lib/notifications/notificationState.svelte.ts';
 	import NotificationBadge from '#lib/components/NotificationBadge.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -15,7 +15,7 @@
 	import { popIn, popOut } from '#lib/ui/motion.ts';
 	import {
 		isInsideNotifications,
-		openNotificationsInstead
+		openNotificationsFrom
 	} from '#lib/ui/notificationsOverlay.svelte.ts';
 	import { openSettings } from '#lib/ui/settingsOverlay.svelte.ts';
 	import { initTheme } from '#lib/ui/theme.svelte.ts';
@@ -178,20 +178,20 @@
 					{@render destination(NAV.boost)}
 				{/if}
 				<div class="section" role="group" aria-label="Account">
-					<a
+					<button
 						class="item"
+						type="button"
 						role="menuitem"
 						tabindex="-1"
-						href={NAV.notifications.href}
 						onclick={(event) => {
-							openNotificationsInstead(event);
-							if (!event.defaultPrevented) closeMenu();
+							openNotificationsFrom(event);
+							closeMenu();
 						}}
 					>
-						<span class="label">{NAV.notifications.label}</span>
+						<span class="label">{NOTIFICATIONS_ITEM.label}</span>
 						<NotificationBadge count={alerts.notifications ?? 0} />
-						<Icon name={NAV.notifications.icon} size={18} />
-					</a>
+						<Icon name={NOTIFICATIONS_ITEM.icon} size={18} />
+					</button>
 					<button
 						class="item"
 						type="button"

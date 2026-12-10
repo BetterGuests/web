@@ -64,14 +64,6 @@ export function fadeSteps(kind: SheetKind): SheetStep[] {
 	];
 }
 
-export function originSteps(kind: SheetKind, origin: Keyframe): SheetStep[] {
-	const covering = { translate: '0 0', clipPath: 'inset(0px 0px round 0px)', opacity: 1 };
-	const collapsed = { ...origin, opacity: 0 };
-	return kind === 'rise'
-		? [{ layer: 'new', keyframes: [collapsed, covering], duration: OPEN_MS, easing: OPEN_EASING }]
-		: [{ layer: 'old', keyframes: [covering, collapsed], duration: CLOSE_MS, easing: OPEN_EASING }];
-}
-
 export function sheetSteps(kind: SheetKind, radius: number): SheetStep[] {
 	const underlay = (from: number, to: number) => ({
 		layer: 'old' as const,

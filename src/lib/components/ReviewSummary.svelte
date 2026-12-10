@@ -3,7 +3,11 @@
 	import { summaryLabel, summaryUpdated, type SummarySource } from '#lib/api/reviewSummary.ts';
 	import type { ReviewSummary } from '#lib/trips/types.ts';
 
-	let { source, id }: { source: SummarySource; id: string } = $props();
+	let {
+		source,
+		id,
+		settled = $bindable(false)
+	}: { source: SummarySource; id: string; settled?: boolean } = $props();
 
 	let found = $state<ReviewSummary | null>(null);
 	const updated = $derived(summaryUpdated(found?.updatedAt));
@@ -18,12 +22,16 @@
 		const wantedSource = source;
 		const wantedId = id;
 		found = null;
+		settled = false;
 		fetchSummary(wantedSource, wantedId)
 			.then((summary) => {
 				if (wantedSource === source && wantedId === id) found = summary;
 			})
 			.catch(() => {
 				found = null;
+			})
+			.finally(() => {
+				if (wantedSource === source && wantedId === id) settled = true;
 			});
 	});
 </script>

@@ -9,12 +9,6 @@ export const NAV = {
 	messages: { key: 'messages', label: 'Messages', href: resolve('/messages'), icon: 'chat' },
 	wishlists: { key: 'wishlists', label: 'Wishlists', href: wishlistsHref(), icon: 'bookmark' },
 	profile: { key: 'profile', label: 'Profile', href: resolve('/account'), icon: 'profile' },
-	notifications: {
-		key: 'notifications',
-		label: 'Notifications',
-		href: resolve('/notifications'),
-		icon: 'bell'
-	},
 	listings: {
 		key: 'listings',
 		label: 'Your listings',
@@ -27,9 +21,15 @@ export const NAV = {
 	admin: { key: 'admin', label: 'Admin', href: resolve('/admin'), icon: 'shield' }
 } as const;
 
-export type NavKey = keyof typeof NAV;
+export const NOTIFICATIONS_ITEM = {
+	key: 'notifications',
+	label: 'Notifications',
+	icon: 'bell'
+} as const;
 
-export type NavItem = (typeof NAV)[NavKey];
+export type NavKey = keyof typeof NAV | typeof NOTIFICATIONS_ITEM.key;
+
+export type NavItem = (typeof NAV)[keyof typeof NAV];
 
 export function mainNav(): NavItem[] {
 	return [NAV.trips, NAV.messages, NAV.wishlists, NAV.profile];

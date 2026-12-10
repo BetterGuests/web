@@ -346,6 +346,7 @@
 	});
 	let reserveHint = $state('');
 	let interactive = $state(false);
+	let summarySettled = $state(false);
 
 	onMount(() => {
 		interactive = true;
@@ -589,8 +590,6 @@
 				</section>
 				<hr />
 
-				<div class="phone-only">{@render rareFindCard()}</div>
-
 				<ul class="highlights">
 					{#if stay.topPercent}
 						<li>
@@ -749,8 +748,8 @@
 					{:else}
 						<h2 id="reviews-title" class="serif">Reviews</h2>
 					{/if}
-					<ReviewSummary source="listing" id={stay.id} />
-					{#if reviews === null}
+					<ReviewSummary source="listing" id={stay.id} bind:settled={summarySettled} />
+					{#if reviews === null || !summarySettled}
 						<ReviewCardsSkeleton />
 					{:else if reviewData.reviews.length > 0}
 						<ReviewGrid
@@ -830,6 +829,7 @@
 				</section>
 				<hr />
 				<button class="report" type="button" onclick={reportListing}>Report this listing</button>
+				<div class="phone-only">{@render rareFindCard()}</div>
 				{#key stay.id}
 					<ReportDialog
 						bind:open={reportingListing}
@@ -840,7 +840,6 @@
 			</div>
 
 			<div class="sidebar" class:bar-tucked={barScroll.tucked}>
-				{@render rareFindCard()}
 				<aside id="booking" class="booking" aria-label="Book this stay" bind:this={bookingCard}>
 					{#if hasPrice}
 						<div class="price-row">
@@ -873,10 +872,10 @@
 							/>
 							<Button
 								size="md"
-								type={interactive ? 'submit' : 'button'}
+								type={interactive && listingTrip.checked ? 'submit' : 'button'}
 								variant="accent"
 								fullWidth
-								loading={!interactive}>Request to book</Button
+								loading={!interactive || !listingTrip.checked}>Request to book</Button
 							>
 							<ErrorToast message={reserveHint || tooShort} />
 						</form>
@@ -926,6 +925,7 @@
 					{/if}
 				</aside>
 				{@render houseRulesCard()}
+				{@render rareFindCard()}
 			</div>
 		</div>
 	</main>

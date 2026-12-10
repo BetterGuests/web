@@ -6,7 +6,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { NAV, navAlerts, type NavKey } from '#lib/content/navigation.ts';
+	import { NAV, navAlerts, NOTIFICATIONS_ITEM, type NavKey } from '#lib/content/navigation.ts';
 	import { openSettings } from '#lib/ui/settingsOverlay.svelte.ts';
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { openAuth, openAuthFromLink } from '#lib/auth/authOverlay.svelte.ts';
@@ -14,7 +14,7 @@
 	import { motionMs, popIn, popOut } from '#lib/ui/motion.ts';
 	import {
 		notificationsOverlay,
-		openNotificationsInstead
+		openNotificationsFrom
 	} from '#lib/ui/notificationsOverlay.svelte.ts';
 	import type { Search } from '#lib/stays/types.ts';
 	import Icon from '#lib/components/Icon.svelte';
@@ -150,7 +150,7 @@
 		navAlerts(notificationState.items, notificationState.messages, notificationState.unread)
 	);
 	const signedInSections = $derived(
-		[{ title: 'Account', links: [NAV.notifications, NAV.help, NAV.play] }].filter(
+		[{ title: 'Account', links: [NAV.help, NAV.play] }].filter(
 			(section) => section.links.length > 0
 		)
 	);
@@ -479,14 +479,23 @@
 					aria-label={section.title || undefined}
 					style:--i={index + 1}
 				>
+					{#if section.title === 'Account'}
+						<button
+							type="button"
+							onclick={(event) => {
+								menuOpen = false;
+								openNotificationsFrom(event);
+							}}
+						>
+							{NOTIFICATIONS_ITEM.label}
+							<NotificationBadge count={alerts.notifications ?? 0} />
+						</button>
+					{/if}
 					{#each section.links as link (link.label)}
 						<!-- eslint-disable svelte/no-navigation-without-resolve -->
 						<a
 							href={link.href}
-							onclick={(event) => {
-								if (link.href === resolve('/notifications')) openNotificationsInstead(event);
-								if (!event.defaultPrevented) menuOpen = false;
-							}}
+							onclick={() => (menuOpen = false)}
 						>
 							{link.label}
 							<NotificationBadge count={link.key ? (alerts[link.key] ?? 0) : 0} />

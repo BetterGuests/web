@@ -7,7 +7,6 @@ void test('private pages and their children ask for sign in', () => {
 		'/trips',
 		'/trips/abc/checkout',
 		'/reviews/abc',
-		'/notifications',
 		'/hosting/requests',
 		'/admin/property-proofs',
 		'/verify',

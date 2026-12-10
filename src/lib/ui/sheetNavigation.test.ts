@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fadeSteps, originSteps, sheetKind, sheetSteps } from './sheetNavigation.ts';
+import { fadeSteps, sheetKind, sheetSteps } from './sheetNavigation.ts';
 
 const phone = { narrow: true };
 const desktop = { narrow: false };
@@ -93,10 +93,4 @@ void test('reduced motion only changes opacity', () => {
 			);
 		}
 	}
-});
-
-void test('a rise from a card starts at the card and a drop returns to it', () => {
-	const card = { translate: '10px 20px', clipPath: 'inset(1px 2px round 3px)' };
-	assert.equal(originSteps('rise', card)[0]?.keyframes.at(0)?.translate, '10px 20px');
-	assert.equal(originSteps('drop', card)[0]?.keyframes.at(1)?.translate, '10px 20px');
 });

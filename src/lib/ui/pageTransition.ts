@@ -1,15 +1,12 @@
 import type { OnNavigate } from '$app/navigation';
 import { prefersReducedMotion } from '#lib/ui/motion.ts';
-import { originFrame } from '#lib/ui/originFlight.ts';
 import {
 	fadeSteps,
-	originSteps,
 	sheetKind,
 	sheetSteps,
 	type SheetKind,
 	type SheetStep
 } from '#lib/ui/sheetNavigation.ts';
-import { closingBox, openingBox } from '#lib/ui/sheetOrigin.ts';
 
 const NARROW_QUERY = '(max-width: 960px)';
 const DEFAULT_SHEET_RADIUS_PX = 20;
@@ -24,12 +21,8 @@ function sheetRadius(root: HTMLElement): number {
 	return Number.isNaN(parsed) ? DEFAULT_SHEET_RADIUS_PX : parsed;
 }
 
-function stepsFor(root: HTMLElement, kind: SheetKind, from: string, to: string): SheetStep[] {
-	if (prefersReducedMotion()) return fadeSteps(kind);
-	const box = kind === 'rise' ? openingBox(to) : closingBox(from);
-	if (!box) return sheetSteps(kind, sheetRadius(root));
-	const screen = { left: 0, top: 0, width: innerWidth, height: innerHeight };
-	return originSteps(kind, originFrame(box, screen, sheetRadius(root)));
+function stepsFor(root: HTMLElement, kind: SheetKind): SheetStep[] {
+	return prefersReducedMotion() ? fadeSteps(kind) : sheetSteps(kind, sheetRadius(root));
 }
 
 function playSheet(root: HTMLElement, steps: readonly SheetStep[]): void {
@@ -58,7 +51,7 @@ export function pageTransition(navigation: OnNavigate): Promise<void> | undefine
 		narrow: matchMedia(NARROW_QUERY).matches
 	});
 	if (!kind && prefersReducedMotion()) return;
-	const steps = kind ? stepsFor(root, kind, from, to) : [];
+	const steps = kind ? stepsFor(root, kind) : [];
 	root.dataset.nav = '';
 	if (kind) root.dataset.sheet = kind;
 

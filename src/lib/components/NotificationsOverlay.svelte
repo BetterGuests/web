@@ -61,7 +61,7 @@
 
 {#if sheet}
 	<Modal open={notificationsOverlay.open} title="Notifications" sheet onclose={closeNotifications}>
-		<NotificationList onopen={closeNotifications} />
+		<NotificationList />
 	</Modal>
 {:else if notificationsOverlay.open}
 	<div
@@ -81,7 +81,7 @@
 			<h2>Notifications</h2>
 		</header>
 		<div class="body">
-			<NotificationList onopen={closeNotifications} />
+			<NotificationList />
 		</div>
 	</div>
 {/if}

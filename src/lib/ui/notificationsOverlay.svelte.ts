@@ -29,9 +29,6 @@ function anchorFor(source: EventTarget | null): OverlayAnchor | null {
 	return { top: rect.top, left: rect.left };
 }
 
-export function openNotificationsInstead(event: MouseEvent): void {
-	if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
-		return;
-	event.preventDefault();
+export function openNotificationsFrom(event: MouseEvent): void {
 	openNotifications(anchorFor(event.currentTarget));
 }

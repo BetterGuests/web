@@ -16,11 +16,6 @@ const PROTECTED_ROUTES: (SignInPrompt & { prefix: string })[] = [
 		image: '/icons/guests.png'
 	},
 	{
-		prefix: '/notifications',
-		title: 'Sign in to see your updates',
-		image: '/icons/guests.png'
-	},
-	{
 		prefix: '/hosting',
 		title: 'Sign in to manage your hosting',
 		image: '/icons/guests.png'

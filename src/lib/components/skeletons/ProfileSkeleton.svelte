@@ -64,11 +64,11 @@
 		gap: 8px;
 	}
 	.edit {
-		width: 150px;
+		width: 139px;
 		height: 52px;
 	}
 	.share {
-		width: 120px;
+		width: 118px;
 		height: 52px;
 	}
 	@media (max-width: 640px) {

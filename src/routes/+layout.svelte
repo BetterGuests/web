@@ -41,7 +41,6 @@
 	import { clearGuestDiscounts, loadGuestDiscounts } from '#lib/stays/guestDiscounts.svelte.ts';
 	import { submitPendingAge } from '#lib/content/ageConfirmation.ts';
 	import { pageTransition } from '#lib/ui/pageTransition.ts';
-	import { rememberPress } from '#lib/ui/sheetOrigin.ts';
 	import type { ShareableStay } from '#lib/stays/types.ts';
 
 	let { children, data }: { children: Snippet; data: LayoutData } = $props();
@@ -71,8 +70,6 @@
 		});
 	});
 </script>
-
-<svelte:window onclickcapture={rememberPress} />
 
 <svelte:head>
 	<link rel="icon" href={favicon} />

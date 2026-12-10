@@ -12,7 +12,6 @@
 	import { suspension } from '#lib/auth/suspension.svelte.ts';
 	import { CONTACT_SUPPORT } from '#lib/content/contacts.ts';
 	import { BrandLoader } from '#lib/brand/index.ts';
-	import GateSkeleton from '#lib/components/skeletons/GateSkeleton.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
 
@@ -103,12 +102,11 @@
 		{/if}
 	</main>
 {:else}
-	<GateSkeleton />
+	{@render children()}
 {/if}
 
 <style>
-	:global(body:has(.gate)),
-	:global(body:has(.gate-skeleton)) {
+	:global(body:has(.gate)) {
 		margin: 0;
 		background: var(--bg-ground);
 		color: var(--bg-ink);
