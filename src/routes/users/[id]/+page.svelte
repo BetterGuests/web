@@ -4,14 +4,17 @@
 	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import type { PageProps } from './$types';
-	import { Avatar, Segmented, StayTile } from '#lib/brand/index.ts';
+	import { Avatar, ListingCardSkeleton, Segmented, Skeleton, StayTile } from '#lib/brand/index.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import ProfileEmpty from '#lib/components/ProfileEmpty.svelte';
 	import ReportButton from '#lib/components/ReportButton.svelte';
 	import ReviewRow from '#lib/components/ReviewRow.svelte';
+	import ReviewCardsSkeleton from '#lib/components/skeletons/ReviewCardsSkeleton.svelte';
 	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
 	import Stamp from '#lib/components/Stamp.svelte';
 	import StayFiltersOverlay from '#lib/components/StayFiltersOverlay.svelte';
+	import type { ProfileView } from '#lib/stays/profileView.ts';
+	import type { Review } from '#lib/trips/types.ts';
 	import { DEFAULT_FILTERS, countActiveFilters, matchesFilters } from '#lib/stays/stayFilters.ts';
 	import { guestDiscountPercent } from '#lib/stays/guestDiscounts.svelte.ts';
 	import { tileFields } from '#lib/stays/stayPricing.ts';
@@ -45,15 +48,36 @@
 	let listingsLimit = $state(LISTINGS_PAGE_SIZE);
 	let moreSentinel = $state<HTMLElement>();
 
-	const profile = $derived(data.profile);
-	const hosts = $derived(profile.stays.length > 0);
-	const guestReviews = $derived(profile.guestReviews);
+	let profile = $state<ProfileView | null>(null);
+	let settled = $state(false);
+	let reviews = $state<Review[] | null>(null);
+
+	$effect(() => {
+		let current = true;
+		profile = null;
+		settled = false;
+		reviews = null;
+		void data.profile.then((loaded) => {
+			if (!current) return;
+			profile = loaded;
+			settled = true;
+		});
+		void data.reviews.then((loaded) => {
+			if (current) reviews = loaded;
+		});
+		return () => {
+			current = false;
+		};
+	});
+
+	const stays = $derived(profile?.stays ?? []);
+	const hosts = $derived(stays.length > 0);
+	const guestReviews = $derived(profile?.guestReviews ?? { count: 0, average: 0, reviews: [] });
 	const section = $derived(hosts ? publicTab : 'reviews');
-	const filtered = $derived(profile.stays.filter((stay) => matchesFilters(stay, filters)));
+	const filtered = $derived(stays.filter((stay) => matchesFilters(stay, filters)));
 	const shown = $derived(filtered.slice(0, listingsLimit));
 	const hasMore = $derived(listingsLimit < filtered.length);
 	const activeFilterCount = $derived(countActiveFilters(filters));
-	const reviews = $derived(data.reviews);
 
 	$effect(() => {
 		const anchor = page.url.hash.slice(1);
@@ -88,6 +112,7 @@
 	}
 
 	async function share() {
+		if (!profile) return;
 		const url = window.location.href;
 		try {
 			if (typeof navigator.share === 'function') {
@@ -105,7 +130,7 @@
 </script>
 
 <svelte:head>
-	<title>{profile.name} · Better Guests</title>
+	<title>{profile ? `${profile.name} · ` : ''}Better Guests</title>
 </svelte:head>
 
 <div class="page" {@attach swipeDismiss({ ondismiss: goBack, page: true })}>
@@ -113,24 +138,34 @@
 	<SiteBarSlot placement="fixed" overlay clearOver={cover} statusTint={ACCENT_STATUS_TINT} />
 
 	<main class="content">
-		<section class="hero" aria-label={profile.name}>
+		<section class="hero" aria-label={profile?.name ?? 'Profile'} aria-busy={!settled}>
 			<div class="cover" bind:this={cover}></div>
 			<div class="id">
-				<span class="ring"
-					><Avatar name={profile.name} src={profile.avatarUrl || undefined} size="lg" /></span
-				>
-				<div class="who">
-					<h1 class="serif name">
-						<span class="name-text">{profile.name}</span>
-						{#if profile.verifiedLabel}
-							<span class="verified-badge" role="img" aria-label={profile.verifiedLabel}>
-								<Stamp size={28} color="var(--bg-bubble-sent)" />
-								<span class="verified-tip" aria-hidden="true">{profile.verifiedLabel}</span>
-							</span>
-						{/if}
-					</h1>
-					{#if profile.meta}<span class="meta">{profile.meta}</span>{/if}
-				</div>
+				{#if profile}
+					<span class="ring"
+						><Avatar name={profile.name} src={profile.avatarUrl || undefined} size="lg" /></span
+					>
+					<div class="who">
+						<h1 class="serif name">
+							<span class="name-text">{profile.name}</span>
+							{#if profile.verifiedLabel}
+								<span class="verified-badge" role="img" aria-label={profile.verifiedLabel}>
+									<Stamp size={28} color="var(--bg-bubble-sent)" />
+									<span class="verified-tip" aria-hidden="true">{profile.verifiedLabel}</span>
+								</span>
+							{/if}
+						</h1>
+						{#if profile.meta}<span class="meta">{profile.meta}</span>{/if}
+					</div>
+				{:else if !settled}
+					<span class="ring" aria-hidden="true"
+						><span class="face"><Skeleton height="100%" radius="999px" /></span></span
+					>
+					<div class="who" role="status" aria-busy="true" aria-label="Loading profile">
+						<Skeleton width="180px" height="24px" radius="8px" />
+						<Skeleton width="130px" height="13px" radius="6px" />
+					</div>
+				{/if}
 			</div>
 
 			<div class="bar" class:solo={section !== 'listings'}>
@@ -153,7 +188,11 @@
 					{/if}
 				</div>
 				<div class="bar-mid">
-					{#if hosts}
+					{#if !settled}
+						<span class="tabs-skeleton" aria-hidden="true"
+							><Skeleton width="100%" height="44px" radius="999px" /></span
+						>
+					{:else if hosts}
 						<Segmented
 							options={PUBLIC_TABS}
 							bind:value={publicTab}
@@ -167,6 +206,7 @@
 						type="button"
 						class="round share"
 						aria-label={copied ? 'Link copied' : 'Share profile'}
+						disabled={!profile}
 						onclick={() => {
 							void share();
 						}}
@@ -184,7 +224,15 @@
 			role={hosts ? 'tabpanel' : undefined}
 			aria-label={hosts ? PUBLIC_TABS.find((tab) => tab.value === section)?.label : undefined}
 		>
-			{#if section === 'listings'}
+			{#if !settled}
+				<ul class="listings" role="status" aria-busy="true" aria-label="Loading listings">
+					{#each [0, 1, 2, 3, 4, 5, 6, 7] as tile (tile)}
+						<li class="listing"><ListingCardSkeleton /></li>
+					{/each}
+				</ul>
+			{:else if !profile}
+				<ProfileEmpty image="/icons/guests.png" title="We could not find that profile." />
+			{:else if section === 'listings'}
 				{#if filtered.length === 0}
 					<ProfileEmpty
 						image="/icons/oak-leaf.png"
@@ -223,12 +271,9 @@
 						<div bind:this={moreSentinel} class="more" aria-hidden="true"></div>
 					{/if}
 				{/if}
-				<StayFiltersOverlay
-					bind:open={filtersOpen}
-					{filters}
-					stays={profile.stays}
-					count={filtered.length}
-				/>
+				<StayFiltersOverlay bind:open={filtersOpen} {filters} {stays} count={filtered.length} />
+			{:else if reviews === null}
+				<ReviewCardsSkeleton />
 			{:else if reviews.length === 0 && guestReviews.count === 0}
 				<ProfileEmpty image="/icons/guests.png" title="No reviews yet" />
 			{:else}
@@ -252,15 +297,10 @@
 			{/if}
 		</div>
 
-		{#if hosts}
+		{#if profile && hosts}
 			<div class="report-host">
 				{#key profile.key}
-					<ReportButton
-						target="host"
-						label="Report this host"
-						name={profile.name}
-						places={profile.stays}
-					/>
+					<ReportButton target="host" label="Report this host" name={profile.name} places={stays} />
 				{/key}
 			</div>
 		{/if}
@@ -325,6 +365,15 @@
 		overflow: hidden;
 		border-radius: 0 0 24px 24px;
 		background-color: var(--bg-accent);
+	}
+	.face {
+		display: block;
+		width: 96px;
+		height: 96px;
+	}
+	.tabs-skeleton {
+		display: block;
+		width: 200px;
 	}
 	.id {
 		position: relative;
@@ -500,6 +549,13 @@
 		.id {
 			gap: 12px;
 			margin: -27px 0 0 -4px;
+		}
+		.face {
+			width: 80px;
+			height: 80px;
+		}
+		.tabs-skeleton {
+			width: 100%;
 		}
 		.ring :global(.bg-avatar) {
 			width: 80px;

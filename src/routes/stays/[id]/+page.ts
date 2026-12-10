@@ -16,6 +16,6 @@ export const load: PageLoad = async ({ params, url, fetch, parent }) => {
 		if (booking) redirect(307, `/trips/${encodeURIComponent(booking)}`);
 		error(404, 'We could not find that stay.');
 	}
-	const reviews = await getListingReviews(params.id, { fetch }).catch(() => NO_REVIEWS);
+	const reviews = getListingReviews(params.id, { fetch }).catch(() => NO_REVIEWS);
 	return { stay, reviews };
 };

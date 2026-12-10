@@ -593,15 +593,12 @@
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.trust-card {
-			transition:
-				box-shadow 360ms var(--bg-card-ease),
-				translate 360ms var(--bg-card-ease);
+			transition: box-shadow 360ms var(--bg-card-ease);
 		}
 	}
 	@media (hover: hover) {
 		.trust-card:hover {
 			box-shadow: var(--bg-shadow-floating);
-			translate: 0 -4px;
 		}
 	}
 	.trust-title {

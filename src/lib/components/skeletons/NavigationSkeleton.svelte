@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { navigating } from '$app/state';
 	import ListingPageSkeleton from '#lib/components/skeletons/ListingPageSkeleton.svelte';
-	import ProfileSkeleton from '#lib/components/skeletons/ProfileSkeleton.svelte';
 
 	const SHOW_AFTER_MS = 150;
 
@@ -9,11 +8,10 @@
 		const next = navigating.to;
 		if (!next || next.url.pathname === navigating.from?.url.pathname) return null;
 		if (next.route.id === '/stays/[id]') return 'listing';
-		if (next.route.id === '/users/[id]') return 'profile';
 		return null;
 	});
 
-	let shown = $state<'listing' | 'profile' | null>(null);
+	let shown = $state<'listing' | null>(null);
 
 	$effect(() => {
 		const wanted = target;
@@ -31,12 +29,8 @@
 </script>
 
 {#if shown}
-	<div class={['cover', shown]}>
-		{#if shown === 'listing'}
-			<ListingPageSkeleton />
-		{:else}
-			<div class="profile-page"><ProfileSkeleton /></div>
-		{/if}
+	<div class="cover listing">
+		<ListingPageSkeleton />
 	</div>
 {/if}
 
@@ -50,9 +44,6 @@
 	}
 	.cover.listing {
 		top: 80px;
-	}
-	.profile-page {
-		padding: 8px var(--bg-page-x) 64px;
 	}
 	@media (max-width: 720px) {
 		.cover.listing {

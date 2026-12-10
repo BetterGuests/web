@@ -29,6 +29,8 @@
 	import ReviewCard from '#lib/components/ReviewCard.svelte';
 	import ReviewGrid from '#lib/components/ReviewGrid.svelte';
 	import ReviewSummary from '#lib/components/ReviewSummary.svelte';
+	import ReviewCardsSkeleton from '#lib/components/skeletons/ReviewCardsSkeleton.svelte';
+	import type { ListingReviews } from '#lib/trips/types.ts';
 	import { formatClock } from '#lib/trips/trips.ts';
 	import { PETS_ALLOWED_RULE, hostRules } from '#lib/stays/houseRules.ts';
 	import ListingGallery from '#lib/components/ListingGallery.svelte';
@@ -81,6 +83,21 @@
 
 	const stay = $derived(data.stay);
 
+	const NO_REVIEWS: ListingReviews = { count: 0, average: 0, reviews: [], categories: {} };
+	let reviews = $state<ListingReviews | null>(null);
+	const reviewData = $derived(reviews ?? NO_REVIEWS);
+
+	$effect(() => {
+		let current = true;
+		reviews = null;
+		void data.reviews.then((loaded) => {
+			if (current) reviews = loaded;
+		});
+		return () => {
+			current = false;
+		};
+	});
+
 	$effect(() => {
 		recordCityVisit(stay.location);
 		recordViewedStay(stay.id);
@@ -93,7 +110,7 @@
 	const hostHref = $derived(resolve('/users/[id]', { id: stay.host.id }));
 	const typeLabel = $derived(`Entire ${stay.type.toLowerCase()}`);
 	const highlightedAmenities = $derived(amenityHighlights(stay.amenities));
-	const praised = $derived(reviewHighlights(data.reviews));
+	const praised = $derived(reviewHighlights(reviewData));
 	const safety = $derived(safetyFacts(stay.amenities));
 	const petsAllowed = $derived(
 		stay.amenities.some((item) => item.toLowerCase().includes('pet')) ||
@@ -727,20 +744,22 @@
 							score={oneDecimal(stay.rating)}
 							count={stay.reviewCount}
 							badge={stay.badge}
-							reviews={data.reviews}
+							reviews={reviewData}
 						/>
 					{:else}
 						<h2 id="reviews-title" class="serif">Reviews</h2>
 					{/if}
 					<ReviewSummary source="listing" id={stay.id} />
-					{#if data.reviews.reviews.length > 0}
+					{#if reviews === null}
+						<ReviewCardsSkeleton />
+					{:else if reviewData.reviews.length > 0}
 						<ReviewGrid
-							reviews={data.reviews.reviews.slice(0, VISIBLE_REVIEWS)}
+							reviews={reviewData.reviews.slice(0, VISIBLE_REVIEWS)}
 							onmore={() => (reviewsOpen = true)}
 						/>
-						{#if data.reviews.reviews.length > VISIBLE_REVIEWS}
+						{#if reviewData.reviews.length > VISIBLE_REVIEWS}
 							<Button variant="secondary" size="md" onclick={() => (reviewsOpen = true)}>
-								Show all {data.reviews.reviews.length} reviews
+								Show all {reviewData.reviews.length} reviews
 							</Button>
 						{/if}
 					{:else if hasRating}
@@ -989,7 +1008,7 @@
 
 <Modal bind:open={reviewsOpen} title="Reviews">
 	<ul class="reviews">
-		{#each data.reviews.reviews as review (review.id)}
+		{#each reviewData.reviews as review (review.id)}
 			<li>
 				<ReviewCard {review} />
 			</li>
