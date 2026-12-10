@@ -274,7 +274,7 @@
 				{#snippet back()}
 					<Button variant="ghost" size="md" href={resolve('/hosting/listings')}>Back</Button>
 				{/snippet}
-				<Button variant="primary" size="md" onclick={toPrice}>Continue</Button>
+				<Button variant="primary" size="md" onclick={toPrice}>Continue to pricing</Button>
 			</ListingStepBar>
 		</div>
 	{/if}
@@ -299,7 +299,9 @@
 				onreorder={reorder}
 			/>
 			{#if enough}
-				<Button variant="primary" fullWidth disabled={uploading} onclick={toPrice}>Continue</Button>
+				<Button variant="primary" fullWidth disabled={uploading} onclick={toPrice}
+					>Continue to pricing</Button
+				>
 			{:else}
 				<Button
 					variant="secondary"

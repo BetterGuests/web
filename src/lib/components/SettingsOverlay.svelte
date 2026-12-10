@@ -66,8 +66,10 @@
 	}
 
 	const DELETE_PHRASE = 'delete';
-	const DELETE_CHECK_FAILURE = 'Account check failed. Close this and try again.';
-	const DELETE_FAILURE = 'Account not deleted. Try again.';
+	const DELETE_CHECK_FAILURE =
+		'We couldn’t check your account. Close this, check your connection, then reopen it.';
+	const DELETE_FAILURE =
+		'We couldn’t delete your account. Check your connection, then delete it again.';
 	const VERIFY_URL = '/verify?next=/account';
 	const SAVED_NOTICE_MS = 4000;
 	const CONNECTABLE_PROVIDERS: Provider[] = ['google', 'facebook'];
@@ -242,7 +244,10 @@
 			profileSaved = true;
 			savedTimer = setTimeout(() => (profileSaved = false), SAVED_NOTICE_MS);
 		} catch (error) {
-			profileError = clerkMessage(error, 'We could not save your profile. Try again.');
+			profileError = clerkMessage(
+				error,
+				'We couldn’t save your profile. Check your connection, then save again.'
+			);
 		} finally {
 			saving = false;
 		}
@@ -255,7 +260,10 @@
 			await saveMetadata({ notifications: { ...prefs, [key]: value } });
 		} catch (error) {
 			prefs[key] = !value;
-			prefsError = clerkMessage(error, 'We could not save that. Try again.');
+			prefsError = clerkMessage(
+				error,
+				'We couldn’t save your preferences. Check your connection, then save again.'
+			);
 		}
 	}
 

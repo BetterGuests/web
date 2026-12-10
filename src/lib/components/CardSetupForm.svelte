@@ -45,7 +45,9 @@
 			if (mount) element.mount(mount);
 		} catch (error) {
 			const { message } = failureOf(error);
-			showToast(message || 'The card form did not load. Try again.');
+			showToast(
+				message || 'The card form didn’t load. Check your connection, then reopen this page.'
+			);
 			failed = true;
 		}
 	}
@@ -66,7 +68,10 @@
 			}
 			onsaved(await finishCardSetup(outcome.setupIntent.id));
 		} catch (error) {
-			showToast(failureOf(error).message || 'We could not save that card. Try again.');
+			showToast(
+				failureOf(error).message ||
+					'We couldn’t save that card. Check the number and expiry, or use another card.'
+			);
 		} finally {
 			saving = false;
 		}

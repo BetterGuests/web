@@ -77,7 +77,10 @@
 			step = 'code';
 		} catch (error) {
 			if (opening !== openings) return;
-			problem = clerkMessage(error, 'We could not send a code. Try again in a moment.');
+			problem = clerkMessage(
+				error,
+				'We couldn’t send a code to that address. Check it for typos, then try again.'
+			);
 		} finally {
 			if (opening === openings) busy = '';
 		}
@@ -96,7 +99,10 @@
 			ondone?.();
 		} catch (error) {
 			if (opening !== openings) return;
-			problem = clerkMessage(error, 'Wrong code. Try again.');
+			problem = clerkMessage(
+				error,
+				'That code doesn’t match. Check the latest email, or ask for a new code.'
+			);
 			code = '';
 			attempt += 1;
 		} finally {
@@ -116,7 +122,7 @@
 			attempt += 1;
 		} catch (error) {
 			if (opening !== openings) return;
-			problem = clerkMessage(error, 'We could not send a new code. Try again in a moment.');
+			problem = clerkMessage(error, 'We couldn’t send a new code. Wait a minute, then ask again.');
 		} finally {
 			if (opening === openings) busy = '';
 		}

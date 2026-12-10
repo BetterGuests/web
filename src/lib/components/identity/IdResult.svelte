@@ -26,7 +26,9 @@
 			await onwithdraw?.();
 			confirming = false;
 		} catch (error) {
-			failure = failureOf(error).message || 'We couldn’t withdraw this check. Try again.';
+			failure =
+				failureOf(error).message ||
+				'We couldn’t withdraw this check. Check your connection, then withdraw it again.';
 		} finally {
 			withdrawing = false;
 		}

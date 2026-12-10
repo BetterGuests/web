@@ -1,10 +1,22 @@
 <script lang="ts">
-	let { image, message }: { image: string; message: string } = $props();
+	import { Button } from '#lib/brand/index.ts';
+
+	interface Props {
+		image: string;
+		message: string;
+		actionLabel?: string;
+		onaction?: () => void;
+	}
+
+	let { image, message, actionLabel, onaction }: Props = $props();
 </script>
 
 <div class="empty">
 	<img class="art" src={image} alt="" width="96" height="96" draggable="false" />
 	<p>{message}</p>
+	{#if actionLabel}
+		<Button variant="secondary" size="md" onclick={onaction}>{actionLabel}</Button>
+	{/if}
 </div>
 
 <style>

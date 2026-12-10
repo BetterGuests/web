@@ -493,10 +493,7 @@
 					{/if}
 					{#each section.links as link (link.label)}
 						<!-- eslint-disable svelte/no-navigation-without-resolve -->
-						<a
-							href={link.href}
-							onclick={() => (menuOpen = false)}
-						>
+						<a href={link.href} onclick={() => (menuOpen = false)}>
 							{link.label}
 							<NotificationBadge count={link.key ? (alerts[link.key] ?? 0) : 0} />
 						</a>

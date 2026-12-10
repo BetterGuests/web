@@ -98,7 +98,7 @@
 				}}
 			/>
 		{:else}
-			<BrandLoader />
+			<BrandLoader message="Opening this page" />
 		{/if}
 	</main>
 {:else}

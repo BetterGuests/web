@@ -149,7 +149,9 @@
 		} catch (error) {
 			const { status, message } = failureOf(error);
 			deleteError =
-				status === 409 && message ? message : 'That conversation was not deleted. Try again.';
+				status === 409 && message
+					? message
+					: 'We couldn’t delete that conversation. Check your connection, then delete it again.';
 		} finally {
 			deleting = false;
 		}

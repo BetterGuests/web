@@ -164,7 +164,7 @@
 		<div class="sheet sent" role="status">
 			<p class="lead">Feedback sent</p>
 			<p>Only the Better Guests team can see it.</p>
-			<Button fullWidth onclick={close}>Done</Button>
+			<Button fullWidth onclick={close}>Close</Button>
 		</div>
 	{:else if feedbackOverlay.asking}
 		<div class="sheet">

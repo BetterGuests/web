@@ -143,7 +143,7 @@
 			}}>Reload</Button
 		>
 	{:else if !status || done}
-		<BrandLoader />
+		<BrandLoader message="Loading your verification" />
 	{:else}
 		<p class="lead">Step {status.phoneVerified ? 2 : 1} of 2</p>
 		<ErrorToast message={problem} />

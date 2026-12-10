@@ -27,7 +27,7 @@
 			showToast('Link copied', { tone: 'info' });
 		} catch (error) {
 			if (error instanceof DOMException && error.name === 'AbortError') return;
-			showToast('We could not share that link. Try again.');
+			showToast('We couldn’t share that link. Copy it from the address bar instead.');
 		}
 	}
 </script>

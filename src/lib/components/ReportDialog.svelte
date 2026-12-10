@@ -106,7 +106,7 @@
 		<div class="sheet" role="status">
 			<p class="lead">Report sent.</p>
 			<p>The person you reported is not told.</p>
-			<Button fullWidth onclick={close}>Done</Button>
+			<Button fullWidth onclick={close}>Close</Button>
 		</div>
 	{:else}
 		<form class="sheet" onsubmit={submit}>

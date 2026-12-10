@@ -18,4 +18,4 @@
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
-<BrandLoader />
+<BrandLoader message="Checking your session" />

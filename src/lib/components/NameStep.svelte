@@ -31,7 +31,9 @@
 			onsaved();
 		} catch (error) {
 			const [first] = readArray(error, 'errors');
-			problem = readString(first, 'longMessage') || 'Name not saved. Try again.';
+			problem =
+				readString(first, 'longMessage') ||
+				'We couldn’t save your name. Check both fields, then continue.';
 		} finally {
 			saving = false;
 		}
@@ -42,7 +44,7 @@
 	{#if problem}<Banner tone="error">{problem}</Banner>{/if}
 	<TextField label="First name" autocomplete="given-name" required bind:value={firstName} />
 	<TextField label="Last name" autocomplete="family-name" required bind:value={lastName} />
-	<Button type="submit" fullWidth loading={saving}>Continue</Button>
+	<Button type="submit" fullWidth loading={saving}>Create account</Button>
 </form>
 
 <style>

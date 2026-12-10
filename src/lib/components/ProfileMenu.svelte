@@ -6,7 +6,13 @@
 	import { Avatar } from '#lib/brand/index.ts';
 	import { adminState, refreshAdmin } from '#lib/auth/adminState.svelte.ts';
 	import { hostState, refreshHosting } from '#lib/stays/hostState.svelte.ts';
-	import { mainNav, NAV, navAlerts, NOTIFICATIONS_ITEM, type NavItem } from '#lib/content/navigation.ts';
+	import {
+		mainNav,
+		NAV,
+		navAlerts,
+		NOTIFICATIONS_ITEM,
+		type NavItem
+	} from '#lib/content/navigation.ts';
 	import { notificationState } from '#lib/notifications/notificationState.svelte.ts';
 	import NotificationBadge from '#lib/components/NotificationBadge.svelte';
 	import Icon from '#lib/components/Icon.svelte';

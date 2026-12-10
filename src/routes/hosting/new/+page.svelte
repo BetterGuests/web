@@ -260,7 +260,7 @@
 <div class="screen">
 	<ListingTopBar onexit={saveAndExit} />
 	{#if idGate === 'checking'}
-		<main class="content gate"><BrandLoader /></main>
+		<main class="content gate"><BrandLoader message="Getting your listing form ready" /></main>
 	{:else if idGate === 'error'}
 		<main class="content gate"><ProblemScreen error={idFailure} onretry={checkId} /></main>
 	{:else}

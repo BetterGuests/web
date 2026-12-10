@@ -53,7 +53,7 @@
 	<TopBar title="Verify your ID" />
 
 	{#if view === 'loading'}
-		<BrandLoader />
+		<BrandLoader message="Loading your ID check" />
 	{:else if view === 'signin'}
 		<h1>Sign in on this device</h1>
 		<p>Use the same account, then scan the code again.</p>

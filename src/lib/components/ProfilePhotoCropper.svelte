@@ -7,7 +7,7 @@
 		open: boolean;
 	}
 
-	const FAILURE = 'We could not update your photo. Try again.';
+	const FAILURE = 'We couldn’t update your photo. Check your connection, then choose it again.';
 
 	let { open = $bindable(false) }: Props = $props();
 

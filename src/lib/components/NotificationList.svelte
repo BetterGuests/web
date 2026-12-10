@@ -65,7 +65,12 @@
 {:else if phase === 'error'}
 	<ProblemScreen error={failure} onretry={load} />
 {:else if items.length === 0}
-	<ProfileEmpty image="/icons/desk-bell.webp" title="Nothing new" />
+	<ProfileEmpty
+		image="/icons/desk-bell.webp"
+		title="Nothing new"
+		actionLabel="Find a stay"
+		href="/"
+	/>
 {:else}
 	<ul>
 		{#each items as item (item.id)}

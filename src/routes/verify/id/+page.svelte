@@ -250,7 +250,7 @@
 	<TopBar {title} backHref={next} />
 
 	{#if view === 'loading'}
-		<BrandLoader />
+		<BrandLoader message="Loading your ID check" />
 	{:else if view === 'disclosure' && disclosure}
 		<h1>Before you start</h1>
 		{#if replacing}

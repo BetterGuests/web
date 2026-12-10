@@ -291,7 +291,9 @@
 			{:else if issuer !== ''}
 				<p class="front-only">Front only. We don’t read {issuerName} barcodes.</p>
 			{/if}
-			<Button variant="accent" fullWidth disabled={issuerBlocks} onclick={advance}>Continue</Button>
+			<Button variant="accent" fullWidth disabled={issuerBlocks} onclick={advance}
+				>Continue to photos</Button
+			>
 		{/if}
 	{:else if side && !handheld && (!added || retaking)}
 		{#key side}
@@ -315,7 +317,7 @@
 			{/each}
 		</div>
 		{#if added}
-			<Button variant="accent" fullWidth onclick={advance}>Continue</Button>
+			<Button variant="accent" fullWidth onclick={advance}>Use this photo</Button>
 			<Button
 				variant="secondary"
 				fullWidth

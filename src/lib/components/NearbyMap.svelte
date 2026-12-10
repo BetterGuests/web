@@ -595,7 +595,9 @@
 									</li>
 								{/each}
 							{:else if status === 'error'}
-								<li class="note">Search unavailable. Try again.</li>
+								<li class="note">
+									Search is unavailable. Check your connection, then search again.
+								</li>
 							{:else if results.length === 0}
 								<li class="note">No results</li>
 							{:else}

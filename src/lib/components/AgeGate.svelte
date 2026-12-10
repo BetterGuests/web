@@ -131,7 +131,7 @@
 	</main>
 	{#if !underage}
 		<div class="dock">
-			<Button type="submit" form="age-form" fullWidth>Continue</Button>
+			<Button type="submit" form="age-form" fullWidth>Confirm age</Button>
 		</div>
 	{/if}
 </div>

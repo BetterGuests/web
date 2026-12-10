@@ -53,4 +53,4 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<div class="bg-state-fill" aria-busy="true"><BrandLoader /></div>
+<div class="bg-state-fill" aria-busy="true"><BrandLoader message="Connecting your account" /></div>

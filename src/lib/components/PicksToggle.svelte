@@ -3,8 +3,10 @@
 	import { fetchPicksChoice, savePicksChoice } from '#lib/api/emailPreferences.ts';
 	import { Banner, Toggle } from '#lib/brand/index.ts';
 
-	const LOAD_FAILURE = 'We could not load this setting. Try again later.';
-	const SAVE_FAILURE = 'We could not save that. Try again.';
+	const LOAD_FAILURE =
+		'We couldn’t load this setting. Check your connection, then reload the page.';
+	const SAVE_FAILURE =
+		'We couldn’t save this setting. Check your connection, then switch it again.';
 
 	let picks = $state(false);
 	let loaded = $state(false);

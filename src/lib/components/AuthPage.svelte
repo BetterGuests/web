@@ -15,4 +15,4 @@
 	});
 </script>
 
-<BrandLoader minHeight="100dvh" />
+<BrandLoader message="Signing you in" minHeight="100dvh" />

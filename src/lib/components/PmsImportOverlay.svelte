@@ -103,7 +103,9 @@
 		try {
 			idGate = needsIdCheck(await getVerificationStatus()) ? 'needed' : 'passed';
 		} catch (error) {
-			message = failureOf(error).message || 'We could not check your account. Try again.';
+			message =
+				failureOf(error).message ||
+				'We couldn’t check your account. Make sure the account ID is right, then check again.';
 		}
 	}
 
@@ -180,9 +182,13 @@
 			return;
 		}
 		const { status, message: reason } = failureOf(error);
-		if (status === 404) message = 'Importing is not switched on yet. Try again soon.';
-		else if (status === 429) message = 'You have tried a few times. Wait a while, then try again.';
-		else message = reason ? asSentence(reason) : 'That did not go through. Try again.';
+		if (status === 404) message = 'Importing isn’t switched on yet. Check back soon.';
+		else if (status === 429)
+			message = 'You’ve tried a few times. Wait a few minutes, then check again.';
+		else
+			message = reason
+				? asSentence(reason)
+				: 'That import didn’t go through. Check your account ID, then try again.';
 	}
 
 	async function connect(event: SubmitEvent) {
@@ -284,7 +290,7 @@
 				<p class="error" role="alert">{message}</p>
 				<Button variant="secondary" fullWidth onclick={checkId}>Try again</Button>
 			{:else}
-				<div class="loading"><BrandLoader /></div>
+				<div class="loading"><BrandLoader message="Checking your account" /></div>
 			{/if}
 		{:else if idGate === 'needed'}
 			<p class="lede">Importing needs an ID check. It lasts a year.</p>
@@ -487,7 +493,7 @@
 					</li>
 				{/each}
 			</ul>
-			<Button variant="dark" fullWidth onclick={close}>Done</Button>
+			<Button variant="dark" fullWidth onclick={close}>Close</Button>
 		{/if}
 	</div>
 </Modal>

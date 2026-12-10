@@ -34,7 +34,7 @@
 			problem =
 				failureOf(error).status === BAD_REQUEST
 					? INVALID_EMAIL
-					: 'We could not add you just now. Try again.';
+					: 'We couldn’t add you to the waitlist. Check your connection, then try again.';
 		} finally {
 			sending = false;
 		}

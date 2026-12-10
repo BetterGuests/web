@@ -95,7 +95,9 @@
 			<StarInput label="Overall rating" bind:value={rating} size={44} />
 			<p class="word" aria-live="polite">{rating ? RATING_WORDS[rating - 1] : 'Tap a star'}</p>
 		</div>
-		<div class="actions"><Button fullWidth disabled={!rating} onclick={next}>Next</Button></div>
+		<div class="actions">
+			<Button fullWidth disabled={!rating} onclick={next}>Rate details</Button>
+		</div>
 	{:else if step === 'details'}
 		<h2 class="ask">Rate a few details</h2>
 		<p class="sub">Optional</p>
@@ -105,7 +107,7 @@
 			{/each}
 		</div>
 		<div class="actions">
-			<Button fullWidth onclick={next}>Next</Button>
+			<Button fullWidth onclick={next}>Write review</Button>
 			<Button variant="ghost" size="sm" onclick={back}>Back</Button>
 		</div>
 	{:else}

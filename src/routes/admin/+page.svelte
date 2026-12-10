@@ -338,7 +338,12 @@
 					<Icon name="star" size={LABEL_ICON} />Most popular listings
 				</h2>
 				{#if popularFailed}
-					<PanelEmpty image="/icons/compass.webp" message="We could not load listings." />
+					<PanelEmpty
+						image="/icons/compass.webp"
+						message="We could not load listings."
+						actionLabel="Reload listings"
+						onaction={loadPopular}
+					/>
 				{:else if popular === null}
 					<div class="listing-skeleton" aria-busy="true">
 						<Skeleton height="56px" radius="6px" />

@@ -38,7 +38,7 @@
 						d="M5 12.5l4.5 4.5L19 7.5"
 						fill="none"
 						stroke="currentColor"
-						stroke-width="2.5"
+						stroke-width="2"
 						stroke-linecap="round"
 						stroke-linejoin="round"
 					/>
