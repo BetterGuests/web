@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { agentGuide, agentPrompt } from './pmsAgentPrompt.ts';
-import { PMS_PROVIDERS } from './pmsProviders.ts';
+import { canConnect, importable, IMPORTABLE_PROVIDERS, PMS_PROVIDERS } from './pmsProviders.ts';
 
 const ORIGIN = 'https://betterguests.com';
 
@@ -32,13 +32,21 @@ void test('every prompt keeps the credentials out of chat and leaves payment to 
 	}
 });
 
-void test('the generic prompt lists every supported system and points at the guide', () => {
+void test('the generic prompt lists every importable system and points at the guide', () => {
 	const prompt = agentPrompt(null, ORIGIN);
-	for (const { name } of PMS_PROVIDERS) assert.ok(prompt.includes(name));
+	for (const { name } of IMPORTABLE_PROVIDERS) assert.ok(prompt.includes(name));
 	assert.match(prompt, /betterguests\.com\/agents\.md/);
 });
 
-void test('the guide has a section for every system', () => {
+void test('the guide has a section for every importable system', () => {
 	const guide = agentGuide(ORIGIN);
-	for (const { name } of PMS_PROVIDERS) assert.ok(guide.includes(`## ${name}`));
+	for (const { name } of IMPORTABLE_PROVIDERS) assert.ok(guide.includes(`## ${name}`));
+});
+
+void test('Guesty is listed but not offered while the server does not import from it', () => {
+	const guesty = named('guesty');
+	assert.equal(importable(guesty), false);
+	assert.equal(canConnect(guesty, ['guesty']), false);
+	assert.ok(!agentPrompt(null, ORIGIN).includes('Guesty'));
+	assert.ok(!agentGuide(ORIGIN).includes('Guesty'));
 });

@@ -63,6 +63,6 @@ void test('a code saved for one system is not used for another', () => {
 void test('sign in systems are offered only once the server has their keys', () => {
 	const offered = (ready: string[]) =>
 		PMS_PROVIDERS.filter((system) => canConnect(system, ready)).map(({ id }) => id);
-	assert.deepEqual(offered([]), ['hostaway', 'guesty', 'lodgify']);
-	assert.deepEqual(offered(['ownerrez']), ['hostaway', 'guesty', 'lodgify', 'ownerrez']);
+	assert.deepEqual(offered([]), ['hostaway', 'lodgify']);
+	assert.deepEqual(offered(['ownerrez']), ['hostaway', 'lodgify', 'ownerrez']);
 });
