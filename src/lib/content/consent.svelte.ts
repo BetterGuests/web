@@ -26,6 +26,7 @@ export function initConsent(): void {
 export function setConsent(choice: ConsentAnswer): void {
 	consent.choice = choice;
 	consent.open = false;
+	if (choice === 'accepted') window.__bgLoadGoogle?.();
 	try {
 		localStorage.setItem(STORAGE_KEY, choice);
 	} catch {

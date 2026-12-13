@@ -9,7 +9,9 @@ const globals = globalThis as unknown as Record<string, unknown>;
 beforeEach(() => {
 	sent.length = 0;
 	stored.clear();
-	globals.window = { visitors: { track: (...args: unknown[]) => sent.push(args) } };
+	globals.window = {
+		dataLayer: { push: (...args: unknown[]) => sent.push(args) }
+	};
 	globals.localStorage = {
 		getItem: (key: string) => stored.get(key) ?? null,
 		setItem: (key: string, value: string) => stored.set(key, value)
@@ -18,7 +20,7 @@ beforeEach(() => {
 
 void test('sends only the event name', () => {
 	trackConversion('booking_requested');
-	assert.deepEqual(sent, [['booking_requested']]);
+	assert.deepEqual(sent, [[{ event: 'booking_requested' }]]);
 });
 
 void test('does nothing when the tracker is blocked', () => {
@@ -30,8 +32,8 @@ void test('does nothing when the tracker is blocked', () => {
 
 void test('a failing tracker never breaks the page', () => {
 	globals.window = {
-		visitors: {
-			track: () => {
+		dataLayer: {
+			push: () => {
 				throw new Error('blocked');
 			}
 		}
@@ -53,11 +55,11 @@ void test('a blocked tracker does not mark the signup as counted', () => {
 	assert.equal(stored.size, 0);
 });
 
-void test('sends the same event name to PostHog, even when Visitors fails', () => {
+void test('sends the same event name to PostHog, even when Google fails', () => {
 	const captured: unknown[][] = [];
 	globals.window = {
-		visitors: {
-			track: () => {
+		dataLayer: {
+			push: () => {
 				throw new Error('blocked');
 			}
 		},

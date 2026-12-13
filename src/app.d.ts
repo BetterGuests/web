@@ -20,7 +20,8 @@ declare global {
 	}
 
 	interface Window {
-		visitors?: { track: (event: string) => void };
+		dataLayer?: Record<string, unknown>[];
+		__bgLoadGoogle?: () => void;
 		posthog?: { capture: (event: string, properties?: Record<string, unknown>) => void };
 	}
 }

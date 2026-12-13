@@ -14,7 +14,8 @@ function visit(template: string, address: string) {
 		.map((match) => match[1])
 		.find((code) => code?.includes('bg.pms-return'));
 	assert.ok(scrubber, `${template} has no sign in scrubber`);
-	assert.ok(source.indexOf('bg.pms-return') < source.indexOf('cdn.visitors.now/v.js'));
+	const googleTag = source.indexOf('googletagmanager.com');
+	assert.ok(googleTag === -1 || source.indexOf('bg.pms-return') < googleTag);
 	const saved = new Map<string, string>();
 	const location = { href: `${ORIGIN}${address}` };
 	runInNewContext(scrubber, {

@@ -1163,13 +1163,14 @@
 		.menu-btn {
 			display: flex;
 			margin-left: auto;
+			margin-right: -12px;
 		}
 		.search-slot + .row-actions + .menu-btn {
 			margin-left: 0;
 		}
 		.brand {
 			flex: 0 0 auto;
-			justify-content: center;
+			justify-content: flex-start;
 			width: 44px;
 			height: 44px;
 		}
