@@ -1341,7 +1341,7 @@
 		const target = { center: [fix.lon, fix.lat] as [number, number], zoom, bearing: 0, pitch: 0 };
 		if (prefersReducedMotion()) {
 			map.cancelFlight();
-			map.map.jumpTo({ ...target, offset: visibleCenterOffset(map) });
+			map.map.easeTo({ ...target, offset: visibleCenterOffset(map), duration: 0 });
 			return;
 		}
 		map.cancelFlight();

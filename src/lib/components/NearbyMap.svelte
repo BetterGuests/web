@@ -262,7 +262,10 @@
 		return new Promise<void>((done) => {
 			const began = performance.now();
 			const step = (now: number) => {
-				if (signal.aborted) return done();
+				if (signal.aborted) {
+					done();
+					return;
+				}
 				const t = Math.min(1, (now - began) / ROUTE_DRAW_MS);
 				drawn = partialRoute(points, 1 - (1 - t) ** 3);
 				if (t < 1) requestAnimationFrame(step);
@@ -298,6 +301,7 @@
 			route = points;
 			fitRoute(points);
 			await drawRoute(points, signal);
+			// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- drawRoute awaits, so the request can be aborted meanwhile
 			if (!signal.aborted) driveSeconds = found.durationSeconds;
 		});
 	}

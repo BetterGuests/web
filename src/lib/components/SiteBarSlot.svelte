@@ -22,7 +22,9 @@
 			return;
 		}
 		adopted = true;
-		void tick().then(() => node.append(siteBarElement()));
+		void tick().then(() => {
+			node.append(siteBarElement());
+		});
 	}
 </script>
 

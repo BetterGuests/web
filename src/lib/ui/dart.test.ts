@@ -13,7 +13,8 @@ import {
 	wakePath
 } from './dart.ts';
 
-const corners = (t: number) => facets(sample(t)).flatMap((f) => f.pts.map((p) => [p.x, p.y]));
+const corners = (t: number) =>
+	facets(sample(t)).flatMap((f) => f.pts.map((p) => [p.x, p.y] as const));
 
 void test('at rest the paper is the button: flat, and inside its box', () => {
 	for (const [x, y] of corners(0)) {

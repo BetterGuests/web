@@ -52,9 +52,9 @@ export function siteBarElement(): HTMLElement {
 	target.style.display = 'contents';
 	const props = {} as SiteBarProps;
 	for (const key of KEYS) {
-		Object.defineProperty(props, key, { enumerable: true, get: () => current[key] });
+		Object.defineProperty(props, key, { enumerable: true, get: (): unknown => current[key] });
 	}
-	mount(SiteBar, { target, props, context: contexts as Map<unknown, unknown> });
+	mount(SiteBar, { target, props, context: contexts });
 	element = target;
 	return target;
 }

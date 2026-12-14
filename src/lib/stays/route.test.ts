@@ -82,7 +82,7 @@ void test('long trips read in hours and minutes', () => {
 	assert.equal(formatMinutes(3900), '1 hr 5 min');
 });
 
-test('partialRoute grows from the start along the path', () => {
+void test('partialRoute grows from the start along the path', () => {
 	const path = [HOME, BEACH, { lat: 20.8, lon: -156.5 }];
 	assert.deepEqual(partialRoute(path, 0), [HOME, HOME]);
 	assert.deepEqual(partialRoute(path, 1), path);
