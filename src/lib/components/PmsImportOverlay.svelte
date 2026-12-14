@@ -14,6 +14,7 @@
 	import PmsAgentPrompt from '#lib/components/PmsAgentPrompt.svelte';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import { CONTACT_SUPPORT } from '#lib/content/contacts.ts';
+	import { guideFor } from '#lib/content/pmsGuides.ts';
 	import { canConnect, PMS_PROVIDERS, type PmsProvider } from '#lib/content/pmsProviders.ts';
 	import { PROPERTY_TYPES } from '#lib/stays/listingForm.ts';
 	import { rememberHostListing } from '#lib/stays/hostListings.ts';
@@ -350,6 +351,15 @@
 				<ErrorToast {message} />
 				<Button type="submit" variant="dark" fullWidth loading={busy}>Find my places</Button>
 			</form>
+			{#if guideFor(provider.id)}
+				<p class="hint">
+					<a
+						href={resolve('/help/connect/[provider]', { provider: provider.id })}
+						target="_blank"
+						rel="noopener">Step-by-step guide</a
+					>
+				</p>
+			{/if}
 			<PmsAgentPrompt {provider} />
 		{:else if step === 'connect' && provider && canConnect(provider, pmsSignIns.ready)}
 			<p class="lede">
@@ -360,6 +370,15 @@
 			<Button variant="dark" fullWidth loading={busy} onclick={signIn}>
 				Continue to {provider.name}
 			</Button>
+			{#if guideFor(provider.id)}
+				<p class="hint">
+					<a
+						href={resolve('/help/connect/[provider]', { provider: provider.id })}
+						target="_blank"
+						rel="noopener">Step-by-step guide</a
+					>
+				</p>
+			{/if}
 			<PmsAgentPrompt {provider} />
 		{:else if step === 'connect' && provider}
 			<p class="lede">
