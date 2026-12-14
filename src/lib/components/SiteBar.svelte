@@ -1163,7 +1163,7 @@
 		.menu-btn {
 			display: flex;
 			margin-left: auto;
-			margin-right: -12px;
+			margin-right: -8px;
 		}
 		.search-slot + .row-actions + .menu-btn {
 			margin-left: 0;
