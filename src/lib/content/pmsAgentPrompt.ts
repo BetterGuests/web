@@ -1,4 +1,4 @@
-import { PMS_PROVIDERS, type PmsProvider } from './pmsProviders.ts';
+import { IMPORTABLE_PROVIDERS, type PmsProvider } from './pmsProviders.ts';
 
 export const AGENT_GUIDE_PATH = '/agents.md';
 const IMPORT_PATH = '/onboarding/step-2-import';
@@ -59,7 +59,7 @@ export function providerPrompt(provider: PmsProvider, origin: string): string {
 }
 
 export function genericPrompt(origin: string): string {
-	const supported = PMS_PROVIDERS.map(({ name }) => name).join(', ');
+	const supported = IMPORTABLE_PROVIDERS.map(({ name }) => name).join(', ');
 	return [
 		'Help me connect my property system to Better Guests so I can list my places. Connecting imports my places, so I do not have to type them in.',
 		'',
@@ -129,7 +129,7 @@ export function agentGuide(origin: string): string {
 		'',
 		bullets(RULES),
 		'',
-		...PMS_PROVIDERS.flatMap((provider) => [guideSection(provider, origin), '']),
+		...IMPORTABLE_PROVIDERS.flatMap((provider) => [guideSection(provider, origin), '']),
 		'## Check it worked',
 		'',
 		`Continue is enabled on ${origin}${IMPORT_PATH}. In the app, open Settings, then PMS integrations, to import more places later.`,

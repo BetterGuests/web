@@ -1,4 +1,4 @@
-import { PMS_PROVIDERS } from '#lib/content/pmsProviders.ts';
+import { IMPORTABLE_PROVIDERS } from '#lib/content/pmsProviders.ts';
 
 export interface Pillar {
 	art: string;
@@ -63,9 +63,7 @@ export const STEPS: readonly Step[] = [
 	}
 ];
 
-export const IMPORT_PROVIDERS = PMS_PROVIDERS.filter(
-	(provider) => provider.connection !== undefined || provider.signIn === true
-);
+export const IMPORT_PROVIDERS = IMPORTABLE_PROVIDERS;
 
 export const FAQ: readonly FaqItem[] = [
 	{
@@ -85,7 +83,7 @@ export const FAQ: readonly FaqItem[] = [
 	{
 		question: 'Which PMS can I connect?',
 		answer:
-			'Hostaway, Guesty, Lodgify, Hospitable and OwnerRez. A PMS is optional: you can also add places yourself.'
+			'Hostaway, Lodgify, Hospitable and OwnerRez. A PMS is optional: you can also add places yourself.'
 	},
 	{
 		question: 'Can my AI agent connect it for me?',
