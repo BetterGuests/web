@@ -82,9 +82,6 @@
 					<div role="status">
 						<p class="hero-lead">{listMessage}</p>
 					</div>
-					<div class="actions">
-						<Button variant="leather" size="lg" href={resolve('/play')}>Play while you wait</Button>
-					</div>
 					<ShareActions />
 				{:else}
 					<p class="badge"><span>New</span>Early access is open</p>
