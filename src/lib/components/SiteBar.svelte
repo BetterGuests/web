@@ -22,7 +22,6 @@
 	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
 	import { notificationState } from '#lib/notifications/notificationState.svelte.ts';
 	import NotificationBadge from '#lib/components/NotificationBadge.svelte';
-	import BorderBeam from '#lib/components/BorderBeam.svelte';
 	import SearchBar from '#lib/components/SearchBar.svelte';
 	import SearchGoo from '#lib/components/SearchGoo.svelte';
 	import SearchSheet from '#lib/components/SearchSheet.svelte';
@@ -150,9 +149,7 @@
 		navAlerts(notificationState.items, notificationState.messages, notificationState.unread)
 	);
 	const signedInSections = $derived(
-		[{ title: 'Account', links: [NAV.help, NAV.play] }].filter(
-			(section) => section.links.length > 0
-		)
+		[{ title: 'Account', links: [NAV.help] }].filter((section) => section.links.length > 0)
 	);
 	const menuSections = $derived<{ title: string; links: MenuLink[] }[]>(
 		!gate && signedIn ? signedInSections : [{ title: '', links: gate ? gate.links : MENU_LINKS }]
@@ -366,7 +363,6 @@
 						<Icon name="search" size="lh" />
 						<span>{startLabel}</span>
 					{/if}
-					{#if !expanded && !(searchHidden && !mobile)}<BorderBeam />{/if}
 				</button>
 				{#if (onfilters !== undefined || (onclear && hasSearch)) && !expanded}
 					<div class="search-extras">

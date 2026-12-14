@@ -19,15 +19,11 @@ void test('only the exact off setting launches the site', () => {
 	assert.equal(isGateOn({ dev: false, password: 'secret', setting: 'false' }), true);
 });
 
-void test('locked visitors reach only sign up, the sign in return, the app consent page, the game and legal pages', () => {
+void test('locked visitors reach only sign up, the sign in return, the app consent page and legal pages', () => {
 	for (const path of [
 		'/early-access',
 		'/sign-in/sso-callback',
 		'/oauth/consent',
-		'/play',
-		'/play/rooms',
-		'/play/rooms/AB23CD',
-		'/play/rooms/AB23CD/result',
 		'/privacy',
 		'/terms'
 	]) {
@@ -40,8 +36,8 @@ void test('locked visitors reach only sign up, the sign in return, the app conse
 		'/design',
 		'/early-access/x',
 		'/oauth/consent/x',
-		'/play/x',
-		'/play/rooms/AB23CD/x',
+		'/play',
+		'/play/rooms',
 		'/oauth'
 	]) {
 		assert.equal(isOpenWhileLocked(path), false, path);

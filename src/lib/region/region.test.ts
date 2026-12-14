@@ -20,12 +20,13 @@ void test('a request without the Cloudflare header is served', () => {
 	}
 });
 
-void test('only the waitlist, the game and legal pages stay open abroad', () => {
-	for (const path of ['/waitlist', '/play', '/privacy', '/terms', '/cookies']) {
+void test('only the waitlist and legal pages stay open abroad', () => {
+	for (const path of ['/waitlist', '/privacy', '/terms', '/cookies']) {
 		assert.equal(isOpenAbroad(path), true, path);
 	}
 	for (const path of [
 		'/',
+		'/play',
 		'/help',
 		'/map',
 		'/sign-in',
