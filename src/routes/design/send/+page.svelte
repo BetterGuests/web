@@ -59,7 +59,13 @@
 		{/if}
 	</section>
 	<p class="real">
-		<button type="button" class="again" onclick={() => { openFeedback(page.url.pathname); }}>
+		<button
+			type="button"
+			class="again"
+			onclick={() => {
+				openFeedback(page.url.pathname);
+			}}
+		>
 			Open the site's real feedback dialog
 		</button>
 		<span>It sends to the API, so here it only flies when a test stands in for the server.</span>

@@ -50,7 +50,7 @@
 		fly = $bindable()
 	}: Props = $props();
 
-	let state: DartState = $state('idle');
+	let stage: DartState = $state('idle');
 	let announce = $state('');
 	let root: HTMLDivElement;
 	let button: HTMLButtonElement;
@@ -116,7 +116,7 @@
 		}
 		for (const k of ['--word', '--tick', '--verdict', '--air', '--drop', '--btn-in'])
 			root.style.removeProperty(k);
-		state = 'idle';
+		stage = 'idle';
 		paint(0);
 		landed?.();
 		landed = undefined;
@@ -134,26 +134,26 @@
 			prop('--word', '1');
 			prop('--tick', '1');
 			prop('--verdict', '1');
-			state = 'sent';
+			stage = 'sent';
 			announce = sentLabel;
 			timer = window.setTimeout(finish, Math.max(400, holdMs));
 			return done;
 		}
-		state = 'folding';
+		stage = 'folding';
 		const t0 = performance.now();
 		paint(0);
 		const tick = (now: number): void => {
 			const t = reseat ? now - t0 : Math.min(now - t0, backAt);
 			paint(t);
-			if (t >= T_SENT && state === 'folding') {
-				state = 'sent';
+			if (t >= T_SENT && stage === 'folding') {
+				stage = 'sent';
 				announce = sentLabel;
 			}
 			if (t >= backAt && !reseat) {
 				finish();
 				return;
 			}
-			if (t >= backAt && state === 'sent') state = 'resetting';
+			if (t >= backAt && stage === 'sent') stage = 'resetting';
 			if (t >= backAt + BACK_LEN) {
 				finish();
 				return;
@@ -175,7 +175,7 @@
 	});
 </script>
 
-<div class="dt-root" data-state={state} class:busy bind:this={root}>
+<div class="dt-root" data-state={stage} class:busy bind:this={root}>
 	<div class="dt-seat">
 		<button
 			bind:this={button}
@@ -183,7 +183,7 @@
 			class="dt-btn no-glass"
 			aria-label={ariaLabel}
 			aria-busy={busy || undefined}
-			disabled={disabled || busy || state !== 'idle'}
+			disabled={disabled || busy || stage !== 'idle'}
 			{onclick}
 		>
 			<span class="dt-label">{label}</span>
