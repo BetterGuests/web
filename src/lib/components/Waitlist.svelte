@@ -62,6 +62,7 @@
 				<h1>You’re on the list</h1>
 				<p class="message">We’ll email {joined} at launch.</p>
 			</div>
+			<Button variant="primary" size="lg" href={resolve('/play')}>Play while you wait</Button>
 		{:else}
 			<h1>Better Guests is US only for now</h1>
 			<form novalidate onsubmit={submit}>
