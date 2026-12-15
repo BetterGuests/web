@@ -38,6 +38,27 @@ async function notFound(event: RequestEvent): Promise<Response> {
 	});
 }
 
+const MCP_PATH = '/api/mcp';
+const SERVICE_UNAVAILABLE = 503;
+
+function earlyAccessForAgents(): Response {
+	return new Response(
+		JSON.stringify({
+			jsonrpc: '2.0',
+			id: null,
+			error: {
+				code: -32001,
+				message:
+					'Better Guests is in early access, so AI browsing is not open yet. It opens when the site launches.'
+			}
+		}),
+		{
+			status: SERVICE_UNAVAILABLE,
+			headers: { 'content-type': 'application/json', ...PRIVATE_HEADERS }
+		}
+	);
+}
+
 async function guardAdmin(event: RequestEvent, resolve: Resolve): Promise<Response> {
 	const verdict = await adminVerdict(sessionTokenFrom(event.cookies.getAll()), (token) =>
 		fetch(`${API_BASE_URL.replace(/\/+$/, '')}/api/v1/admin/me`, {
@@ -64,6 +85,7 @@ const route: Handle = async ({ event, resolve }) => {
 		if (!isOpenAbroad(event.url.pathname)) redirect(307, WAITLIST_PATH);
 	} else if (event.locals.locked) {
 		const { pathname } = event.url;
+		if (pathname === MCP_PATH) return earlyAccessForAgents();
 		if (!isOpenWhileLocked(pathname) && !isShareableWhileLocked(pathname))
 			redirect(307, EARLY_ACCESS_PATH);
 	}
