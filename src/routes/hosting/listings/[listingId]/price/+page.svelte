@@ -6,6 +6,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { failureOf } from '#lib/api/api.ts';
+	import { listChannexConnections } from '#lib/api/channex.ts';
 	import {
 		fetchListingSetup,
 		setMinimumNights,
@@ -13,7 +14,7 @@
 		type ListingSetup
 	} from '#lib/api/listingMedia.ts';
 	import { MINIMUM_NIGHTS_PROBLEM, minimumNights } from '#lib/stays/minimumStay.ts';
-	import { Button } from '#lib/brand/index.ts';
+	import { Banner, Button } from '#lib/brand/index.ts';
 	import ListingStepBar from '#lib/components/ListingStepBar.svelte';
 	import ListingTopBar from '#lib/components/ListingTopBar.svelte';
 	import { mediaFills } from '#lib/stays/listingBar.ts';
@@ -33,6 +34,7 @@
 	let nightsMessage = $state('');
 	let saving = $state(false);
 	let failure = $state<unknown>(null);
+	let synced = $state(false);
 
 	async function load() {
 		try {
@@ -101,8 +103,18 @@
 		await goto(resolve('/hosting/listings'));
 	}
 
+	async function checkSync() {
+		const connections = await listChannexConnections().catch(() => null);
+		synced = Boolean(
+			connections?.some(
+				(connection) => connection.listingId === listingId && connection.status === 'connected'
+			)
+		);
+	}
+
 	onMount(() => {
 		void load();
+		void checkSync();
 	});
 </script>
 
@@ -137,6 +149,12 @@
 					/>
 				</label>
 				<p class="lede">per night</p>
+				{#if synced}
+					<Banner>
+						Your property system sets prices through Channex. The price and minimum stay here are
+						only used for dates it hasn’t set.
+					</Banner>
+				{/if}
 				<ErrorToast message={priceMessage} />
 				<label class="field">
 					<span>Minimum stay in nights</span>

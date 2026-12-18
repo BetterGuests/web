@@ -37,6 +37,7 @@
 	} from '#lib/auth/verificationState.svelte.ts';
 	import { keepsAnotherWayIn } from '#lib/auth/signInMethods.ts';
 	import AddEmailModal from '#lib/components/AddEmailModal.svelte';
+	import ChannexSync from '#lib/components/ChannexSync.svelte';
 	import ConnectedApps from '#lib/components/ConnectedApps.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
@@ -545,6 +546,7 @@
 				{:else if settingsOverlay.tab === 'integrations'}
 					<div class="stack">
 						<PmsPlatforms onimported={notePmsImport} />
+						<ChannexSync />
 					</div>
 				{:else if settingsOverlay.tab === 'apps'}
 					<div class="stack">

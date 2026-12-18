@@ -8,7 +8,7 @@ const CACHED_ROOTS = [
 	'/api/v1/profile'
 ];
 
-const NEVER_CACHED = ['/api/v1/identity', '/api/v1/admin/identity'];
+const NEVER_CACHED = ['/api/v1/identity', '/api/v1/admin/identity', '/api/v1/hosting/channex'];
 
 const REQUEST_TIMEOUT = 408;
 const TOO_MANY_REQUESTS = 429;
