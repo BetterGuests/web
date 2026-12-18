@@ -152,7 +152,8 @@
 		<header>
 			<h3 id="channex-title">Sync with Channex</h3>
 			<p>
-				If your property system uses Channex, it can keep prices and open dates up to date here.
+				If your property system uses Channex, it can keep prices and open dates up to date here. Its
+				prices replace any nightly prices you set yourself.
 			</p>
 			{#if active}
 				<p>
