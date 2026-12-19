@@ -177,8 +177,6 @@
 </section>
 
 <style>
-	/* Not inherited: dragging rewrites this on every pointer move, and an inherited
-	   custom property would restyle the whole list inside the sheet each time. */
 	@property --sheet-offset {
 		syntax: '*';
 		inherits: false;
