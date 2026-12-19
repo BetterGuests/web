@@ -1,4 +1,3 @@
-/** Returns the URL only when it is an http(s) link, so a server value can never become a javascript: or data: link. */
 export function webLink(url: string | null | undefined): string | undefined {
 	if (!url) return undefined;
 	try {

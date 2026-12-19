@@ -1713,8 +1713,6 @@
 </div>
 
 <style>
-	/* Not inherited: these change on every pointer move while the tray is dragged, and
-	   inheriting them would restyle every result card under the tray each time. */
 	@property --tray-offset {
 		syntax: '*';
 		inherits: false;
