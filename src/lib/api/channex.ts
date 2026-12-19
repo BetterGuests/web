@@ -10,7 +10,6 @@ const NOT_FOUND = 404;
 const connectionPath = (listingId: string) =>
 	`/api/v1/listings/${encodeURIComponent(listingId)}/channex`;
 
-/** Null while Channex is switched off on the server. */
 export async function listChannexConnections(): Promise<ChannexConnection[] | null> {
 	try {
 		return parseChannexConnections(await api('/api/v1/hosting/channex'));
