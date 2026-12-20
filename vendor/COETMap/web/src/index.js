@@ -1,15 +1,3 @@
-/**
- * @coet/map — COET's map for the web: the ImmersiveMap look (a globe that flattens into a
- * tilted 3D city, terrain, extruded buildings, fog and sky) drawn by MapLibre GL JS from
- * OpenStreetMap world tiles. The same style and the same color roles drive the Android
- * library (MapLibre Native); iOS draws with the ImmersiveMap Swift engine itself.
- *
- * The library holds no colors. Apps pass a palette: one CSS color per role in
- * ../../shared/palette.roles.json (resolve design tokens with `resolveCssPalette`).
- *
- * Camera values follow ImmersiveMap: bearing and pitch in radians, bearing clockwise from
- * north, pitch from straight down.
- */
 import * as maplibregl from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -27,26 +15,12 @@ const OVERLAY_PREFIX = 'coet-overlay-';
 const INFO_PREFIX = 'coet-info-';
 const STATION_PREFIX = 'coet-stations-';
 const BASE_SOURCE = 'openmaptiles';
-// The road layers an info view recolors, in the order the template draws them.
 const INFO_ROADS = ['road-minor', 'road-path', 'road-major'];
-// Below this zoom the data square is a few pixels wide and the tiles hold whole regions, so
-// info coloring stops refreshing (and its layers hide) rather than chew through them.
 const INFO_MIN_ZOOM = 10;
-// How far (meters) colored building copies stand proud of the white originals, so the
-// copy wins the depth test everywhere instead of flickering against it.
 const INFO_INFLATE = 0.6;
-// Roads come merged into long lines; they are cut into pieces about this long (meters) so
-// each piece takes the color under its own midpoint.
 const INFO_ROAD_PIECE = 60;
-// Wait this long (ms) after tiles stop arriving before rebuilding the colored copies.
 const INFO_DELAY = 300;
 
-// ── Info view geometry ──────────────────────────────────────────────────────────────────
-
-/**
- * The square an info grid covers, in meters from its north-west corner (x east, y south) —
- * the same frame as ImmersiveMap's overlays.js areaFrame.
- */
 function infoFrame({ center, spanMeters }) {
 	const kx = 111320 * Math.cos((center.lat * Math.PI) / 180);
 	const ky = 110540;
@@ -60,7 +34,6 @@ function infoFrame({ center, spanMeters }) {
 	};
 }
 
-/** Bilinear value between cell centers at (x, y) meters, clamped at the edges. */
 function sampleGrid(values, span, x, y) {
 	const rows = values.length;
 	const cols = values[0].length;
@@ -77,7 +50,6 @@ function sampleGrid(values, span, x, y) {
 	return Math.max(0, Math.min(1, top + (bottom - top) * ty));
 }
 
-/** A tile's extent in the info frame's meters. */
 function tileBox(frame, { z, x, y }) {
 	const n = 2 ** z;
 	const lat = (ty) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * ty) / n))) * 180) / Math.PI;
@@ -89,11 +61,6 @@ function tileBox(frame, { z, x, y }) {
 	};
 }
 
-/**
- * Pushes every vertex of a polygon's rings `d` meters outward (holes shrink), mitered.
- * Rings are closed [[x, y], …] in meters; the polygon's interior lies on the same side of
- * every ring's direction, so the outer ring's winding says which side "out" is.
- */
 function inflatePolygon(rings, d) {
 	let area = 0;
 	const outer = rings[0];
@@ -126,7 +93,6 @@ function inflatePolygon(rings, d) {
 	});
 }
 
-/** Line width, a little wider, so a colored copy hides the line under it. */
 function widen(width) {
 	if (typeof width === 'number') return width + 0.6;
 	if (Array.isArray(width) && width[0] === 'interpolate')
@@ -134,15 +100,12 @@ function widen(width) {
 	return width;
 }
 
-/** A paint expression mapping a feature's `v` (0..1) through evenly spread color stops. */
 function rampExpression(stops) {
 	if (stops.length === 1) return stops[0];
 	return ['interpolate', ['linear'], ['get', 'v'], ...stops.flatMap((c, i) => [i / (stops.length - 1), c])];
 }
 
 const EMPTY = { type: 'FeatureCollection', features: [] };
-
-// ── Style ────────────────────────────────────────────────────────────────────────────────
 
 const GLOBE_COLORS_UNTIL_ZOOM = 3;
 const STREET_COLORS_FROM_ZOOM = 7;
@@ -210,11 +173,6 @@ function addRelief(style, relief, globe = {}) {
 	}
 }
 
-/**
- * @param {Record<string, string | { land?: string, water?: string, park?: string, relief?: Record<string, number>, reliefTint?: number }>} palette
- * @param {{ tiles: string, glyphs: string, terrain: string, relief?: { tiles: string, maxzoom: number, attribution?: string } }} [sources]
- * @param {{ globe?: boolean, terrain?: boolean, buildings?: boolean, hillshade?: boolean, atmosphere?: boolean }} [features]
- */
 export function buildStyle(palette, sources = DEFAULT_SOURCES, features = {}) {
 	const missing = PALETTE_ROLES.filter((r) => !palette?.[r]);
 	if (missing.length) throw new Error(`@coet/map: palette is missing ${missing.join(', ')}`);
@@ -237,8 +195,6 @@ export function buildStyle(palette, sources = DEFAULT_SOURCES, features = {}) {
 	return style;
 }
 
-// ── Palette from CSS (design tokens) ─────────────────────────────────────────────────────
-
 function toRgb(computed) {
 	let m = computed.match(/rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+%?))?\s*\)/);
 	if (m) {
@@ -254,12 +210,6 @@ function toRgb(computed) {
 	return null;
 }
 
-/**
- * Resolves CSS color expressions (custom properties, color-mix(), …) in the context of an
- * element into colors MapLibre can read.
- * @param {HTMLElement} host
- * @param {Record<string, string>} cssByRole e.g. { land: 'var(--rt-wash)', … }
- */
 export function resolveCssPalette(host, cssByRole) {
 	const probe = document.createElement('span');
 	probe.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;';
@@ -274,7 +224,6 @@ export function resolveCssPalette(host, cssByRole) {
 	return out;
 }
 
-/** Linear sRGB mix of two resolved colors (for ramps): t = 0 → a, 1 → b. */
 export function mixRgb(a, b, t) {
 	const pa = a.match(/[\d.]+/g).map(Number);
 	const pb = b.match(/[\d.]+/g).map(Number);
@@ -284,48 +233,18 @@ export function mixRgb(a, b, t) {
 	return `rgba(${ch(0)}, ${ch(1)}, ${ch(2)}, ${al})`;
 }
 
-// ── The map ──────────────────────────────────────────────────────────────────────────────
-
-/**
- * @typedef {{ lat: number, lon: number, zoom: number, bearing?: number, pitch?: number }} CameraPosition
- * @typedef {{ id: string, type: 'extrusion' | 'fill' | 'line' | 'circle' | 'image', data?: object,
- *   url?: string, coordinates?: [number, number][], opacity?: number, interactive?: boolean }} Overlay
- *   Overlay features carry their own paint in properties: `color`, and for extrusions
- *   `height` / `base` (meters); for lines `width` (px); for circles `radius` (px).
- *   An `image` overlay drapes a picture (any URL, e.g. a canvas data URL) over the ground
- *   between four [lon, lat] corners (top-left, top-right, bottom-right, bottom-left) — the
- *   cheap way to paint a smooth, blurred data field (one texture, no per-feature geometry).
- *   `beneath: 'buildings' | 'roads'` lays it on the ground under the 3D buildings (or under
- *   the roads too, so streets stay clean) instead of over everything.
- */
 export class COETMap {
-	/**
-	 * @param {HTMLElement} container
-	 * @param {object} o
-	 * @param {CameraPosition} o.camera
-	 * @param {Record<string, string | { land?: string, water?: string, park?: string }>} o.palette
-	 * @param {object} [o.sources]
-	 * @param {boolean} [o.globe=true] [o.terrain=true] [o.buildings=true] [o.interactive=true]
-	 * @param {'collapsed' | 'expanded'} [o.attribution='collapsed'] data credits as the ⓘ button, or open
-	 * @param {[number, number]} [o.zoomRange] [o.pitchRange] (pitch in radians)
-	 * @param {{ southWest: {lat:number, lon:number}, northEast: {lat:number, lon:number} }} [o.bounds]
-	 * @param {Overlay[]} [o.overlays]
-	 * @param {(p: CameraPosition) => void} [o.onCameraChange]
-	 * @param {() => void} [o.onInteraction]
-	 * @param {(hit: { lat: number, lon: number, x: number, y: number, feature: object | null, overlay: string | null }) => void} [o.onClick]
-	 * @param {(map: COETMap) => void} [o.onLoad]
-	 */
 	constructor(container, o) {
 		this.options = { globe: true, terrain: true, buildings: true, interactive: true, ...o };
 		this.palette = o.palette;
 		this.sources = o.sources ?? DEFAULT_SOURCES;
 		this.overlays = o.overlays ?? [];
 		this._flightToken = 0;
-		this._info = null; // the setInfoColoring spec
-		this._infoData = null; // its colored copies: { buildings, roads } FeatureCollections
-		this._infoKey = null; // what the copies were built from, to skip needless rebuilds
+		this._info = null;
+		this._infoData = null;
+		this._infoKey = null;
 		this._infoTimer = 0;
-		this._stations = null; // the setStations spec
+		this._stations = null;
 		const cam = { bearing: 0, pitch: 0, ...o.camera };
 		const [minZoom, maxZoom] = o.zoomRange ?? [0, 20];
 		const [, maxPitch] = o.pitchRange ?? [0, 1.48];
@@ -368,13 +287,7 @@ export class COETMap {
 				overlay: top ? top.layer.id.slice(OVERLAY_PREFIX.length) : null
 			});
 		});
-		// Data credits are required by the licenses (OpenStreetMap, OpenMapTiles,
-		// Mapterhorn), so they stay on the map, but collapsed to the ⓘ button: one click
-		// shows them. MapLibre expands a compact control on wide maps, so collapse it again
-		// after load and every resize. attribution: 'expanded' keeps MapLibre's behavior.
 		if (this.options.attribution !== 'expanded') {
-			// MapLibre re-expands the control whenever attribution data arrives, so collapse
-			// on every update until the user opens it with the ⓘ button themselves.
 			let userToggled = false;
 			const collapse = () => {
 				if (userToggled) return;
@@ -393,8 +306,6 @@ export class COETMap {
 			for (const type of ['load', 'styledata', 'sourcedata', 'idle']) this.map.on(type, collapse);
 			this.map.on('resize', () => requestAnimationFrame(collapse));
 		}
-		// Info coloring is rebuilt from the tiles on screen, so refresh it as tiles arrive
-		// while the user pans and zooms (batched: a burst of tiles is one rebuild).
 		const refreshInfo = (e) => {
 			if (e?.sourceId && e.sourceId !== BASE_SOURCE) return;
 			this._scheduleInfo();
@@ -404,9 +315,6 @@ export class COETMap {
 		this.map.once('load', () => this.options.onLoad?.(this));
 	}
 
-	// ── Camera (the ImmersiveMapCameraController API) ───────────────────────────────────
-
-	/** @returns {CameraPosition} */
 	currentCameraPosition() {
 		const c = this.map.getCenter();
 		return {
@@ -423,17 +331,11 @@ export class COETMap {
 		return { center: [p.lon, p.lat], zoom: p.zoom, bearing: p.bearing * DEG, pitch: p.pitch * DEG };
 	}
 
-	/** Moves the camera at once. */
 	jump(position) {
 		this.cancelFlight();
 		this.map.jumpTo(this._target(position));
 	}
 
-	/**
-	 * Animates to a position. options: { duration = 1.35 (s), altitudeStyle: 'direct' |
-	 * 'overviewFirst' } — overviewFirst rises over the map and dives at the target.
-	 * done(finished) is false when a gesture or another command interrupted the flight.
-	 */
 	fly(position, options = {}, done) {
 		const token = ++this._flightToken;
 		const duration = (options.duration ?? 1.35) * 1000;
@@ -454,42 +356,15 @@ export class COETMap {
 	resetNorth() {
 		this.fly({ bearing: 0 }, { duration: 0.5 });
 	}
-	/** Between straight down and a tilted view (radians). */
 	toggleTilt(tilted = 1.0) {
 		this.fly({ pitch: this.map.getPitch() > 6 ? 0 : tilted }, { duration: 0.6 });
 	}
 
-	// ── Content ───────────────────────────────────────────────────────────────────────────
-
-	/** Replaces the overlays (see the Overlay typedef). */
 	setOverlays(overlays) {
 		this.overlays = overlays ?? [];
 		this._restyle();
 	}
 
-	/**
-	 * Colors the 3D buildings and/or roads inside a square area by a value grid, or clears
-	 * it (null) — a city-builder "info view": ground stays as the palette draws it, buildings
-	 * and streets inside the square take the data color, everything outside stays put.
-	 *
-	 * spec = { area, values, stops, buildings = true, roads = true }
-	 * - area: { center: { lat, lon }, spanMeters } — a square spanMeters wide around center.
-	 * - values: number[][] in 0..1, rows north→south, columns west→east, covering the square.
-	 *   Cell (r, c) sits at ((c + 0.5) / cols, (r + 0.5) / rows) of the square from its
-	 *   north-west corner (ImmersiveMap's overlays.js areaFrame). Between cell centers the
-	 *   value is bilinear, clamped at the edges.
-	 * - stops: CSS colors spread evenly over 0..1; values blend linearly between them.
-	 * - buildings / roads: which to color. A building is in when its footprint's center is
-	 *   in the square; a road is cut into ~60 m pieces, each in when its midpoint is.
-	 *
-	 * Why copies and not feature-state: OpenFreeMap merges buildings into a few large
-	 * multipolygons per tile and roads into long lines, so one feature id spans many
-	 * buildings or blocks. Instead the map reads the loaded tiles, splits them into single
-	 * footprints and road pieces, and draws colored copies over the white originals —
-	 * footprints pushed out by 0.6 m and roofs raised as much so the copy always wins the
-	 * depth test, lines a hair wider. Base layers are untouched, so null restores the map
-	 * exactly. The copies follow the tiles on screen (rebuilt shortly after new tiles land).
-	 */
 	setInfoColoring(spec) {
 		const ok = spec?.area && spec.values?.length && spec.values[0]?.length && spec.stops?.length;
 		this._info = ok ? { ...spec, buildings: spec.buildings !== false, roads: spec.roads !== false } : null;
@@ -499,30 +374,16 @@ export class COETMap {
 		if (this._info && this.map.isStyleLoaded()) this._updateInfo();
 	}
 
-	/**
-	 * Shows glowing station dots for an OpenStreetMap POI kind, or clears them (null).
-	 * spec = { kind: 'police', color } — kind matches the OpenMapTiles poi class (or
-	 * subclass); color paints the dot and its glow. A solid ~7 px dot sits on a soft halo
-	 * of the same color (fully blurred, so it reads ~18 px across), drawn above the
-	 * buildings so it reads as light.
-	 * The tiles only carry most POIs (police stations included) at zoom 14 and up, so the
-	 * dots appear from there.
-	 */
 	setStations(spec) {
 		this._stations = spec?.kind && spec.color ? { ...spec } : null;
 		this._restyle();
 	}
 
-	/** Re-themes the map, e.g. when the page switches between light and dark. */
 	setPalette(palette) {
 		this.palette = palette;
 		this._restyle();
 	}
 
-	/**
-	 * Pins a DOM element to a coordinate. It follows the map every frame and fades behind
-	 * the globe's horizon. anchor: where on the element the coordinate sits.
-	 */
 	addMarker({ lat, lon, element, anchor = 'bottom', offset = [0, 0] }) {
 		const marker = new maplibregl.Marker({
 			element,
@@ -558,8 +419,6 @@ export class COETMap {
 		this.map.remove();
 	}
 
-	// ── Internals ─────────────────────────────────────────────────────────────────────────
-
 	_restyle() {
 		this.map.setStyle(this._composeStyle(), { diff: true });
 	}
@@ -572,11 +431,6 @@ export class COETMap {
 		}, INFO_DELAY);
 	}
 
-	/**
-	 * Rebuilds the colored copies from the base tiles on screen. Skips the work when the
-	 * same tiles are loaded as last time (idle and tile events fire far more often than the
-	 * tile set changes).
-	 */
 	_updateInfo() {
 		const spec = this._info;
 		const map = this.map;
@@ -588,7 +442,6 @@ export class COETMap {
 		const buildingFeatures = query('building', spec.buildings && map.getLayer('building-3d'));
 		const roadFeatures = query('transportation', spec.roads);
 
-		// Only tiles that touch the square matter; their ids say whether anything changed.
 		const boxes = new Map();
 		const boxFor = (t) => {
 			const key = `${t.z}/${t.x}/${t.y}`;
@@ -607,8 +460,6 @@ export class COETMap {
 		if (key === this._infoKey) return;
 		this._infoKey = key;
 
-		// A feature crossing a tile edge is repeated (clipped) in its neighbor; keep each
-		// piece only from the tile that holds its center, so nothing is drawn twice.
 		const inTile = (b, x, y) => x >= b.x0 && x < b.x1 && y >= b.y0 && y < b.y1;
 		const inSquare = (x, y) => x >= 0 && x <= span && y >= 0 && y <= span;
 		const toXY = ([lon, lat]) => [frame.x(lon), frame.y(lat)];
@@ -650,8 +501,6 @@ export class COETMap {
 			const lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
 			const cls = f.properties.class;
 			for (const line of lines) {
-				// Walk the line, cutting it every INFO_ROAD_PIECE meters (mid-segment too, so
-				// one long straight segment doesn't carry a single color out of the square).
 				let piece = [line[0]];
 				let prev = toXY(line[0]);
 				let from = prev;
@@ -697,7 +546,6 @@ export class COETMap {
 		map.getSource(INFO_PREFIX + 'roads')?.setData(this._infoData.roads);
 	}
 
-	/** Adds the info view's colored copies and the station dots to a composed style. */
 	_composeInfoAndStations(style) {
 		const info = this._info;
 		if (info) {
@@ -709,7 +557,6 @@ export class COETMap {
 			const building = style.layers.find((l) => l.id === 'building-3d');
 			if (info.buildings && building) {
 				const id = INFO_PREFIX + 'buildings';
-				// No simplification: a simplified copy could cut inside the original's walls.
 				style.sources[id] = { type: 'geojson', data: this._infoData.buildings, tolerance: 0, buffer: 8 };
 				after('building-3d', {
 					id,
@@ -740,7 +587,6 @@ export class COETMap {
 				for (const baseId of INFO_ROADS) {
 					const base = style.layers.find((l) => l.id === baseId);
 					if (!base) continue;
-					// Major roads take their casing's width too, so the whole street is colored.
 					const width = baseId === 'road-major' && casing ? casing.paint['line-width'] : base.paint['line-width'];
 					after(baseId, {
 						id: INFO_PREFIX + baseId,
@@ -766,7 +612,6 @@ export class COETMap {
 				filter,
 				paint: { 'circle-color': st.color, 'circle-pitch-alignment': 'viewport', ...paint }
 			});
-			// Above the buildings and overlays, under the labels.
 			const at = style.layers.findIndex((l) => l.type === 'symbol');
 			style.layers.splice(at < 0 ? style.layers.length : at, 0,
 				dot('halo', { 'circle-radius': 12, 'circle-blur': 1, 'circle-opacity': 0.7 }),
@@ -782,7 +627,7 @@ export class COETMap {
 		const firstLabel = style.layers.findIndex((l) => l.type === 'symbol');
 		const insertAt = firstLabel < 0 ? style.layers.length : firstLabel;
 		const added = [];
-		const under = []; // image overlays with `beneath`: drawn on the ground, under roads or buildings
+		const under = [];
 		for (const ov of this.overlays) {
 			const id = OVERLAY_PREFIX + ov.id;
 			if (ov.type === 'image') {

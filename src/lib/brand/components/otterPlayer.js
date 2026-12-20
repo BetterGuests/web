@@ -3100,7 +3100,7 @@ function pose(m, t) {
 	return P;
 }
 const SAMPLES = 180;
-const followCache = /* @__PURE__ */ new Map();
+const followCache = new Map();
 function follow(m, name, read, stiffness, damping) {
 	return springLag(m + name, (u) => read(pose(m, u)), stiffness, damping);
 }
