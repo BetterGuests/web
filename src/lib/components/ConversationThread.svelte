@@ -62,6 +62,7 @@
 	import { TypingPinger, TypingWatch, type TypingSignal } from '#lib/messages/typing.ts';
 	import { refreshMessages } from '#lib/notifications/notificationState.svelte.ts';
 	import { showToast } from '#lib/ui/toast.svelte.ts';
+	import { webLink } from '#lib/ui/webLink.ts';
 	import { clockTime, dayLabel, sameDay } from '../../routes/messages/messageTime.ts';
 	import { dayRemains, runEndIds } from '../../routes/messages/messageRuns.ts';
 
@@ -1037,7 +1038,7 @@
 											{#if message.imageUrl}
 												<a
 													class="picture"
-													href={message.imageUrl}
+													href={webLink(message.imageUrl)}
 													target="_blank"
 													rel="external noreferrer"
 													aria-label="Open photo"

@@ -20,6 +20,7 @@
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import DashboardPage from '#lib/components/DashboardPage.svelte';
 	import { ADMIN_TABS } from '#lib/content/dashboardTabs.ts';
+	import { webLink } from '#lib/ui/webLink.ts';
 
 	type Phase = 'loading' | 'auth' | 'ready' | 'error';
 	type View = 'waiting' | 'approved' | 'rejected';
@@ -382,10 +383,15 @@
 								<div class="pane-head">
 									<h3>Document</h3>
 									{#if selected.documentUrl}
-										<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-										<a href={selected.documentUrl} target="_blank" rel="noopener noreferrer">
+										<!-- eslint-disable svelte/no-navigation-without-resolve -->
+										<a
+											href={webLink(selected.documentUrl)}
+											target="_blank"
+											rel="noopener noreferrer"
+										>
 											Open full size
 										</a>
+										<!-- eslint-enable svelte/no-navigation-without-resolve -->
 									{/if}
 								</div>
 								{#key selected.id}
@@ -410,7 +416,7 @@
 										<!-- eslint-disable svelte/no-navigation-without-resolve -->
 										<a
 											class="attachment"
-											href={attachment.url}
+											href={webLink(attachment.url)}
 											target="_blank"
 											rel="noopener noreferrer"
 										>
