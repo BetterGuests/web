@@ -48,7 +48,7 @@ void test('a stay is still current on its checkout day', () => {
 
 void test('each notification opens the screen that handles it', () => {
 	const at = (kind: string) => notificationPath({ kind, bookingId: 'b1' });
-	assert.equal(at('booking_requested'), '/messages');
+	assert.equal(at('booking_requested'), '/hosting/requests');
 	assert.equal(at('review_invite'), '/reviews/b1');
 	assert.equal(at('review_published'), '/reviews/b1');
 	assert.equal(at('check_in_open'), '/trips/b1');

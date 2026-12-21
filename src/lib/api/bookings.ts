@@ -105,6 +105,11 @@ export async function listMyBookings(options: FetchOptions = {}): Promise<Bookin
 	return readArray(raw, 'bookings').map(parseBooking);
 }
 
+export async function listHostRequests(options: FetchOptions = {}): Promise<BookingDetail[]> {
+	const raw = await api('/api/v1/hosting/booking-requests', options);
+	return readArray(raw, 'bookings').map(parseBooking);
+}
+
 export type BookingAction = 'cancel' | 'approve' | 'decline';
 
 const ACTION_PATHS: Record<BookingAction, (id: string) => string> = {
