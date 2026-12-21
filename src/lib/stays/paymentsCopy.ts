@@ -1,6 +1,7 @@
 export const PAYMENTS_STATES = [
 	'not_started',
 	'in_progress',
+	'ready_to_sign',
 	'in_review',
 	'needs_attention',
 	'ready',
@@ -20,13 +21,19 @@ const COPY: Record<PaymentsState, PaymentsCopy> = {
 	not_started: {
 		title: 'Take direct bookings',
 		detail:
-			'Set up payouts so guests can book and pay you directly. It takes about ten minutes on our payments partner’s secure form.',
+			'Set up payouts so guests can book and pay you directly. It takes about ten minutes, right here.',
 		action: 'Set up payouts'
 	},
 	in_progress: {
 		title: 'Finish setting up payouts',
 		detail: 'You started the form. Pick up where you left off.',
 		action: 'Continue setup'
+	},
+	ready_to_sign: {
+		title: 'Sign your payouts agreement',
+		detail:
+			'Your details are in. Sign the agreement with our payments partner, Talus, and we start the review.',
+		action: 'Sign agreement'
 	},
 	in_review: {
 		title: 'Payouts are being reviewed',

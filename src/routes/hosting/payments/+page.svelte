@@ -8,10 +8,13 @@
 		connectChannels,
 		getChannelsConnected,
 		getPaymentsState,
+		getPayoutApplication,
 		startPaymentsSetup
 	} from '#lib/api/payments.ts';
 	import { Button } from '#lib/brand/index.ts';
+	import PayoutApplicationForm from '#lib/components/PayoutApplicationForm.svelte';
 	import RetryCard from '#lib/components/RetryCard.svelte';
+	import { blankForm, type OnFile, type PayoutForm } from '#lib/payouts/application.ts';
 	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
 	import { paymentsCopy, type PaymentsState } from '#lib/stays/paymentsCopy.ts';
 	import type { HostListing } from '#lib/stays/hostListings.ts';
@@ -31,6 +34,12 @@
 	let channelsOff = $state(false);
 	let starting = $state(false);
 	let connecting = $state<string | null>(null);
+	let editing = $state(false);
+	let opening = $state(false);
+	let form = $state<PayoutForm>(blankForm());
+	let onFile = $state<OnFile>({ ssn: [] });
+
+	const HOSTED_STATES: PaymentsState[] = ['ready_to_sign', 'needs_attention'];
 
 	const copy = $derived(paymentsCopy(payments));
 
@@ -69,7 +78,7 @@
 		}
 	}
 
-	async function setUp() {
+	async function openTalus() {
 		if (starting) return;
 		starting = true;
 		try {
@@ -78,10 +87,39 @@
 			const { status } = failureOf(error);
 			showToast(
 				status === UNPROCESSABLE
-					? 'Add an email and phone number to your account first.'
-					: 'We could not open the payouts form. Try again in a minute.'
+					? 'Add an email to your account first.'
+					: 'We could not reach our payments partner. Try again in a minute.'
 			);
 			starting = false;
+		}
+	}
+
+	async function openForm() {
+		if (opening) return;
+		opening = true;
+		try {
+			({ form, onFile } = await getPayoutApplication());
+			editing = true;
+		} catch {
+			showToast('We could not load your payout details. Try again in a minute.');
+		} finally {
+			opening = false;
+		}
+	}
+
+	function act() {
+		if (HOSTED_STATES.includes(payments)) void openTalus();
+		else void openForm();
+	}
+
+	function saved(state: PaymentsState) {
+		payments = state;
+		editing = false;
+		onFile = { ssn: [] };
+		form = blankForm();
+		window.scrollTo({ top: 0 });
+		if (state === 'in_progress') {
+			showToast('Saved. Talus still needs a few details, so take another look.');
 		}
 	}
 
@@ -123,11 +161,25 @@
 				{#if switchedOff}
 					<h2>Payouts are coming soon</h2>
 					<p>Direct bookings are not switched on yet. Check back soon.</p>
+				{:else if editing}
+					<PayoutApplicationForm
+						bind:form
+						{onFile}
+						onsaved={saved}
+						oncancel={() => (editing = false)}
+					/>
 				{:else}
 					<h2>{copy.title}</h2>
 					<p>{copy.detail}</p>
 					{#if copy.action}
-						<Button variant="dark" loading={starting} onclick={setUp}>{copy.action}</Button>
+						<Button variant="dark" loading={starting || opening} onclick={act}>
+							{copy.action}
+						</Button>
+					{/if}
+					{#if payments === 'ready_to_sign'}
+						<Button variant="secondary" size="sm" loading={opening} onclick={openForm}>
+							Change my details
+						</Button>
 					{/if}
 				{/if}
 			</section>
