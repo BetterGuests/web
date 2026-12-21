@@ -1,5 +1,12 @@
 import { api } from '#lib/api/api.ts';
-import { readBoolean, readString } from '#lib/api/json.ts';
+import { readBoolean, readField, readString } from '#lib/api/json.ts';
+import {
+	readForm,
+	readOnFile,
+	toWire,
+	type OnFile,
+	type PayoutForm
+} from '#lib/payouts/application.ts';
 import { paymentsState, type PaymentsState } from '#lib/stays/paymentsCopy.ts';
 
 export async function getPaymentsState(): Promise<PaymentsState> {
@@ -11,6 +18,22 @@ export async function startPaymentsSetup(): Promise<string> {
 	const url = readString(raw, 'url');
 	if (!url.startsWith('https://')) throw new Error('unexpected address');
 	return url;
+}
+
+export async function getPayoutApplication(): Promise<{ form: PayoutForm; onFile: OnFile }> {
+	const raw = await api('/api/v1/hosting/payments/application');
+	return {
+		form: readForm(readField(raw, 'application')),
+		onFile: readOnFile(readField(raw, 'on_file'))
+	};
+}
+
+export async function savePayoutApplication(form: PayoutForm): Promise<PaymentsState> {
+	const raw = await api('/api/v1/hosting/payments/application', {
+		method: 'PUT',
+		body: toWire(form)
+	});
+	return paymentsState(readString(raw, 'state'));
 }
 
 function channelsPath(listingId: string): string {

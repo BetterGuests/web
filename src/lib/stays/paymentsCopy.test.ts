@@ -13,7 +13,7 @@ void test('an unknown state is treated as not started', () => {
 
 void test('only states the host can move forward offer a setup button', () => {
 	const acting = PAYMENTS_STATES.filter((state) => paymentsCopy(state).action);
-	assert.deepEqual(acting, ['not_started', 'in_progress', 'needs_attention']);
+	assert.deepEqual(acting, ['not_started', 'in_progress', 'ready_to_sign', 'needs_attention']);
 	for (const state of PAYMENTS_STATES) {
 		const copy = paymentsCopy(state);
 		assert.match(copy.title, /^[A-Z]/);

@@ -26,7 +26,9 @@ void test('money, identity and admin reads are never written to the browser', ()
 	for (const path of [
 		'/api/v1/verification/status',
 		'/api/v1/admin/listings',
-		'/api/v1/compliance/age'
+		'/api/v1/compliance/age',
+		'/api/v1/hosting/payments',
+		'/api/v1/hosting/payments/application'
 	]) {
 		assert.equal(isCacheableRead('GET', path), false, path);
 	}
