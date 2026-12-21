@@ -35,7 +35,6 @@
 	import { tripCardPath } from '#lib/trips/trips.ts';
 	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
 	import DatesSheet from '#lib/components/DatesSheet.svelte';
-	import Footer from '#lib/components/Footer.svelte';
 	import GuestsSheet from '#lib/components/GuestsSheet.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import OtherTripModal from '#lib/components/OtherTripModal.svelte';
@@ -220,7 +219,7 @@
 
 	function goToSend() {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		void goto(page.url, { state: { requestStep: 'send' }, shallow: true }).then(() => {
+		void goto(page.url.href, { state: { requestStep: 'send' }, shallow: true }).then(() => {
 			window.scrollTo({ top: 0 });
 		});
 	}
@@ -469,7 +468,6 @@
 			</aside>
 		</div>
 	</main>
-	<div class="foot"><Footer /></div>
 </div>
 
 {#if step}
@@ -699,11 +697,6 @@
 	.step-bar {
 		display: none;
 	}
-	.foot {
-		box-sizing: border-box;
-		width: 100%;
-		padding: 0 var(--bg-page-x) 16px;
-	}
 	@media (max-width: 820px) {
 		.page {
 			--back-size: 44px;
@@ -720,9 +713,6 @@
 		}
 		.summary {
 			order: -1;
-		}
-		.foot {
-			display: none;
 		}
 		.page {
 			padding-bottom: calc(120px + env(safe-area-inset-bottom));
