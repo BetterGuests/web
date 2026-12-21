@@ -35,7 +35,6 @@
 	import { tripCardPath } from '#lib/trips/trips.ts';
 	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
 	import DatesSheet from '#lib/components/DatesSheet.svelte';
-	import Footer from '#lib/components/Footer.svelte';
 	import GuestsSheet from '#lib/components/GuestsSheet.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import OtherTripModal from '#lib/components/OtherTripModal.svelte';
@@ -71,6 +70,8 @@
 	let draftEnd = $state<Date | null>(null);
 	const draftProblem = $derived(datesProblem(draftStart, draftEnd, data.stay.minimumNights));
 	const changeLocked = $derived(phase === 'preparing' || sending);
+	const onSendStep = $derived(page.state.requestStep === 'send');
+	const step = $derived(phase === 'error' ? undefined : onSendStep ? 'send' : 'review');
 
 	const evenNights = $derived(!quote || samePriceEachNight(quote));
 	const money = (cents: number) => formatCents(cents, quote?.currency ?? 'USD');
@@ -216,6 +217,22 @@
 		showToast(`${message.title} ${message.body}`);
 	}
 
+	function goToSend() {
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		void goto(page.url.href, { state: { requestStep: 'send' }, shallow: true }).then(() => {
+			window.scrollTo({ top: 0 });
+		});
+	}
+
+	function back(event: MouseEvent) {
+		if (onSendStep && event.button === 0) {
+			event.preventDefault();
+			window.history.back();
+			return;
+		}
+		backToListing(event);
+	}
+
 	function currentTrip() {
 		return { listing: stay.id, start: data.start, end: data.end, guests: data.guests };
 	}
@@ -299,14 +316,14 @@
 		<a
 			class="back"
 			href={resolve('/stays/[id]', { id: stay.id })}
-			aria-label="Back to the stay"
-			onclick={backToListing}
+			aria-label={onSendStep ? 'Back to your trip details' : 'Back to the stay'}
+			onclick={back}
 		>
 			<Icon name="back" size={20} />
 		</a>
 		<h1>Request to book</h1>
 
-		<div class="request">
+		<div class="request" data-step={step}>
 			<div class="send">
 				{#if phase === 'error' && problem}
 					<section class="card" role="alert">
@@ -348,18 +365,29 @@
 						</div>
 					</section>
 				{:else}
-					<form onsubmit={send} aria-label="Request">
+					<form id="request-form" onsubmit={send} aria-label="Request">
 						<section class="card">
 							<h2>Send your request</h2>
 							<p class="muted">The host confirms your request, then you pay the host directly.</p>
+							{#if quote}
+								<p class="send-total"><span>Total USD</span><strong>{total}</strong></p>
+							{/if}
 						</section>
 						<p class="muted note">
 							By selecting the button, I agree to the
 							<a href={resolve('/[slug]', { slug: 'terms' })} target="_blank">booking terms</a>.
 						</p>
-						<Button type="submit" fullWidth loading={sending} disabled={phase !== 'ready'}>
-							Send request
-						</Button>
+						<div class="inline-send">
+							<Button
+								type="submit"
+								variant="dark"
+								fullWidth
+								loading={sending}
+								disabled={phase !== 'ready'}
+							>
+								Send request
+							</Button>
+						</div>
 					</form>
 				{/if}
 			</div>
@@ -440,8 +468,40 @@
 			</aside>
 		</div>
 	</main>
-	<div class="foot"><Footer /></div>
 </div>
+
+{#if step}
+	<div class="step-bar">
+		<div
+			class="track"
+			role="progressbar"
+			aria-label="Request progress"
+			aria-valuemin={1}
+			aria-valuemax={2}
+			aria-valuenow={onSendStep ? 2 : 1}
+			aria-valuetext={onSendStep ? 'Step 2 of 2: send' : 'Step 1 of 2: review'}
+		>
+			<span class="segment"><span class="fill"></span></span>
+			<span class="segment"><span class="fill" class:empty={!onSendStep}></span></span>
+		</div>
+		<div class="bar-action">
+			{#if onSendStep}
+				<Button
+					type="submit"
+					form="request-form"
+					variant="dark"
+					fullWidth
+					loading={sending}
+					disabled={phase !== 'ready'}
+				>
+					Send request
+				</Button>
+			{:else}
+				<Button variant="dark" fullWidth onclick={goToSend}>Next</Button>
+			{/if}
+		</div>
+	</div>
+{/if}
 
 <style>
 	:global(body) {
@@ -631,10 +691,11 @@
 	.actions :global(.bg-button.ghost:hover) {
 		background: var(--bg-sunken);
 	}
-	.foot {
-		box-sizing: border-box;
-		width: 100%;
-		padding: 0 var(--bg-page-x) 16px;
+	.send-total {
+		display: none;
+	}
+	.step-bar {
+		display: none;
 	}
 	@media (max-width: 820px) {
 		.page {
@@ -653,8 +714,59 @@
 		.summary {
 			order: -1;
 		}
-		.foot {
-			padding: 0;
+		.page {
+			padding-bottom: calc(120px + env(safe-area-inset-bottom));
+		}
+		.request[data-step='review'] .send,
+		.request[data-step='send'] .summary,
+		.inline-send {
+			display: none;
+		}
+		.request[data-step='send'] .send-total {
+			display: flex;
+			justify-content: space-between;
+			gap: 12px;
+			margin: 4px 0 0;
+			padding-top: 14px;
+			border-top: 1px solid var(--bg-hairline);
+			font-size: 16px;
+		}
+		.step-bar {
+			position: fixed;
+			right: 0;
+			bottom: 0;
+			left: 0;
+			z-index: 40;
+			display: block;
+			padding-bottom: max(12px, env(safe-area-inset-bottom));
+			background: var(--bg-ground);
+		}
+		.track {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 6px;
+		}
+		.segment {
+			height: 4px;
+			overflow: hidden;
+			background: var(--bg-hairline);
+		}
+		.fill {
+			display: block;
+			height: 100%;
+			background: var(--bg-ink);
+			transform-origin: left;
+		}
+		.fill.empty {
+			scale: 0 1;
+		}
+		.bar-action {
+			padding: 16px var(--bg-page-x) 0;
+		}
+	}
+	@media (max-width: 820px) and (prefers-reduced-motion: no-preference) {
+		.fill {
+			transition: scale var(--motion-slow) var(--ease-out);
 		}
 	}
 </style>
