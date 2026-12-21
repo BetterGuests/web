@@ -17,7 +17,8 @@
 		'/design',
 		'/map',
 		'/messages/',
-		'/stay-preview'
+		'/stay-preview',
+		'/request'
 	];
 	const FULL_SCREEN_TRIP_STEP = /^\/trips\/[^/]+\/checkout(?:\/|$)/;
 
