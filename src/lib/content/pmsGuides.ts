@@ -5,11 +5,18 @@ export interface GuideLink {
 	readonly href: string;
 }
 
+export interface GuidePicture {
+	readonly picture: string;
+	readonly alt: string;
+	readonly text: string;
+}
+
 export interface PmsGuide {
 	readonly id: string;
 	readonly before: readonly string[];
 	readonly afterwards: string;
 	readonly docs: readonly GuideLink[];
+	readonly walkthrough?: readonly GuidePicture[];
 }
 
 export interface GuideProblem {
@@ -91,10 +98,42 @@ export const PMS_GUIDES: readonly PmsGuide[] = [
 		id: 'hospitable',
 		before: [
 			'A Hospitable account on a paid plan. Hospitable says hosts on Essentials need to upgrade to use its public API.',
-			'You sign in on Hospitable’s own site. There is no key to copy.'
+			'You must be the account owner or a teammate with full access, and have at least one listing connected.'
 		],
 		afterwards:
-			'Better Guests receives a sign-in pass that lasts up to an hour and is not saved. Nothing stays connected after your import.',
+			'Better Guests locks your token with a key only our server holds, so no one at Better Guests can read it and it is never shown again. It stays saved so Better Guests can keep asking Hospitable for your prices. Remove it from the import step at any time, or delete it in Hospitable under API access. Hospitable tokens last a year.',
+		walkthrough: [
+			{
+				picture: '/help/hospitable/step-1-sign-in.svg',
+				alt: 'A sign-in form at my.hospitable.com with the Log in button marked.',
+				text: 'Sign in to Hospitable at my.hospitable.com.'
+			},
+			{
+				picture: '/help/hospitable/step-2-integrations.svg',
+				alt: 'Hospitable Settings with Integrations marked in the list.',
+				text: 'Open Settings, then Integrations.'
+			},
+			{
+				picture: '/help/hospitable/step-3-api-access.svg',
+				alt: 'The Integrations page with the API access card marked.',
+				text: 'Choose API access.'
+			},
+			{
+				picture: '/help/hospitable/step-4-add-new.svg',
+				alt: 'The Access tokens tab with the Add new button marked.',
+				text: 'On the Access tokens tab, choose Add new.'
+			},
+			{
+				picture: '/help/hospitable/step-5-name-and-read.svg',
+				alt: 'A new token form named Better Guests with Read ticked and Write left clear.',
+				text: 'Name it Better Guests and tick Read. Read is enough to import your places.'
+			},
+			{
+				picture: '/help/hospitable/step-6-paste.svg',
+				alt: 'Hospitable showing the new token with Copy marked, and an arrow to the Personal access token field in Better Guests.',
+				text: 'Copy the token, then paste it into the Personal access token field in Better Guests and choose Find my places. Hospitable shows the token once.'
+			}
+		],
 		docs: [
 			{
 				label: 'Hospitable: public API access',

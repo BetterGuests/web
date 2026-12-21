@@ -5,7 +5,7 @@ const IMPORT_PATH = '/onboarding/step-2-import';
 
 const RULES = [
 	'Type the credentials only into the Better Guests form. Never paste them into this chat, a file, or any other site.',
-	'Better Guests does not save them. They are used once to read the places.',
+	'Better Guests never shows them again, and no one there can read them.',
 	'If I need to sign in, enter a code, or pass an ID check, stop and ask me.',
 	'Do not publish a listing, add a card, pay, or accept terms for me.',
 	'If anything fails, tell me the exact message on screen.'

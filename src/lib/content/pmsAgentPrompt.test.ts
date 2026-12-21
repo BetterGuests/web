@@ -19,9 +19,17 @@ void test('a key provider prompt names the fields, the steps and the connect pag
 });
 
 void test('a sign in provider prompt hands the sign in to the host', () => {
-	const prompt = agentPrompt(named('hospitable'), ORIGIN);
-	assert.match(prompt, /Continue to Hospitable/);
+	const prompt = agentPrompt(named('ownerrez'), ORIGIN);
+	assert.match(prompt, /Continue to OwnerRez/);
 	assert.match(prompt, /I will sign in there/);
+});
+
+void test('the Hospitable prompt asks for a personal access token with read access', () => {
+	const prompt = agentPrompt(named('hospitable'), ORIGIN);
+	assert.match(prompt, /Personal access token/);
+	assert.match(prompt, /API access/);
+	assert.match(prompt, /Read access/);
+	assert.doesNotMatch(prompt, /Continue to Hospitable/);
 });
 
 void test('every prompt keeps the credentials out of chat and leaves payment to the host', () => {

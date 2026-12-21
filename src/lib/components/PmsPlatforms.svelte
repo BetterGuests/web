@@ -26,7 +26,7 @@
 </script>
 
 <section class="platforms" aria-label="Property systems">
-	<p>We do not save your key.</p>
+	<p>We never show your key again, and no one at Better Guests can read it.</p>
 	<ul class="grid">
 		{#each PMS_PROVIDERS as system (system.id)}
 			{@const connectable = canConnect(system, pmsSignIns.ready)}

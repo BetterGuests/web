@@ -33,9 +33,22 @@ export async function importPmsPlaces(
 	);
 }
 
-export async function listPmsSignIns(): Promise<string[]> {
+export interface PmsProviderState {
+	signIn: string[];
+	saved: string[];
+}
+
+function names(raw: unknown, key: string): string[] {
+	return readArray(raw, key).filter((entry) => typeof entry === 'string');
+}
+
+export async function listPmsProviders(): Promise<PmsProviderState> {
 	const raw = await api('/api/v1/hosting/pms/providers');
-	return readArray(raw, 'sign_in').filter((entry) => typeof entry === 'string');
+	return { signIn: names(raw, 'sign_in'), saved: names(raw, 'token_saved') };
+}
+
+export async function forgetPmsToken(provider: string): Promise<void> {
+	await api(`/api/v1/hosting/pms/tokens/${encodeURIComponent(provider)}`, { method: 'DELETE' });
 }
 
 export async function startPmsSignIn(provider: string): Promise<string> {

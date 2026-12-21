@@ -8,6 +8,7 @@ export interface PmsProvider {
 		accountLabel?: string;
 		secretLabel: string;
 		steps: readonly string[];
+		kept?: boolean;
 	};
 }
 
@@ -48,7 +49,16 @@ export const PMS_PROVIDERS: readonly PmsProvider[] = [
 		name: 'Hospitable',
 		art: '/icons/app-hospitable.png',
 		fill: '#ffffff',
-		signIn: true
+		connection: {
+			secretLabel: 'Personal access token',
+			kept: true,
+			steps: [
+				'In Hospitable, open Settings, then Integrations, then API access.',
+				'On the Access tokens tab, choose Add new.',
+				'Name it Better Guests, give it Read access and create it.',
+				'Copy the token. Hospitable shows it once.'
+			]
+		}
 	},
 	{
 		id: 'ownerrez',

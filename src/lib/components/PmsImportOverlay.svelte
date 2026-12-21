@@ -35,7 +35,7 @@
 		type PmsCandidate,
 		type PmsOutcome
 	} from '#lib/stays/pmsImport.ts';
-	import { loadPmsSignIns, pmsSignIns } from '#lib/stays/pmsSignIns.svelte.ts';
+	import { forgetSavedToken, loadPmsSignIns, pmsSignIns } from '#lib/stays/pmsSignIns.svelte.ts';
 
 	interface Props {
 		open: boolean;
@@ -137,6 +137,19 @@
 			window.location.assign(address);
 		} catch (error) {
 			explain(error);
+			busy = false;
+		}
+	}
+
+	async function forget() {
+		if (busy || !provider) return;
+		busy = true;
+		message = '';
+		try {
+			await forgetSavedToken(provider.id);
+		} catch (error) {
+			explain(error);
+		} finally {
 			busy = false;
 		}
 	}
@@ -345,12 +358,25 @@
 					disabled={busy}
 					bind:value={secret}
 				/>
-				<p class="hint">
-					We use these only to read your places and photos for this import. We do not save them.
-				</p>
+				{#if provider.connection.kept}
+					<p class="hint">
+						We lock your token with a key only our server holds. No one at Better Guests can read
+						it, and it is never shown again.
+					</p>
+				{:else}
+					<p class="hint">
+						We use these only to read your places and photos for this import. We do not save them.
+					</p>
+				{/if}
 				<ErrorToast {message} />
 				<Button type="submit" variant="dark" fullWidth loading={busy}>Find my places</Button>
 			</form>
+			{#if provider.connection.kept && pmsSignIns.saved.includes(provider.id)}
+				<p class="hint" role="status">A {provider.name} token is saved.</p>
+				<Button variant="secondary" fullWidth disabled={busy} onclick={forget}>
+					Remove saved token
+				</Button>
+			{/if}
 			{#if guideFor(provider.id)}
 				<p class="hint">
 					<a

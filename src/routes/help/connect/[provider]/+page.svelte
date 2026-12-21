@@ -58,6 +58,22 @@
 			</ul>
 		</section>
 
+		{#if guide.walkthrough}
+			<section>
+				<h2>With pictures</h2>
+				<ol class="pictures">
+					{#each guide.walkthrough as shot (shot.picture)}
+						<li>
+							<figure>
+								<img src={shot.picture} alt={shot.alt} width="640" height="400" loading="lazy" />
+								<figcaption>{shot.text}</figcaption>
+							</figure>
+						</li>
+					{/each}
+				</ol>
+			</section>
+		{/if}
+
 		<section>
 			<h2>Connect</h2>
 			<ol>
@@ -224,6 +240,25 @@
 	}
 	.action {
 		margin-top: 20px;
+	}
+	.pictures {
+		gap: 28px;
+	}
+	figure {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		margin: 0;
+	}
+	figure img {
+		width: 100%;
+		height: auto;
+		border-radius: 12px;
+	}
+	figcaption {
+		color: var(--bg-ink-2);
+		font-size: 16px;
+		line-height: 1.5;
 	}
 	.foot {
 		box-sizing: border-box;
