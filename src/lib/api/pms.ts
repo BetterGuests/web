@@ -1,4 +1,4 @@
-import { api } from '#lib/api/api.ts';
+import { api, failureOf } from '#lib/api/api.ts';
 import { readArray, readString } from '#lib/api/json.ts';
 import {
 	parseCandidates,
@@ -7,6 +7,7 @@ import {
 	type PmsCandidate,
 	type PmsOutcome
 } from '#lib/stays/pmsImport.ts';
+import { parsePmsLinks, type PmsLink } from '#lib/stays/pmsLinks.ts';
 
 export interface PmsConnection {
 	provider: string;
@@ -63,4 +64,21 @@ export async function finishPmsSignIn(
 ): Promise<string> {
 	const body = { provider, code, state };
 	return readString(await api('/api/v1/hosting/pms/connect', { method: 'POST', body }), 'pass');
+}
+
+const NOT_ON_THIS_SERVER = 404;
+
+export async function listPmsLinks(): Promise<PmsLink[]> {
+	try {
+		return parsePmsLinks(await api('/api/v1/hosting/pms/connections'));
+	} catch (error) {
+		if (failureOf(error).status === NOT_ON_THIS_SERVER) return [];
+		throw error;
+	}
+}
+
+export async function disconnectPms(provider: string): Promise<void> {
+	await api(`/api/v1/hosting/pms/connections/${encodeURIComponent(provider)}`, {
+		method: 'DELETE'
+	});
 }

@@ -56,7 +56,7 @@ export function notificationPath(
 		return notification.role === 'team' ? '/admin/listings' : '/messages';
 	}
 	if (notification.kind === 'booking_requested') {
-		return '/messages';
+		return '/hosting/requests';
 	}
 	if (notification.kind === 'review_invite' || notification.kind === 'review_published') {
 		return `/reviews/${notification.bookingId}`;
