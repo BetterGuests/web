@@ -100,12 +100,6 @@
 			</div>
 		</header>
 
-		<section class="intro" aria-labelledby="intro-title">
-			<h2 id="intro-title">
-				Get direct bookings. Keep your house rules. No refund policy. Hosts and vetted guests only.
-			</h2>
-		</section>
-
 		<section id="why" class="pillars" aria-label="What you control">
 			<ul class="pillar-row">
 				{#each PILLARS as pillar (pillar.title)}
@@ -118,13 +112,26 @@
 			</ul>
 		</section>
 
+		<section class="intro" aria-labelledby="intro-title">
+			<h2 id="intro-title">
+				Get direct bookings. Keep your house rules. No refund policy. Hosts and vetted guests only.
+			</h2>
+		</section>
+
 		<section class="block narrow" aria-labelledby="reasons-title">
 			<h2 id="reasons-title">Why host on Better Guests?</h2>
 			<ul class="reasons">
 				{#each HOST_REASONS as reason (reason.title)}
 					<li>
-						<h3>{reason.title}</h3>
-						<p>{reason.text}</p>
+						<svg class="reason-icon" viewBox="0 0 48 48" aria-hidden="true">
+							{#each reason.icon as d (d)}
+								<path {d} />
+							{/each}
+						</svg>
+						<div class="reason-copy">
+							<h3>{reason.title}</h3>
+							<p>{reason.text}</p>
+						</div>
 					</li>
 				{/each}
 			</ul>
@@ -183,8 +190,8 @@
 
 		<section class="stand" aria-labelledby="stand-title">
 			<div class="stand-copy">
-				<h2 id="stand-title">Reward good guests.</h2>
-				<p>Give them a better price.</p>
+				<h2 id="stand-title">Stop living in fear of bad reviews over nothing.</h2>
+				<p>Reward good guests up front and breathe easy during their stay.</p>
 				{#if !signedIn}
 					<Button variant="leather" size="lg" onclick={onstart}>Create your account</Button>
 				{/if}
@@ -461,9 +468,25 @@
 	}
 	.reasons li {
 		display: flex;
+		align-items: flex-start;
+		gap: 16px;
+		padding-block: 20px;
+	}
+	.reason-icon {
+		flex: none;
+		width: 32px;
+		height: 32px;
+		fill: none;
+		stroke: var(--bg-accent);
+		stroke-width: 3;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.reason-copy {
+		display: flex;
 		flex-direction: column;
 		gap: 4px;
-		padding-block: 20px;
+		min-width: 0;
 	}
 	.reasons li + li {
 		border-top: 1px solid var(--bg-hairline);
