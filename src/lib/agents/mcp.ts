@@ -81,7 +81,7 @@ const INSTRUCTIONS =
 const HOW_IT_WORKS = {
 	booking:
 		'Guests send a request to book from the stay page. The host has 12 hours to answer, or until check-in if that is sooner. Requested dates are held for that guest while the host decides; an unanswered request expires and the dates open again.',
-	fees: 'Guests pay no Better Guests service fee. The price is the nightly rate times the nights. Guests with a good record get an automatic discount on later stays.',
+	fees: 'Guests pay no Better Guests service fee. The price is the nightly rate times the nights. Guests get a discount up front, 10% by default.',
 	payment:
 		'Better Guests does not take guest payments. After the host confirms, the guest pays the host directly.',
 	verification:
