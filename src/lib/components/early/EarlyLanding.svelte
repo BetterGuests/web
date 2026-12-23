@@ -9,7 +9,14 @@
 	import ShareActions from '#lib/components/early/ShareActions.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
-	import { FAQ, HOST_REASONS, IMPORT_PROVIDERS, PILLARS, STEPS } from '#lib/content/hostLanding.ts';
+	import {
+		FAQ,
+		GUEST_REASONS,
+		HOST_REASONS,
+		IMPORT_PROVIDERS,
+		PILLARS,
+		STEPS
+	} from '#lib/content/hostLanding.ts';
 
 	interface Props {
 		signedIn: boolean;
@@ -56,6 +63,24 @@
 		{ label: 'Questions', href: '#faq' }
 	];
 </script>
+
+{#snippet reasonList(reasons: typeof HOST_REASONS)}
+	<ul class="reasons">
+		{#each reasons as reason (reason.title)}
+			<li>
+				<svg class="reason-icon" viewBox="0 0 48 48" aria-hidden="true">
+					{#each reason.icon as d (d)}
+						<path {d} />
+					{/each}
+				</svg>
+				<div class="reason-copy">
+					<h3>{reason.title}</h3>
+					<p>{reason.text}</p>
+				</div>
+			</li>
+		{/each}
+	</ul>
+{/snippet}
 
 <SiteBarSlot gate={{ links: sectionLinks, signedIn, onstart, onsignout }} />
 
@@ -114,27 +139,18 @@
 
 		<section class="intro" aria-labelledby="intro-title">
 			<h2 id="intro-title">
-				Get direct bookings. Keep your house rules. No refund policy. Hosts and vetted guests only.
+				Get direct bookings. Keep your house rules. No refund policy. Hosts and better guests only.
 			</h2>
 		</section>
 
 		<section class="block narrow" aria-labelledby="reasons-title">
 			<h2 id="reasons-title">Why host on Better Guests?</h2>
-			<ul class="reasons">
-				{#each HOST_REASONS as reason (reason.title)}
-					<li>
-						<svg class="reason-icon" viewBox="0 0 48 48" aria-hidden="true">
-							{#each reason.icon as d (d)}
-								<path {d} />
-							{/each}
-						</svg>
-						<div class="reason-copy">
-							<h3>{reason.title}</h3>
-							<p>{reason.text}</p>
-						</div>
-					</li>
-				{/each}
-			</ul>
+			{@render reasonList(HOST_REASONS)}
+		</section>
+
+		<section class="block narrow" aria-labelledby="guest-reasons-title">
+			<h2 id="guest-reasons-title">Why book on Better-Guests?</h2>
+			{@render reasonList(GUEST_REASONS)}
 		</section>
 
 		<EarlyBento />
@@ -456,7 +472,8 @@
 		max-width: 800px;
 		margin-inline: auto;
 	}
-	#reasons-title {
+	#reasons-title,
+	#guest-reasons-title {
 		text-align: center;
 	}
 	.reasons {
