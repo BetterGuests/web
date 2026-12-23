@@ -42,7 +42,7 @@ export const PILLARS: readonly Pillar[] = [
 	{
 		art: '/icons/money-bag.webp',
 		title: 'Keep more of the money',
-		text: '10% to Better Guests. Your direct booking.'
+		text: 'Lower fees than the big booking sites.'
 	}
 ];
 
@@ -77,7 +77,7 @@ export const HOST_REASONS: readonly Reason[] = [
 	{
 		icon: ['M24 5L40 11V23C40 33 33 40 24 43C15 40 8 33 8 23V11Z', 'M16 24L22 30L33 18'],
 		title: 'Good behavior pledge',
-		text: 'Guests sign a pledge. Better Guests stops you from being held hostage.'
+		text: 'Guests sign a pledge. Better-Guests stops you from being held hostage.'
 	},
 	{
 		icon: ['M6 36L18 24L26 32L42 14', 'M31 14H42V25'],
