@@ -58,7 +58,7 @@
 		trailProgress === null || trailProgress >= (index + 0.3) / STEPS.length;
 
 	const sectionLinks = [
-		{ label: 'Why Better Guests', href: '#why' },
+		{ label: 'Why Better-Guests', href: '#why' },
 		{ label: 'How it works', href: '#how' },
 		{ label: 'Questions', href: '#faq' }
 	];
@@ -147,7 +147,7 @@
 		</section>
 
 		<section class="block narrow" aria-labelledby="reasons-title">
-			<h2 id="reasons-title">Why host on Better Guests?</h2>
+			<h2 id="reasons-title">Why host on Better-Guests?</h2>
 			{@render reasonList(HOST_REASONS)}
 		</section>
 
