@@ -101,6 +101,9 @@
 					preload="metadata"
 				></video>
 			</div>
+			<div class="hero-otter">
+				<OtterMotion motion="wave" size="100%" />
+			</div>
 			<div class="hero-copy">
 				{#if signedIn}
 					<h1>You’re on the list</h1>
@@ -356,6 +359,20 @@
 	@media (prefers-reduced-motion: reduce) {
 		.hero-video {
 			display: none;
+		}
+	}
+	.hero-otter {
+		position: absolute;
+		top: 4px;
+		left: 4px;
+		z-index: 1;
+		width: clamp(72px, 17vw, 200px);
+		pointer-events: none;
+	}
+	@media (min-width: 721px) {
+		.hero-otter {
+			top: 8px;
+			left: 12px;
 		}
 	}
 	.hero-copy {
