@@ -32,7 +32,7 @@ export const PILLARS: readonly Pillar[] = [
 	{
 		art: '/icons/deal-tag.webp',
 		title: 'No refunds',
-		text: 'Give the discount up front to a vetted guest. No living in fear of bad reviews, late night texts or refunds given against your will.'
+		text: 'Give the discount up front to a better guest. No living in fear of bad reviews, late night texts or refunds given against your will.'
 	},
 	{
 		art: '/icons/document.webp',
@@ -96,6 +96,31 @@ export const HOST_REASONS: readonly Reason[] = [
 	}
 ];
 
+export const GUEST_REASONS: readonly Reason[] = [
+	{
+		icon: ['M8 24L25 7H41V23L24 40Z', 'M33 12A3 3 0 0 1 33 18A3 3 0 0 1 33 12Z'],
+		title: 'Discount up front',
+		text: 'Good guests pay less from the start.'
+	},
+	{
+		icon: ['M11 6H37V42L30.5 37L24 42L17.5 37L11 42Z', 'M18 16H30M18 25H30'],
+		title: 'No service fee',
+		text: 'The price isn’t padded with a guest fee.'
+	},
+	{
+		icon: ['M6 13L10 17L17 9', 'M6 31L10 35L17 27', 'M24 13H42M24 31H42'],
+		title: 'No surprise rules',
+		text: 'See the house rules before you book.'
+	},
+	{
+		icon: [
+			'M24 6L29.5 17.5L42 19.3L33 28.1L35.1 40.6L24 34.7L12.9 40.6L15 28.1L6 19.3L18.5 17.5Z'
+		],
+		title: 'Honest reviews',
+		text: 'Hosts get public reviews too.'
+	}
+];
+
 export const STEPS: readonly Step[] = [
 	{
 		art: '/icons/house.webp',
@@ -124,6 +149,11 @@ export const IMPORT_PROVIDERS = IMPORTABLE_PROVIDERS;
 export const FAQ: readonly FaqItem[] = [
 	{
 		question: 'Why book on Better-Guests?',
+		answer:
+			'Good guests shouldn’t pay for bad ones. Get your discount up front, with no service fee. See the house rules and honest reviews before you book. In return, you promise to respect the home, follow the rules and not ask for refunds. Travel insurance is a smart idea in case your plans change.'
+	},
+	{
+		question: 'Why list on Better-Guests?',
 		answer:
 			'Big OTAs reward bad guests to get them to book on their platform, giving them your money or pressuring you to pay to avoid a bad review. We fix that. Rent to hosts or better guests only. Bookings are received as a direct booking that you fully control. Guests are incentivized to book here by receiving discounted rates in exchange for low maintenance stays. All reviews are fully transparent and house rules are provided before the booking is secured. Save money on OTA fees, pressured refunds, item theft, property damage, and inability to secure future bookings.'
 	},
