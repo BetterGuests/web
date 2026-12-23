@@ -6,6 +6,11 @@ export interface Pillar {
 	text: string;
 }
 
+export interface Reason {
+	title: string;
+	text: string;
+}
+
 export interface Step {
 	art: string;
 	title: string;
@@ -25,18 +30,49 @@ export const PILLARS: readonly Pillar[] = [
 	},
 	{
 		art: '/icons/deal-tag.webp',
-		title: 'Guest discounts',
-		text: 'Pick a percent off for each guest tier. Better guests pay less.'
+		title: 'No refunds',
+		text: 'Give the discount up front to a vetted guest. No living in fear of bad reviews, late night texts or refunds given against your will.'
 	},
 	{
 		art: '/icons/document.webp',
 		title: 'Your rules',
-		text: 'Set your house rules and your nightly price.'
+		text: 'Set your house rules and your nightly price. House rules declared up front. No restrictions. Guest chooses based on your rules.'
 	},
 	{
 		art: '/icons/money-bag.webp',
-		title: 'One fee',
-		text: '10% of each confirmed booking plus 30¢, billed to you. Guests pay no service fee.'
+		title: 'Less fees',
+		text: '10% to Better Guests. Your direct booking.'
+	}
+];
+
+export const HOST_REASONS: readonly Reason[] = [
+	{
+		title: 'No refunds',
+		text: 'No surprises. No anxiety over a bad review trashing your score.'
+	},
+	{
+		title: 'More direct bookings',
+		text: 'Your house, your rules, your booking.'
+	},
+	{
+		title: 'Lower fees',
+		text: 'We take less than the big OTAs. Give the money to the guest instead.'
+	},
+	{
+		title: 'Transparency',
+		text: 'Every host and guest gets a public review. No cheating the system.'
+	},
+	{
+		title: 'Good behavior pledge',
+		text: 'Guests sign a pledge. Better Guests stops you from being held hostage.'
+	},
+	{
+		title: 'Extra revenue',
+		text: 'Bookings you wouldn’t have received otherwise.'
+	},
+	{
+		title: 'Control your business',
+		text: 'Direct bookings build your business, not someone else’s.'
 	}
 ];
 

@@ -9,7 +9,7 @@
 	import ShareActions from '#lib/components/early/ShareActions.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
-	import { FAQ, IMPORT_PROVIDERS, PILLARS, STEPS } from '#lib/content/hostLanding.ts';
+	import { FAQ, HOST_REASONS, IMPORT_PROVIDERS, PILLARS, STEPS } from '#lib/content/hostLanding.ts';
 
 	interface Props {
 		signedIn: boolean;
@@ -89,7 +89,10 @@
 				{:else}
 					<p class="badge"><span>New</span>Early access is open</p>
 					<h1>For good hosts, and better guests</h1>
-					<p class="hero-lead">Guests earn a score. Hosts give better guests better prices.</p>
+					<p class="hero-lead">
+						Guests get a discount up front in exchange for no refunds. Hosts get extra bookings from
+						better guests.
+					</p>
 					<div class="actions">
 						<Button variant="leather" size="lg" onclick={onstart}>Create your account</Button>
 					</div>
@@ -99,7 +102,7 @@
 
 		<section class="intro" aria-labelledby="intro-title">
 			<h2 id="intro-title">
-				Know who is booking before you say yes. Reward the guests who treat your place well.
+				Get direct bookings. Keep your house rules. No refund policy. Hosts and vetted guests only.
 			</h2>
 		</section>
 
@@ -110,6 +113,18 @@
 						<img src={pillar.art} alt="" width="72" height="72" loading="lazy" />
 						<h3>{pillar.title}</h3>
 						<p>{pillar.text}</p>
+					</li>
+				{/each}
+			</ul>
+		</section>
+
+		<section class="block narrow" aria-labelledby="reasons-title">
+			<h2 id="reasons-title">Why host on Better Guests?</h2>
+			<ul class="reasons">
+				{#each HOST_REASONS as reason (reason.title)}
+					<li>
+						<h3>{reason.title}</h3>
+						<p>{reason.text}</p>
 					</li>
 				{/each}
 			</ul>
@@ -433,6 +448,25 @@
 		width: 100%;
 		max-width: 800px;
 		margin-inline: auto;
+	}
+	#reasons-title {
+		text-align: center;
+	}
+	.reasons {
+		padding-inline: 24px;
+		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-raised);
+	}
+	.reasons li {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		padding-block: 20px;
+	}
+	.reasons li + li {
+		border-top: 1px solid var(--bg-hairline);
 	}
 	.block-head {
 		display: flex;
