@@ -11,7 +11,7 @@ export const UPDATED = 'November 22, 2026';
 const DOCUMENT_POLICY_UPDATED = 'December 5, 2026';
 const ANALYTICS_UPDATED = 'December 5, 2026';
 const PICKS_UPDATED = 'November 29, 2026';
-const BOOKING_PAYMENT_UPDATED = 'December 3, 2026';
+const BOOKING_PAYMENT_UPDATED = 'December 23, 2026';
 const HEALTH_DATA_UPDATED = 'November 30, 2026';
 const BIOMETRIC_POLICY_UPDATED = 'December 3, 2026';
 const AI_ASSISTANT_UPDATED = 'December 7, 2026';
@@ -164,7 +164,9 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				list: [
 					'A host has 12 hours to answer a request, never past check-in. If they do not, the request ends.',
 					'You can cancel a request before the host answers.',
-					'Cancelling a confirmed booking is between you and the host. Any refund of money you paid the host is theirs to give.',
+					'Confirmed bookings are non-refundable. If you cancel, change your plans, do not arrive or leave early, the host does not have to return any money you paid.',
+					'The host gives the guest discount up front in place of refunds.',
+					'The no refund rule does not apply if the host cancels, you cannot get in or the place is not as described. It also does not limit any refund the law entitles you to.',
 					'Hosts cannot cancel after check-in without our team. Three host cancellations in 12 months pause the listing.',
 					'If you cannot get in or the place is not as described, report it on your trip page within 24 hours of check-in. Our team reviews it.'
 				]
