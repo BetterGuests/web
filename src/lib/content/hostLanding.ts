@@ -113,9 +113,7 @@ export const GUEST_REASONS: readonly Reason[] = [
 		text: 'See the house rules before you book.'
 	},
 	{
-		icon: [
-			'M24 6L29.5 17.5L42 19.3L33 28.1L35.1 40.6L24 34.7L12.9 40.6L15 28.1L6 19.3L18.5 17.5Z'
-		],
+		icon: ['M24 6L29.5 17.5L42 19.3L33 28.1L35.1 40.6L24 34.7L12.9 40.6L15 28.1L6 19.3L18.5 17.5Z'],
 		title: 'Honest reviews',
 		text: 'Hosts get public reviews too.'
 	}
