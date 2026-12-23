@@ -41,7 +41,7 @@ export const PILLARS: readonly Pillar[] = [
 	},
 	{
 		art: '/icons/money-bag.webp',
-		title: 'Less fees',
+		title: 'Keep more of the money',
 		text: '10% to Better Guests. Your direct booking.'
 	}
 ];
