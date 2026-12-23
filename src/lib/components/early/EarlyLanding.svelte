@@ -135,7 +135,7 @@
 		<section class="block pms" aria-labelledby="pms-title">
 			<div class="block-head">
 				<h2 id="pms-title">Import your listings</h2>
-				<p>Connect your PMS. No retyping.</p>
+				<p>Connect your PMS. No retyping. No PMS? No problem. We have our own.</p>
 			</div>
 			<ul class="providers">
 				{#each IMPORT_PROVIDERS as provider (provider.id)}
