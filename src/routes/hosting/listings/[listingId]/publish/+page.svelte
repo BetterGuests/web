@@ -217,7 +217,7 @@
 			{#if needsCard}
 				<section class="fee" aria-label="Card">
 					<h2>Add a card</h2>
-					<p class="lede">We charge 10% + 30¢ to this card when a booking confirms.</p>
+					<p class="lede">We charge 10% to this card when a booking confirms.</p>
 					<CardSetupForm onsaved={() => (needsCard = false)} />
 				</section>
 			{/if}

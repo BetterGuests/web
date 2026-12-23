@@ -104,8 +104,7 @@ export const IMPORT_PROVIDERS = IMPORTABLE_PROVIDERS;
 export const FAQ: readonly FaqItem[] = [
 	{
 		question: 'What does it cost?',
-		answer:
-			'Listing is free. You pay 10% of each confirmed booking plus 30¢. Guests pay no service fee.'
+		answer: 'Listing is free. You pay 10% of each confirmed booking. Guests pay no service fee.'
 	},
 	{
 		question: 'What rate should I list?',

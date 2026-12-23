@@ -919,7 +919,7 @@
 						<hr />
 						<div class="assurance">
 							<Stamp size={22} color="var(--bg-bubble-sent)" />
-							<span>You pay the host after they confirm.</span>
+							<span>You pay the host after they confirm. No refunds.</span>
 						</div>
 					{/if}
 				</aside>

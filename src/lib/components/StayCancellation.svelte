@@ -43,7 +43,7 @@
 		if (terms.role !== 'guest') {
 			return 'These dates stay blocked.\nThree cancellations in 12 months pause the listing.';
 		}
-		return 'The host is told right away.';
+		return 'Confirmed bookings are non-refundable.\nThe host is told right away.';
 	}
 
 	async function run(

@@ -36,7 +36,8 @@ export const FAQ_TOPICS: readonly FaqTopic[] = [
 		questions: [
 			{
 				question: 'How do I cancel a booking?',
-				answer: 'Open the booking under Trips and choose Cancel booking.'
+				answer:
+					'Open the booking under Trips and choose Cancel booking. Confirmed bookings are non-refundable.'
 			},
 			{
 				question: 'What if my host cancels?',
@@ -79,7 +80,7 @@ export const FAQ_TOPICS: readonly FaqTopic[] = [
 		questions: [
 			{
 				question: 'What does hosting cost?',
-				answer: 'Listing is free. You pay 10% of each confirmed booking plus 30¢, billed to you.'
+				answer: 'Listing is free. You pay 10% of each confirmed booking, billed to you.'
 			},
 			{
 				question: 'What happens if I cancel a booking?',

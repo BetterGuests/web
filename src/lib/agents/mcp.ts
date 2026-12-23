@@ -87,7 +87,7 @@ const HOW_IT_WORKS = {
 	verification:
 		'Guests verify before booking, and every host passes an ID review before their first listing goes live. Hosts see a confirmation, not the guest’s documents.',
 	cancellation:
-		'A guest can withdraw a request before the host answers. Before check-in, either side can cancel a confirmed stay from the trip page.',
+		'A guest can withdraw a request before the host answers. Before check-in, either side can cancel a confirmed stay from the trip page. Confirmed bookings are non-refundable for the guest unless the host cancels, the guest cannot get in or the place is not as described.',
 	address:
 		'The exact address is shared after the stay is confirmed. Search results show the area only.',
 	where: 'Better Guests is for stays in the United States.',

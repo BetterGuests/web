@@ -368,7 +368,10 @@
 					<form id="request-form" onsubmit={send} aria-label="Request">
 						<section class="card">
 							<h2>Send your request</h2>
-							<p class="muted">The host confirms your request, then you pay the host directly.</p>
+							<p class="muted">
+								The host confirms your request, then you pay the host directly. Confirmed bookings
+								are non-refundable.
+							</p>
 							{#if quote}
 								<p class="send-total"><span>Total USD</span><strong>{total}</strong></p>
 							{/if}
