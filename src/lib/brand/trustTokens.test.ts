@@ -26,30 +26,18 @@ function tokensIn(block: string): Record<string, string> {
 	return tokens;
 }
 
-function blocks(): Record<string, string>[] {
-	const [base = '', rest = ''] = css.split('@media');
-	const [media = '', attribute = ''] = rest.split(":root[data-theme='dark']");
-	return [tokensIn(base), tokensIn(media), tokensIn(attribute)];
-}
+const tokens = tokensIn(css);
 
-void test('verified badges are blue in every theme, never the green success colour', () => {
-	for (const tokens of blocks()) {
-		assert.match(tokens['--bg-trust'] ?? '', /^#/);
-		assert.notEqual(tokens['--bg-trust-bg'], tokens['--bg-verified-bg']);
-		assert.notEqual(tokens['--bg-trust-ink'], tokens['--bg-verified-ink']);
-	}
+void test('verified badges are blue, never the green success colour', () => {
+	assert.match(tokens['--bg-trust'] ?? '', /^#/);
+	assert.notEqual(tokens['--bg-trust-bg'], tokens['--bg-verified-bg']);
+	assert.notEqual(tokens['--bg-trust-ink'], tokens['--bg-verified-ink']);
 });
 
-void test('verified badge text meets WCAG AA in light and dark', () => {
-	const [light, dark] = blocks();
-	for (const [name, tokens, card] of [
-		['light', light, light?.['--bg-card']],
-		['dark', { ...light, ...dark }, dark?.['--bg-card']]
-	] as const) {
-		const ink = tokens?.['--bg-trust-ink'] ?? '';
-		const background = tokens?.['--bg-trust-bg'] ?? '';
-		assert.ok(contrast(ink, background) >= 4.5, `${name} badge text on badge`);
-		assert.ok(contrast(ink, card ?? '') >= 4.5, `${name} inline badge text on card`);
-		assert.ok(contrast(tokens?.['--bg-trust'] ?? '', background) >= 3, `${name} stamp on badge`);
-	}
+void test('verified badge text meets WCAG AA', () => {
+	const ink = tokens['--bg-trust-ink'] ?? '';
+	const background = tokens['--bg-trust-bg'] ?? '';
+	assert.ok(contrast(ink, background) >= 4.5, 'badge text on badge');
+	assert.ok(contrast(ink, tokens['--bg-card'] ?? '') >= 4.5, 'inline badge text on card');
+	assert.ok(contrast(tokens['--bg-trust'] ?? '', background) >= 3, 'stamp on badge');
 });

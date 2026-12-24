@@ -67,20 +67,6 @@
 			beam-spike2 5.3s ease-in-out infinite,
 			beam-fade-in 0.6s ease forwards;
 	}
-	@media (prefers-color-scheme: dark) {
-		:global(:root:not([data-theme='light'])) .beam {
-			--beam-core: 255 255 255;
-			--beam-stroke: 1;
-			--beam-inner: 0.8;
-			--beam-bloom: 0.85;
-		}
-	}
-	:global(:root[data-theme='dark']) .beam {
-		--beam-core: 255 255 255;
-		--beam-stroke: 1;
-		--beam-inner: 0.8;
-		--beam-bloom: 0.85;
-	}
 	.beam::after {
 		content: '';
 		position: absolute;

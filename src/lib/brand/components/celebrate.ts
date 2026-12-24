@@ -5,10 +5,10 @@ export const CONFETTI_PALETTE: readonly string[] = [
 	'#0071E3',
 	'#EADFCB',
 	'#6B5634',
-	'#1F1B16',
+	'#222222',
 	'#D9D1C4'
 ];
-const FIREWORK_PALETTE: readonly string[] = ['#EA580C', '#0071E3', '#6B5634', '#1F1B16', '#EADFCB'];
+const FIREWORK_PALETTE: readonly string[] = ['#EA580C', '#0071E3', '#6B5634', '#222222', '#EADFCB'];
 const MAX_DELTA_SECONDS = 1 / 30;
 const FADE_FRACTION = 0.35;
 const MAX_PIXEL_RATIO = 2;

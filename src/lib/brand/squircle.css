@@ -1,15 +1,4 @@
 :root {
-	--sq-shadow: 31 27 22;
-}
-@media (prefers-color-scheme: dark) {
-	:root {
-		--sq-shadow: 0 0 0;
-	}
-}
-:root[data-theme='light'] {
-	--sq-shadow: 31 27 22;
-}
-:root[data-theme='dark'] {
 	--sq-shadow: 0 0 0;
 }
 

@@ -8,14 +8,12 @@
 	import { getOwnProfile } from '#lib/api/publicProfile.ts';
 	import { resolve } from '$app/paths';
 	import { Avatar } from '#lib/brand/index.ts';
-	import PhotoCropper from '#lib/components/PhotoCropper.svelte';
 	import ProfilePhotoCropper from '#lib/components/ProfilePhotoCropper.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import ProfileReviews from '#lib/components/ProfileReviews.svelte';
 	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
 	import Stamp from '#lib/components/Stamp.svelte';
 	import { tripsHref, wishlistsHref } from '#lib/stays/wishlistRoutes.ts';
-	import { banner, clearBanner, loadBanner, saveBanner } from '#lib/ui/banner.svelte.ts';
 	import { profileAnchor } from '#lib/ui/profileAnchor.ts';
 	import { openSettings } from '#lib/ui/settingsOverlay.svelte.ts';
 	import ProfileSkeleton from '#lib/components/skeletons/ProfileSkeleton.svelte';
@@ -28,11 +26,7 @@
 	const ready = $derived(ctx.auth.userId !== undefined && ctx.auth.userId !== null && !!user);
 
 	let copied = $state(false);
-	const ACCENT_STATUS_TINT = '#ea580c';
-	const PHOTO_STATUS_TINT = '#1f1b16';
 
-	let cover = $state<HTMLElement>();
-	let bannerOpen = $state(false);
 	let hintDismissed = $state(true);
 	let photoEditShown = $state(false);
 	let photoOpen = $state(false);
@@ -67,7 +61,6 @@
 		const id = ctx.auth.userId;
 		if (id) {
 			loadVerificationFor(id);
-			void loadBanner(id);
 		}
 	});
 
@@ -146,31 +139,13 @@
 
 <div class="page still">
 	<span class="toolbar-ground" aria-hidden="true"></span>
-	<SiteBarSlot
-		placement="fixed"
-		overlay
-		clearOver={cover}
-		statusTint={banner.src ? PHOTO_STATUS_TINT : ACCENT_STATUS_TINT}
-	/>
+	<SiteBarSlot />
 
 	<main class="content">
 		{#if !ready}
 			<ProfileSkeleton />
 		{:else if user}
 			<section class="hero" aria-label="You">
-				<button
-					bind:this={cover}
-					type="button"
-					class="cover"
-					class:pictured={banner.src !== ''}
-					aria-label="Change your banner"
-					style:background-image={banner.src ? `url("${banner.src}")` : undefined}
-					onclick={() => {
-						bannerOpen = true;
-					}}
-				>
-					<span class="cover-label" aria-hidden="true">Change banner</span>
-				</button>
 				<div class="id">
 					<span class="ring">
 						<Avatar name={fullName} src={photoSrc} size="lg" />
@@ -260,26 +235,6 @@
 				</div>
 			</section>
 
-			<PhotoCropper
-				bind:open={bannerOpen}
-				title="Change your banner"
-				saveLabel="Save banner"
-				saveFailure="We could not save that banner. Try again."
-				aspect={4.4}
-				outputWidth={1600}
-				maxMegabytes={15}
-				removal={banner.src
-					? {
-							label: 'Remove banner',
-							title: 'Remove banner?',
-							message: 'Your profile will have no banner.',
-							failure: 'We could not remove that banner. Try again.'
-						}
-					: undefined}
-				onsave={saveBanner}
-				onremove={clearBanner}
-			/>
-
 			<ProfilePhotoCropper bind:open={photoOpen} />
 
 			<div id="profile-panel" class="public">
@@ -313,22 +268,6 @@
 		width: 100%;
 		padding: 8px var(--bg-page-x) 64px;
 	}
-	.cover::before {
-		content: '';
-		position: absolute;
-		inset: 0 0 auto;
-		height: 120px;
-		background: linear-gradient(180deg, rgba(31, 27, 22, 0.4), rgba(31, 27, 22, 0));
-		pointer-events: none;
-	}
-	@media (max-width: 720px) {
-		.cover::before {
-			background: linear-gradient(180deg, var(--bg-accent), transparent);
-		}
-		.cover.pictured::before {
-			background: linear-gradient(180deg, #1f1b16, rgba(31, 27, 22, 0));
-		}
-	}
 	.serif {
 		margin: 0;
 		font-family: var(--bg-sans);
@@ -346,52 +285,6 @@
 		flex-direction: column;
 		gap: 20px;
 	}
-	.cover {
-		position: relative;
-		display: block;
-		box-sizing: border-box;
-		width: 100%;
-		margin: -8px 0 0;
-		height: 300px;
-		padding: 0;
-		overflow: hidden;
-		border: 0;
-		border-radius: 0 0 24px 24px;
-		cursor: pointer;
-		background-color: var(--bg-accent);
-		background-position: center;
-		background-size: cover;
-	}
-	.edit-chip {
-		display: grid;
-		place-items: center;
-		width: 40px;
-		height: 40px;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-glass);
-		backdrop-filter: blur(12px);
-		color: var(--bg-ink);
-		opacity: 0;
-		transition: opacity var(--bg-hover-time) var(--bg-hover-ease);
-	}
-	.cover-label {
-		position: absolute;
-		inset: 0;
-		z-index: 1;
-		display: grid;
-		place-items: center;
-		background: color-mix(in srgb, var(--bg-ground) 28%, transparent);
-		backdrop-filter: blur(14px);
-		color: #ffffff;
-		font-size: 17px;
-		font-weight: 500;
-		opacity: 0;
-		transition: opacity 260ms var(--bg-card-ease);
-	}
-	.cover:hover .cover-label,
-	.cover:focus-visible .cover-label {
-		opacity: 1;
-	}
 	.avatar-edit:hover .edit-chip,
 	.avatar-edit:focus-visible .edit-chip {
 		opacity: 1;
@@ -401,7 +294,7 @@
 	}
 	.avatar-edit {
 		position: absolute;
-		inset: 4px;
+		inset: 0;
 		display: grid;
 		place-items: center;
 		padding: 0;
@@ -429,10 +322,6 @@
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}
-	.cover:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 3px;
-	}
 	.avatar-edit.shown .edit-chip {
 		opacity: 1;
 	}
@@ -452,21 +341,18 @@
 		display: flex;
 		align-items: center;
 		gap: 16px;
-		margin: -35px 0 0 0;
+		margin: 0;
 	}
 	.ring {
 		display: flex;
 		flex: 0 0 auto;
-		padding: 4px;
 		border-radius: var(--bg-radius-pill);
-		background: var(--bg-ground);
 	}
 	.who {
 		display: flex;
 		flex-direction: column;
 		gap: 4px;
 		min-width: 0;
-		padding-top: 12px;
 	}
 	.name {
 		display: flex;
@@ -695,15 +581,8 @@
 		outline-offset: 3px;
 	}
 	@media (max-width: 640px) {
-		.cover {
-			width: calc(100% + 2 * var(--bg-page-x));
-			height: calc(150px + env(safe-area-inset-top));
-			margin: -8px calc(-1 * var(--bg-page-x)) 0;
-			border-radius: 0;
-		}
 		.id {
 			gap: 12px;
-			margin: -27px 0 0 -4px;
 		}
 		.ring :global(.bg-avatar) {
 			width: 80px;

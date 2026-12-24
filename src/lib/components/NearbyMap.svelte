@@ -14,7 +14,7 @@
 	import { watchKeyboardInset } from '#lib/ui/keyboardInset.ts';
 	import { LOCATION_SECTION, useListingReturn } from '#lib/stays/listingReturn.ts';
 	import { MAP_MAX_ZOOM, MAP_TRACKPAD_ZOOM_RATE, MAP_WHEEL_ZOOM_RATE } from '#lib/stays/mapZoom.ts';
-	import { appleMapPalette, watchSiteTheme } from '#lib/stays/mapPalette.ts';
+	import { APPLE_PALETTE } from '#lib/stays/mapPalette.ts';
 	import { PIN_ICON } from '#lib/stays/mapPin.ts';
 	import '#lib/ui/map-pin.css';
 	import { MapTilt } from '#lib/stays/mapTilt.svelte.ts';
@@ -392,17 +392,11 @@
 
 	onMount(() => {
 		let cancelled = false;
-		const scheme = window.matchMedia('(prefers-color-scheme: dark)');
-		const repaint = () => {
-			coetMap?.setPalette(appleMapPalette());
-		};
-		const stopThemeWatch = watchSiteTheme(repaint);
-		scheme.addEventListener('change', repaint);
 		void import('@coet/map').then((lib) => {
 			if (cancelled || !mapEl) return;
 			const options = {
 				camera: { lat: stay.lat, lon: stay.lon, zoom: HOME_ZOOM, bearing: 0, pitch: HOME_PITCH },
-				palette: appleMapPalette(),
+				palette: APPLE_PALETTE,
 				credits: PLACES_CREDIT,
 				globe: false,
 				terrain: false,
@@ -423,8 +417,6 @@
 			cancelled = true;
 			inflight?.abort();
 			routing?.abort();
-			scheme.removeEventListener('change', repaint);
-			stopThemeWatch();
 			coetMap?.destroy();
 		};
 	});

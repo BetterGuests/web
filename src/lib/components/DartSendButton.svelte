@@ -236,30 +236,6 @@
 		align-items: center;
 		align-self: center;
 	}
-	:global(:root[data-theme='dark']) .dt-root {
-		--dt-text: #f4f1ea;
-		--dt-accent: #e6c07f;
-		--dt-wake: rgba(255, 253, 247, 0.55);
-		--dt-drop:
-			0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 26px -10px rgba(0, 0, 0, 0.78),
-			0 0 44px -18px rgba(230, 192, 127, 0.5);
-		--dt-drop-hi:
-			0 1px 2px rgba(0, 0, 0, 0.5), 0 16px 34px -10px rgba(0, 0, 0, 0.8),
-			0 0 60px -14px rgba(230, 192, 127, 0.78);
-	}
-	@media (prefers-color-scheme: dark) {
-		:global(:root:not([data-theme='light'])) .dt-root {
-			--dt-text: #f4f1ea;
-			--dt-accent: #e6c07f;
-			--dt-wake: rgba(255, 253, 247, 0.55);
-			--dt-drop:
-				0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 26px -10px rgba(0, 0, 0, 0.78),
-				0 0 44px -18px rgba(230, 192, 127, 0.5);
-			--dt-drop-hi:
-				0 1px 2px rgba(0, 0, 0, 0.5), 0 16px 34px -10px rgba(0, 0, 0, 0.8),
-				0 0 60px -14px rgba(230, 192, 127, 0.78);
-		}
-	}
 
 	.dt-seat {
 		position: relative;

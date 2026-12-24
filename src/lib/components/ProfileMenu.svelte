@@ -24,8 +24,6 @@
 		openNotificationsFrom
 	} from '#lib/ui/notificationsOverlay.svelte.ts';
 	import { openSettings } from '#lib/ui/settingsOverlay.svelte.ts';
-	import { initTheme } from '#lib/ui/theme.svelte.ts';
-	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
 	import { loadWishlists, wishlists } from '#lib/stays/wishlists.svelte.ts';
 
 	const ctx = useClerkContext();
@@ -53,7 +51,6 @@
 	let menu = $state<HTMLElement>();
 
 	$effect(() => {
-		initTheme();
 		loadWishlists();
 	});
 
@@ -242,10 +239,6 @@
 					</button>
 				</div>
 				<div class="rule" role="separator"></div>
-				<div class="theme-row">
-					<span class="label">Theme</span>
-					<ThemeToggle />
-				</div>
 				{#if adminState.admin}
 					<a class="admin" role="menuitem" tabindex="-1" href={NAV.admin.href} onclick={closeMenu}>
 						<span class="label">{NAV.admin.label}</span>
@@ -397,13 +390,6 @@
 	.item:hover .count,
 	.item:focus-visible .count {
 		background: var(--bg-card);
-	}
-	.theme-row {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		padding: 0 0 0 var(--item-pad-inline);
-		font-size: 14px;
 	}
 	.admin {
 		display: flex;

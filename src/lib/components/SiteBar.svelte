@@ -19,7 +19,6 @@
 	import type { Search } from '#lib/stays/types.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import ProfileMenu from '#lib/components/ProfileMenu.svelte';
-	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
 	import { notificationState } from '#lib/notifications/notificationState.svelte.ts';
 	import NotificationBadge from '#lib/components/NotificationBadge.svelte';
 	import BorderBeam from '#lib/components/BorderBeam.svelte';
@@ -42,7 +41,6 @@
 		searchHidden?: boolean;
 		hideOnMobile?: boolean;
 		overlay?: boolean;
-		clearOver?: HTMLElement;
 		statusTint?: string | null;
 		back?: boolean;
 		backHome?: boolean;
@@ -88,7 +86,6 @@
 		searchHidden = false,
 		hideOnMobile = false,
 		overlay = false,
-		clearOver,
 		statusTint = null,
 		back = false,
 		backHome = false,
@@ -184,11 +181,8 @@
 	});
 
 	$effect(() => {
-		const banner = clearOver;
 		const update = () => {
-			scrolled = banner
-				? banner.getBoundingClientRect().bottom <= (bar?.offsetHeight ?? 0)
-				: window.scrollY > SCROLL_SOLID_PX;
+			scrolled = window.scrollY > SCROLL_SOLID_PX;
 		};
 		let frame = 0;
 		const schedule = () => {
@@ -348,7 +342,6 @@
 				<button
 					type="button"
 					class="start-search"
-					data-theme="light"
 					class:returning
 					bind:this={startButton}
 					onclick={startSearch}
@@ -387,7 +380,6 @@
 			{#if expanded}
 				<div
 					class="search-drop morph"
-					data-theme="light"
 					role="presentation"
 					data-search-host
 					onsubmit={submitSearch}
@@ -510,10 +502,6 @@
 					{/if}
 				</div>
 			{/each}
-		</div>
-		<div class="menu-theme">
-			<span>Theme</span>
-			<ThemeToggle size="lg" />
 		</div>
 		{#if menuSignedIn}
 			<button
@@ -724,17 +712,6 @@
 		margin-top: var(--item-pad-block);
 		padding-top: var(--item-pad-block);
 		border-top: 1px solid var(--bg-hairline);
-	}
-	.menu-theme {
-		display: flex;
-		flex: 0 0 auto;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
-		margin-top: auto;
-		padding-block: 12px;
-		color: var(--bg-ink);
-		font-size: 16px;
 	}
 	.menu-btn .corner {
 		position: absolute;
