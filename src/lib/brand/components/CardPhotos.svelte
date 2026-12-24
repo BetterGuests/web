@@ -251,7 +251,7 @@
 		background: var(--bg-glass);
 		backdrop-filter: blur(18px) saturate(1.4);
 		box-shadow: inset 0 0 0 1px var(--bg-glass-edge);
-		color: #1f1b16;
+		color: #222222;
 		cursor: pointer;
 		translate: 0 -50%;
 		opacity: 0;
@@ -271,14 +271,6 @@
 	}
 	.arrow:disabled {
 		cursor: default;
-	}
-	@media (prefers-color-scheme: dark) {
-		:global(:root:not([data-theme='light'])) .arrow {
-			color: #fff;
-		}
-	}
-	:global(:root[data-theme='dark']) .arrow {
-		color: #fff;
 	}
 	.prev {
 		left: 12px;

@@ -29,7 +29,7 @@
 
 	const HERO_PLAYBACK_RATE = 0.8;
 	const HERO_LOOP_SECONDS = 30;
-	const HERO_STATUS_TINT = '#1f1b16';
+	const HERO_STATUS_TINT = '#222222';
 
 	const loopHeroVideo = () => {
 		if (heroVideo && heroVideo.currentTime >= HERO_LOOP_SECONDS) heroVideo.currentTime = 0;
@@ -381,7 +381,7 @@
 		padding: 64px 24px 64px 24px;
 		border-radius: 24px;
 		background:
-			linear-gradient(180deg, rgba(31, 27, 22, 0.35), rgba(31, 27, 22, 0.55)),
+			linear-gradient(180deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.55)),
 			url('/photos/hero.jpg') center / cover;
 	}
 
@@ -404,7 +404,7 @@
 		content: '';
 		position: absolute;
 		inset: 0;
-		background: linear-gradient(180deg, rgba(31, 27, 22, 0.35), rgba(31, 27, 22, 0.6));
+		background: linear-gradient(180deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.6));
 	}
 	.headline {
 		position: relative;
@@ -612,7 +612,7 @@
 	@media (max-width: 720px) {
 		:global(html:has(.site-bar.over-photo):has(.page.home)),
 		:global(html:has(.site-bar.over-photo):has(.page.home) body) {
-			background-color: #1f1b16;
+			background-color: #222222;
 		}
 		.page {
 			gap: 28px;
@@ -631,16 +631,16 @@
 			background:
 				linear-gradient(
 					180deg,
-					rgba(31, 27, 22, 0.55) 0%,
-					rgba(31, 27, 22, 0.25) 35%,
-					rgba(31, 27, 22, 0.55) 100%
+					rgba(0, 0, 0, 0.55) 0%,
+					rgba(0, 0, 0, 0.25) 35%,
+					rgba(0, 0, 0, 0.55) 100%
 				),
 				url('/photos/hero.jpg') center / cover;
 		}
 		.hero-media::after {
 			background:
-				linear-gradient(180deg, #1f1b16 0, rgba(31, 27, 22, 0) 140px),
-				linear-gradient(180deg, rgba(31, 27, 22, 0.35), rgba(31, 27, 22, 0.6));
+				linear-gradient(180deg, #222222 0, rgba(0, 0, 0, 0) 140px),
+				linear-gradient(180deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.6));
 		}
 		.trust-card {
 			flex: 0 0 min(86%, 420px);

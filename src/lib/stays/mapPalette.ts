@@ -1,6 +1,6 @@
 import type { MapPalette } from '#lib/stays/types.ts';
 
-const APPLE_LIGHT: MapPalette = {
+export const APPLE_PALETTE: MapPalette = {
 	sky: '#dbe9f6',
 	horizon: '#eef3f6',
 	land: '#f2efe9',
@@ -26,33 +26,6 @@ const APPLE_LIGHT: MapPalette = {
 	}
 };
 
-const APPLE_DARK: MapPalette = {
-	sky: '#0e1a26',
-	horizon: '#1c1c1e',
-	land: '#242426',
-	residential: '#2a2a2d',
-	park: '#1f3a2a',
-	water: '#1d3a57',
-	waterLabel: '#7fa6cc',
-	shade: '#000000',
-	paper: '#3a3a3c',
-	roadMajor: '#7a6a45',
-	roadMinor: '#3d3d40',
-	casing: '#1a1a1c',
-	boundary: '#6c6475',
-	building: '#313134',
-	label: '#c7c7cc',
-	labelStrong: '#f2f2f7',
-	halo: '#1c1c1e',
-	globe: {
-		land: '#2f6f62',
-		water: '#0f2149',
-		park: '#245f55',
-		relief: { 'raster-brightness-max': 0.7, 'raster-contrast': 0.1 },
-		reliefTint: 0.5
-	}
-};
-
 const RELIEF_MAX_ZOOM = 5;
 
 export function reliefSource() {
@@ -60,20 +33,5 @@ export function reliefSource() {
 		tiles: `${location.origin}/relief/{z}/{x}/{y}.webp`,
 		maxzoom: RELIEF_MAX_ZOOM,
 		attribution: 'Natural Earth'
-	};
-}
-
-export function appleMapPalette(): MapPalette {
-	const forced = document.documentElement.dataset.theme;
-	const dark =
-		forced === 'dark' || (forced !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
-	return dark ? APPLE_DARK : APPLE_LIGHT;
-}
-
-export function watchSiteTheme(onChange: () => void): () => void {
-	const watcher = new MutationObserver(onChange);
-	watcher.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-	return () => {
-		watcher.disconnect();
 	};
 }

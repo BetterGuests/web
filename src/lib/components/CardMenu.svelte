@@ -86,7 +86,7 @@
 		border-radius: 50%;
 		background: var(--dots-surface, var(--bg-glass));
 		backdrop-filter: blur(18px) saturate(1.4);
-		color: var(--dots-ink, #1f1b16);
+		color: var(--dots-ink, #222222);
 		cursor: pointer;
 	}
 	.menu {
@@ -133,13 +133,5 @@
 	.dots:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
-	}
-	@media (prefers-color-scheme: dark) {
-		:global(:root:not([data-theme='light'])) .dots {
-			color: var(--dots-ink, #ffffff);
-		}
-	}
-	:global(:root[data-theme='dark']) .dots {
-		color: var(--dots-ink, #ffffff);
 	}
 </style>

@@ -161,9 +161,9 @@
 		padding: 0 18px;
 		border: 1px solid rgba(255, 255, 255, 0.14);
 		border-radius: var(--bg-radius-pill);
-		background: rgba(31, 27, 22, 0.42);
+		background: rgba(0, 0, 0, 0.42);
 		backdrop-filter: blur(22px) saturate(1.4);
-		color: #faf8f3;
+		color: #ffffff;
 		font: inherit;
 		font-size: 14px;
 		font-weight: 500;
@@ -173,7 +173,7 @@
 		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
 	}
 	.show-all:hover {
-		background: rgba(31, 27, 22, 0.6);
+		background: rgba(0, 0, 0, 0.6);
 	}
 	.show-all:focus-visible {
 		outline: 2px solid var(--bg-focus);
@@ -185,8 +185,8 @@
 	.topbar-right {
 		--dots-size: 40px;
 		--dots-border: 1px solid rgba(255, 255, 255, 0.14);
-		--dots-surface: rgba(31, 27, 22, 0.42);
-		--dots-ink: #faf8f3;
+		--dots-surface: rgba(0, 0, 0, 0.42);
+		--dots-ink: #ffffff;
 		display: flex;
 		gap: 10px;
 	}
@@ -199,16 +199,16 @@
 		padding: 0;
 		border: 1px solid rgba(255, 255, 255, 0.14);
 		border-radius: var(--bg-radius-pill);
-		background: rgba(31, 27, 22, 0.42);
+		background: rgba(0, 0, 0, 0.42);
 		backdrop-filter: blur(22px) saturate(1.4);
 		box-shadow: var(--shadow-2, var(--bg-shadow-raised));
-		color: #faf8f3;
+		color: #ffffff;
 		cursor: pointer;
 		user-select: none;
 		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
 	}
 	.float :global(.round:hover) {
-		background: rgba(31, 27, 22, 0.6);
+		background: rgba(0, 0, 0, 0.6);
 	}
 	.float :global(.round:focus-visible) {
 		outline: 2px solid var(--bg-focus);
@@ -278,7 +278,7 @@
 			padding: 6px 12px;
 			border-radius: var(--bg-radius-pill);
 			background: rgba(21, 18, 15, 0.7);
-			color: #faf8f3;
+			color: #ffffff;
 			font-size: 13px;
 			font-weight: 500;
 			pointer-events: none;

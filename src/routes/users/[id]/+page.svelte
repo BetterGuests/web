@@ -39,9 +39,7 @@
 
 	let publicTab = $state('listings');
 	let copied = $state(false);
-	const ACCENT_STATUS_TINT = '#ea580c';
 
-	let cover = $state<HTMLElement>();
 	let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 	const filters = $state({ ...DEFAULT_FILTERS });
 	let filtersOpen = $state(false);
@@ -135,11 +133,10 @@
 
 <div class="page" {@attach swipeDismiss({ ondismiss: goBack, page: true })}>
 	<span class="toolbar-ground" aria-hidden="true"></span>
-	<SiteBarSlot placement="fixed" overlay clearOver={cover} statusTint={ACCENT_STATUS_TINT} />
+	<SiteBarSlot />
 
 	<main class="content">
 		<section class="hero" aria-label={profile?.name ?? 'Profile'} aria-busy={!settled}>
-			<div class="cover" bind:this={cover}></div>
 			<div class="id">
 				{#if profile}
 					<span class="ring"
@@ -331,19 +328,6 @@
 		width: 100%;
 		padding: 8px var(--bg-page-x) 64px;
 	}
-	.cover::before {
-		content: '';
-		position: absolute;
-		inset: 0 0 auto;
-		height: 120px;
-		background: linear-gradient(180deg, rgba(31, 27, 22, 0.4), rgba(31, 27, 22, 0));
-		pointer-events: none;
-	}
-	@media (max-width: 720px) {
-		.cover::before {
-			background: linear-gradient(180deg, var(--bg-accent), transparent);
-		}
-	}
 	.serif {
 		margin: 0;
 		font-family: var(--bg-sans);
@@ -356,21 +340,6 @@
 		flex-direction: column;
 		gap: 20px;
 	}
-	.cover {
-		position: relative;
-		box-sizing: border-box;
-		width: 100%;
-		margin: -8px 0 0;
-		height: 300px;
-		overflow: hidden;
-		border-radius: 0 0 24px 24px;
-		background-color: var(--bg-accent);
-	}
-	.face {
-		display: block;
-		width: 96px;
-		height: 96px;
-	}
 	.tabs-skeleton {
 		display: block;
 		width: 200px;
@@ -381,21 +350,18 @@
 		display: flex;
 		align-items: center;
 		gap: 16px;
-		margin: -35px 0 0 0;
+		margin: 0;
 	}
 	.ring {
 		display: flex;
 		flex: 0 0 auto;
-		padding: 4px;
 		border-radius: var(--bg-radius-pill);
-		background: var(--bg-ground);
 	}
 	.who {
 		display: flex;
 		flex-direction: column;
 		gap: 4px;
 		min-width: 0;
-		padding-top: 12px;
 	}
 	.name {
 		display: flex;
@@ -540,15 +506,8 @@
 		outline-offset: 3px;
 	}
 	@media (max-width: 640px) {
-		.cover {
-			width: calc(100% + 2 * var(--bg-page-x));
-			height: calc(150px + env(safe-area-inset-top));
-			margin: -8px calc(-1 * var(--bg-page-x)) 0;
-			border-radius: 0;
-		}
 		.id {
 			gap: 12px;
-			margin: -27px 0 0 -4px;
 		}
 		.face {
 			width: 80px;

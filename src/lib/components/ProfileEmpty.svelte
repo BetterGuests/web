@@ -72,12 +72,4 @@
 	.action {
 		margin-top: 20px;
 	}
-	@media (prefers-color-scheme: dark) {
-		:global(:root:not([data-theme='light'])) .art {
-			mix-blend-mode: normal;
-		}
-	}
-	:global(:root[data-theme='dark']) .art {
-		mix-blend-mode: normal;
-	}
 </style>

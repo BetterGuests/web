@@ -100,7 +100,7 @@
 		<rect x="180" y="558" width="60" height="11" rx="4" fill="#17110d" />
 	</svg>
 	<span class="marquee">
-		<Stamp size={30} color="#1f1b16" />
+		<Stamp size={30} color="#222222" />
 		<Wordmark />
 	</span>
 	<span class="screen" bind:this={screen}></span>
@@ -116,7 +116,7 @@
 		border: 0;
 		border-radius: 24px;
 		background: none;
-		color: #1f1b16;
+		color: #222222;
 		cursor: pointer;
 		-webkit-tap-highlight-color: transparent;
 	}

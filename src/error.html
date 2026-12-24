@@ -36,20 +36,12 @@
 		</script>
 		<style>
 			:root {
-				color-scheme: light dark;
-				--ground: #faf8f3;
-				--ink: #1f1b16;
-				--ink-2: #5e574d;
+				color-scheme: light;
+				--ground: #ffffff;
+				--ink: #222222;
+				--ink-2: #484848;
 				--accent: #c2410c;
-				--hairline: #e4ded2;
-			}
-			@media (prefers-color-scheme: dark) {
-				:root {
-					--ground: #15120f;
-					--ink: #f2ede4;
-					--ink-2: #b9b0a3;
-					--hairline: #2c2620;
-				}
+				--hairline: #ebebeb;
 			}
 			* {
 				box-sizing: border-box;
@@ -80,11 +72,6 @@
 				height: 220px;
 				object-fit: contain;
 				mix-blend-mode: multiply;
-			}
-			@media (prefers-color-scheme: dark) {
-				img {
-					mix-blend-mode: normal;
-				}
 			}
 			.code {
 				margin: 8px 0 0;

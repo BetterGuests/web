@@ -293,7 +293,7 @@
 		overflow: hidden;
 		border: 0;
 		background: #0f0d0b;
-		color: #faf8f3;
+		color: #ffffff;
 	}
 	.viewer::backdrop {
 		background: #0f0d0b;
@@ -323,7 +323,7 @@
 		user-select: none;
 	}
 	.viewer-meta span {
-		color: rgba(250, 248, 243, 0.7);
+		color: rgba(255, 255, 255, 0.7);
 		font-size: 13px;
 	}
 	.arrow {
@@ -336,7 +336,7 @@
 		border: 1px solid rgba(255, 255, 255, 0.28);
 		border-radius: var(--bg-radius-pill);
 		background: rgba(255, 255, 255, 0.1);
-		color: #faf8f3;
+		color: #ffffff;
 		cursor: pointer;
 		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
 	}
@@ -344,7 +344,7 @@
 		background: rgba(255, 255, 255, 0.2);
 	}
 	.arrow:focus-visible {
-		outline: 2px solid #faf8f3;
+		outline: 2px solid #ffffff;
 		outline-offset: 2px;
 	}
 	.track {

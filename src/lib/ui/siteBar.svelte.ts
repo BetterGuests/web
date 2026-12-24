@@ -11,7 +11,6 @@ const KEYS = [
 	'searchHidden',
 	'hideOnMobile',
 	'overlay',
-	'clearOver',
 	'statusTint',
 	'back',
 	'backHome',

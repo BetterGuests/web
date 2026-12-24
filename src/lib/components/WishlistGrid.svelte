@@ -282,20 +282,12 @@
 		border-radius: 50%;
 		background: var(--bg-glass);
 		backdrop-filter: blur(18px) saturate(1.4);
-		color: #1f1b16;
+		color: #222222;
 		cursor: pointer;
 	}
 	.remove:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
-	}
-	:global(:root[data-theme='dark']) .remove {
-		color: #ffffff;
-	}
-	@media (prefers-color-scheme: dark) {
-		:global(:root:not([data-theme='light'])) .remove {
-			color: #ffffff;
-		}
 	}
 	.grid {
 		display: grid;

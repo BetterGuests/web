@@ -48,12 +48,4 @@
 		line-height: 1.45;
 		text-wrap: pretty;
 	}
-	@media (prefers-color-scheme: dark) {
-		:global(:root:not([data-theme='light'])) .art {
-			mix-blend-mode: normal;
-		}
-	}
-	:global(:root[data-theme='dark']) .art {
-		mix-blend-mode: normal;
-	}
 </style>

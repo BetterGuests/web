@@ -336,7 +336,7 @@
 		padding: 40px 24px;
 		border-radius: 24px;
 		background:
-			linear-gradient(180deg, rgba(31, 27, 22, 0.35), rgba(31, 27, 22, 0.55)),
+			linear-gradient(180deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.55)),
 			url('/photos/hero.jpg') center / cover;
 		overflow: hidden;
 	}
@@ -354,7 +354,7 @@
 		content: '';
 		position: absolute;
 		inset: 0;
-		background: linear-gradient(180deg, rgba(31, 27, 22, 0.35), rgba(31, 27, 22, 0.65));
+		background: linear-gradient(180deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.65));
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.hero-video {
