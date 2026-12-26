@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { failureOf } from '#lib/api/api.ts';
-	import { getHostBilling, isPmsConnected, type HostBilling } from '#lib/api/hostBilling.ts';
+	import { getHostBilling, type HostBilling } from '#lib/api/hostBilling.ts';
 	import { cardExpiry, cardLabel } from '#lib/billing/card.ts';
 	import { Button, Skeleton } from '#lib/brand/index.ts';
 	import CardSetupForm from '#lib/components/CardSetupForm.svelte';
@@ -13,21 +13,19 @@
 
 	const UNAUTHORIZED = 401;
 	const JOIN_PATH = '/onboarding/step-1-join';
+	const DONE_PATH = '/hosting/listings';
 
 	let loading = $state(true);
 	let failed = $state(false);
 	let billing = $state<HostBilling | null>(null);
 	let changing = $state(false);
 	let celebrating = $state(false);
-	let donePath = $state('/messages');
 
 	async function load() {
 		loading = true;
 		failed = false;
 		try {
-			const [pmsConnected, saved] = await Promise.all([isPmsConnected(), getHostBilling()]);
-			donePath = pmsConnected ? '/messages' : '/hosting/listings';
-			billing = saved;
+			billing = await getHostBilling();
 		} catch (error) {
 			if (failureOf(error).status === UNAUTHORIZED) {
 				await goto(resolve(JOIN_PATH as '/'), { replace: true });
@@ -81,7 +79,7 @@
 				{/if}
 				<div class="actions">
 					<Button variant="ghost" onclick={() => (changing = true)}>Change card</Button>
-					<Button href={resolve(donePath as '/')}>Finish</Button>
+					<Button href={resolve(DONE_PATH as '/')}>Finish</Button>
 				</div>
 			{:else}
 				<CardSetupForm onsaved={cardSaved} />
