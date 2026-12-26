@@ -1693,7 +1693,7 @@
 		gap: 18px;
 		box-sizing: border-box;
 		min-width: 0;
-		padding: var(--bg-card-pad);
+		padding: 24px;
 		border-radius: var(--bg-radius-card);
 		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
