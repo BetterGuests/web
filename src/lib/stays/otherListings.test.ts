@@ -59,7 +59,6 @@ void test('bad Airbnb details say what to fix', () => {
 		calendarUrl: 'ftp://x'
 	});
 	assert.equal(result.ok, false);
-	if (result.ok) return;
 	assert.ok(result.problems.airbnbUrl);
 	assert.ok(result.problems.airbnbNightly);
 	assert.ok(result.problems.calendarUrl);

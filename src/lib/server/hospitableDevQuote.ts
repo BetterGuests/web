@@ -48,7 +48,15 @@ const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const MS_PER_DAY = 86_400_000;
 const MAX_GUESTS = 50;
 const DEFAULT_MAX_GUESTS = 16;
-const BODY_KEYS = new Set(['starts_on', 'ends_on', 'adults', 'children', 'infants', 'pets', 'reserve']);
+const BODY_KEYS = new Set([
+	'starts_on',
+	'ends_on',
+	'adults',
+	'children',
+	'infants',
+	'pets',
+	'reserve'
+]);
 const AVAILABILITY_WORDS = ['availab', 'booked', 'blocked', 'overlap'];
 const DATE_FIELDS = ['checkin', 'checkout'];
 const NO_STORE = { 'cache-control': 'no-store' };
@@ -223,7 +231,7 @@ function aboutDates(body: unknown, text: string): boolean {
 
 export async function hospitableRefusal(response: Response): Promise<Response> {
 	const text = await response.text().catch(() => '');
-	let body: unknown = null;
+	let body: unknown;
 	try {
 		body = JSON.parse(text) as unknown;
 	} catch {

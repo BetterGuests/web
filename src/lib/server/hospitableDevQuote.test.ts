@@ -82,7 +82,7 @@ function fakeHospitable(quote: () => Response) {
 		}
 		return Promise.resolve(quote());
 	};
-	return { calls, fetcher: fetcher as typeof fetch };
+	return { calls, fetcher: fetcher };
 }
 
 function setup(fetcher: typeof fetch, overrides: Partial<DevQuoteSetup> = {}): DevQuoteSetup {
@@ -148,7 +148,9 @@ void test('totals sent as lists, discounts and a one-night stay translate too', 
 });
 
 void test('a reply with an outside checkout link or no total is refused', () => {
-	const outside = { data: { ...REAL_REPLY.data, booking_url: 'https://hospitable.com.evil.com/b' } };
+	const outside = {
+		data: { ...REAL_REPLY.data, booking_url: 'https://hospitable.com.evil.com/b' }
+	};
 	assert.equal(contractQuote(outside, 3), null);
 	const noTotal = {
 		data: { ...REAL_REPLY.data, financials: { ...REAL_FINANCIALS, totals: {} } }
@@ -181,14 +183,16 @@ void test('a quote picks the first listed place and sends no guest details', asy
 	assert.ok(quoteCall);
 	assert.equal(quoteCall.url, `${HOSPITABLE_API}/properties/${PLACE}/quote`);
 	assert.equal(quoteCall.init?.method, 'POST');
-	const sent = JSON.parse(String(quoteCall.init?.body)) as Record<string, unknown>;
+	const { body, headers } = quoteCall.init;
+	assert.ok(typeof body === 'string');
+	const sent = JSON.parse(body) as Record<string, unknown>;
 	assert.deepEqual(sent, {
 		checkin_date: '2027-07-02',
 		checkout_date: '2027-07-05',
 		guests: { adults: 2, children: 0, infants: 0, pets: 0 }
 	});
 	assert.equal('guest_details' in sent, false);
-	const auth = new Headers(quoteCall.init?.headers).get('authorization');
+	const auth = new Headers(headers).get('authorization');
 	assert.equal(auth, `Bearer ${TOKEN}`);
 });
 
