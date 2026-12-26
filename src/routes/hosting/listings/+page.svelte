@@ -1,8 +1,13 @@
 <script lang="ts">
 	import '#lib/brand/components/stay-row.css';
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { failureOf } from '#lib/api/api.ts';
+	import { getHostBilling } from '#lib/api/hostBilling.ts';
 	import { listHostListings } from '#lib/api/hosting.ts';
+	import { publishListing } from '#lib/api/listings.ts';
+	import { Button } from '#lib/brand/index.ts';
 	import CreateCard from '#lib/components/CreateCard.svelte';
 	import ListingRemoval from '#lib/components/ListingRemoval.svelte';
 	import PageShell from '#lib/components/PageShell.svelte';
@@ -12,7 +17,11 @@
 	import { dragScroll } from '#lib/dragScroll.ts';
 	import { dustAway } from '#lib/ui/dustAway.ts';
 	import type { AskToDelete, HostListing } from '#lib/stays/hostListings.ts';
+	import { followPhotoCopying, photoCopying } from '#lib/stays/photoCopying.svelte.ts';
+	import { draftsToPublish, publishDrafts, publishSummary } from '#lib/stays/publishDrafts.ts';
+	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import { toggleAll, toggleOne } from '#lib/ui/selection.ts';
+	import { showToast } from '#lib/ui/toast.svelte.ts';
 	import HostListingsSkeleton from '#lib/components/skeletons/HostListingsSkeleton.svelte';
 
 	let phase = $state<'loading' | 'ready' | 'error'>('loading');
@@ -21,9 +30,40 @@
 	let selecting = $state(false);
 	let selected = $state<string[]>([]);
 	let row = $state<HTMLElement>();
+	let publishing = $state(false);
 
 	const ids = $derived(listings.map((listing) => listing.id));
 	const chosen = $derived(listings.filter((listing) => selected.includes(listing.id)));
+
+	const drafts = $derived(draftsToPublish(listings, photoCopying.copies));
+
+	async function publishAll() {
+		if (publishing) return;
+		publishing = true;
+		try {
+			if (!(await getHostBilling()).hasCard) {
+				await goto(resolve('/onboarding/step-4-card'));
+				return;
+			}
+			const { published, failures } = await publishDrafts(drafts, publishListing);
+			listings = listings.map((listing) =>
+				published.includes(listing.id) ? { ...listing, published: true } : listing
+			);
+			const agePath = failures
+				.map((failure) => ageConfirmationPath(failure, '/hosting/listings'))
+				.find(Boolean);
+			if (agePath) {
+				await goto(resolve(agePath));
+				return;
+			}
+			const reasons = failures.map((failure) => failureOf(failure).message);
+			showToast(publishSummary(published.length, reasons));
+		} catch (error) {
+			showToast(failureOf(error).message || 'That did not go through. Try again.');
+		} finally {
+			publishing = false;
+		}
+	}
 
 	async function load() {
 		phase = 'loading';
@@ -54,8 +94,23 @@
 		else await commit();
 	}
 
+	async function refreshPublished() {
+		const live = await listHostListings().catch(() => []);
+		const liveIds = live.filter((listing) => listing.published).map((listing) => listing.id);
+		listings = listings.map((listing) =>
+			liveIds.includes(listing.id) ? { ...listing, published: true } : listing
+		);
+	}
+
+	const settledCopies = $derived(photoCopying.copies.filter((copy) => copy.done).length);
+
+	$effect(() => {
+		if (settledCopies > 0) void untrack(refreshPublished);
+	});
+
 	onMount(() => {
 		void load();
+		return followPhotoCopying();
 	});
 </script>
 
@@ -67,6 +122,13 @@
 	{:else}
 		<ListingRemoval ondeleted={drop} onfinished={() => (selecting = false)}>
 			{#snippet children(ask: AskToDelete)}
+				{#if drafts.length && !selecting}
+					<div class="publish">
+						<Button size="sm" loading={publishing} onclick={publishAll}>
+							{drafts.length === 1 ? 'Publish 1 draft' : `Publish ${drafts.length} drafts`}
+						</Button>
+					</div>
+				{/if}
 				{#if listings.length}
 					<SelectionControls
 						active={selecting}
@@ -103,6 +165,10 @@
 </PageShell>
 
 <style>
+	.publish {
+		display: flex;
+		justify-content: flex-end;
+	}
 	.places {
 		--stay-column: clamp(180px, 44vw, 220px);
 	}

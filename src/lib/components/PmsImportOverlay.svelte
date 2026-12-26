@@ -35,6 +35,8 @@
 		type PmsCandidate,
 		type PmsOutcome
 	} from '#lib/stays/pmsImport.ts';
+	import { copyFor, copyNote } from '#lib/stays/photoCopies.ts';
+	import { followPhotoCopying, photoCopying } from '#lib/stays/photoCopying.svelte.ts';
 	import { forgetSavedToken, loadPmsSignIns, pmsSignIns } from '#lib/stays/pmsSignIns.svelte.ts';
 
 	interface Props {
@@ -125,6 +127,11 @@
 			void loadPmsSignIns();
 			void begin();
 		});
+	});
+
+	$effect(() => {
+		if (open && step === 'done' && imported.length > 0) return followPhotoCopying();
+		return undefined;
 	});
 
 	async function signIn() {
@@ -507,14 +514,18 @@
 					>
 						{importLabel(chosen.length)}
 					</Button>
-					{#if progress}<p class="hint" role="status">{progress}</p>{/if}
+					{#if progress}
+						<p class="hint" role="status">{progress}</p>
+					{:else}
+						<p class="hint">We publish each place once its photos are in.</p>
+					{/if}
 				</div>
 			{/if}
 		{:else if step === 'done'}
 			<p class="lede" role="status">
 				{#if imported.length > 0}
-					{imported.length === 1 ? '1 draft' : `${imported.length} drafts`} saved. Photos can take a few
-					minutes.
+					{imported.length === 1 ? '1 place' : `${imported.length} places`} saved. With a price and a
+					saved card, each goes live when its photos are in. You can leave while they copy.
 				{:else}
 					Nothing new was imported.
 				{/if}
@@ -522,12 +533,15 @@
 			<ErrorToast {message} />
 			<ul class="rows">
 				{#each outcomes as outcome (outcome.id)}
+					{@const copy = copyFor(photoCopying.copies, outcome.listingId)}
 					<li class="row">
 						<span class="what">
 							<strong>{outcome.title}</strong>
 							<span class="note">
 								{#if outcome.state === 'imported'}
-									{outcome.priceSet ? 'Price copied' : 'Set a price'}
+									{outcome.priceSet ? 'Price copied' : 'Set a price'}{copy
+										? ` · ${copyNote(copy)}`
+										: ''}
 								{:else if outcome.state === 'already_added'}
 									Already on Better Guests
 								{:else}

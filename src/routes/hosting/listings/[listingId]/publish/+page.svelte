@@ -1,7 +1,7 @@
 <script lang="ts">
 	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -31,6 +31,8 @@
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import { markHostListingPublished } from '#lib/stays/hostListings.ts';
 	import { publishBlocker, refusedPhotos } from '#lib/stays/listingMedia.ts';
+	import { copyFor, copyNote } from '#lib/stays/photoCopies.ts';
+	import { followPhotoCopying, photoCopying } from '#lib/stays/photoCopying.svelte.ts';
 	import { LIVE_HEADLINE, publishedHeadline } from '#lib/stays/publishedHeadline.ts';
 	import ListingStepSkeleton from '#lib/components/skeletons/ListingStepSkeleton.svelte';
 
@@ -49,7 +51,12 @@
 	let needsCard = $state(false);
 	let headline = $state(LIVE_HEADLINE);
 
-	const blocker = $derived(setup ? publishBlocker(setup) : '');
+	const copy = $derived(copyFor(photoCopying.copies, listingId));
+	const copying = $derived(copy !== undefined && !copy.done);
+	const blocker = $derived.by(() => {
+		if (copy && copying) return `${copyNote(copy)}. Your listing goes live when they are in.`;
+		return setup ? publishBlocker(setup) : '';
+	});
 	const refused = $derived(setup ? refusedPhotos(setup.photos) : []);
 	let removing = $state('');
 	let doomedPhotoId = $state('');
@@ -147,9 +154,19 @@
 
 	onMount(() => {
 		void load();
+		const unfollow = followPhotoCopying();
 		return () => {
 			left = true;
+			unfollow();
 		};
+	});
+
+	let wasCopying = false;
+
+	$effect(() => {
+		const finished = wasCopying && !copying;
+		wasCopying = copying;
+		if (finished) untrack(() => void load());
 	});
 </script>
 
@@ -207,7 +224,7 @@
 					<ErrorToast message={photoProblem} />
 				</section>
 			{:else if blocker}
-				<p class="lede">{blocker}</p>
+				<p class="lede" role="status">{blocker}</p>
 				<Button
 					variant="secondary"
 					href={resolve('/hosting/listings/[listingId]/photos', { listingId })}

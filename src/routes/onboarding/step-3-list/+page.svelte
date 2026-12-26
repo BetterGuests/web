@@ -12,6 +12,7 @@
 	import RetryCard from '#lib/components/RetryCard.svelte';
 	import { dragScroll } from '#lib/dragScroll.ts';
 	import type { HostListing } from '#lib/stays/hostListings.ts';
+	import { followPhotoCopying } from '#lib/stays/photoCopying.svelte.ts';
 
 	const UNAUTHORIZED = 401;
 	const JOIN_PATH = '/onboarding/step-1-join';
@@ -39,6 +40,7 @@
 
 	onMount(() => {
 		void load();
+		return followPhotoCopying();
 	});
 </script>
 

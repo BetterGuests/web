@@ -4,12 +4,17 @@
 	import { resolve } from '$app/paths';
 	import { failureOf } from '#lib/api/api.ts';
 	import { getHostBilling, type HostBilling } from '#lib/api/hostBilling.ts';
+	import { listHostListings } from '#lib/api/hosting.ts';
+	import { publishListing } from '#lib/api/listings.ts';
+	import { listPhotoCopies } from '#lib/api/pms.ts';
 	import { cardExpiry, cardLabel } from '#lib/billing/card.ts';
 	import { Button, Skeleton } from '#lib/brand/index.ts';
 	import CardSetupForm from '#lib/components/CardSetupForm.svelte';
 	import OnboardingShell from '#lib/components/OnboardingShell.svelte';
 	import RetryCard from '#lib/components/RetryCard.svelte';
 	import SparkBurst from '#lib/components/SparkBurst.svelte';
+	import { draftsToPublish, publishDrafts } from '#lib/stays/publishDrafts.ts';
+	import { showToast } from '#lib/ui/toast.svelte.ts';
 
 	const UNAUTHORIZED = 401;
 	const JOIN_PATH = '/onboarding/step-1-join';
@@ -20,6 +25,7 @@
 	let billing = $state<HostBilling | null>(null);
 	let changing = $state(false);
 	let celebrating = $state(false);
+	let finishing = $state(false);
 
 	async function load() {
 		loading = true;
@@ -41,6 +47,21 @@
 		billing = saved;
 		changing = false;
 		celebrating = true;
+	}
+
+	async function finish() {
+		if (finishing) return;
+		finishing = true;
+		try {
+			const [listings, copies] = await Promise.all([
+				listHostListings(),
+				listPhotoCopies().catch(() => [])
+			]);
+			await publishDrafts(draftsToPublish(listings, copies), publishListing);
+		} catch (error) {
+			showToast(failureOf(error).message || 'We could not publish your places yet.');
+		}
+		await goto(resolve(DONE_PATH as '/'));
 	}
 
 	onMount(() => {
@@ -79,7 +100,7 @@
 				{/if}
 				<div class="actions">
 					<Button variant="ghost" onclick={() => (changing = true)}>Change card</Button>
-					<Button href={resolve(DONE_PATH as '/')}>Finish</Button>
+					<Button loading={finishing} onclick={finish}>Publish and finish</Button>
 				</div>
 			{:else}
 				<CardSetupForm onsaved={cardSaved} />
