@@ -12,12 +12,6 @@
 				document.querySelector('meta[name="viewport"]').content += ', maximum-scale=1';
 		</script>
 		<script>
-			try {
-				var t = localStorage.getItem('bg.theme');
-				if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
-			} catch (e) {}
-		</script>
-		<script>
 			(function () {
 				var url = new URL(location.href);
 				var names = Array.from(url.searchParams.keys()).filter(function (name) {

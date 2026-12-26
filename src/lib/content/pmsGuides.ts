@@ -74,82 +74,62 @@ export const PROBLEMS: readonly GuideProblem[] = [
 	},
 	{
 		shown: 'That property system is not supported.',
-		meaning: 'Better Guests can’t import from that system yet.',
-		fix: 'Add your places by hand, or tell us which system you use.'
+		meaning: 'Better Guests can only connect a system that shares its checkout page.',
+		fix: 'Tell us which system you use.'
 	}
 ];
 
 export const PMS_GUIDES: readonly PmsGuide[] = [
 	{
-		id: 'hostaway',
-		before: ['A Hostaway account that can open Settings.'],
-		afterwards:
-			'Better Guests uses your Account ID and API key to read your places and does not keep them, so there is nothing to disconnect on our side.',
-		docs: [{ label: 'Hostaway API documentation', href: 'https://api.hostaway.com/documentation' }]
-	},
-	{
-		id: 'lodgify',
-		before: ['A Lodgify account that can open Settings.'],
-		afterwards:
-			'Better Guests uses your API key to read your places and does not keep it, so there is nothing to disconnect on our side.',
-		docs: [{ label: 'Lodgify API documentation', href: 'https://docs.lodgify.com' }]
-	},
-	{
 		id: 'hospitable',
 		before: [
 			'A Hospitable account on a paid plan. Hospitable says hosts on Essentials need to upgrade to use its public API.',
+			'Hospitable Direct switched on, because guests pay on your Hospitable checkout page.',
 			'You must be the account owner or a teammate with full access, and have at least one listing connected.'
 		],
 		afterwards:
 			'Better Guests locks your token with a key only our server holds, so no one at Better Guests can read it and it is never shown again. It stays saved so Better Guests can keep asking Hospitable for your prices. Remove it from the import step at any time, or delete it in Hospitable under API access. Hospitable tokens last a year.',
 		walkthrough: [
 			{
-				picture: '/help/hospitable/step-1-sign-in.svg',
-				alt: 'A sign-in form at my.hospitable.com with the Log in button marked.',
-				text: 'Sign in to Hospitable at my.hospitable.com.'
+				picture: '/help/hospitable/step-1-settings.webp',
+				alt: 'Hospitable with the Settings gear marked at the bottom of the left menu.',
+				text: 'In Hospitable, open Settings, the gear at the bottom left, then Integrations.'
 			},
 			{
-				picture: '/help/hospitable/step-2-integrations.svg',
-				alt: 'Hospitable Settings with Integrations marked in the list.',
-				text: 'Open Settings, then Integrations.'
+				picture: '/help/hospitable/step-2-api-access.webp',
+				alt: 'The Integrations page with API access marked under Tools.',
+				text: 'Scroll down to Tools and choose API access.'
 			},
 			{
-				picture: '/help/hospitable/step-3-api-access.svg',
-				alt: 'The Integrations page with the API access card marked.',
-				text: 'Choose API access.'
+				picture: '/help/hospitable/step-3-add-new.webp',
+				alt: 'The API access page with the Add new button marked at the top right.',
+				text: 'Choose Add new.'
 			},
 			{
-				picture: '/help/hospitable/step-4-add-new.svg',
-				alt: 'The Access tokens tab with the Add new button marked.',
-				text: 'On the Access tokens tab, choose Add new.'
+				picture: '/help/hospitable/step-4-select-name.webp',
+				alt: 'A new token with its name, new-access-token, selected and marked.',
+				text: 'Select the name of the new token.'
 			},
 			{
-				picture: '/help/hospitable/step-5-name-and-read.svg',
-				alt: 'A new token form named Better Guests with Read ticked and Write left clear.',
-				text: 'Name it Better Guests and tick Read. Read is enough to import your places.'
+				picture: '/help/hospitable/step-5-name-it.webp',
+				alt: 'The same token with its name changed to Better Guests.',
+				text: 'Type Better Guests as the name, then leave Read and Write ticked, so guests can open your checkout page.'
 			},
 			{
-				picture: '/help/hospitable/step-6-paste.svg',
-				alt: 'Hospitable showing the new token with Copy marked, and an arrow to the Personal access token field in Better Guests.',
-				text: 'Copy the token, then paste it into the Personal access token field in Better Guests and choose Find my places. Hospitable shows the token once.'
+				picture: '/help/hospitable/step-6-copy-token.webp',
+				alt: 'The hidden access token and its copy button marked.',
+				text: 'Select the copy button to copy the token.'
+			},
+			{
+				picture: '/help/hospitable/step-7-paste.svg',
+				alt: 'The Personal access token field marked in Better Guests, above Find my places.',
+				text: 'Paste it into the Personal access token field in Better Guests and choose Find my places.'
 			}
 		],
 		docs: [
 			{
 				label: 'Hospitable: public API access',
 				href: 'https://help.hospitable.com/en/articles/8609392-accessing-the-public-api-with-a-personal-access-token-pat'
-			}
-		]
-	},
-	{
-		id: 'ownerrez',
-		before: ['An OwnerRez account. You sign in on OwnerRez’s own site. There is no key to copy.'],
-		afterwards:
-			'Better Guests receives a sign-in pass that lasts up to an hour and is not saved. Nothing stays connected after your import.',
-		docs: [
-			{
-				label: 'OwnerRez: how apps connect',
-				href: 'https://api.ownerrez.com/help/guides/api-oauth-app'
 			}
 		]
 	}

@@ -7,15 +7,15 @@
 	import { loadVerificationFor, verification } from '#lib/auth/verificationState.svelte.ts';
 	import { getOwnProfile } from '#lib/api/publicProfile.ts';
 	import { resolve } from '$app/paths';
-	import { Avatar } from '#lib/brand/index.ts';
-	import PhotoCropper from '#lib/components/PhotoCropper.svelte';
+	import { Avatar, Button } from '#lib/brand/index.ts';
+	import { PLEDGE_THANKS } from '#lib/content/pledge.ts';
+	import { reviewPledge } from '#lib/ui/pledge.svelte.ts';
 	import ProfilePhotoCropper from '#lib/components/ProfilePhotoCropper.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import ProfileReviews from '#lib/components/ProfileReviews.svelte';
 	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
 	import Stamp from '#lib/components/Stamp.svelte';
 	import { tripsHref, wishlistsHref } from '#lib/stays/wishlistRoutes.ts';
-	import { banner, clearBanner, loadBanner, saveBanner } from '#lib/ui/banner.svelte.ts';
 	import { profileAnchor } from '#lib/ui/profileAnchor.ts';
 	import { openSettings } from '#lib/ui/settingsOverlay.svelte.ts';
 	import ProfileSkeleton from '#lib/components/skeletons/ProfileSkeleton.svelte';
@@ -28,11 +28,6 @@
 	const ready = $derived(ctx.auth.userId !== undefined && ctx.auth.userId !== null && !!user);
 
 	let copied = $state(false);
-	const ACCENT_STATUS_TINT = '#ea580c';
-	const PHOTO_STATUS_TINT = '#1f1b16';
-
-	let cover = $state<HTMLElement>();
-	let bannerOpen = $state(false);
 	let hintDismissed = $state(true);
 	let photoEditShown = $state(false);
 	let photoOpen = $state(false);
@@ -67,7 +62,6 @@
 		const id = ctx.auth.userId;
 		if (id) {
 			loadVerificationFor(id);
-			void loadBanner(id);
 		}
 	});
 
@@ -146,31 +140,13 @@
 
 <div class="page still">
 	<span class="toolbar-ground" aria-hidden="true"></span>
-	<SiteBarSlot
-		placement="fixed"
-		overlay
-		clearOver={cover}
-		statusTint={banner.src ? PHOTO_STATUS_TINT : ACCENT_STATUS_TINT}
-	/>
+	<SiteBarSlot />
 
 	<main class="content">
 		{#if !ready}
 			<ProfileSkeleton />
 		{:else if user}
 			<section class="hero" aria-label="You">
-				<button
-					bind:this={cover}
-					type="button"
-					class="cover"
-					class:pictured={banner.src !== ''}
-					aria-label="Change your banner"
-					style:background-image={banner.src ? `url("${banner.src}")` : undefined}
-					onclick={() => {
-						bannerOpen = true;
-					}}
-				>
-					<span class="cover-label" aria-hidden="true">Change banner</span>
-				</button>
 				<div class="id">
 					<span class="ring">
 						<Avatar name={fullName} src={photoSrc} size="lg" />
@@ -260,27 +236,23 @@
 				</div>
 			</section>
 
-			<PhotoCropper
-				bind:open={bannerOpen}
-				title="Change your banner"
-				saveLabel="Save banner"
-				saveFailure="We could not save that banner. Try again."
-				aspect={4.4}
-				outputWidth={1600}
-				maxMegabytes={15}
-				removal={banner.src
-					? {
-							label: 'Remove banner',
-							title: 'Remove banner?',
-							message: 'Your profile will have no banner.',
-							failure: 'We could not remove that banner. Try again.'
-						}
-					: undefined}
-				onsave={saveBanner}
-				onremove={clearBanner}
-			/>
-
 			<ProfilePhotoCropper bind:open={photoOpen} />
+
+			<section class="pledge" aria-label={PLEDGE_THANKS.title}>
+				<span class="pledge-mark" aria-hidden="true"><Icon name="heart" size={22} /></span>
+				<div class="pledge-words">
+					<h2 class="pledge-title">{PLEDGE_THANKS.title}</h2>
+					<p class="pledge-message">{PLEDGE_THANKS.message}</p>
+				</div>
+				<div class="pledge-actions">
+					<Button variant="ghost" size="sm" onclick={() => reviewPledge('guest')}>
+						Guest pledge
+					</Button>
+					<Button variant="ghost" size="sm" onclick={() => reviewPledge('host')}>
+						Host pledge
+					</Button>
+				</div>
+			</section>
 
 			<div id="profile-panel" class="public">
 				<ProfileReviews />
@@ -313,21 +285,47 @@
 		width: 100%;
 		padding: 8px var(--bg-page-x) 64px;
 	}
-	.cover::before {
-		content: '';
-		position: absolute;
-		inset: 0 0 auto;
-		height: 120px;
-		background: linear-gradient(180deg, rgba(31, 27, 22, 0.4), rgba(31, 27, 22, 0));
-		pointer-events: none;
+	.pledge {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 12px 16px;
+		padding: 16px 20px;
+		border: 1px solid var(--bg-hairline);
+		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
+		background: var(--bg-card);
 	}
-	@media (max-width: 720px) {
-		.cover::before {
-			background: linear-gradient(180deg, var(--bg-accent), transparent);
-		}
-		.cover.pictured::before {
-			background: linear-gradient(180deg, #1f1b16, rgba(31, 27, 22, 0));
-		}
+	.pledge-mark {
+		display: grid;
+		flex: 0 0 auto;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-verified-bg);
+		color: var(--bg-verified-ink);
+	}
+	.pledge-words {
+		flex: 1 1 240px;
+		min-width: 0;
+	}
+	.pledge-title {
+		margin: 0;
+		font-size: 16px;
+		font-weight: 600;
+		line-height: 1.3;
+	}
+	.pledge-message {
+		margin: 2px 0 0;
+		color: var(--bg-ink-2);
+		font-size: 15px;
+		line-height: 1.4;
+	}
+	.pledge-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px;
 	}
 	.serif {
 		margin: 0;
@@ -346,22 +344,6 @@
 		flex-direction: column;
 		gap: 20px;
 	}
-	.cover {
-		position: relative;
-		display: block;
-		box-sizing: border-box;
-		width: 100%;
-		margin: -8px 0 0;
-		height: 300px;
-		padding: 0;
-		overflow: hidden;
-		border: 0;
-		border-radius: 0 0 24px 24px;
-		cursor: pointer;
-		background-color: var(--bg-accent);
-		background-position: center;
-		background-size: cover;
-	}
 	.edit-chip {
 		display: grid;
 		place-items: center;
@@ -373,24 +355,6 @@
 		color: var(--bg-ink);
 		opacity: 0;
 		transition: opacity var(--bg-hover-time) var(--bg-hover-ease);
-	}
-	.cover-label {
-		position: absolute;
-		inset: 0;
-		z-index: 1;
-		display: grid;
-		place-items: center;
-		background: color-mix(in srgb, var(--bg-ground) 28%, transparent);
-		backdrop-filter: blur(14px);
-		color: #ffffff;
-		font-size: 17px;
-		font-weight: 500;
-		opacity: 0;
-		transition: opacity 260ms var(--bg-card-ease);
-	}
-	.cover:hover .cover-label,
-	.cover:focus-visible .cover-label {
-		opacity: 1;
 	}
 	.avatar-edit:hover .edit-chip,
 	.avatar-edit:focus-visible .edit-chip {
@@ -429,10 +393,6 @@
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}
-	.cover:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 3px;
-	}
 	.avatar-edit.shown .edit-chip {
 		opacity: 1;
 	}
@@ -452,7 +412,6 @@
 		display: flex;
 		align-items: center;
 		gap: 16px;
-		margin: -35px 0 0 0;
 	}
 	.ring {
 		display: flex;
@@ -466,7 +425,6 @@
 		flex-direction: column;
 		gap: 4px;
 		min-width: 0;
-		padding-top: 12px;
 	}
 	.name {
 		display: flex;
@@ -602,15 +560,19 @@
 	}
 	.hint-act {
 		flex: 0 0 auto;
-		padding: 0;
+		min-height: 32px;
+		padding: 0 12px;
 		border: 0;
-		background: none;
+		border-radius: var(--bg-radius-pill);
+		background: transparent;
 		color: inherit;
 		font: inherit;
 		font-weight: 600;
-		text-decoration: underline;
-		text-underline-offset: 3px;
 		cursor: pointer;
+		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.hint-act:hover {
+		background: color-mix(in srgb, currentColor 14%, transparent);
 	}
 	.hint-close {
 		display: flex;
@@ -695,15 +657,9 @@
 		outline-offset: 3px;
 	}
 	@media (max-width: 640px) {
-		.cover {
-			width: calc(100% + 2 * var(--bg-page-x));
-			height: calc(150px + env(safe-area-inset-top));
-			margin: -8px calc(-1 * var(--bg-page-x)) 0;
-			border-radius: 0;
-		}
 		.id {
 			gap: 12px;
-			margin: -27px 0 0 -4px;
+			margin-left: -4px;
 		}
 		.ring :global(.bg-avatar) {
 			width: 80px;

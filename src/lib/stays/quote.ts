@@ -1,4 +1,4 @@
-import { readArray, readNumber, readOptionalString, readString } from '../api/json.ts';
+import { readArray, readBoolean, readNumber, readOptionalString, readString } from '../api/json.ts';
 
 export interface Quote {
 	readonly nightlyCents: readonly number[];
@@ -10,6 +10,8 @@ export interface Quote {
 	readonly totalCents: number;
 	readonly minimumNights: number;
 	readonly currency: string;
+	readonly paysHere: boolean;
+	readonly directCheckout: boolean;
 }
 
 export function parseQuote(raw: unknown): Quote {
@@ -26,7 +28,9 @@ export function parseQuote(raw: unknown): Quote {
 		discountCents: readNumber(raw, 'discount_cents'),
 		totalCents: readNumber(raw, 'total_cents'),
 		minimumNights: readNumber(raw, 'minimum_nights', 1),
-		currency: readString(raw, 'currency', 'USD')
+		currency: readString(raw, 'currency', 'USD'),
+		paysHere: readBoolean(raw, 'pays_here'),
+		directCheckout: readBoolean(raw, 'direct_checkout')
 	};
 }
 

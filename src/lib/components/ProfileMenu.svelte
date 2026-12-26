@@ -5,7 +5,7 @@
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { Avatar } from '#lib/brand/index.ts';
 	import { adminState, refreshAdmin } from '#lib/auth/adminState.svelte.ts';
-	import { hostState, refreshHosting } from '#lib/stays/hostState.svelte.ts';
+	import { hostState, refreshHosting, refreshPayments } from '#lib/stays/hostState.svelte.ts';
 	import {
 		mainNav,
 		NAV,
@@ -24,8 +24,6 @@
 		openNotificationsFrom
 	} from '#lib/ui/notificationsOverlay.svelte.ts';
 	import { openSettings } from '#lib/ui/settingsOverlay.svelte.ts';
-	import { initTheme } from '#lib/ui/theme.svelte.ts';
-	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
 	import { loadWishlists, wishlists } from '#lib/stays/wishlists.svelte.ts';
 
 	const ctx = useClerkContext();
@@ -53,7 +51,6 @@
 	let menu = $state<HTMLElement>();
 
 	$effect(() => {
-		initTheme();
 		loadWishlists();
 	});
 
@@ -70,6 +67,7 @@
 	async function openMenu(fromKeyboard: boolean) {
 		open = true;
 		void refreshHosting(ctx.auth.userId);
+		void refreshPayments(ctx.auth.userId);
 		await tick();
 		if (fromKeyboard) focusItem(0);
 		else menu?.focus();
@@ -183,6 +181,9 @@
 				{#if hostState.hosting}
 					{@render destination(NAV.boost)}
 				{/if}
+				{#if hostState.payments}
+					{@render destination(NAV.payments)}
+				{/if}
 				<div class="section" role="group" aria-label="Account">
 					<button
 						class="item"
@@ -241,12 +242,8 @@
 						<Icon name="logout" size={18} />
 					</button>
 				</div>
-				<div class="rule" role="separator"></div>
-				<div class="theme-row">
-					<span class="label">Theme</span>
-					<ThemeToggle />
-				</div>
 				{#if adminState.admin}
+					<div class="rule" role="separator"></div>
 					<a class="admin" role="menuitem" tabindex="-1" href={NAV.admin.href} onclick={closeMenu}>
 						<span class="label">{NAV.admin.label}</span>
 						<Icon name="shield" size={18} />
@@ -397,13 +394,6 @@
 	.item:hover .count,
 	.item:focus-visible .count {
 		background: var(--bg-card);
-	}
-	.theme-row {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		padding: 0 0 0 var(--item-pad-inline);
-		font-size: 14px;
 	}
 	.admin {
 		display: flex;

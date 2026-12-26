@@ -1,6 +1,6 @@
 <script lang="ts">
 	import DartSendButton from '#lib/components/DartSendButton.svelte';
-	import { onMount, tick } from 'svelte';
+	import { onMount } from 'svelte';
 	import type { COETMap } from '@coet/map';
 	import { isRecord, readOptionalString } from '#lib/api/json.ts';
 	import { openAuth } from '#lib/auth/authOverlay.svelte.ts';
@@ -25,16 +25,6 @@
 		fireworks,
 		prefersReducedMotion
 	} from '#lib/brand/index.ts';
-
-	type Theme = 'system' | 'light' | 'dark';
-
-	const themes: Theme[] = ['system', 'light', 'dark'];
-	let theme = $state<Theme>('system');
-	$effect(() => {
-		const root = document.documentElement;
-		if (theme === 'system') delete root.dataset.theme;
-		else root.dataset.theme = theme;
-	});
 
 	interface Listing {
 		id: string;
@@ -78,8 +68,6 @@
 
 	let mapEl = $state<HTMLElement>();
 	let coetMap = $state<COETMap>();
-	type PaletteResolver = (host: HTMLElement, css: Record<string, string>) => Record<string, string>;
-	let resolvePalette: PaletteResolver | undefined;
 	let reduced = $state(false);
 
 	function toPalette(raw: unknown): Record<string, string> {
@@ -97,10 +85,9 @@
 		reduced = prefersReducedMotion();
 		void import('@coet/map').then((lib) => {
 			if (cancelled || !mapEl) return;
-			resolvePalette = (host, css) => toPalette(lib.resolveCssPalette(host, css));
 			const instance = new lib.COETMap(mapEl, {
 				camera: HOME_CAMERA,
-				palette: resolvePalette(mapEl, mapColors),
+				palette: toPalette(lib.resolveCssPalette(mapEl, mapColors)),
 				zoomRange: [MIN_ZOOM, MAX_ZOOM]
 			});
 			instance.map.scrollZoom.setWheelZoomRate(WHEEL_ZOOM_RATE);
@@ -111,20 +98,6 @@
 			cancelled = true;
 			coetMap?.destroy();
 		};
-	});
-
-	function repaintMap(_theme: Theme) {
-		if (!coetMap || !mapEl || !resolvePalette) return;
-		const host = mapEl;
-		const apply = resolvePalette;
-		const map = coetMap;
-		void tick().then(() => {
-			map.setPalette(apply(host, mapColors));
-		});
-	}
-
-	$effect(() => {
-		repaintMap(theme);
 	});
 
 	function recenter() {
@@ -271,13 +244,6 @@
 				/><path d="M8.6 12.2l2.3 2.3 4.6-4.7" /></svg
 			>
 			<span class="serif brand-name">Better Guests</span>
-		</div>
-		<div class="segmented" role="group" aria-label="Theme">
-			{#each themes as option (option)}
-				<button type="button" aria-pressed={theme === option} onclick={() => (theme = option)}>
-					{option.charAt(0).toUpperCase() + option.slice(1)}
-				</button>
-			{/each}
 		</div>
 	</header>
 
@@ -678,15 +644,6 @@
 </Modal>
 
 <style>
-	:global(html) {
-		color-scheme: light dark;
-	}
-	:global(html[data-theme='light']) {
-		color-scheme: light;
-	}
-	:global(html[data-theme='dark']) {
-		color-scheme: dark;
-	}
 	:global(body) {
 		margin: 0;
 		background: var(--bg-ground);
@@ -720,36 +677,6 @@
 	}
 	.brand-name {
 		font-size: 26px;
-	}
-	.segmented {
-		display: flex;
-		gap: 4px;
-		padding: 4px;
-		border-radius: var(--bg-radius-pill);
-		box-shadow: inset 0 0 0 1px var(--bg-hairline);
-	}
-	.segmented button {
-		height: 36px;
-		padding: 0 16px;
-		border: 0;
-		border-radius: var(--bg-radius-pill);
-		background: transparent;
-		color: var(--bg-ink-2);
-		font: inherit;
-		font-size: 13px;
-		font-weight: 500;
-		cursor: pointer;
-		transition:
-			background-color var(--bg-hover-time) var(--bg-hover-ease),
-			color var(--bg-hover-time) var(--bg-hover-ease);
-	}
-	.segmented button[aria-pressed='true'] {
-		background: var(--bg-primary);
-		color: var(--bg-on-primary);
-	}
-	.segmented button:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
 	}
 
 	.hero {

@@ -6,6 +6,7 @@ import {
 	firstFieldWithError,
 	fullPhoneNumber,
 	normalizeWebsite,
+	PMS_CHOICES,
 	signUpParams,
 	validateHostJoin,
 	type HostJoinForm
@@ -38,6 +39,12 @@ void test('an empty form asks for every required field and leaves optional ones 
 	assert.ok(errors.firstName && errors.email && errors.phone && errors.pms && errors.postalCode);
 	assert.equal(errors.line2, undefined);
 	assert.equal(errors.website, undefined);
+});
+
+void test('hosting without a property system is not a choice', () => {
+	const choices: readonly string[] = PMS_CHOICES.map(({ value }) => value);
+	assert.ok(choices.includes('hospitable'));
+	assert.equal(choices.includes('none'), false);
 });
 
 void test('the website is optional but must look like a web address when given', () => {

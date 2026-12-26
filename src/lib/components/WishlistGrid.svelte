@@ -289,14 +289,6 @@
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}
-	:global(:root[data-theme='dark']) .remove {
-		color: #ffffff;
-	}
-	@media (prefers-color-scheme: dark) {
-		:global(:root:not([data-theme='light'])) .remove {
-			color: #ffffff;
-		}
-	}
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr));

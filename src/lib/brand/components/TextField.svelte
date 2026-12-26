@@ -223,12 +223,20 @@
 	}
 	.reveal {
 		right: 8px;
-		padding: 0 8px;
+		height: 32px;
+		padding: 0 12px;
+		border-radius: var(--bg-radius-pill);
+		color: var(--bg-ink-2);
 		font: inherit;
 		font-size: 13px;
 		font-weight: 500;
-		text-decoration: underline;
-		text-underline-offset: 3px;
+		transition:
+			background-color var(--bg-hover-time) var(--bg-hover-ease),
+			color var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.reveal:hover:not(:disabled) {
+		background: color-mix(in srgb, var(--bg-ink) 7%, transparent);
+		color: var(--bg-ink);
 	}
 	.reveal:focus-visible {
 		outline: 2px solid var(--bg-focus);

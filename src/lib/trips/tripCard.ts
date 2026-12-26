@@ -1,10 +1,10 @@
-import type { BookingDetail } from '#lib/api/bookings.ts';
+import type { BookingDetail, PaymentState } from '#lib/api/bookings.ts';
 import { checkoutWindow } from '#lib/trips/checkoutWindow.ts';
 import { formatMoment } from '#lib/trips/trips.ts';
 import type { BookingReviews, TripStay } from '#lib/trips/types.ts';
 
 export type TripAction =
-	'none' | 'approve' | 'check_in' | 'checkout' | 'review' | 'see_reviews' | 'rebook';
+	'none' | 'pay' | 'approve' | 'check_in' | 'checkout' | 'review' | 'see_reviews' | 'rebook';
 
 export type StepState = 'done' | 'now' | 'todo';
 
@@ -25,7 +25,7 @@ export interface TripCardModel {
 
 export type TripCardBooking = Pick<
 	BookingDetail,
-	'status' | 'role' | 'startsOn' | 'endsOn' | 'hostName' | 'guestName' | 'declineReason'
+	'status' | 'role' | 'startsOn' | 'endsOn' | 'hostName' | 'guestName' | 'declineReason' | 'payment'
 >;
 
 interface Moments {
@@ -130,10 +130,63 @@ function declinedNote({ hostName, declineReason }: TripCardBooking): string {
 	return declineReason ? `${hostName} said: “${declineReason}”` : 'Those dates are open again.';
 }
 
+const HOLD_NOTES: Partial<Record<PaymentState, string>> = {
+	releasing_hold: 'You are not charged. We are releasing the hold on your card.',
+	hold_released:
+		'You are not charged. We released the hold. Your bank can take a few days to show it.',
+	refund_due: 'Your card was charged after the booking ended. You get all of it back.'
+};
+
+function withPayment(next: Next, { status, payment }: TripCardBooking): Next {
+	if (!payment) return next;
+	const paid = payment === 'paid' && status === 'confirmed' && next.action === 'none';
+	const added = paid ? 'Paid.' : (HOLD_NOTES[payment] ?? '');
+	return { ...next, note: [added, next.note].filter(Boolean).join(' ') };
+}
+
+function paymentNext({ hostName, payment }: TripCardBooking): Next | null {
+	switch (payment) {
+		case 'finish_paying':
+			return say(
+				'Finish paying',
+				`Your dates are held for 30 minutes. Your card is charged only if ${hostName} accepts.`,
+				'pay'
+			);
+		case 'card_held':
+			return say(
+				`Waiting for ${hostName}`,
+				`${hostName} has 12 hours to answer, or until check-in if sooner. Your card is held, not charged.`
+			);
+		case 'charging':
+			return say(`${hostName} accepted`, 'We are charging your card now.');
+		case 'failed':
+			return say(
+				'Your payment did not go through',
+				'You were not charged, and this booking is off.',
+				'rebook'
+			);
+		case 'not_finished':
+			return say(
+				'Payment not finished',
+				'You were not charged. The dates are open again.',
+				'rebook'
+			);
+		default:
+			return null;
+	}
+}
+
 function guestNext(moments: Moments): Next {
+	const { booking } = moments;
+	return paymentNext(booking) ?? withPayment(bookingNext(moments), booking);
+}
+
+function bookingNext(moments: Moments): Next {
 	const { booking, stay } = moments;
 	const host = booking.hostName;
 	switch (booking.status) {
+		case 'awaiting_payment':
+			return say('Finish paying', '', 'pay');
 		case 'requested':
 			return say('Requested', `${host} has 12 hours to answer, or until check-in if sooner.`);
 		case 'declined':
@@ -151,6 +204,7 @@ function hostNext(moments: Moments): Next {
 	const { booking, stay } = moments;
 	const guest = booking.guestName;
 	switch (booking.status) {
+		case 'awaiting_payment':
 		case 'requested':
 			return say(
 				`${guest} wants to stay`,
@@ -160,15 +214,25 @@ function hostNext(moments: Moments): Next {
 		case 'declined':
 			return say('Request denied', 'Dates are open again.');
 		case 'cancelled':
-			return say('Booking cancelled');
+			return say(
+				'Booking cancelled',
+				booking.payment === 'failed' ? `${guest}’s payment did not go through.` : ''
+			);
 		case 'completed':
 			return stay ? hostStayNext(moments, stay) : reviewNext(moments);
 		case 'confirmed':
+			if (booking.payment === 'charging') {
+				return say(
+					'Payment pending',
+					`We are charging ${guest}’s card. We will tell you when it is paid.`
+				);
+			}
 			return stay ? hostStayNext(moments, stay) : say('Booked');
 	}
 }
 
 function currentStep({ booking, stay, reviews }: Moments): number {
+	if (booking.status === 'awaiting_payment') return 0;
 	if (booking.status === 'requested') return 1;
 	const phase = stay?.phase ?? (booking.status === 'completed' ? 'completed' : 'upcoming');
 	if (phase === 'completed') return reviews?.mine ? STEP_COUNT : REVIEW_STEP;
@@ -187,13 +251,16 @@ function stepsFor(moments: Moments): TripStep[] {
 	if (booking.status === 'declined' || booking.status === 'cancelled') return [];
 	const current = currentStep(moments);
 	const guest = booking.role === 'guest';
+	const paying = booking.status === 'awaiting_payment';
+	const asked = guest ? 'Request sent' : 'Request received';
+	const approved = !paying && booking.status !== 'requested';
 	const moment = (iso: string | undefined, day: string) =>
 		stay && iso ? formatMoment(iso, stay.timeZone) : dayOf(day);
 	const steps: Omit<TripStep, 'state'>[] = [
-		{ key: 'request', label: guest ? 'Request sent' : 'Request received', detail: '' },
+		{ key: 'request', label: paying ? 'Finish paying' : asked, detail: '' },
 		{
 			key: 'approval',
-			label: approvalLabel(booking.role, booking.status !== 'requested', booking.hostName),
+			label: approvalLabel(booking.role, approved, booking.hostName),
 			detail: ''
 		},
 		{ key: 'check_in', label: 'Check-in', detail: moment(stay?.checkInAt, booking.startsOn) },
@@ -209,7 +276,7 @@ function stepsFor(moments: Moments): TripStep[] {
 export function tripCard(moments: Moments): TripCardModel {
 	const { booking } = moments;
 	const guest = booking.role === 'guest';
-	const open = booking.status === 'requested';
+	const open = booking.status === 'requested' || booking.status === 'awaiting_payment';
 	return {
 		...(guest ? guestNext(moments) : hostNext(moments)),
 		canWithdraw: guest && open,

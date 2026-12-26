@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import type { COETMap } from '@coet/map';
-	import { appleMapPalette, reliefSource, watchSiteTheme } from '#lib/stays/mapPalette.ts';
+	import { MAP_PALETTE, reliefSource } from '#lib/stays/mapPalette.ts';
 	import { PIN_ICON } from '#lib/stays/mapPin.ts';
 	import '#lib/ui/map-pin.css';
 
@@ -49,11 +49,6 @@
 		const container = host;
 		let created: COETMap | undefined;
 		let disposed = false;
-		const scheme = window.matchMedia('(prefers-color-scheme: dark)');
-		const repaint = () => {
-			created?.setPalette(appleMapPalette());
-		};
-		const stopThemeWatch = watchSiteTheme(repaint);
 
 		import('@coet/map')
 			.then((lib) => {
@@ -62,7 +57,7 @@
 				created = new lib.COETMap(container, {
 					...MAP_FEATURES,
 					camera: start ? { ...start, zoom: HOME_ZOOM } : OVERVIEW,
-					palette: appleMapPalette(),
+					palette: MAP_PALETTE,
 					sources: { ...lib.DEFAULT_SOURCES, relief: reliefSource() },
 					zoomRange: [2, 18],
 					onClick: (hit) => {
@@ -70,7 +65,6 @@
 					}
 				});
 				map = created;
-				scheme.addEventListener('change', repaint);
 			})
 			.catch(() => {
 				failed = true;
@@ -78,8 +72,6 @@
 
 		return () => {
 			disposed = true;
-			scheme.removeEventListener('change', repaint);
-			stopThemeWatch();
 			created?.destroy();
 		};
 	});

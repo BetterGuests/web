@@ -59,3 +59,18 @@ void test('a confirmed stay offers check-in details', () => {
 		action: 'View check-in details'
 	});
 });
+
+void test('an approved stay is not called booked while the payment is pending', () => {
+	const pending: ListingTrip = { ...trip, status: 'confirmed', payment: 'charging' };
+	assert.deepEqual(listingTripStatus(pending), {
+		headline: 'Payment pending',
+		action: 'View trip'
+	});
+	assert.equal(listingTripStatus({ ...pending, payment: 'paid' }).headline, 'You’re booked');
+});
+
+void test('a trip still being paid for is open and asks the guest to finish', () => {
+	const paying: ListingTrip = { ...trip, status: 'awaiting_payment' };
+	assert.equal(findListingTrip([paying], paying.listingId, TODAY), paying);
+	assert.deepEqual(listingTripStatus(paying), { headline: 'Finish paying', action: 'Continue' });
+});

@@ -134,12 +134,4 @@
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}
-	@media (prefers-color-scheme: dark) {
-		:global(:root:not([data-theme='light'])) .dots {
-			color: var(--dots-ink, #ffffff);
-		}
-	}
-	:global(:root[data-theme='dark']) .dots {
-		color: var(--dots-ink, #ffffff);
-	}
 </style>

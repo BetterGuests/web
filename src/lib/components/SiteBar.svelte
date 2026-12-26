@@ -19,10 +19,8 @@
 	import type { Search } from '#lib/stays/types.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import ProfileMenu from '#lib/components/ProfileMenu.svelte';
-	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
 	import { notificationState } from '#lib/notifications/notificationState.svelte.ts';
 	import NotificationBadge from '#lib/components/NotificationBadge.svelte';
-	import BorderBeam from '#lib/components/BorderBeam.svelte';
 	import SearchBar from '#lib/components/SearchBar.svelte';
 	import SearchGoo from '#lib/components/SearchGoo.svelte';
 	import SearchSheet from '#lib/components/SearchSheet.svelte';
@@ -42,7 +40,6 @@
 		searchHidden?: boolean;
 		hideOnMobile?: boolean;
 		overlay?: boolean;
-		clearOver?: HTMLElement;
 		statusTint?: string | null;
 		back?: boolean;
 		backHome?: boolean;
@@ -88,7 +85,6 @@
 		searchHidden = false,
 		hideOnMobile = false,
 		overlay = false,
-		clearOver,
 		statusTint = null,
 		back = false,
 		backHome = false,
@@ -136,7 +132,6 @@
 	let startButton = $state<HTMLButtonElement>();
 	let flowing = $state(false);
 	let scrolled = $state(false);
-	let bar = $state<HTMLElement>();
 	let menuOpen = $state(false);
 	let flipping = $state(false);
 	let returning = $state(false);
@@ -184,11 +179,8 @@
 	});
 
 	$effect(() => {
-		const banner = clearOver;
 		const update = () => {
-			scrolled = banner
-				? banner.getBoundingClientRect().bottom <= (bar?.offsetHeight ?? 0)
-				: window.scrollY > SCROLL_SOLID_PX;
+			scrolled = window.scrollY > SCROLL_SOLID_PX;
 		};
 		let frame = 0;
 		const schedule = () => {
@@ -304,7 +296,6 @@
 {/if}
 
 <header
-	bind:this={bar}
 	class="site-bar"
 	class:fixed={placement === 'fixed'}
 	class:hidden={barHidden}
@@ -348,7 +339,6 @@
 				<button
 					type="button"
 					class="start-search"
-					data-theme="light"
 					class:returning
 					bind:this={startButton}
 					onclick={startSearch}
@@ -366,7 +356,6 @@
 						<Icon name="search" size="lh" />
 						<span>{startLabel}</span>
 					{/if}
-					{#if !expanded && !(searchHidden && !mobile)}<BorderBeam />{/if}
 				</button>
 				{#if (onfilters !== undefined || (onclear && hasSearch)) && !expanded}
 					<div class="search-extras">
@@ -387,7 +376,6 @@
 			{#if expanded}
 				<div
 					class="search-drop morph"
-					data-theme="light"
 					role="presentation"
 					data-search-host
 					onsubmit={submitSearch}
@@ -510,10 +498,6 @@
 					{/if}
 				</div>
 			{/each}
-		</div>
-		<div class="menu-theme">
-			<span>Theme</span>
-			<ThemeToggle size="lg" />
 		</div>
 		{#if menuSignedIn}
 			<button
@@ -724,17 +708,6 @@
 		margin-top: var(--item-pad-block);
 		padding-top: var(--item-pad-block);
 		border-top: 1px solid var(--bg-hairline);
-	}
-	.menu-theme {
-		display: flex;
-		flex: 0 0 auto;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
-		margin-top: auto;
-		padding-block: 12px;
-		color: var(--bg-ink);
-		font-size: 16px;
 	}
 	.menu-btn .corner {
 		position: absolute;

@@ -1,4 +1,4 @@
-import { MIN_PHOTOS } from './listingMedia.ts';
+import { MIN_PHOTOS, refusedPhotos } from './listingMedia.ts';
 
 export type ListingNextPage = 'photos' | 'price' | 'publish' | 'view';
 
@@ -12,7 +12,7 @@ export interface ListingProgress {
 interface ProgressSetup {
 	readonly status: string;
 	readonly nightlyCents: number;
-	readonly photos: readonly unknown[];
+	readonly photos: readonly { readonly screening?: string }[];
 }
 
 const TOTAL_STEPS = 4;
@@ -27,5 +27,8 @@ export function listingProgress(setup: ProgressSetup): ListingProgress {
 	const priced = setup.nightlyCents > 0;
 	const done = DETAILS_STEP + [pictured, priced].filter(Boolean).length;
 	const next = !pictured ? 'photos' : !priced ? 'price' : 'publish';
+	if (next === 'publish' && refusedPhotos(setup.photos).length > 0) {
+		return { done, total: TOTAL_STEPS, next, label: 'Check photos' };
+	}
 	return { done, total: TOTAL_STEPS, next, label: `Step ${STEP_NUMBER[next]} of ${TOTAL_STEPS}` };
 }

@@ -2,7 +2,7 @@
 	import { onMount, untrack } from 'svelte';
 	import type { COETMap } from '@coet/map';
 	import { attachGlobeGlow } from '#lib/stays/globeGlow.ts';
-	import { appleMapPalette, reliefSource, watchSiteTheme } from '#lib/stays/mapPalette.ts';
+	import { MAP_PALETTE, reliefSource } from '#lib/stays/mapPalette.ts';
 	import {
 		MAP_MAX_ZOOM,
 		MAP_MIN_ZOOM,
@@ -55,12 +55,6 @@
 		let disposed = false;
 		let stopGlow: (() => void) | undefined;
 		let drawnFallback: ReturnType<typeof setTimeout> | undefined;
-		const scheme = window.matchMedia('(prefers-color-scheme: dark)');
-		const repaint = () => {
-			created?.setPalette(appleMapPalette());
-		};
-		const stopThemeWatch = watchSiteTheme(repaint);
-		scheme.addEventListener('change', repaint);
 		const resizing = new ResizeObserver(() => {
 			created?.resize();
 		});
@@ -70,7 +64,7 @@
 				if (disposed) return;
 				const options = untrack(() => ({
 					camera,
-					palette: appleMapPalette(),
+					palette: MAP_PALETTE,
 					sources: { ...lib.DEFAULT_SOURCES, relief: reliefSource() },
 					globe,
 					buildings,
@@ -101,8 +95,6 @@
 			disposed = true;
 			clearTimeout(drawnFallback);
 			resizing.disconnect();
-			stopThemeWatch();
-			scheme.removeEventListener('change', repaint);
 			stopGlow?.();
 			created?.destroy();
 		};
@@ -117,16 +109,6 @@
 		inset: 0;
 		--globe-halo: rgba(13, 158, 244, 0.26);
 		--globe-rim: rgba(255, 255, 255, 0.6);
-	}
-	@media (prefers-color-scheme: dark) {
-		:global(:root:not([data-theme='light'])) .base-map {
-			--globe-halo: rgba(86, 140, 255, 0.3);
-			--globe-rim: rgba(150, 196, 255, 0.4);
-		}
-	}
-	:global(:root[data-theme='dark']) .base-map {
-		--globe-halo: rgba(86, 140, 255, 0.3);
-		--globe-rim: rgba(150, 196, 255, 0.4);
 	}
 	.base-map :global(.globe-glow) {
 		position: absolute;

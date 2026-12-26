@@ -59,11 +59,11 @@
 		<CardPhotos images={photos} alt={imageAlt} {loading} />
 		{#if badge}
 			<TagChip label={badge} />
-		{:else if isNew}
+		{:else if isNew && !discount}
 			<TagChip label="New" />
 		{/if}
 		{#if discount}
-			<DiscountChip label={discount} clearOfSave={!!onfavoritetoggle} />
+			<DiscountChip label={discount} belowTag={!!badge} />
 		{/if}
 	</div>
 	{#if onfavoritetoggle}

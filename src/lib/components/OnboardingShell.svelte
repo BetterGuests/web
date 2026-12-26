@@ -3,7 +3,6 @@
 	import OtterMotion from '#lib/brand/components/OtterMotion.svelte';
 	import type { OnboardingStep } from '#lib/onboarding/hostJoin.ts';
 	import Logo from '#lib/components/Logo.svelte';
-	import OnboardingSprites from '#lib/components/OnboardingSprites.svelte';
 	import OnboardingStepper from '#lib/components/OnboardingStepper.svelte';
 
 	interface Props {
@@ -13,11 +12,16 @@
 
 	let { current, children }: Props = $props();
 
-	const OTTERS = { join: 'wave', import: 'surf', list: 'jump', card: 'point' } as const;
+	const OTTERS = {
+		join: 'wave',
+		import: 'surf',
+		photos: 'joy',
+		list: 'jump',
+		card: 'point'
+	} as const;
 </script>
 
 <div class="page">
-	<OnboardingSprites />
 	<header class="top"><Logo /></header>
 	<div class="stage">
 		<div class="column">

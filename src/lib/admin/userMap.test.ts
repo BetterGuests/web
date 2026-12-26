@@ -1,6 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cityPoints, clusterByCountry, placeLabel, type MapMember } from './userMap.ts';
+import {
+	cityPoints,
+	clusterByCountry,
+	placeLabel,
+	searchMembers,
+	type MapMember
+} from './userMap.ts';
 
 function member(id: string, city: string, country: string): MapMember {
 	return {
@@ -12,7 +18,8 @@ function member(id: string, city: string, country: string): MapMember {
 		country,
 		joinedAt: '',
 		lastActiveAt: null,
-		signIns30d: 0
+		signIns30d: 0,
+		hasHistory: true
 	};
 }
 
@@ -45,6 +52,19 @@ void test('leaves members without a known country off the map', () => {
 void test('labels a place with city and country name', () => {
 	assert.equal(placeLabel(member('a', 'Lisbon', 'PT')), 'Lisbon, Portugal');
 	assert.equal(placeLabel(member('a', '', '')), 'Unknown');
+});
+
+void test('finds members by name or place, ignoring case and extra spaces', () => {
+	const members = [
+		{ ...member('a', 'Lisbon', 'PT'), name: 'Ava  Stone' },
+		{ ...member('b', 'Austin', 'US'), name: 'Ben' }
+	];
+	const found = (query: string) => searchMembers(members, query).map((match) => match.id);
+	assert.deepEqual(found(' ava stone '), ['a']);
+	assert.deepEqual(found('PORTUGAL'), ['a']);
+	assert.deepEqual(found('austin'), ['b']);
+	assert.deepEqual(found('  '), ['a', 'b']);
+	assert.deepEqual(found('nobody'), []);
 });
 
 void test('puts each city at its looked-up spot and falls back to the country center', () => {

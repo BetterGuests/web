@@ -48,3 +48,8 @@ void test('only a confirmed trip needs the cancellation steps', () => {
 	assert.equal(isConfirmedTrip('confirmed'), true);
 	assert.equal(isConfirmedTrip('requested'), false);
 });
+
+void test('a trip still being paid for holds its dates', () => {
+	const paying = { ...trip, status: 'awaiting_payment' as const };
+	assert.equal(findOverlapping([paying], paying.startsOn, paying.endsOn), paying);
+});

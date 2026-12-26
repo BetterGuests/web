@@ -11,6 +11,7 @@ import {
 	readOptionalString,
 	readString
 } from '#lib/api/json.ts';
+import { readAirbnb } from '#lib/stays/airbnb.ts';
 import { guestFavoriteBadge } from '#lib/stays/badges.ts';
 import { readListingPhotos } from '#lib/stays/listingPhotos.ts';
 import { findMockListing, isMockListingId, mockListings } from '#lib/stays/mockListings.ts';
@@ -68,6 +69,7 @@ export function toStay(listing: unknown): Stay {
 	const topPercent = readField(listing, 'top_percent');
 	const latitude = readNumber(place, 'latitude');
 	const longitude = readNumber(place, 'longitude');
+	const airbnb = readAirbnb(readField(listing, 'airbnb'));
 	return {
 		id: readString(listing, 'id'),
 		title: readString(listing, 'title'),
@@ -111,7 +113,8 @@ export function toStay(listing: unknown): Stay {
 		cardPhotos: photos.map((photo) => photo.cardUrl),
 		photoAlts: photos.map((photo) => photo.alt),
 		checkInTime: readString(listing, 'check_in_time') || '15:00',
-		checkOutTime: readString(listing, 'check_out_time') || '11:00'
+		checkOutTime: readString(listing, 'check_out_time') || '11:00',
+		...(airbnb ? { airbnb } : {})
 	};
 }
 

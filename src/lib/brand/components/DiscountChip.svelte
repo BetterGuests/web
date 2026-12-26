@@ -1,19 +1,19 @@
 <script lang="ts">
 	interface Props {
 		label: string;
-		clearOfSave?: boolean;
+		belowTag?: boolean;
 	}
 
-	let { label, clearOfSave = false }: Props = $props();
+	let { label, belowTag = false }: Props = $props();
 </script>
 
-<span class="discount" class:clear-of-save={clearOfSave}>{label}</span>
+<span class="discount" class:below-tag={belowTag}>{label}</span>
 
 <style>
 	.discount {
 		position: absolute;
 		top: 12px;
-		right: 12px;
+		left: 12px;
 		box-sizing: border-box;
 		display: inline-flex;
 		align-items: center;
@@ -23,13 +23,13 @@
 		background: var(--bg-glass);
 		backdrop-filter: blur(18px) saturate(1.4);
 		box-shadow: inset 0 0 0 1px var(--bg-glass-edge);
-		color: var(--bg-ink);
+		color: var(--bg-verified-ink);
 		font-size: 11px;
 		font-weight: 600;
 		white-space: nowrap;
 		font-variant-numeric: tabular-nums;
 	}
-	.clear-of-save {
-		right: 46px;
+	.below-tag {
+		top: 42px;
 	}
 </style>

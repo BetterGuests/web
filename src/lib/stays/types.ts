@@ -54,8 +54,14 @@ export interface Stay {
 	photoAlts?: string[];
 	checkInTime: string;
 	checkOutTime: string;
-	airbnbNightly?: number;
-	airbnbUrl?: string;
+	airbnb?: AirbnbPrice;
+}
+
+export interface AirbnbPrice {
+	url: string;
+	nightlyCents: number;
+	cleaningCents: number;
+	guestFeeBps: number;
 }
 
 export interface HostProfile extends StayHost {

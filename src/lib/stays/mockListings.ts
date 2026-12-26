@@ -4,6 +4,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const CENTS_PER_DOLLAR = 100;
 const PHOTOS_PER_LISTING = 4;
 const MOCK_PREFIX = 'mock-';
+const MOCK_AIRBNB_MARKUP = 1.1;
+const MOCK_AIRBNB_CLEANING = 85;
+const MOCK_AIRBNB_GUEST_FEE_BPS = 1420;
 
 type PropertyType =
 	'house' | 'cabin' | 'villa' | 'apartment' | 'condo' | 'townhouse' | 'cottage' | 'unique';
@@ -721,7 +724,17 @@ function mockListing(seed: Seed, index: number, now: number): unknown {
 		published_at: new Date(now - seed.publishedDaysAgo * DAY_MS).toISOString(),
 		created_at: created,
 		check_in_time: '15:00',
-		check_out_time: '11:00'
+		check_out_time: '11:00',
+		...(index % 2 === 0 ? { airbnb: mockAirbnb(seed) } : {})
+	};
+}
+
+function mockAirbnb(seed: Seed): unknown {
+	return {
+		url: 'https://www.airbnb.com/rooms/0',
+		nightly_cents: Math.round(seed.nightly * MOCK_AIRBNB_MARKUP) * CENTS_PER_DOLLAR,
+		cleaning_cents: MOCK_AIRBNB_CLEANING * CENTS_PER_DOLLAR,
+		guest_fee_bps: MOCK_AIRBNB_GUEST_FEE_BPS
 	};
 }
 

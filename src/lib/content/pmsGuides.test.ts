@@ -5,10 +5,7 @@ import { guideFor, PMS_GUIDES, PROBLEMS } from './pmsGuides.ts';
 import { PMS_PROVIDERS } from './pmsProviders.ts';
 
 const OFFICIAL_HOSTS: Readonly<Record<string, readonly string[]>> = {
-	hostaway: ['api.hostaway.com'],
-	lodgify: ['docs.lodgify.com'],
-	hospitable: ['help.hospitable.com'],
-	ownerrez: ['api.ownerrez.com']
+	hospitable: ['help.hospitable.com']
 };
 
 void test('every guide belongs to a known system and links only to that systemâ€™s own site', () => {
@@ -23,15 +20,14 @@ void test('every guide belongs to a known system and links only to that systemâ€
 	}
 });
 
-void test('there is no guide for Guesty or for systems we do not list', () => {
-	assert.equal(guideFor('guesty'), null);
+void test('there is no guide for a system without a checkout page or one we do not list', () => {
+	for (const id of ['guesty', 'hostaway', 'lodgify']) assert.equal(guideFor(id), null);
 	assert.equal(guideFor('airbnb'), null);
 	assert.equal(guideFor(''), null);
 });
 
-void test('sign in systems and key systems both get a guide', () => {
+void test('key systems get a guide', () => {
 	const withGuide = PMS_PROVIDERS.filter((provider) => guideFor(provider.id));
-	assert.ok(withGuide.some((provider) => provider.signIn));
 	assert.ok(withGuide.some((provider) => provider.connection));
 });
 
@@ -56,13 +52,16 @@ void test('the Hospitable guide walks through getting a token with a picture for
 	assert.ok(!guide.before.join(' ').includes('no key to copy'));
 	const shots = guide.walkthrough ?? [];
 	assert.ok(shots.length >= 5);
+	assert.ok(shots.every((shot) => !/log in|sign in/i.test(shot.text)));
 	for (const shot of shots) {
-		assert.match(shot.picture, /^\/help\/hospitable\/[a-z0-9-]+\.svg$/);
+		assert.match(shot.picture, /^\/help\/hospitable\/[a-z0-9-]+\.(svg|webp)$/);
 		const file = new URL(`../../../static${shot.picture}`, import.meta.url);
 		assert.ok(existsSync(file), shot.picture);
-		const drawing = readFileSync(file, 'utf8');
-		assert.match(drawing, /^<svg /);
-		assert.doesNotMatch(drawing, /<script|href=|<image/i);
+		if (shot.picture.endsWith('.svg')) {
+			const drawing = readFileSync(file, 'utf8');
+			assert.match(drawing, /^<svg /);
+			assert.doesNotMatch(drawing, /<script|href=|<image/i);
+		}
 		assert.ok(shot.alt.length > 20, shot.picture);
 		assert.match(shot.text, /^[A-Z].*[.]$/);
 	}

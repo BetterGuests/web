@@ -2,8 +2,10 @@
 	import { resolve } from '$app/paths';
 	import { api } from '#lib/api/api.ts';
 	import { formatDay, formatMoney, getBooking } from '#lib/api/bookings.ts';
+	import { getHostPayout } from '#lib/api/hostPayments.ts';
 	import type { Conversation } from '#lib/api/messages.ts';
 	import { Avatar, Skeleton } from '#lib/brand/index.ts';
+	import HostPayoutSummary from '#lib/components/HostPayoutSummary.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { toStay } from '#lib/stays/stays.ts';
 	import type { Stay } from '#lib/stays/types.ts';
@@ -25,6 +27,11 @@
 	const bookingId = $derived(conversation?.stay?.bookingId);
 	const booking = $derived(
 		bookingId ? getBooking(bookingId).catch(() => undefined) : Promise.resolve(undefined)
+	);
+	const payout = $derived(
+		bookingId && conversation?.role === 'host'
+			? getHostPayout(bookingId).catch(() => undefined)
+			: undefined
 	);
 	const heading = $derived(conversation?.stay ? 'Reservation' : 'Listing');
 </script>
@@ -132,6 +139,12 @@
 								{#if conversation.role === 'guest'}
 									<a class="trip" href={resolve('/trips/[id]', { id: detail.id })}>View trip</a>
 								{/if}
+								{#await payout then owed}
+									{#if owed}
+										<h4>Your payout</h4>
+										<HostPayoutSummary payout={owed} />
+									{/if}
+								{/await}
 							</section>
 						{/if}
 					{/await}

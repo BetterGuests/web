@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { Banner as Notice, Button } from '#lib/brand/index.ts';
-	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 
@@ -13,9 +12,7 @@
 		outputWidth: number;
 		maxMegabytes: number;
 		round?: boolean;
-		removal?: { label: string; title: string; message: string; failure: string };
 		onsave: (image: Blob) => Promise<void>;
-		onremove?: () => Promise<void>;
 	}
 
 	const MAX_ZOOM = 3;
@@ -31,9 +28,7 @@
 		outputWidth,
 		maxMegabytes,
 		round = false,
-		removal,
-		onsave,
-		onremove
+		onsave
 	}: Props = $props();
 
 	let input = $state<HTMLInputElement>();
@@ -50,7 +45,6 @@
 	let over = $state(false);
 	let error = $state('');
 	let saving = $state(false);
-	let removing = $state(false);
 	let startX = 0;
 	let startY = 0;
 	let startOffsetX = 0;
@@ -235,21 +229,6 @@
 			saving = false;
 		}
 	}
-
-	async function remove() {
-		if (!removal) return;
-		saving = true;
-		error = '';
-		try {
-			await onremove?.();
-			removing = false;
-			open = false;
-		} catch (failure) {
-			error = failureMessage(failure, removal.failure);
-		} finally {
-			saving = false;
-		}
-	}
 </script>
 
 <Modal bind:open {title} narrow even>
@@ -333,40 +312,14 @@
 			onchange={handlePick}
 		/>
 
-		{#if source || removal}
+		{#if source}
 			<div class="actions">
-				{#if source}
-					<Button variant="secondary" size="md" onclick={() => input?.click()}
-						>Choose another</Button
-					>
-					<Button size="md" loading={saving} onclick={save}>{saveLabel}</Button>
-				{:else if removal}
-					<Button
-						variant="danger"
-						size="md"
-						onclick={() => {
-							error = '';
-							removing = true;
-						}}>{removal.label}</Button
-					>
-				{/if}
+				<Button variant="secondary" size="md" onclick={() => input?.click()}>Choose another</Button>
+				<Button size="md" loading={saving} onclick={save}>{saveLabel}</Button>
 			</div>
 		{/if}
 	</div>
 </Modal>
-
-{#if removal}
-	<ConfirmDelete
-		bind:open={removing}
-		title={removal.title}
-		message={removal.message}
-		confirmLabel={removal.label}
-		busyLabel="Removing…"
-		busy={saving}
-		error={removing ? error : ''}
-		onconfirm={remove}
-	/>
-{/if}
 
 <style>
 	.cropper {

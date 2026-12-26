@@ -36,7 +36,7 @@ export const PILLARS: readonly Pillar[] = [
 	{
 		art: '/icons/money-bag.webp',
 		title: 'One fee',
-		text: '10% of each confirmed booking plus 30¢, billed to you. Guests pay no service fee.'
+		text: '10% of each confirmed booking plus 30¢. Guests pay no service fee.'
 	}
 ];
 
@@ -83,7 +83,7 @@ export const FAQ: readonly FaqItem[] = [
 	{
 		question: 'Which PMS can I connect?',
 		answer:
-			'Hostaway, Lodgify, Hospitable and OwnerRez. A PMS is optional: you can also add places yourself.'
+			'Hospitable. You need it to list, because guests pay on its checkout page. More systems come when they share theirs.'
 	},
 	{
 		question: 'Can my AI agent connect it for me?',

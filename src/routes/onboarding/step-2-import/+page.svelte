@@ -6,7 +6,6 @@
 	import { isPmsConnected } from '#lib/api/hostBilling.ts';
 	import { Button, Skeleton } from '#lib/brand/index.ts';
 	import OnboardingShell from '#lib/components/OnboardingShell.svelte';
-	import PmsAgentPrompt from '#lib/components/PmsAgentPrompt.svelte';
 	import PmsImportOverlay from '#lib/components/PmsImportOverlay.svelte';
 	import PmsPrompt from '#lib/components/PmsPrompt.svelte';
 	import RetryCard from '#lib/components/RetryCard.svelte';
@@ -15,7 +14,7 @@
 
 	const UNAUTHORIZED = 401;
 	const JOIN_PATH = '/onboarding/step-1-join';
-	const NEXT_PATH = '/onboarding/step-3-list';
+	const NEXT_PATH = '/onboarding/photos';
 
 	const signedIn = takePmsPass();
 
@@ -65,14 +64,13 @@
 		<RetryCard message="We could not load this step." busy={false} onretry={load} />
 	{:else}
 		<h1>Connect your property system</h1>
-		<p class="intro">Import your places, or skip this and add them yourself.</p>
+		<p class="intro">You need one to list on Better Guests. We copy your places from it.</p>
 		<PmsPrompt framed headed={false} onimported={refreshConnected} />
-		<PmsAgentPrompt />
-		<div class="actions">
-			<Button variant={connected ? 'primary' : 'secondary'} href={resolve(NEXT_PATH as '/')}>
-				{connected ? 'Continue' : 'Skip for now'}
-			</Button>
-		</div>
+		{#if connected}
+			<div class="actions">
+				<Button href={resolve(NEXT_PATH as '/')}>Continue</Button>
+			</div>
+		{/if}
 	{/if}
 </OnboardingShell>
 

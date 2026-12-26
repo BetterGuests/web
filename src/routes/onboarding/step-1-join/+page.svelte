@@ -186,7 +186,7 @@
 {:else if stage === 'form' || stage === 'code'}
 	<OnboardingShell current="join">
 		<h1>Become a Better Guests host</h1>
-		<p class="intro">Create your account and start listing properties.</p>
+		<p class="intro">Create your account, then connect the property system you use.</p>
 		<p class="login">
 			Already have an account?
 			<a href={resolve('/sign-in/[...rest]', { rest: '' })}>Log in</a>

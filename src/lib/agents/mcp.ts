@@ -83,7 +83,7 @@ const HOW_IT_WORKS = {
 		'Guests send a request to book from the stay page. The host has 12 hours to answer, or until check-in if that is sooner. Requested dates are held for that guest while the host decides; an unanswered request expires and the dates open again.',
 	fees: 'Guests pay no Better Guests service fee. The price is the nightly rate times the nights. Guests with a good record get an automatic discount on later stays.',
 	payment:
-		'Better Guests does not take guest payments. After the host confirms, the guest pays the host directly.',
+		'The request page on the site says how to pay. If it says Stripe holds the card, the guest is charged only if the host accepts, and is not charged if the host says no or does not answer in time. If it does not say that, the guest pays the host directly after the host confirms.',
 	verification:
 		'Guests verify before booking, and every host passes an ID review before their first listing goes live. Hosts see a confirmation, not the guest’s documents.',
 	cancellation:

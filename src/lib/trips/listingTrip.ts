@@ -3,7 +3,7 @@ import { isOpenTrip } from '#lib/trips/trips.ts';
 
 export type ListingTrip = Pick<
 	BookingDetail,
-	'id' | 'listingId' | 'role' | 'status' | 'startsOn' | 'endsOn'
+	'id' | 'listingId' | 'role' | 'status' | 'startsOn' | 'endsOn' | 'payment'
 >;
 
 export interface ListingTripStatus {
@@ -25,8 +25,14 @@ export function findListingTrip<T extends ListingTrip>(
 }
 
 export function listingTripStatus(trip: ListingTrip): ListingTripStatus {
+	if (trip.status === 'confirmed' && trip.payment === 'charging') {
+		return { headline: 'Payment pending', action: 'View trip' };
+	}
 	if (trip.status === 'confirmed') {
 		return { headline: 'You’re booked', action: 'View check-in details' };
+	}
+	if (trip.status === 'awaiting_payment') {
+		return { headline: 'Finish paying', action: 'Continue' };
 	}
 	return { headline: 'Requested', action: 'View request' };
 }

@@ -143,7 +143,7 @@ export interface TeamStayReport extends StayReport {
 	readonly resolvedAt?: string;
 }
 
-export type CancelledBy = 'guest' | 'host' | 'expired' | 'team';
+export type CancelledBy = 'guest' | 'host' | 'expired' | 'team' | 'payment_failed' | 'dates_taken';
 
 export interface CancellationOptions {
 	readonly role: TripRole;

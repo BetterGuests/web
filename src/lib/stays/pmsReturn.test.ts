@@ -40,13 +40,13 @@ function visit(template: string, address: string) {
 
 for (const template of TEMPLATES) {
 	void test(`${template} hides the sign in code before the tracker loads`, () => {
-		const { href, storage } = visit(template, '/hosting/connect/ownerrez?code=tc_1&state=abc');
-		assert.equal(href, `${ORIGIN}/hosting/connect/ownerrez`);
-		assert.deepEqual(takePmsReturn(storage, '/hosting/connect/ownerrez'), {
+		const { href, storage } = visit(template, '/hosting/connect/example?code=tc_1&state=abc');
+		assert.equal(href, `${ORIGIN}/hosting/connect/example`);
+		assert.deepEqual(takePmsReturn(storage, '/hosting/connect/example'), {
 			code: 'tc_1',
 			state: 'abc'
 		});
-		assert.equal(takePmsReturn(storage, '/hosting/connect/ownerrez'), null);
+		assert.equal(takePmsReturn(storage, '/hosting/connect/example'), null);
 	});
 
 	void test(`${template} leaves a code on any other page alone`, () => {
@@ -56,13 +56,15 @@ for (const template of TEMPLATES) {
 }
 
 void test('a code saved for one system is not used for another', () => {
-	const { storage } = visit('../../app.html', '/hosting/connect/ownerrez?code=1&state=2');
+	const { storage } = visit('../../app.html', '/hosting/connect/example?code=1&state=2');
 	assert.equal(takePmsReturn(storage, '/hosting/connect/hospitable'), null);
 });
 
 void test('sign in systems are offered only once the server has their keys', () => {
 	const offered = (ready: string[]) =>
 		PMS_PROVIDERS.filter((system) => canConnect(system, ready)).map(({ id }) => id);
-	assert.deepEqual(offered([]), ['hostaway', 'lodgify', 'hospitable']);
-	assert.deepEqual(offered(['ownerrez']), ['hostaway', 'lodgify', 'hospitable', 'ownerrez']);
+	assert.deepEqual(offered([]), ['hospitable']);
+	const system = { id: 'example', name: 'Example', art: '', fill: '', signIn: true };
+	assert.equal(canConnect(system, []), false);
+	assert.equal(canConnect(system, ['example']), true);
 });

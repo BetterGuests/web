@@ -3,140 +3,66 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { failureOf } from '#lib/api/api.ts';
-	import { listHostListings } from '#lib/api/hosting.ts';
+	import { formatRange } from '#lib/api/bookings.ts';
 	import {
-		connectChannels,
-		getChannelsConnected,
-		getPaymentsState,
-		getPayoutApplication,
-		startPaymentsSetup
-	} from '#lib/api/payments.ts';
-	import { Button } from '#lib/brand/index.ts';
-	import PayoutApplicationForm from '#lib/components/PayoutApplicationForm.svelte';
+		getHostPaymentsStage,
+		getHostPayouts,
+		openBankDetails,
+		startPaymentsSignUp
+	} from '#lib/api/hostPayments.ts';
+	import { readString } from '#lib/api/json.ts';
+	import { Button, Skeleton } from '#lib/brand/index.ts';
+	import HostPayoutSummary from '#lib/components/HostPayoutSummary.svelte';
+	import PageShell from '#lib/components/PageShell.svelte';
 	import RetryCard from '#lib/components/RetryCard.svelte';
-	import { blankForm, type OnFile, type PayoutForm } from '#lib/payouts/application.ts';
-	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
-	import { paymentsCopy, type PaymentsState } from '#lib/stays/paymentsCopy.ts';
-	import type { HostListing } from '#lib/stays/hostListings.ts';
+	import {
+		hostPaymentsCopy,
+		signUpProblem,
+		type HostPaymentsStage
+	} from '#lib/stays/hostPayments.ts';
+	import type { HostPayout } from '#lib/stays/hostPayouts.ts';
 	import { showToast } from '#lib/ui/toast.svelte.ts';
 
 	const UNAUTHORIZED = 401;
-	const NOT_FOUND = 404;
-	const UNPROCESSABLE = 422;
 	const JOIN_PATH = '/onboarding/step-1-join';
 
+	let stage = $state<HostPaymentsStage>();
+	let payouts = $state<HostPayout[]>([]);
 	let loading = $state(true);
-	let failed = $state(false);
-	let switchedOff = $state(false);
-	let payments = $state<PaymentsState>('not_started');
-	let listings = $state<HostListing[]>([]);
-	let listed = $state<Record<string, boolean>>({});
-	let channelsOff = $state(false);
-	let starting = $state(false);
-	let connecting = $state<string | null>(null);
-	let editing = $state(false);
-	let opening = $state(false);
-	let form = $state<PayoutForm>(blankForm());
-	let onFile = $state<OnFile>({ ssn: [] });
+	let leaving = $state(false);
 
-	const HOSTED_STATES: PaymentsState[] = ['ready_to_sign', 'needs_attention'];
-
-	const copy = $derived(paymentsCopy(payments));
-
-	async function loadChannels(all: HostListing[]) {
-		const results = await Promise.allSettled(
-			all.map(async (listing) => [listing.id, await getChannelsConnected(listing.id)] as const)
-		);
-		channelsOff = results.some(
-			(result) => result.status === 'rejected' && failureOf(result.reason).status === NOT_FOUND
-		);
-		listed = Object.fromEntries(
-			results.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []))
-		);
-	}
+	const copy = $derived(stage && hostPaymentsCopy(stage));
 
 	async function load() {
 		loading = true;
-		failed = false;
 		try {
-			listings = await listHostListings();
-			try {
-				payments = await getPaymentsState();
-			} catch (error) {
-				if (failureOf(error).status !== NOT_FOUND) throw error;
-				switchedOff = true;
-			}
-			await loadChannels(listings);
+			[stage, payouts] = await Promise.all([getHostPaymentsStage(), getHostPayouts()]);
 		} catch (error) {
+			stage = undefined;
 			if (failureOf(error).status === UNAUTHORIZED) {
 				await goto(resolve(JOIN_PATH as '/'), { replace: true });
-				return;
 			}
-			failed = true;
 		} finally {
 			loading = false;
 		}
 	}
 
-	async function openTalus() {
-		if (starting) return;
-		starting = true;
+	async function openStripe(link: () => Promise<string>) {
+		if (leaving) return;
+		leaving = true;
 		try {
-			window.location.assign(await startPaymentsSetup());
+			window.location.assign(await link());
 		} catch (error) {
-			const { status } = failureOf(error);
-			showToast(
-				status === UNPROCESSABLE
-					? 'Add an email to your account first.'
-					: 'We could not reach our payments partner. Try again in a minute.'
-			);
-			starting = false;
+			leaving = false;
+			showToast(signUpProblem(readString(error, 'code')));
+			await load();
 		}
 	}
 
-	async function openForm() {
-		if (opening) return;
-		opening = true;
-		try {
-			({ form, onFile } = await getPayoutApplication());
-			editing = true;
-		} catch {
-			showToast('We could not load your payout details. Try again in a minute.');
-		} finally {
-			opening = false;
-		}
-	}
-
-	function act() {
-		if (HOSTED_STATES.includes(payments)) void openTalus();
-		else void openForm();
-	}
-
-	function saved(state: PaymentsState) {
-		payments = state;
-		editing = false;
-		onFile = { ssn: [] };
-		form = blankForm();
-		window.scrollTo({ top: 0 });
-		if (state === 'in_progress') {
-			showToast('Saved. Talus still needs a few details, so take another look.');
-		}
-	}
-
-	async function listElsewhere(listing: HostListing) {
-		if (connecting) return;
-		connecting = listing.id;
-		try {
-			listed[listing.id] = await connectChannels(listing.id);
-		} catch (error) {
-			showToast(
-				failureOf(error).status === UNPROCESSABLE
-					? 'Set a nightly price for this place first.'
-					: 'We could not list that place. Try again in a minute.'
-			);
-		} finally {
-			connecting = null;
-		}
+	function handlePageShow(event: PageTransitionEvent) {
+		if (!event.persisted) return;
+		leaving = false;
+		void load();
 	}
 
 	onMount(() => {
@@ -144,145 +70,111 @@
 	});
 </script>
 
-<svelte:head>
-	<title>Direct bookings · Better Guests</title>
-</svelte:head>
+<svelte:window onpageshow={handlePageShow} />
 
-<div class="shell">
-	<SiteBarSlot />
-	<main class="payments-page">
-		<h1 class="heading">Direct bookings</h1>
-		{#if loading}
-			<p class="note" role="status">Loading…</p>
-		{:else if failed}
-			<RetryCard message="We could not load your payouts." busy={false} onretry={load} />
-		{:else}
-			<section class="card">
-				{#if switchedOff}
-					<h2>Payouts are coming soon</h2>
-					<p>Direct bookings are not switched on yet. Check back soon.</p>
-				{:else if editing}
-					<PayoutApplicationForm
-						bind:form
-						{onFile}
-						onsaved={saved}
-						oncancel={() => (editing = false)}
-					/>
-				{:else}
-					<h2>{copy.title}</h2>
-					<p>{copy.detail}</p>
-					{#if copy.action}
-						<Button variant="dark" loading={starting || opening} onclick={act}>
-							{copy.action}
-						</Button>
-					{/if}
-					{#if payments === 'ready_to_sign'}
-						<Button variant="secondary" size="sm" loading={opening} onclick={openForm}>
-							Change my details
-						</Button>
-					{/if}
-				{/if}
-			</section>
-
-			{#if listings.length > 0 && !channelsOff}
-				<section class="card">
-					<h2>List on other sites</h2>
-					<p>
-						We keep your calendar and nightly price in step, and new bookings from other sites come
-						back here.
-					</p>
-					<ul class="list">
-						{#each listings as listing (listing.id)}
-							<li class="item">
-								<span>{listing.title}</span>
-								{#if listed[listing.id]}
-									<span class="note">Listed</span>
-								{:else}
-									<Button
-										variant="secondary"
-										size="sm"
-										loading={connecting === listing.id}
-										onclick={() => void listElsewhere(listing)}
-									>
-										List it
-									</Button>
-								{/if}
-							</li>
-						{/each}
-					</ul>
-				</section>
+<PageShell title="Get paid" narrow onrefresh={load}>
+	{#if copy}
+		<section class="card" aria-live="polite" aria-busy={loading}>
+			<h2>{copy.title}</h2>
+			<p>{copy.detail}</p>
+			{#if stage !== 'off'}
+				<p>We pay you 24 hours after each check-in. Stripe collects your bank details.</p>
 			{/if}
+			{#if copy.action}
+				<Button
+					variant="ghost"
+					fullWidth
+					loading={leaving}
+					onclick={() => openStripe(startPaymentsSignUp)}
+				>
+					{copy.action}
+				</Button>
+			{:else if stage === 'ready'}
+				<Button
+					variant="ghost"
+					fullWidth
+					loading={leaving}
+					onclick={() => openStripe(openBankDetails)}
+				>
+					Change bank details
+				</Button>
+			{/if}
+		</section>
+		{#if payouts.length}
+			<section class="payouts" aria-labelledby="payouts-heading">
+				<h2 id="payouts-heading">Your payouts</h2>
+				<ul>
+					{#each payouts as payout (payout.bookingId)}
+						<li class="card">
+							<div>
+								<h3>{payout.listingTitle}</h3>
+								<p>{formatRange(payout.startsOn, payout.endsOn)}</p>
+							</div>
+							<HostPayoutSummary {payout} />
+						</li>
+					{/each}
+				</ul>
+			</section>
 		{/if}
-	</main>
-</div>
+	{:else if loading}
+		<div class="card" role="status" aria-busy="true" aria-label="Loading your payment status">
+			<Skeleton width="55%" height="24px" radius="6px" />
+			<Skeleton width="80%" height="22px" radius="6px" />
+			<Skeleton height="22px" radius="6px" />
+			<Skeleton height="56px" radius="999px" />
+		</div>
+	{:else}
+		<RetryCard message="We could not load your payment status." busy={false} onretry={load} />
+	{/if}
+</PageShell>
 
 <style>
-	:global(body) {
-		margin: 0;
-		background: var(--bg-ground);
-		color: var(--bg-ink);
-		font-family: var(--bg-sans);
-		-webkit-font-smoothing: antialiased;
-	}
-	.shell {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		width: 100%;
-	}
-	.payments-page {
-		display: flex;
-		flex-direction: column;
-		gap: 20px;
-		width: 100%;
-		max-width: 720px;
-		padding: 32px var(--bg-page-x) 128px;
-		box-sizing: border-box;
-	}
-	.heading {
-		margin: 0;
-		font-size: clamp(32px, 6vw, 48px);
-		font-weight: 600;
-		line-height: 1.05;
-		letter-spacing: -0.04em;
-	}
 	.card {
 		display: flex;
 		flex-direction: column;
-		align-items: flex-start;
 		gap: 12px;
 		padding: 20px;
 		border: 1px solid var(--bg-hairline);
-		border-radius: 16px;
+		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
+		background: var(--bg-card);
+	}
+	.payouts {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+		margin-top: 32px;
+	}
+	ul {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+		gap: 16px;
+		height: fit-content;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	li {
+		box-sizing: border-box;
+		height: 100%;
+	}
+	h3 {
+		margin: 0;
+		font-size: 16px;
+		font-weight: 600;
+		line-height: 1.3;
 	}
 	h2 {
 		margin: 0;
 		font-size: 20px;
 		font-weight: 600;
+		line-height: 1.2;
 	}
 	p {
 		margin: 0;
 		color: var(--bg-ink-2);
 		font-size: 16px;
-		line-height: 1.5;
-	}
-	.list {
-		display: flex;
-		flex-direction: column;
-		gap: 10px;
-		width: 100%;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-	.item {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
-	}
-	.note {
-		color: var(--bg-ink-2);
-		font-size: 14px;
+		line-height: 1.45;
+		text-wrap: pretty;
 	}
 </style>

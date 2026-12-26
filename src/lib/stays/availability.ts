@@ -55,28 +55,11 @@ export function nextSelection(
 	return { start: day, end: null };
 }
 
-const DEFAULT_SEARCH_DAYS = 730;
-
-const daysAfter = (day: Date, count: number) =>
-	new Date(day.getFullYear(), day.getMonth(), day.getDate() + count);
-
 function stillOpen({ start, end }: Selection, booked: readonly BookedRange[]): boolean {
 	if (!start) return false;
 	return end ? staysClear(start, end, booked) : !isBookedNight(start, booked);
 }
 
-export function defaultSelection(
-	selection: Selection,
-	today: Date,
-	booked: readonly BookedRange[],
-	minimumNights: number
-): Selection {
-	if (stillOpen(selection, booked)) return selection;
-	const nights = Math.max(1, minimumNights);
-	for (let ahead = 1; ahead <= DEFAULT_SEARCH_DAYS; ahead += 1) {
-		const start = daysAfter(today, ahead);
-		const end = daysAfter(start, nights);
-		if (staysClear(start, end, booked)) return { start, end };
-	}
-	return { start: null, end: null };
+export function openSelection(selection: Selection, booked: readonly BookedRange[]): Selection {
+	return stillOpen(selection, booked) ? selection : { start: null, end: null };
 }

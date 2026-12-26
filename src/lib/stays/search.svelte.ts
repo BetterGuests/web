@@ -1,4 +1,5 @@
 import { monthName } from '#lib/stays/calendar.ts';
+import { rememberSearchedDates } from '#lib/stays/searchedDates.ts';
 import type {
 	FlexOption,
 	GuestKey,
@@ -45,6 +46,10 @@ export function createSearch(): Search {
 		stayLength: 'weekend',
 		anyMonths: [],
 		guests: emptyGuests()
+	});
+
+	$effect(() => {
+		rememberSearchedDates(state);
 	});
 
 	const whenText = $derived.by(() => {
