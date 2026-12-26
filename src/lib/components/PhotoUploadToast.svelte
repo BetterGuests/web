@@ -56,6 +56,8 @@
 
 <style>
 	.toast {
+		--toast-padding: 8px;
+		--thumb-radius: 10px;
 		position: fixed;
 		bottom: calc(92px + env(safe-area-inset-bottom));
 		left: 50%;
@@ -65,8 +67,8 @@
 		align-items: center;
 		gap: 12px;
 		width: min(300px, calc(100% - 32px));
-		padding: 8px 16px 8px 8px;
-		border-radius: var(--bg-radius-chip);
+		padding: var(--toast-padding) 16px var(--toast-padding) var(--toast-padding);
+		border-radius: calc(var(--thumb-radius) + var(--toast-padding));
 		background: var(--bg-primary);
 		box-shadow: var(--bg-shadow-floating);
 		color: var(--bg-on-primary);
@@ -79,7 +81,7 @@
 		flex-shrink: 0;
 		width: 40px;
 		height: 40px;
-		border-radius: 10px;
+		border-radius: var(--thumb-radius);
 		background: color-mix(in srgb, var(--bg-on-primary) 18%, transparent);
 	}
 	.thumb img {

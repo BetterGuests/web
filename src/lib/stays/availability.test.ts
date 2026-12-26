@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-	defaultSelection,
 	isUnavailable,
 	nextSelection,
+	openSelection,
 	parseBooked,
 	staysClear
 } from '#lib/stays/availability.ts';
@@ -63,16 +63,8 @@ void test('malformed ranges are ignored', () => {
 
 const EMPTY = { start: null, end: null };
 
-void test('with nothing selected, one night starts tomorrow', () => {
-	assert.deepEqual(defaultSelection(EMPTY, day(1), BOOKED, 1), { start: day(2), end: day(3) });
-});
-
-void test('the default night skips every booked night', () => {
-	assert.deepEqual(defaultSelection(EMPTY, day(9), BOOKED, 1), { start: day(13), end: day(14) });
-});
-
-void test('the default night can end on the day another stay begins', () => {
-	assert.deepEqual(defaultSelection(EMPTY, day(8), BOOKED, 1), { start: day(9), end: day(10) });
+void test('with nothing selected, no dates are filled in', () => {
+	assert.deepEqual(openSelection(EMPTY, BOOKED), EMPTY);
 });
 
 void test('a selection that is still open is kept', () => {
@@ -80,35 +72,15 @@ void test('a selection that is still open is kept', () => {
 		{ start: day(20), end: day(24) },
 		{ start: day(20), end: null }
 	]) {
-		assert.deepEqual(defaultSelection(selection, day(1), BOOKED, 1), selection);
+		assert.deepEqual(openSelection(selection, BOOKED), selection);
 	}
 });
 
-void test('a selection that turns out to be booked is replaced', () => {
+void test('a selection that turns out to be booked is cleared', () => {
 	for (const selection of [
 		{ start: day(9), end: day(12) },
 		{ start: day(11), end: null }
 	]) {
-		assert.deepEqual(defaultSelection(selection, day(1), BOOKED, 1), {
-			start: day(2),
-			end: day(3)
-		});
+		assert.deepEqual(openSelection(selection, BOOKED), EMPTY);
 	}
-});
-
-void test('nothing is selected when no night is open', () => {
-	const always = [{ start: day(1), end: new Date(2030, 0, 1) }];
-	assert.deepEqual(defaultSelection(EMPTY, day(1), always, 1), EMPTY);
-});
-
-void test('the default stay lasts the minimum number of nights', () => {
-	assert.deepEqual(defaultSelection(EMPTY, day(1), BOOKED, 3), { start: day(2), end: day(5) });
-});
-
-void test('a gap shorter than the minimum stay is skipped', () => {
-	assert.deepEqual(defaultSelection(EMPTY, day(7), BOOKED, 3), { start: day(13), end: day(16) });
-});
-
-void test('a minimum below one still selects a night', () => {
-	assert.deepEqual(defaultSelection(EMPTY, day(1), BOOKED, 0), { start: day(2), end: day(3) });
 });

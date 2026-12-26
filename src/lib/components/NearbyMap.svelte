@@ -8,6 +8,7 @@
 	import { page } from '$app/state';
 	import appleMapsIcon from '#lib/assets/apple-maps.png';
 	import googleMapsIcon from '#lib/assets/google-maps.png';
+	import AppLinkButton from '#lib/components/AppLinkButton.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { debounce } from '#lib/ui/debounce.ts';
 	import { motionMs, smoothHeight } from '#lib/ui/motion.ts';
@@ -423,18 +424,14 @@
 </script>
 
 {#snippet placeLinks(place: NearbyPlace)}
-	<!-- eslint-disable svelte/no-navigation-without-resolve -->
 	<div class="place-links">
-		<a href={appleMapsUrl(origin, place)} target="_blank" rel="noopener noreferrer">
-			<img src={appleMapsIcon} alt="" width="24" height="24" style:--tilt="-10deg" />
+		<AppLinkButton href={appleMapsUrl(origin, place)} icon={appleMapsIcon} tilt="-10deg">
 			Apple Maps
-		</a>
-		<a href={googleMapsUrl(origin, place)} target="_blank" rel="noopener noreferrer">
-			<img src={googleMapsIcon} alt="" width="24" height="24" style:--tilt="10deg" />
+		</AppLinkButton>
+		<AppLinkButton href={googleMapsUrl(origin, place)} icon={googleMapsIcon} tilt="10deg">
 			Google Maps
-		</a>
+		</AppLinkButton>
 	</div>
-	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {/snippet}
 
 {#snippet placeText(place: NearbyPlace)}
@@ -1107,9 +1104,6 @@
 			width: 36px;
 			height: 36px;
 		}
-		.sheet-place .place-links a {
-			background: var(--bg-sunken);
-		}
 		.page :global(.maplibregl-ctrl-bottom-left) {
 			bottom: calc(var(--search-height) + var(--search-clearance, 126px) + var(--safe-bottom));
 		}
@@ -1166,47 +1160,6 @@
 		display: flex;
 		grid-template-columns: 1fr;
 		gap: 8px;
-	}
-	.place-links a {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		gap: 8px;
-		width: 100%;
-		height: 44px;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-sunken);
-		color: var(--bg-ink);
-		font-size: 14px;
-		font-weight: 500;
-		text-decoration: none;
-	}
-	.place-links img {
-		flex-shrink: 0;
-		border-radius: 22%;
-		box-shadow:
-			0 0 0 1px var(--bg-secondary-border),
-			0 6px 16px rgba(0, 0, 0, 0.12);
-		transition:
-			rotate var(--bg-hover-time) var(--bg-hover-ease),
-			scale var(--bg-hover-time) var(--bg-hover-ease);
-	}
-	.place-links a:hover img,
-	.place-links a:focus-visible img {
-		rotate: var(--tilt);
-		scale: 1.05;
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.place-links img {
-			transition: none;
-		}
-	}
-	.place-links a:hover {
-		background: var(--bg-clear);
-	}
-	.place-links a:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
 	}
 
 	.page :global(.maplibregl-ctrl-attrib.maplibregl-compact) {

@@ -41,6 +41,13 @@ void test('photos and price leave only publishing, with no proof step', () => {
 	});
 });
 
+void test('a photo we cannot use is named as the thing to fix', () => {
+	const photos = [...fivePhotos, { screening: 'refused' }];
+	const progress = listingProgress({ ...dressed, photos });
+	assert.equal(progress.next, 'publish');
+	assert.equal(progress.label, 'Check photos');
+});
+
 void test('a published listing is complete', () => {
 	assert.deepEqual(listingProgress({ ...dressed, status: 'published' }), {
 		done: 4,

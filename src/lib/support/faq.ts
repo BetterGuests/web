@@ -9,7 +9,7 @@ export const FAQ_TOPICS: readonly FaqTopic[] = [
 			{
 				question: 'How do I book a stay?',
 				answer:
-					'Pick your dates on a stay and send a request. Your host has 12 hours to answer, never past check-in. Once they confirm, you pay the host directly.'
+					'Pick your dates on a stay and send a request. Your host has 12 hours to answer, never past check-in. You pay only if they accept.'
 			},
 			{
 				question: 'What if my host declines or does not answer?',
@@ -22,7 +22,7 @@ export const FAQ_TOPICS: readonly FaqTopic[] = [
 			{
 				question: 'How do I pay?',
 				answer:
-					'Better Guests does not take payment. After your host confirms, you pay the host directly.'
+					'The request page tells you before you send. If it says Stripe holds your card, you are charged only if the host accepts. If the host says no or does not answer in time, you are not charged. If it does not say that, you pay the host directly after they confirm.'
 			},
 			{
 				question: 'Where do I find my booking?',
@@ -80,7 +80,8 @@ export const FAQ_TOPICS: readonly FaqTopic[] = [
 		questions: [
 			{
 				question: 'What does hosting cost?',
-				answer: 'Listing is free. You pay 10% of each confirmed booking, billed to you.'
+				answer:
+					'Listing is free. You pay 10% of each confirmed booking. If the guest paid on Better Guests, it comes out of that payment. If not, we bill you.'
 			},
 			{
 				question: 'What happens if I cancel a booking?',

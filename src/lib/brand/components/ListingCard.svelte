@@ -72,11 +72,11 @@
 			<TagChip label="Verified host" />
 		{:else if badge}
 			<TagChip label={badge} />
-		{:else if isNew}
+		{:else if isNew && !discount}
 			<TagChip label="New" />
 		{/if}
 		{#if discount}
-			<DiscountChip label={discount} clearOfSave={!!onfavoritetoggle} />
+			<DiscountChip label={discount} belowTag={verified || !!badge} />
 		{/if}
 	</div>
 

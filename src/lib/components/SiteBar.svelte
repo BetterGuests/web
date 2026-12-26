@@ -21,7 +21,6 @@
 	import ProfileMenu from '#lib/components/ProfileMenu.svelte';
 	import { notificationState } from '#lib/notifications/notificationState.svelte.ts';
 	import NotificationBadge from '#lib/components/NotificationBadge.svelte';
-	import BorderBeam from '#lib/components/BorderBeam.svelte';
 	import SearchBar from '#lib/components/SearchBar.svelte';
 	import SearchGoo from '#lib/components/SearchGoo.svelte';
 	import SearchSheet from '#lib/components/SearchSheet.svelte';
@@ -133,7 +132,6 @@
 	let startButton = $state<HTMLButtonElement>();
 	let flowing = $state(false);
 	let scrolled = $state(false);
-	let bar = $state<HTMLElement>();
 	let menuOpen = $state(false);
 	let flipping = $state(false);
 	let returning = $state(false);
@@ -298,7 +296,6 @@
 {/if}
 
 <header
-	bind:this={bar}
 	class="site-bar"
 	class:fixed={placement === 'fixed'}
 	class:hidden={barHidden}
@@ -359,7 +356,6 @@
 						<Icon name="search" size="lh" />
 						<span>{startLabel}</span>
 					{/if}
-					{#if !expanded && !(searchHidden && !mobile)}<BorderBeam />{/if}
 				</button>
 				{#if (onfilters !== undefined || (onclear && hasSearch)) && !expanded}
 					<div class="search-extras">

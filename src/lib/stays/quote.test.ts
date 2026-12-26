@@ -51,3 +51,10 @@ void test('a quote without discount fields falls back to the stay total', () => 
 	assert.equal(plain.discountPercent, 0);
 	assert.equal(plain.guestTier, undefined);
 });
+
+void test('a place takes payment here only when the server says so', () => {
+	assert.equal(parseQuote({ total_cents: 40_000 }).paysHere, false);
+	assert.equal(parseQuote({ total_cents: 40_000, pays_here: true }).paysHere, true);
+	assert.equal(parseQuote({ total_cents: 40_000 }).directCheckout, false);
+	assert.equal(parseQuote({ total_cents: 40_000, direct_checkout: true }).directCheckout, true);
+});

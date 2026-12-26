@@ -2,6 +2,7 @@ import { apiParsed } from '#lib/api/api.ts';
 import {
 	readArray,
 	readBoolean,
+	readField,
 	readNumber,
 	readOptionalString,
 	readString
@@ -18,7 +19,8 @@ function parseMember(raw: unknown): MapMember {
 		country: readString(raw, 'country'),
 		joinedAt: readString(raw, 'joined_at'),
 		lastActiveAt: readOptionalString(raw, 'last_active_at') ?? null,
-		signIns30d: readNumber(raw, 'sign_ins_30d')
+		signIns30d: readNumber(raw, 'sign_ins_30d'),
+		hasHistory: readField(raw, 'has_history') !== false
 	};
 }
 

@@ -85,7 +85,7 @@
 				flipping = true;
 			}}
 		>
-			<Stamp size={44} color="var(--bg-ink)" stamping={flipping} />
+			<Stamp size={30} color="var(--bg-ink)" stamping={flipping} />
 			<span class="footer-wordmark">
 				<Wordmark
 					drawing={flipping}
@@ -136,7 +136,8 @@
 		--stitch-bottom: var(--stitch-inset);
 		position: relative;
 		box-sizing: border-box;
-		width: 100%;
+		width: calc(100% + 2 * var(--footer-bleed, 0px));
+		margin: 0 calc(var(--footer-bleed, 0px) * -1) var(--footer-bleed-bottom, 0px);
 		--bg-ink: #ffffff;
 		--bg-ink-2: rgba(255, 255, 255, 0.84);
 		--bg-focus: #ffffff;
@@ -147,7 +148,7 @@
 			var(--bg-accent) 55%,
 			#c74a08 100%
 		);
-		border-radius: 24px;
+		border-radius: 28px 28px 0 0;
 		color: #ffffff;
 		font-family: var(--bg-sans);
 		font-size: 15px;
@@ -179,7 +180,7 @@
 		flex-wrap: wrap;
 		justify-content: space-between;
 		gap: 36px 40px;
-		padding: 52px clamp(24px, 5vw, 64px) 32px;
+		padding: 52px var(--bg-page-x) 32px;
 	}
 	.footer-logo {
 		display: inline-flex;
@@ -230,7 +231,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 16px;
-		padding: 0 clamp(24px, 5vw, 64px) 44px;
+		padding: 0 var(--bg-page-x) 44px;
 		color: var(--bg-ink-2);
 	}
 	.footer-meta {
@@ -326,11 +327,8 @@
 			padding-bottom: 0;
 		}
 		.footer {
-			width: calc(100% + 2 * var(--footer-bleed, 0px));
-			margin: 0 calc(var(--footer-bleed, 0px) * -1) var(--footer-bleed-bottom, 0px);
 			--stitch-bottom: calc(92px + env(safe-area-inset-bottom) + 12px);
 			padding-bottom: calc(92px + env(safe-area-inset-bottom));
-			border-radius: 28px 28px 0 0;
 		}
 		.footer-top {
 			flex-direction: column;

@@ -17,6 +17,7 @@
 		stay: TripStay | null;
 		busy?: boolean;
 		messaging?: boolean;
+		onpay?: () => void;
 		oncheckin?: () => void;
 		onrebook?: () => void;
 		onwithdraw?: () => void;
@@ -32,6 +33,7 @@
 		stay,
 		busy = false,
 		messaging = false,
+		onpay,
 		oncheckin,
 		onrebook,
 		onwithdraw,
@@ -57,7 +59,11 @@
 		{#if model.note}<p class="note">{model.note}</p>{/if}
 	</header>
 
-	{#if model.action === 'check_in'}
+	{#if model.action === 'pay'}
+		<Button size="md" {variant} fullWidth loading={busy} onclick={onpay}>
+			Continue to pay {formatMoney(booking.totalCents, booking.currency)}
+		</Button>
+	{:else if model.action === 'check_in'}
 		<Button size="md" {variant} fullWidth loading={busy} onclick={oncheckin}>Check in</Button>
 	{:else if model.action === 'checkout'}
 		<Button

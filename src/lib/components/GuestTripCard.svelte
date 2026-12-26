@@ -1,11 +1,10 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { actOnBooking, type BookingDetail } from '#lib/api/bookings.ts';
+	import { actOnBooking, continueCheckout, type BookingDetail } from '#lib/api/bookings.ts';
 	import { openConversation } from '#lib/api/messages.ts';
 	import { moveStay } from '#lib/api/stays.ts';
 	import { Button } from '#lib/brand/index.ts';
-	import PayHost from '#lib/components/PayHost.svelte';
 	import ReportButton from '#lib/components/ReportButton.svelte';
 	import StayCancellation from '#lib/components/StayCancellation.svelte';
 	import TripCard from '#lib/components/TripCard.svelte';
@@ -40,7 +39,7 @@
 		tripCard({ booking, stay: details.stay, reviews: details.reviews, now: details.now })
 	);
 	const phase = $derived(details.stay?.phase);
-	const open = $derived(booking.status === 'requested');
+	const open = $derived(booking.status === 'requested' || booking.status === 'awaiting_payment');
 
 	async function checkIn() {
 		if (busy) return;
@@ -53,6 +52,18 @@
 		} finally {
 			busy = false;
 			void details.reload();
+		}
+	}
+
+	async function pay() {
+		if (busy) return;
+		busy = true;
+		try {
+			window.location.assign(await continueCheckout(booking.id));
+		} catch (error) {
+			busy = false;
+			showToast(toastMessage(error));
+			onrefresh();
 		}
 	}
 
@@ -81,7 +92,6 @@
 			messaging = false;
 		}
 	}
-	const payable = $derived(booking.status === 'confirmed' && booking.role === 'guest');
 	const showTimeline = $derived(
 		details.stay !== null &&
 			details.stay.phase !== 'awaiting_confirmation' &&
@@ -89,11 +99,13 @@
 	);
 </script>
 
-{#if showTimeline && details.stay}<TripTimeline stay={details.stay} {flat} />{/if}
+<svelte:window
+	onpageshow={(event: PageTransitionEvent) => {
+		if (event.persisted) busy = false;
+	}}
+/>
 
-{#if payable}
-	{#key booking.id}<PayHost {booking} />{/key}
-{/if}
+{#if showTimeline && details.stay}<TripTimeline stay={details.stay} {flat} />{/if}
 
 <TripCard
 	{booking}
@@ -104,6 +116,7 @@
 	{busy}
 	{messaging}
 	{onrebook}
+	onpay={pay}
 	oncheckin={checkIn}
 	onwithdraw={withdraw}
 	onmessage={message}

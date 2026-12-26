@@ -7,7 +7,9 @@
 	import { loadVerificationFor, verification } from '#lib/auth/verificationState.svelte.ts';
 	import { getOwnProfile } from '#lib/api/publicProfile.ts';
 	import { resolve } from '$app/paths';
-	import { Avatar } from '#lib/brand/index.ts';
+	import { Avatar, Button } from '#lib/brand/index.ts';
+	import { PLEDGE_THANKS } from '#lib/content/pledge.ts';
+	import { reviewPledge } from '#lib/ui/pledge.svelte.ts';
 	import ProfilePhotoCropper from '#lib/components/ProfilePhotoCropper.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import ProfileReviews from '#lib/components/ProfileReviews.svelte';
@@ -26,7 +28,6 @@
 	const ready = $derived(ctx.auth.userId !== undefined && ctx.auth.userId !== null && !!user);
 
 	let copied = $state(false);
-
 	let hintDismissed = $state(true);
 	let photoEditShown = $state(false);
 	let photoOpen = $state(false);
@@ -237,6 +238,34 @@
 
 			<ProfilePhotoCropper bind:open={photoOpen} />
 
+			<section class="pledge" aria-label={PLEDGE_THANKS.title}>
+				<span class="pledge-mark" aria-hidden="true"><Icon name="heart" size={22} /></span>
+				<div class="pledge-words">
+					<h2 class="pledge-title">{PLEDGE_THANKS.title}</h2>
+					<p class="pledge-message">{PLEDGE_THANKS.message}</p>
+				</div>
+				<div class="pledge-actions">
+					<Button
+						variant="ghost"
+						size="sm"
+						onclick={() => {
+							reviewPledge('guest');
+						}}
+					>
+						Guest pledge
+					</Button>
+					<Button
+						variant="ghost"
+						size="sm"
+						onclick={() => {
+							reviewPledge('host');
+						}}
+					>
+						Host pledge
+					</Button>
+				</div>
+			</section>
+
 			<div id="profile-panel" class="public">
 				<ProfileReviews />
 			</div>
@@ -268,6 +297,48 @@
 		width: 100%;
 		padding: 8px var(--bg-page-x) 64px;
 	}
+	.pledge {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 12px 16px;
+		padding: 16px 20px;
+		border: 1px solid var(--bg-hairline);
+		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
+		background: var(--bg-card);
+	}
+	.pledge-mark {
+		display: grid;
+		flex: 0 0 auto;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-verified-bg);
+		color: var(--bg-verified-ink);
+	}
+	.pledge-words {
+		flex: 1 1 240px;
+		min-width: 0;
+	}
+	.pledge-title {
+		margin: 0;
+		font-size: 16px;
+		font-weight: 600;
+		line-height: 1.3;
+	}
+	.pledge-message {
+		margin: 2px 0 0;
+		color: var(--bg-ink-2);
+		font-size: 15px;
+		line-height: 1.4;
+	}
+	.pledge-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px;
+	}
 	.serif {
 		margin: 0;
 		font-family: var(--bg-sans);
@@ -284,6 +355,18 @@
 		display: flex;
 		flex-direction: column;
 		gap: 20px;
+	}
+	.edit-chip {
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		border-radius: var(--bg-radius-pill);
+		background: var(--bg-glass);
+		backdrop-filter: blur(12px);
+		color: var(--bg-ink);
+		opacity: 0;
+		transition: opacity var(--bg-hover-time) var(--bg-hover-ease);
 	}
 	.avatar-edit:hover .edit-chip,
 	.avatar-edit:focus-visible .edit-chip {
@@ -488,15 +571,19 @@
 	}
 	.hint-act {
 		flex: 0 0 auto;
-		padding: 0;
+		min-height: 32px;
+		padding: 0 12px;
 		border: 0;
-		background: none;
+		border-radius: var(--bg-radius-pill);
+		background: transparent;
 		color: inherit;
 		font: inherit;
 		font-weight: 600;
-		text-decoration: underline;
-		text-underline-offset: 3px;
 		cursor: pointer;
+		transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
+	}
+	.hint-act:hover {
+		background: color-mix(in srgb, currentColor 14%, transparent);
 	}
 	.hint-close {
 		display: flex;

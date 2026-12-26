@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { getGuestReviews } from '#lib/api/reviews.ts';
 	import Modal from '#lib/components/Modal.svelte';
+	import { Button } from '#lib/brand/index.ts';
 	import ReviewCard from '#lib/components/ReviewCard.svelte';
 	import type { ReviewList } from '#lib/trips/types.ts';
 
@@ -26,10 +27,10 @@
 	{#if found.count === 0}
 		<span class="none">No reviews from hosts yet</span>
 	{:else}
-		<button type="button" onclick={() => (open = true)}>
+		<Button variant="ghost" size="sm" class="rating-open" onclick={() => (open = true)}>
 			★ {found.average.toFixed(1)} · {found.count}
 			{found.count === 1 ? 'host review' : 'host reviews'}
-		</button>
+		</Button>
 		<Modal bind:open title="What hosts say about {guestName}">
 			<ul>
 				{#each found.reviews as review (review.id)}
@@ -45,17 +46,9 @@
 		color: var(--bg-ink-3);
 		font-size: 13px;
 	}
-	button {
+	:global(.bg-button.rating-open) {
 		align-self: flex-start;
-		padding: 4px 0;
-		border: 0;
-		background: none;
-		color: var(--bg-ink);
-		font: inherit;
-		font-size: 14px;
-		text-decoration: underline;
-		text-underline-offset: 3px;
-		cursor: pointer;
+		margin-left: -14px;
 	}
 	ul {
 		display: flex;

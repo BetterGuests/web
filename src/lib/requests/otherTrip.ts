@@ -1,6 +1,6 @@
 import type { BookingDetail, BookingStatus } from '#lib/api/bookings.ts';
 
-const HOLDING_DATES: readonly BookingStatus[] = ['requested', 'confirmed'];
+const HOLDING_DATES: readonly BookingStatus[] = ['awaiting_payment', 'requested', 'confirmed'];
 
 type TripDates = Pick<BookingDetail, 'status' | 'startsOn' | 'endsOn' | 'role'>;
 

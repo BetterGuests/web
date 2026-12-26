@@ -24,8 +24,6 @@
 		disabled?: boolean;
 		fullWidth?: boolean;
 		href?: string;
-		target?: string;
-		rel?: string;
 		type?: 'button' | 'submit' | 'reset';
 		form?: string;
 		children?: Snippet;

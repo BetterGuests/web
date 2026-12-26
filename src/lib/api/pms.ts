@@ -7,6 +7,7 @@ import {
 	type PmsCandidate,
 	type PmsOutcome
 } from '#lib/stays/pmsImport.ts';
+import { parsePhotoCopies, type PhotoCopy } from '#lib/stays/photoCopies.ts';
 import { parsePmsLinks, type PmsLink } from '#lib/stays/pmsLinks.ts';
 
 export interface PmsConnection {
@@ -32,6 +33,10 @@ export async function importPmsPlaces(
 			body: { ...connection, property_ids: propertyIds, answers }
 		})
 	);
+}
+
+export async function listPhotoCopies(): Promise<PhotoCopy[]> {
+	return parsePhotoCopies(await api('/api/v1/hosting/pms/photos'));
 }
 
 export interface PmsProviderState {

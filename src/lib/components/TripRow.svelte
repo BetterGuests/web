@@ -17,6 +17,7 @@
 	} = $props();
 
 	const STATUS_LABELS: Record<BookingDetail['status'], string> = {
+		awaiting_payment: 'Finish paying',
 		requested: 'Waiting for the host',
 		confirmed: 'Confirmed',
 		completed: 'Finished',

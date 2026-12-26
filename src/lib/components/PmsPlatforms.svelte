@@ -2,7 +2,6 @@
 	import { failureOf } from '#lib/api/api.ts';
 	import { disconnectPms, listPmsLinks } from '#lib/api/pms.ts';
 	import { Button } from '#lib/brand/index.ts';
-	import PmsAgentPrompt from '#lib/components/PmsAgentPrompt.svelte';
 	import PmsImportOverlay from '#lib/components/PmsImportOverlay.svelte';
 	import { canConnect, PMS_PROVIDERS, type PmsProvider } from '#lib/content/pmsProviders.ts';
 	import { linkLabel, type PmsLink } from '#lib/stays/pmsLinks.ts';
@@ -79,7 +78,7 @@
 			<li class="card">
 				<img src={system.art} alt="" width="56" height="56" style:background={system.fill} />
 				<h3>{system.name}</h3>
-				{#if link}<p>{linkLabel(link)}</p>{:else if !connectable}<p>Not available yet.</p>{/if}
+				{#if link}<p>{linkLabel(link)}</p>{:else if !connectable}<p>No checkout page yet.</p>{/if}
 				<Button
 					variant={connectable ? 'dark' : 'secondary'}
 					size="sm"
@@ -107,7 +106,6 @@
 			</li>
 		{/each}
 	</ul>
-	<PmsAgentPrompt />
 </section>
 
 <PmsImportOverlay bind:open start={startWith} onimported={imported} />

@@ -16,6 +16,12 @@ export const NAV = {
 		icon: 'home'
 	},
 	boost: { key: 'boost', label: 'Boost listings', href: resolve('/hosting/boost'), icon: 'star' },
+	payments: {
+		key: 'payments',
+		label: 'Get paid',
+		href: resolve('/hosting/payments'),
+		icon: 'card'
+	},
 	help: { key: 'help', label: 'Help center', href: resolve('/help'), icon: 'help' },
 	play: { key: 'play', label: 'Play the game', href: resolve('/play'), icon: 'gamepad' },
 	admin: { key: 'admin', label: 'Admin', href: resolve('/admin'), icon: 'shield' }

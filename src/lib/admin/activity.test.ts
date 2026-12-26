@@ -16,7 +16,8 @@ function member(id: string, joinedMinutesAgo: number, activeMinutesAgo: number |
 		country: '',
 		joinedAt: minutesAgo(joinedMinutesAgo),
 		lastActiveAt: activeMinutesAgo === null ? null : minutesAgo(activeMinutesAgo),
-		signIns30d: 0
+		signIns30d: 0,
+		hasHistory: true
 	};
 }
 

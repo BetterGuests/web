@@ -340,6 +340,11 @@
 		flex-direction: column;
 		gap: 20px;
 	}
+	.face {
+		display: block;
+		width: 96px;
+		height: 96px;
+	}
 	.tabs-skeleton {
 		display: block;
 		width: 200px;

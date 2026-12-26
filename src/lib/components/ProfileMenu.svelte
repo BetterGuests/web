@@ -5,7 +5,7 @@
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { Avatar } from '#lib/brand/index.ts';
 	import { adminState, refreshAdmin } from '#lib/auth/adminState.svelte.ts';
-	import { hostState, refreshHosting } from '#lib/stays/hostState.svelte.ts';
+	import { hostState, refreshHosting, refreshPayments } from '#lib/stays/hostState.svelte.ts';
 	import {
 		mainNav,
 		NAV,
@@ -67,6 +67,7 @@
 	async function openMenu(fromKeyboard: boolean) {
 		open = true;
 		void refreshHosting(ctx.auth.userId);
+		void refreshPayments(ctx.auth.userId);
 		await tick();
 		if (fromKeyboard) focusItem(0);
 		else menu?.focus();
@@ -180,6 +181,9 @@
 				{#if hostState.hosting}
 					{@render destination(NAV.boost)}
 				{/if}
+				{#if hostState.payments}
+					{@render destination(NAV.payments)}
+				{/if}
 				<div class="section" role="group" aria-label="Account">
 					<button
 						class="item"
@@ -238,8 +242,8 @@
 						<Icon name="logout" size={18} />
 					</button>
 				</div>
-				<div class="rule" role="separator"></div>
 				{#if adminState.admin}
+					<div class="rule" role="separator"></div>
 					<a class="admin" role="menuitem" tabindex="-1" href={NAV.admin.href} onclick={closeMenu}>
 						<span class="label">{NAV.admin.label}</span>
 						<Icon name="shield" size={18} />

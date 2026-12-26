@@ -1,7 +1,7 @@
 <script lang="ts">
 	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -13,7 +13,7 @@
 		type ListingSetup
 	} from '#lib/api/listingMedia.ts';
 	import { listHostListings } from '#lib/api/hosting.ts';
-	import { getHostBilling } from '#lib/api/hostBilling.ts';
+	import { getHostBilling, isPmsConnected } from '#lib/api/hostBilling.ts';
 	import { publishListing } from '#lib/api/listings.ts';
 	import { trackConversion } from '#lib/analytics/conversions.ts';
 	import { idCheckPath, needsIdCheck } from '#lib/auth/hostGate.ts';
@@ -24,6 +24,7 @@
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
 	import HouseRulesEditor from '#lib/components/HouseRulesEditor.svelte';
 	import ListingPreview from '#lib/components/ListingPreview.svelte';
+	import Modal from '#lib/components/Modal.svelte';
 	import ListingStepBar from '#lib/components/ListingStepBar.svelte';
 	import ListingTopBar from '#lib/components/ListingTopBar.svelte';
 	import PublishedCelebration from '#lib/components/PublishedCelebration.svelte';
@@ -31,10 +32,12 @@
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import { markHostListingPublished } from '#lib/stays/hostListings.ts';
 	import { publishBlocker, refusedPhotos } from '#lib/stays/listingMedia.ts';
+	import { copyFor, copyNote } from '#lib/stays/photoCopies.ts';
+	import { followPhotoCopying, photoCopying } from '#lib/stays/photoCopying.svelte.ts';
 	import { LIVE_HEADLINE, publishedHeadline } from '#lib/stays/publishedHeadline.ts';
 	import ListingStepSkeleton from '#lib/components/skeletons/ListingStepSkeleton.svelte';
 
-	type Phase = 'loading' | 'id' | 'ready' | 'error';
+	type Phase = 'loading' | 'id' | 'pms' | 'ready' | 'error';
 
 	const FIREWORK_COLORS = ['#EA580C', '#0071E3', '#F59E0B', '#FDBA74', '#EADFCB'];
 
@@ -47,9 +50,15 @@
 	let publishing = $state(false);
 	let setup = $state<ListingSetup | null>(null);
 	let needsCard = $state(false);
+	let cardOpen = $state(false);
 	let headline = $state(LIVE_HEADLINE);
 
-	const blocker = $derived(setup ? publishBlocker(setup) : '');
+	const copy = $derived(copyFor(photoCopying.copies, listingId));
+	const copying = $derived(copy !== undefined && !copy.done);
+	const blocker = $derived.by(() => {
+		if (copy && copying) return `${copyNote(copy)}. Your listing goes live when they are in.`;
+		return setup ? publishBlocker(setup) : '';
+	});
 	const refused = $derived(setup ? refusedPhotos(setup.photos) : []);
 	let removing = $state('');
 	let doomedPhotoId = $state('');
@@ -75,7 +84,12 @@
 				if (!left) await goto(resolve('/stays/[id]', { id: listingId }), { replace: true });
 				return;
 			}
-			needsCard = !(await getHostBilling()).hasCard;
+			const [pmsConnected, billing] = await Promise.all([isPmsConnected(), getHostBilling()]);
+			if (!pmsConnected) {
+				phase = 'pms';
+				return;
+			}
+			needsCard = !billing.hasCard;
 			phase = 'ready';
 		} catch (error) {
 			failure = error;
@@ -97,8 +111,18 @@
 			.catch(() => LIVE_HEADLINE);
 	}
 
+	function cardSaved() {
+		needsCard = false;
+		cardOpen = false;
+		void publish();
+	}
+
 	async function publish() {
 		if (publishing) return;
+		if (needsCard) {
+			cardOpen = true;
+			return;
+		}
 		publishing = true;
 		message = '';
 		try {
@@ -147,9 +171,19 @@
 
 	onMount(() => {
 		void load();
+		const unfollow = followPhotoCopying();
 		return () => {
 			left = true;
+			unfollow();
 		};
+	});
+
+	let wasCopying = false;
+
+	$effect(() => {
+		const finished = wasCopying && !copying;
+		wasCopying = copying;
+		if (finished) untrack(() => void load());
 	});
 </script>
 
@@ -173,6 +207,10 @@
 			>
 				Add photos and price first
 			</Button>
+		{:else if phase === 'pms'}
+			<h1>Connect your property system</h1>
+			<p class="lede">You need one to publish. Your draft is saved.</p>
+			<Button href={resolve('/onboarding/step-2-import')}>Connect it</Button>
 		{:else if phase === 'error'}
 			<ProblemScreen error={failure} onretry={load} />
 		{:else if published}
@@ -207,19 +245,12 @@
 					<ErrorToast message={photoProblem} />
 				</section>
 			{:else if blocker}
-				<p class="lede">{blocker}</p>
+				<p class="lede" role="status">{blocker}</p>
 				<Button
 					variant="secondary"
 					href={resolve('/hosting/listings/[listingId]/photos', { listingId })}
 					>Go to photos and price</Button
 				>
-			{/if}
-			{#if needsCard}
-				<section class="fee" aria-label="Card">
-					<h2>Add a card</h2>
-					<p class="lede">We charge 10% to this card when a booking confirms.</p>
-					<CardSetupForm onsaved={() => (needsCard = false)} />
-				</section>
 			{/if}
 			{#if setup}
 				{#if setup.photos.length}<ListingPreview {setup} />{/if}
@@ -254,7 +285,7 @@
 						variant="primary"
 						size="md"
 						loading={publishing}
-						disabled={!!blocker || needsCard}
+						disabled={!!blocker}
 						onclick={publish}
 					>
 						Publish listing
@@ -264,6 +295,13 @@
 		</div>
 	{/if}
 </div>
+
+<Modal bind:open={cardOpen} narrow title="Add a card">
+	<div class="fee">
+		<p class="lede">We charge 10% to this card when a booking confirms.</p>
+		<CardSetupForm onsaved={cardSaved} />
+	</div>
+</Modal>
 
 <ConfirmDelete
 	bind:open={confirmingRemoval}
@@ -278,11 +316,6 @@
 		flex-direction: column;
 		gap: 12px;
 		width: 100%;
-	}
-	.fee h2 {
-		margin: 0;
-		font-size: 18px;
-		font-weight: 600;
 	}
 	:global(body) {
 		margin: 0;

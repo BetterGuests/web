@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/brand/index.ts';
 	import ReviewCard from '#lib/components/ReviewCard.svelte';
 	import type { Review } from '#lib/trips/types.ts';
 
@@ -28,7 +29,7 @@
 <div class="clipped" {@attach watchClipping}>
 	<ReviewCard {review} {showListing} />
 	{#if clipped}
-		<button class="more" type="button" onclick={onmore}>Show more</button>
+		<Button variant="ghost" size="sm" class="more" onclick={onmore}>Show more</Button>
 	{/if}
 </div>
 
@@ -40,21 +41,8 @@
 		gap: 8px;
 		min-width: 0;
 	}
-	.more {
-		min-height: 32px;
-		padding: 0;
-		border: 0;
-		background: none;
-		color: inherit;
-		font: inherit;
-		font-size: 15px;
-		font-weight: 500;
-		text-decoration: underline;
-		text-underline-offset: 3px;
-		cursor: pointer;
-	}
-	.more:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 3px;
+	:global(.bg-button.more) {
+		align-self: flex-start;
+		margin-left: -14px;
 	}
 </style>
