@@ -12,8 +12,16 @@
 		setNightlyPrice,
 		type ListingSetup
 	} from '#lib/api/listingMedia.ts';
+	import { getListingLink, removeListingLink, saveListingLink } from '#lib/api/paymentLinks.ts';
+	import {
+		needsPaymentLink,
+		pastedLink,
+		PAYMENT_LINK_PROBLEM,
+		savedLinkNote,
+		type ListingPaymentLink
+	} from '#lib/stays/paymentLink.ts';
 	import { MINIMUM_NIGHTS_PROBLEM, minimumNights } from '#lib/stays/minimumStay.ts';
-	import { Button } from '#lib/brand/index.ts';
+	import { Button, TextField } from '#lib/brand/index.ts';
 	import ListingStepBar from '#lib/components/ListingStepBar.svelte';
 	import ListingTopBar from '#lib/components/ListingTopBar.svelte';
 	import { mediaFills } from '#lib/stays/listingBar.ts';
@@ -31,12 +39,16 @@
 	let priceMessage = $state('');
 	let nights = $state('');
 	let nightsMessage = $state('');
+	let link = $state.raw<ListingPaymentLink | null>(null);
+	let linkText = $state('');
+	let linkMessage = $state('');
 	let saving = $state(false);
 	let failure = $state<unknown>(null);
 
 	async function load() {
 		try {
-			setup = await fetchListingSetup(listingId);
+			[setup, link] = await Promise.all([fetchListingSetup(listingId), getListingLink(listingId)]);
+			linkText = link?.url ?? '';
 			price = priceInput(setup.nightlyCents);
 			nights = String(setup.minimumNights);
 			phase = 'ready';
@@ -90,14 +102,42 @@
 		}
 	}
 
+	async function storeLink(): Promise<boolean> {
+		if (saving || !link) return true;
+		linkMessage = '';
+		const text = linkText.trim();
+		if (text === link.url) return true;
+		const url = pastedLink(text);
+		if (text && !url) {
+			linkMessage = PAYMENT_LINK_PROBLEM;
+			return false;
+		}
+		saving = true;
+		try {
+			link = url ? await saveListingLink(listingId, url) : await removeListingLink(listingId);
+			linkText = link.url;
+			return true;
+		} catch (error) {
+			linkMessage = await explain(error);
+			return false;
+		} finally {
+			saving = false;
+		}
+	}
+
 	async function toPublish(event: SubmitEvent) {
 		event.preventDefault();
-		if (!(await storePrice())) return;
+		if (needsPaymentLink(link, linkText)) {
+			linkMessage = 'Add the link guests use to pay you.';
+			return;
+		}
+		if (!(await storePrice()) || !(await storeLink())) return;
 		await goto(resolve('/hosting/listings/[listingId]/publish', { listingId }));
 	}
 
 	async function saveAndExit() {
 		if (price.trim() !== '' && setup && !(await storePrice())) return;
+		if (!(await storeLink())) return;
 		await goto(resolve('/hosting/listings'));
 	}
 
@@ -151,6 +191,33 @@
 					/>
 				</label>
 				<ErrorToast message={nightsMessage} />
+				{#if link}
+					<section class="payment" aria-labelledby="payment-heading">
+						<h2 id="payment-heading">How guests pay you</h2>
+						{#if link.automatic}
+							<p>
+								Hospitable makes a payment page for each confirmed trip, with the guest’s dates
+								filled in. You do not need to add a link.
+							</p>
+						{:else}
+							<p>
+								Open your booking page in your property system. Pick any two dates, then copy the
+								link and paste it here. We swap in each guest’s dates after you confirm.
+							</p>
+						{/if}
+						<TextField
+							label={link.automatic ? 'Use a different link (optional)' : 'Payment link'}
+							type="url"
+							inputmode="url"
+							autocomplete="off"
+							spellcheck="false"
+							helper={linkText.trim() === link.url ? savedLinkNote(link) : undefined}
+							error={linkMessage}
+							bind:value={linkText}
+							oninput={() => (linkMessage = '')}
+						/>
+					</section>
+				{/if}
 			</form>
 		{/if}
 	</main>
@@ -285,6 +352,28 @@
 	.field input:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
+	}
+	.payment {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		box-sizing: border-box;
+		width: 100%;
+		margin-top: 28px;
+	}
+	.payment h2,
+	.payment p {
+		margin: 0;
+	}
+	.payment h2 {
+		font-size: 20px;
+		font-weight: 600;
+	}
+	.payment p {
+		color: var(--bg-ink-2);
+		font-size: 15px;
+		line-height: 1.45;
+		text-wrap: pretty;
 	}
 	.lede {
 		margin: 0;

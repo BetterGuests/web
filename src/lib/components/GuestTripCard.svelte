@@ -5,6 +5,7 @@
 	import { openConversation } from '#lib/api/messages.ts';
 	import { moveStay } from '#lib/api/stays.ts';
 	import { Button } from '#lib/brand/index.ts';
+	import PayHost from '#lib/components/PayHost.svelte';
 	import ReportButton from '#lib/components/ReportButton.svelte';
 	import StayCancellation from '#lib/components/StayCancellation.svelte';
 	import TripCard from '#lib/components/TripCard.svelte';
@@ -80,6 +81,7 @@
 			messaging = false;
 		}
 	}
+	const payable = $derived(booking.status === 'confirmed' && booking.role === 'guest');
 	const showTimeline = $derived(
 		details.stay !== null &&
 			details.stay.phase !== 'awaiting_confirmation' &&
@@ -88,6 +90,10 @@
 </script>
 
 {#if showTimeline && details.stay}<TripTimeline stay={details.stay} {flat} />{/if}
+
+{#if payable}
+	{#key booking.id}<PayHost {booking} />{/key}
+{/if}
 
 <TripCard
 	{booking}
