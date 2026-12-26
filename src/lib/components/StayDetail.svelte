@@ -1,7 +1,13 @@
 <script lang="ts">
 	import { loadQuote } from '#lib/api/pricing.ts';
 	import { discountRow } from '#lib/stays/guestDiscount.ts';
-	import { nightsCount, quotedLine, tooShortFor, type Quote } from '#lib/stays/quote.ts';
+	import {
+		nightsCount,
+		onHostPage,
+		quotedLine,
+		tooShortFor,
+		type Quote
+	} from '#lib/stays/quote.ts';
 	import ErrorToast from '#lib/components/ErrorToast.svelte';
 	import { onMount, untrack } from 'svelte';
 	import { useClerkContext } from 'svelte-clerk';
@@ -17,6 +23,8 @@
 	import { Avatar, Button, VerifiedBadge } from '#lib/brand/index.ts';
 	import Stamp from '#lib/components/Stamp.svelte';
 	import PriceCompare from '#lib/components/PriceCompare.svelte';
+	import { checkoutQuote } from '#lib/api/checkoutQuote.ts';
+	import { hostPageCheckout } from '#lib/api/hostPage.ts';
 	import ReserveCard from '#lib/components/ReserveCard.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
@@ -319,7 +327,7 @@
 		};
 	});
 
-	const onHostCheckout = $derived(quote?.directCheckout ?? false);
+	const onHostCheckout = $derived(onHostPage(quote));
 	const subtotal = $derived(quote ? quote.stayCents / 100 : exactNightly(stay) * nights);
 	const shownNights = $derived(quote ? quote.stayBeforeDiscountCents / 100 : subtotal);
 	const discount = $derived(
@@ -1001,6 +1009,7 @@
 		startsOn={start ? isoDay(start) : null}
 		endsOn={end ? isoDay(end) : null}
 		{guests}
+		fetchQuote={quote?.bookingLink ? hostPageCheckout : checkoutQuote}
 	/>
 {/snippet}
 

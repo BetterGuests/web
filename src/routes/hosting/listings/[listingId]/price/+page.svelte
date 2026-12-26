@@ -8,12 +8,14 @@
 	import { failureOf } from '#lib/api/api.ts';
 	import {
 		fetchListingSetup,
+		setBookingLink,
 		setMinimumNights,
 		setNightlyPrice,
 		type ListingSetup
 	} from '#lib/api/listingMedia.ts';
 	import { MINIMUM_NIGHTS_PROBLEM, minimumNights } from '#lib/stays/minimumStay.ts';
-	import { Button } from '#lib/brand/index.ts';
+	import { bookingLinkNote } from '#lib/stays/hostPage.ts';
+	import { Button, TextField } from '#lib/brand/index.ts';
 	import ListingStepBar from '#lib/components/ListingStepBar.svelte';
 	import ListingTopBar from '#lib/components/ListingTopBar.svelte';
 	import { mediaFills } from '#lib/stays/listingBar.ts';
@@ -45,6 +47,8 @@
 	let priceMessage = $state('');
 	let nights = $state('');
 	let nightsMessage = $state('');
+	let link = $state('');
+	let linkMessage = $state('');
 	let saving = $state(false);
 	let failure = $state<unknown>(null);
 	let elsewhere = $state<ElsewhereForm>(emptyElsewhere(0));
@@ -57,6 +61,7 @@
 			setup = await fetchListingSetup(listingId);
 			price = priceInput(setup.nightlyCents);
 			nights = String(setup.minimumNights);
+			link = setup.bookingUrl;
 			const airbnb = await fetchAirbnbPrice(listingId);
 			hadAirbnb = airbnb !== undefined;
 			elsewhere = airbnb
@@ -113,6 +118,22 @@
 		}
 	}
 
+	async function storeLink(): Promise<boolean> {
+		if (!setup || link.trim() === setup.bookingUrl) return true;
+		linkMessage = '';
+		saving = true;
+		try {
+			setup = await setBookingLink(listingId, link.trim());
+			link = setup.bookingUrl;
+			return true;
+		} catch (error) {
+			linkMessage = await explain(error);
+			return false;
+		} finally {
+			saving = false;
+		}
+	}
+
 	async function storeElsewhere(): Promise<boolean> {
 		const checked = checkElsewhere(elsewhere);
 		if (!checked.ok) {
@@ -151,12 +172,14 @@
 	async function toPublish(event: SubmitEvent) {
 		event.preventDefault();
 		if (!(await storePrice())) return;
+		if (!(await storeLink())) return;
 		if (!(await storeElsewhere())) return;
 		await goto(resolve('/hosting/listings/[listingId]/publish', { listingId }));
 	}
 
 	async function saveAndExit() {
 		if (price.trim() !== '' && setup && !(await storePrice())) return;
+		if (!(await storeLink())) return;
 		if (setup && !(await storeElsewhere())) return;
 		await goto(resolve('/hosting/listings'));
 	}
@@ -211,6 +234,25 @@
 					/>
 				</label>
 				<ErrorToast message={nightsMessage} />
+				<section class="booking-page" aria-labelledby="booking-page-heading">
+					<h2 id="booking-page-heading">Where guests book and pay you</h2>
+					<p>
+						Open your booking page. Pick any two dates, then copy the link and paste it here. We
+						swap in the dates each guest chooses.
+					</p>
+					<TextField
+						label="Booking page link"
+						inputmode="url"
+						autocomplete="off"
+						spellcheck="false"
+						helper={link.trim() === setup.bookingUrl
+							? bookingLinkNote(setup.bookingUrl, setup.bookingUrlFillsDates)
+							: undefined}
+						error={linkMessage}
+						bind:value={link}
+						oninput={() => (linkMessage = '')}
+					/>
+				</section>
 				<ListedElsewhere bind:form={elsewhere} bind:problems={elsewhereProblems} />
 			</form>
 		{/if}
@@ -346,6 +388,28 @@
 	.field input:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
+	}
+	.booking-page {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		width: 100%;
+		margin-top: 28px;
+	}
+	.booking-page h2,
+	.booking-page p {
+		margin: 0;
+	}
+	.booking-page h2 {
+		font-size: 20px;
+		font-weight: 500;
+		letter-spacing: -0.03em;
+	}
+	.booking-page p {
+		color: var(--bg-ink-2);
+		font-size: 15px;
+		line-height: 1.45;
+		text-wrap: pretty;
 	}
 	.lede {
 		margin: 0;

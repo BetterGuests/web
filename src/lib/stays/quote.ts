@@ -12,6 +12,7 @@ export interface Quote {
 	readonly currency: string;
 	readonly paysHere: boolean;
 	readonly directCheckout: boolean;
+	readonly bookingLink: boolean;
 }
 
 export function parseQuote(raw: unknown): Quote {
@@ -30,8 +31,13 @@ export function parseQuote(raw: unknown): Quote {
 		minimumNights: readNumber(raw, 'minimum_nights', 1),
 		currency: readString(raw, 'currency', 'USD'),
 		paysHere: readBoolean(raw, 'pays_here'),
-		directCheckout: readBoolean(raw, 'direct_checkout')
+		directCheckout: readBoolean(raw, 'direct_checkout'),
+		bookingLink: readBoolean(raw, 'booking_link')
 	};
+}
+
+export function onHostPage(quote: Quote | null): boolean {
+	return quote !== null && (quote.directCheckout || quote.bookingLink);
 }
 
 export function samePriceEachNight({ nightlyCents }: Quote): boolean {

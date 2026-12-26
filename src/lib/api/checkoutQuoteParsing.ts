@@ -14,6 +14,8 @@ export interface CheckoutQuote {
 	readonly currency: string;
 	readonly lines: readonly CheckoutLine[];
 	readonly totalCents: number;
+	readonly estimate?: boolean;
+	readonly pickDatesAgain?: boolean;
 }
 
 export interface CheckoutStay {
