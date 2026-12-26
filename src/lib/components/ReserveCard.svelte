@@ -11,6 +11,7 @@
 		type CheckoutQuoteFetcher,
 		type FailedCheckout
 	} from '#lib/api/checkoutQuote.ts';
+	import { formatRange } from '#lib/api/bookings.ts';
 	import { requireAccount } from '#lib/auth/authOverlay.svelte.ts';
 	import { idCheckPath } from '#lib/auth/hostGate.ts';
 	import { Button, Divider, Skeleton } from '#lib/brand/index.ts';
@@ -50,6 +51,7 @@
 	let attempt = $state(0);
 	let reserving = $state(false);
 	let opened = $state(false);
+	let pickDatesAgain = $state(false);
 	let reserveProblem = $state<FailedCheckout | null>(null);
 
 	const shown = $derived(view.phase === 'ready' ? shownCheckoutQuote(view.quote) : null);
@@ -128,6 +130,7 @@
 			}
 			if (tab && !tab.closed) tab.location.href = quote.bookingUrl;
 			else window.location.assign(quote.bookingUrl);
+			pickDatesAgain = quote.pickDatesAgain ?? false;
 			opened = true;
 		} catch (error) {
 			tab?.close();
@@ -203,6 +206,11 @@
 	{/if}
 
 	{#if opened && view.phase === 'ready'}
+		{#if pickDatesAgain && startsOn && endsOn}
+			<p class="opened" role="status">
+				Pick these dates on your host’s page: {formatRange(startsOn, endsOn)}.
+			</p>
+		{/if}
 		<p class="opened" role="status">If you paid, your host sends your confirmation by email.</p>
 		<Button
 			size="md"
@@ -227,6 +235,9 @@
 			{#if reserveProblem.body}<p class="note">{reserveProblem.body}</p>{/if}
 		</div>
 		{@render problemActions(reserveProblem, () => void reserve())}
+	{/if}
+	{#if view.phase === 'ready' && view.quote.estimate}
+		<p class="note">Your host’s page shows the final total, with any fees and taxes.</p>
 	{/if}
 	<p class="note">You pay on your host’s secure checkout, not on Better Guests.</p>
 </section>

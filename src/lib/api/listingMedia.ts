@@ -47,6 +47,8 @@ export interface ListingSetup {
 	readonly status: string;
 	readonly nightlyCents: number;
 	readonly minimumNights: number;
+	readonly bookingUrl: string;
+	readonly bookingUrlFillsDates: boolean;
 	readonly photos: readonly SetupPhoto[];
 }
 
@@ -88,6 +90,8 @@ function parseSetup(raw: unknown): ListingSetup {
 		status: readString(raw, 'status'),
 		nightlyCents: readNumber(raw, 'nightly_price_cents'),
 		minimumNights: readNumber(raw, 'minimum_nights', 1),
+		bookingUrl: readOptionalString(raw, 'booking_url') ?? '',
+		bookingUrlFillsDates: readBoolean(raw, 'booking_url_fills_dates'),
 		photos: readArray(raw, 'photos').map((photo) => ({
 			id: readString(photo, 'id'),
 			url: readOptionalString(photo, 'url') ?? '',
@@ -123,6 +127,12 @@ export async function setMinimumNights(id: string, nights: number): Promise<List
 			method: 'PUT',
 			body: { minimum_nights: nights }
 		})
+	);
+}
+
+export async function setBookingLink(id: string, url: string): Promise<ListingSetup> {
+	return parseSetup(
+		await api(`${listingPath(id)}/booking-link`, { method: 'PUT', body: { booking_url: url } })
 	);
 }
 

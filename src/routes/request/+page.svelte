@@ -28,7 +28,7 @@
 	import type { ErrorMessage } from '#lib/requests/types.ts';
 	import { useListingReturn } from '#lib/stays/listingReturn.ts';
 	import { discountRow } from '#lib/stays/guestDiscount.ts';
-	import { samePriceEachNight, tooShortFor, type Quote } from '#lib/stays/quote.ts';
+	import { onHostPage, samePriceEachNight, tooShortFor, type Quote } from '#lib/stays/quote.ts';
 	import type { BookedRange } from '#lib/stays/availability.ts';
 	import { basicsPath } from '#lib/trust/status.ts';
 	import { BOOKING_CANCELLED, REQUEST_CANCELLED, REQUEST_SENT } from '#lib/trips/notices.ts';
@@ -74,7 +74,7 @@
 	const onSendStep = $derived(page.state.requestStep === 'send');
 	const step = $derived(phase === 'error' ? undefined : onSendStep ? 'send' : 'review');
 
-	const onHostCheckout = $derived(quote?.directCheckout ?? false);
+	const onHostCheckout = $derived(onHostPage(quote));
 	const paysHere = $derived(quote?.paysHere ?? false);
 	const sendLabel = $derived(paysHere ? 'Hold my card and request' : 'Send request');
 	const evenNights = $derived(!quote || samePriceEachNight(quote));
