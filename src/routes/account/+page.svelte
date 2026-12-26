@@ -245,10 +245,22 @@
 					<p class="pledge-message">{PLEDGE_THANKS.message}</p>
 				</div>
 				<div class="pledge-actions">
-					<Button variant="ghost" size="sm" onclick={() => { reviewPledge('guest'); }}>
+					<Button
+						variant="ghost"
+						size="sm"
+						onclick={() => {
+							reviewPledge('guest');
+						}}
+					>
 						Guest pledge
 					</Button>
-					<Button variant="ghost" size="sm" onclick={() => { reviewPledge('host'); }}>
+					<Button
+						variant="ghost"
+						size="sm"
+						onclick={() => {
+							reviewPledge('host');
+						}}
+					>
 						Host pledge
 					</Button>
 				</div>
