@@ -14,7 +14,7 @@
 	import { watchKeyboardInset } from '#lib/ui/keyboardInset.ts';
 	import { LOCATION_SECTION, useListingReturn } from '#lib/stays/listingReturn.ts';
 	import { MAP_MAX_ZOOM, MAP_TRACKPAD_ZOOM_RATE, MAP_WHEEL_ZOOM_RATE } from '#lib/stays/mapZoom.ts';
-	import { APPLE_PALETTE } from '#lib/stays/mapPalette.ts';
+	import { MAP_PALETTE } from '#lib/stays/mapPalette.ts';
 	import { PIN_ICON } from '#lib/stays/mapPin.ts';
 	import '#lib/ui/map-pin.css';
 	import { MapTilt } from '#lib/stays/mapTilt.svelte.ts';
@@ -396,7 +396,7 @@
 			if (cancelled || !mapEl) return;
 			const options = {
 				camera: { lat: stay.lat, lon: stay.lon, zoom: HOME_ZOOM, bearing: 0, pitch: HOME_PITCH },
-				palette: APPLE_PALETTE,
+				palette: MAP_PALETTE,
 				credits: PLACES_CREDIT,
 				globe: false,
 				terrain: false,

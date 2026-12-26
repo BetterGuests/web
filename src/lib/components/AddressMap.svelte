@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import type { COETMap } from '@coet/map';
-	import { APPLE_PALETTE, reliefSource } from '#lib/stays/mapPalette.ts';
+	import { MAP_PALETTE, reliefSource } from '#lib/stays/mapPalette.ts';
 	import { PIN_ICON } from '#lib/stays/mapPin.ts';
 	import '#lib/ui/map-pin.css';
 
@@ -57,7 +57,7 @@
 				created = new lib.COETMap(container, {
 					...MAP_FEATURES,
 					camera: start ? { ...start, zoom: HOME_ZOOM } : OVERVIEW,
-					palette: APPLE_PALETTE,
+					palette: MAP_PALETTE,
 					sources: { ...lib.DEFAULT_SOURCES, relief: reliefSource() },
 					zoomRange: [2, 18],
 					onClick: (hit) => {

@@ -22,7 +22,6 @@
 	import FeedbackDialog from '#lib/components/FeedbackDialog.svelte';
 	import ListingShareTags from '#lib/components/ListingShareTags.svelte';
 	import GuideOverlay from '#lib/components/GuideOverlay.svelte';
-	import NavigationSkeleton from '#lib/components/skeletons/NavigationSkeleton.svelte';
 	import NotificationBanners from '#lib/components/NotificationBanners.svelte';
 	import NotificationCenter from '#lib/components/NotificationCenter.svelte';
 	import NotificationsOverlay from '#lib/components/NotificationsOverlay.svelte';
@@ -41,17 +40,19 @@
 	import { clearGuestDiscounts, loadGuestDiscounts } from '#lib/stays/guestDiscounts.svelte.ts';
 	import { submitPendingAge } from '#lib/content/ageConfirmation.ts';
 	import { pageTransition } from '#lib/ui/pageTransition.ts';
+	import { markAppStarted } from '#lib/ui/appStarted.ts';
 	import type { ShareableStay } from '#lib/stays/types.ts';
 
 	let { children, data }: { children: Snippet; data: LayoutData } = $props();
 
 	const sharedStay = $derived(
-		page.route.id === '/stays/[id]' ? (page.data.stay as ShareableStay | undefined) : undefined
+		page.route.id === '/stays/[id]' ? (page.data.stay as ShareableStay | null) : null
 	);
 
 	signInStartup.start();
 	onNavigate(pageTransition);
 	onMount(watchKeyboardViewport);
+	onMount(markAppStarted);
 
 	$effect.pre(() => {
 		setApiBaseUrl(data.apiBaseUrl);
@@ -102,7 +103,6 @@
 		<RouteGate>
 			{@render children()}
 		</RouteGate>
-		<NavigationSkeleton />
 		<BottomBar />
 		<NotificationCenter />
 		<NotificationBanners />

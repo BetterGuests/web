@@ -38,10 +38,16 @@
 	--bg-glass: rgba(255, 255, 255, 0.58);
 	--bg-glass-edge: rgba(255, 255, 255, 0.6);
 
-	--bg-shadow-rest: 0 1px 2px rgba(0, 0, 0, 0.06);
-	--bg-shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.06), 0 12px 32px -12px rgba(0, 0, 0, 0.18);
-	--bg-shadow-lift: 0 2px 6px rgba(0, 0, 0, 0.06), 0 12px 32px -12px rgba(0, 0, 0, 0.2);
-	--bg-shadow-floating: 0 1px 2px rgba(0, 0, 0, 0.06), 0 30px 80px -24px rgba(0, 0, 0, 0.32);
+	--bg-shadow-rest: 0 0 0 1px rgba(0, 0, 0, 0.07), 0 1px 3px rgba(0, 0, 0, 0.1);
+	--bg-shadow-raised:
+		0 0 0 1px rgba(0, 0, 0, 0.06), 0 2px 6px rgba(0, 0, 0, 0.08),
+		0 16px 36px -12px rgba(0, 0, 0, 0.28);
+	--bg-shadow-lift:
+		0 0 0 1px rgba(0, 0, 0, 0.07), 0 4px 10px rgba(0, 0, 0, 0.1),
+		0 20px 44px -12px rgba(0, 0, 0, 0.34);
+	--bg-shadow-floating:
+		0 0 0 1px rgba(0, 0, 0, 0.06), 0 2px 6px rgba(0, 0, 0, 0.08),
+		0 30px 80px -24px rgba(0, 0, 0, 0.36);
 	--bg-shadow-up: 0 -4px 16px -4px rgba(0, 0, 0, 0.1);
 
 	--bg-serif: 'Newsreader', Georgia, serif;

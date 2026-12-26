@@ -41,3 +41,8 @@ void test('verified badge text meets WCAG AA', () => {
 	assert.ok(contrast(ink, tokens['--bg-card'] ?? '') >= 4.5, 'inline badge text on card');
 	assert.ok(contrast(tokens['--bg-trust'] ?? '', background) >= 3, 'stamp on badge');
 });
+
+void test('the site is always light', () => {
+	assert.match(css, /color-scheme: light;/);
+	assert.doesNotMatch(css, /prefers-color-scheme|data-theme/);
+});

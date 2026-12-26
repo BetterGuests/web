@@ -1730,6 +1730,7 @@
 		-webkit-font-smoothing: antialiased;
 	}
 	.page {
+		--map-sky: #eaf3fa;
 		position: relative;
 		height: 100dvh;
 		overflow: hidden;
@@ -1758,7 +1759,7 @@
 	.map-skeleton {
 		position: absolute;
 		inset: 0;
-		background: var(--bg-sunken);
+		background: var(--map-sky);
 	}
 	.controls {
 		position: absolute;
@@ -2804,7 +2805,7 @@
 				calc(var(--bg-page-x) + var(--tray-width) + var(--split-gap));
 			border-radius: var(--bg-radius-card);
 			corner-shape: var(--bg-corner);
-			background: var(--bg-sunken);
+			background: var(--map-sky);
 			overflow: hidden;
 		}
 		.page .tray,

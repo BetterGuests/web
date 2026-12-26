@@ -2,7 +2,7 @@
 	import { onMount, untrack } from 'svelte';
 	import type { COETMap } from '@coet/map';
 	import { attachGlobeGlow } from '#lib/stays/globeGlow.ts';
-	import { APPLE_PALETTE, reliefSource } from '#lib/stays/mapPalette.ts';
+	import { MAP_PALETTE, reliefSource } from '#lib/stays/mapPalette.ts';
 	import {
 		MAP_MAX_ZOOM,
 		MAP_MIN_ZOOM,
@@ -64,7 +64,7 @@
 				if (disposed) return;
 				const options = untrack(() => ({
 					camera,
-					palette: APPLE_PALETTE,
+					palette: MAP_PALETTE,
 					sources: { ...lib.DEFAULT_SOURCES, relief: reliefSource() },
 					globe,
 					buildings,
