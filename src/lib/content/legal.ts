@@ -14,7 +14,7 @@ const PICKS_UPDATED = 'November 29, 2026';
 const BOOKING_PAYMENT_UPDATED = 'December 23, 2026';
 const HEALTH_DATA_UPDATED = 'November 30, 2026';
 const BIOMETRIC_POLICY_UPDATED = 'December 3, 2026';
-const AI_ASSISTANT_UPDATED = 'December 7, 2026';
+const AI_ASSISTANT_UPDATED = 'December 26, 2026';
 
 export const pages: Readonly<Record<string, LegalPage>> = {
 	privacy: {
@@ -70,7 +70,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				list: [
 					'To run bookings and hosting.',
 					'To verify guests and hosts so every stay is trusted.',
-					'To check listings with software. An AI provider screens each listing photo and turns down photos that are explicit, violent or hateful, show personal documents or contact details, or are not of the home. Our own software reads hosting documents for the name, address and date, and can approve a utility bill that clearly matches. Software never rejects a hosting document; a person does. If you think a decision about a photo or document is wrong, email us and a person will review it.',
+					'To check listings with software. Our own software reads any text in listing photos and photos sent in messages, and can turn down a photo that shows contact or payment details. It also reads hosting documents for the name, address and date, and can approve a utility bill that clearly matches. Software never rejects a hosting document; a person does. If you think a decision about a photo or document is wrong, email us and a person will review it.',
 					'To keep the service safe, prevent fraud and enforce our terms.',
 					'To send service messages about your trips and account.',
 					'To see how the site is used and make it faster.',
@@ -80,7 +80,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 			{
 				heading: 'Who we share it with',
 				body: [
-					'We share only what is needed with hosts, our billing provider (Stripe), the AI provider that screens listing photos and reads what you type in search, our sign in provider (Clerk), our hosting and email providers, the company that runs an AI assistant you connect, our analytics providers (PostHog, and Google if you accept cookies), our live chat provider (tawk.to) if you start a chat, and authorities when the law requires it. We do not sell your personal information.'
+					'We share only what is needed with hosts, our billing provider (Stripe), our sign in provider (Clerk), our hosting and email providers, the company that runs an AI assistant you connect, our analytics providers (PostHog, and Google if you accept cookies), our live chat provider (tawk.to) if you start a chat, and authorities when the law requires it. We do not sell your personal information.'
 				]
 			},
 			{
