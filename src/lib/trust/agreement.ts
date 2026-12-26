@@ -1,4 +1,4 @@
-export const AGREEMENT_VERSION = 'guest-agreement-2026-11-30';
+export const AGREEMENT_VERSION = 'guest-agreement-2026-12-23';
 
 export interface AgreementSection {
 	readonly heading: string;
@@ -15,6 +15,14 @@ export const AGREEMENT_SECTIONS: readonly AgreementSection[] = [
 	{
 		heading: 'House rules',
 		body: 'You will follow the listing’s house rules and the law, including rules on noise, parties, smoking and pets.'
+	},
+	{
+		heading: 'No refunds',
+		body: 'You get your discount up front, and confirmed bookings are non-refundable. This does not apply if the host cancels, you cannot get in or the place is not as described, and it does not limit any refund the law entitles you to.'
+	},
+	{
+		heading: 'Good behavior pledge',
+		body: 'You pledge to treat the home and the host with respect. You will not use a review, a late night message or a threat of either to pressure the host for a refund.'
 	},
 	{
 		heading: 'Damage and extra cleaning',

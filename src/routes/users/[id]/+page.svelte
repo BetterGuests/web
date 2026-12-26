@@ -39,6 +39,7 @@
 
 	let publicTab = $state('listings');
 	let copied = $state(false);
+
 	let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 	const filters = $state({ ...DEFAULT_FILTERS });
 	let filtersOpen = $state(false);
@@ -354,13 +355,12 @@
 		display: flex;
 		align-items: center;
 		gap: 16px;
+		margin: 0;
 	}
 	.ring {
 		display: flex;
 		flex: 0 0 auto;
-		padding: 4px;
 		border-radius: var(--bg-radius-pill);
-		background: var(--bg-ground);
 	}
 	.who {
 		display: flex;
@@ -513,7 +513,6 @@
 	@media (max-width: 640px) {
 		.id {
 			gap: 12px;
-			margin-left: -4px;
 		}
 		.face {
 			width: 80px;

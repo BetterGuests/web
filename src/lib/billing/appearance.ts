@@ -11,10 +11,6 @@ function channelsOf(hex: string): number[] {
 	return [value >> 16, (value >> 8) & 255, value & 255];
 }
 
-function matchesDark(hex: string): boolean {
-	return channelsOf(hex).reduce((sum, channel) => sum + channel, 0) < 3 * 128;
-}
-
 export function brandAppearance(): Appearance {
 	const ink = token('--bg-ink');
 	const inkMuted = token('--bg-ink-2');
@@ -26,7 +22,7 @@ export function brandAppearance(): Appearance {
 	const line = `1px solid rgba(${channelsOf(ink).join(', ')}, 0.24)`;
 
 	return {
-		theme: matchesDark(card) ? 'night' : 'flat',
+		theme: 'flat',
 		variables: {
 			fontFamily: 'Geist, system-ui, sans-serif',
 			fontSizeBase: '16px',

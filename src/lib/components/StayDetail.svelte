@@ -950,7 +950,7 @@
 								{#if quote?.paysHere}
 									Stripe holds your card. You are charged only if the host accepts.
 								{:else if quote}
-									You pay the host after they confirm.
+									You pay the host after they confirm. No refunds.
 								{:else}
 									You pay only if the host accepts.
 								{/if}
@@ -1598,7 +1598,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 24px;
-		padding: 24px;
+		padding: var(--bg-card-pad);
 		border-radius: var(--bg-radius-card);
 		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
@@ -1693,7 +1693,7 @@
 		gap: 18px;
 		box-sizing: border-box;
 		min-width: 0;
-		padding: 24px;
+		padding: var(--bg-card-pad);
 		border-radius: var(--bg-radius-card);
 		corner-shape: var(--bg-corner);
 		background: var(--bg-card);

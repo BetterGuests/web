@@ -33,9 +33,7 @@
 	.ring {
 		display: flex;
 		flex: 0 0 auto;
-		padding: 4px;
 		border-radius: var(--bg-radius-pill);
-		background: var(--bg-ground);
 	}
 	.face {
 		display: block;
@@ -64,7 +62,6 @@
 	@media (max-width: 640px) {
 		.id {
 			gap: 12px;
-			margin-left: -4px;
 		}
 		.face {
 			width: 80px;

@@ -86,7 +86,7 @@
 		border-radius: 50%;
 		background: var(--dots-surface, var(--bg-glass));
 		backdrop-filter: blur(18px) saturate(1.4);
-		color: var(--dots-ink, #1f1b16);
+		color: var(--dots-ink, #222222);
 		cursor: pointer;
 	}
 	.menu {

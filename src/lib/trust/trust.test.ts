@@ -45,6 +45,6 @@ void test('the basics page keeps where the guest was going', () => {
 });
 
 void test('the agreement version matches the server', () => {
-	assert.equal(AGREEMENT_VERSION, 'guest-agreement-2026-11-30');
+	assert.equal(AGREEMENT_VERSION, 'guest-agreement-2026-12-23');
 	assert.ok(AGREEMENT_SECTIONS.length > 0);
 });

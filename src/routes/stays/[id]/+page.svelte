@@ -100,8 +100,8 @@
 			padding: 0;
 			border: 1px solid rgba(255, 255, 255, 0.14);
 			border-radius: var(--bg-radius-pill);
-			background: rgba(31, 27, 22, 0.42);
-			color: #faf8f3;
+			background: rgba(34, 34, 34, 0.42);
+			color: #ffffff;
 			cursor: pointer;
 		}
 		.back:focus-visible {

@@ -4,23 +4,23 @@
 	--bg-ground: #ffffff;
 	--bg-card: #ffffff;
 	--bg-sheet: #ffffff;
-	--bg-bubble-received: #f2ede4;
+	--bg-bubble-received: #f7f7f7;
 	--bg-bubble-sent: #0071e3;
 	--bg-bubble-sent-ink: #ffffff;
-	--bg-sunken: #f2ede4;
+	--bg-sunken: #f7f7f7;
 	--bg-sheet-card: #ffffff;
-	--bg-sheet-well: #f2ede4;
-	--bg-ink: #1f1b16;
-	--bg-ink-2: #5e574d;
-	--bg-ink-3: #736b5f;
-	--bg-hairline: rgba(31, 27, 22, 0.1);
-	--bg-primary: #1f1b16;
-	--bg-primary-hover: #3a332b;
-	--bg-on-primary: #faf8f3;
-	--bg-secondary-border: rgba(31, 27, 22, 0.14);
-	--bg-secondary-border-hover: rgba(31, 27, 22, 0.4);
-	--bg-sand: #eadfcb;
-	--bg-sand-ink: #6b5634;
+	--bg-sheet-well: #f7f7f7;
+	--bg-ink: #222222;
+	--bg-ink-2: #484848;
+	--bg-ink-3: #6a6a6a;
+	--bg-hairline: #ebebeb;
+	--bg-primary: #222222;
+	--bg-primary-hover: #000000;
+	--bg-on-primary: #ffffff;
+	--bg-secondary-border: #dddddd;
+	--bg-secondary-border-hover: #222222;
+	--bg-sand: #f7f7f7;
+	--bg-sand-ink: #484848;
 	--bg-accent: #ea580c;
 	--bg-favorite: #e11d48;
 	--bg-accent-hover: #d2510d;
@@ -32,23 +32,23 @@
 	--bg-trust-ink: #005bb8;
 	--bg-trust-bg: #e6f0fc;
 	--bg-error: #9b3f2a;
-	--bg-clear: #d9d1c4;
-	--bg-clear-hover: #c9c0b2;
-	--bg-focus: #1f1b16;
+	--bg-clear: #dddddd;
+	--bg-clear-hover: #c1c1c1;
+	--bg-focus: #222222;
 	--bg-glass: rgba(255, 255, 255, 0.58);
 	--bg-glass-edge: rgba(255, 255, 255, 0.6);
 
-	--bg-shadow-rest: 0 0 0 1px rgba(31, 27, 22, 0.07), 0 1px 3px rgba(31, 27, 22, 0.1);
+	--bg-shadow-rest: 0 0 0 1px rgba(0, 0, 0, 0.07), 0 1px 3px rgba(0, 0, 0, 0.1);
 	--bg-shadow-raised:
-		0 0 0 1px rgba(31, 27, 22, 0.06), 0 2px 6px rgba(31, 27, 22, 0.08),
-		0 16px 36px -12px rgba(31, 27, 22, 0.28);
+		0 0 0 1px rgba(0, 0, 0, 0.06), 0 2px 6px rgba(0, 0, 0, 0.08),
+		0 16px 36px -12px rgba(0, 0, 0, 0.28);
 	--bg-shadow-lift:
-		0 0 0 1px rgba(31, 27, 22, 0.07), 0 4px 10px rgba(31, 27, 22, 0.1),
-		0 20px 44px -12px rgba(31, 27, 22, 0.34);
+		0 0 0 1px rgba(0, 0, 0, 0.07), 0 4px 10px rgba(0, 0, 0, 0.1),
+		0 20px 44px -12px rgba(0, 0, 0, 0.34);
 	--bg-shadow-floating:
-		0 0 0 1px rgba(31, 27, 22, 0.06), 0 2px 6px rgba(31, 27, 22, 0.08),
-		0 30px 80px -24px rgba(31, 27, 22, 0.36);
-	--bg-shadow-up: 0 -4px 16px -4px rgba(31, 27, 22, 0.1);
+		0 0 0 1px rgba(0, 0, 0, 0.06), 0 2px 6px rgba(0, 0, 0, 0.08),
+		0 30px 80px -24px rgba(0, 0, 0, 0.36);
+	--bg-shadow-up: 0 -4px 16px -4px rgba(0, 0, 0, 0.1);
 
 	--bg-serif: 'Newsreader', Georgia, serif;
 	--bg-sans: 'Geist', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;

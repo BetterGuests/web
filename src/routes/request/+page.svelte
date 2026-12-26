@@ -390,7 +390,8 @@
 								{#if paysHere}
 									Next, Stripe holds your card. You are charged only if the host accepts.
 								{:else if quote}
-									The host confirms your request, then you pay the host directly.
+									The host confirms your request, then you pay the host directly. Confirmed bookings
+									are non-refundable.
 								{:else}
 									You pay only if the host accepts.
 								{/if}

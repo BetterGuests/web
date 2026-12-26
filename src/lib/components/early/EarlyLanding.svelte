@@ -9,7 +9,14 @@
 	import ShareActions from '#lib/components/early/ShareActions.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
-	import { FAQ, IMPORT_PROVIDERS, PILLARS, STEPS } from '#lib/content/hostLanding.ts';
+	import {
+		FAQ,
+		GUEST_REASONS,
+		HOST_REASONS,
+		IMPORT_PROVIDERS,
+		PILLARS,
+		STEPS
+	} from '#lib/content/hostLanding.ts';
 
 	interface Props {
 		signedIn: boolean;
@@ -51,11 +58,29 @@
 		trailProgress === null || trailProgress >= (index + 0.3) / STEPS.length;
 
 	const sectionLinks = [
-		{ label: 'Why Better Guests', href: '#why' },
+		{ label: 'Why Better-Guests', href: '#why' },
 		{ label: 'How it works', href: '#how' },
 		{ label: 'Questions', href: '#faq' }
 	];
 </script>
+
+{#snippet reasonList(reasons: typeof HOST_REASONS)}
+	<ul class="reasons">
+		{#each reasons as reason (reason.title)}
+			<li>
+				<svg class="reason-icon" viewBox="0 0 48 48" aria-hidden="true">
+					{#each reason.icon as d (d)}
+						<path {d} />
+					{/each}
+				</svg>
+				<div class="reason-copy">
+					<h3>{reason.title}</h3>
+					<p>{reason.text}</p>
+				</div>
+			</li>
+		{/each}
+	</ul>
+{/snippet}
 
 <SiteBarSlot gate={{ links: sectionLinks, signedIn, onstart, onsignout }} />
 
@@ -76,6 +101,9 @@
 					preload="metadata"
 				></video>
 			</div>
+			<div class="hero-otter">
+				<OtterMotion motion="wave" size="100%" />
+			</div>
 			<div class="hero-copy">
 				{#if signedIn}
 					<h1>You’re on the list</h1>
@@ -89,19 +117,16 @@
 				{:else}
 					<p class="badge"><span>New</span>Early access is open</p>
 					<h1>For good hosts, and better guests</h1>
-					<p class="hero-lead">Guests earn a score. Hosts give better guests better prices.</p>
+					<p class="hero-lead">
+						Guests get a discount up front in exchange for no refunds. Hosts get extra bookings from
+						better guests.
+					</p>
 					<div class="actions">
 						<Button variant="leather" size="lg" onclick={onstart}>Create your account</Button>
 					</div>
 				{/if}
 			</div>
 		</header>
-
-		<section class="intro" aria-labelledby="intro-title">
-			<h2 id="intro-title">
-				Know who is booking before you say yes. Reward the guests who treat your place well.
-			</h2>
-		</section>
 
 		<section id="why" class="pillars" aria-label="What you control">
 			<ul class="pillar-row">
@@ -113,6 +138,22 @@
 					</li>
 				{/each}
 			</ul>
+		</section>
+
+		<section class="intro" aria-labelledby="intro-title">
+			<h2 id="intro-title">
+				Get direct bookings. Keep your house rules. No refund policy. Hosts and better guests only.
+			</h2>
+		</section>
+
+		<section class="block narrow" aria-labelledby="reasons-title">
+			<h2 id="reasons-title">Why host on Better-Guests?</h2>
+			{@render reasonList(HOST_REASONS)}
+		</section>
+
+		<section class="block narrow" aria-labelledby="guest-reasons-title">
+			<h2 id="guest-reasons-title">Why book on Better-Guests?</h2>
+			{@render reasonList(GUEST_REASONS)}
 		</section>
 
 		<EarlyBento />
@@ -168,8 +209,8 @@
 
 		<section class="stand" aria-labelledby="stand-title">
 			<div class="stand-copy">
-				<h2 id="stand-title">Reward good guests.</h2>
-				<p>Give them a better price.</p>
+				<h2 id="stand-title">Stop living in fear of bad reviews over nothing.</h2>
+				<p>Reward good guests up front and breathe easy during their stay.</p>
 				{#if !signedIn}
 					<Button variant="leather" size="lg" onclick={onstart}>Create your account</Button>
 				{/if}
@@ -295,7 +336,7 @@
 		padding: 40px 24px;
 		border-radius: 24px;
 		background:
-			linear-gradient(180deg, rgba(31, 27, 22, 0.35), rgba(31, 27, 22, 0.55)),
+			linear-gradient(180deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.55)),
 			url('/photos/hero.jpg') center / cover;
 		overflow: hidden;
 	}
@@ -313,11 +354,25 @@
 		content: '';
 		position: absolute;
 		inset: 0;
-		background: linear-gradient(180deg, rgba(31, 27, 22, 0.35), rgba(31, 27, 22, 0.65));
+		background: linear-gradient(180deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.65));
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.hero-video {
 			display: none;
+		}
+	}
+	.hero-otter {
+		position: absolute;
+		top: 4px;
+		left: 4px;
+		z-index: 1;
+		width: clamp(72px, 17vw, 200px);
+		pointer-events: none;
+	}
+	@media (min-width: 721px) {
+		.hero-otter {
+			top: 8px;
+			left: 12px;
 		}
 	}
 	.hero-copy {
@@ -433,6 +488,42 @@
 		width: 100%;
 		max-width: 800px;
 		margin-inline: auto;
+	}
+	#reasons-title,
+	#guest-reasons-title {
+		text-align: center;
+	}
+	.reasons {
+		padding-inline: 24px;
+		border-radius: var(--bg-radius-card);
+		corner-shape: var(--bg-corner);
+		background: var(--bg-card);
+		box-shadow: var(--bg-shadow-raised);
+	}
+	.reasons li {
+		display: flex;
+		align-items: flex-start;
+		gap: 16px;
+		padding-block: 20px;
+	}
+	.reason-icon {
+		flex: none;
+		width: 32px;
+		height: 32px;
+		fill: none;
+		stroke: var(--bg-accent);
+		stroke-width: 3;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.reason-copy {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		min-width: 0;
+	}
+	.reasons li + li {
+		border-top: 1px solid var(--bg-hairline);
 	}
 	.block-head {
 		display: flex;

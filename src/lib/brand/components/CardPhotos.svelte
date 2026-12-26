@@ -251,7 +251,7 @@
 		background: var(--bg-glass);
 		backdrop-filter: blur(18px) saturate(1.4);
 		box-shadow: inset 0 0 0 1px var(--bg-glass-edge);
-		color: #1f1b16;
+		color: #222222;
 		cursor: pointer;
 		translate: 0 -50%;
 		opacity: 0;

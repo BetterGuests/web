@@ -365,7 +365,7 @@
 	}
 	.avatar-edit {
 		position: absolute;
-		inset: 4px;
+		inset: 0;
 		display: grid;
 		place-items: center;
 		padding: 0;
@@ -412,13 +412,12 @@
 		display: flex;
 		align-items: center;
 		gap: 16px;
+		margin: 0;
 	}
 	.ring {
 		display: flex;
 		flex: 0 0 auto;
-		padding: 4px;
 		border-radius: var(--bg-radius-pill);
-		background: var(--bg-ground);
 	}
 	.who {
 		display: flex;
@@ -659,7 +658,6 @@
 	@media (max-width: 640px) {
 		.id {
 			gap: 12px;
-			margin-left: -4px;
 		}
 		.ring :global(.bg-avatar) {
 			width: 80px;

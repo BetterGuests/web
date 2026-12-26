@@ -6,7 +6,7 @@
 <section class="features" aria-labelledby="region-title">
 	<div class="region-head">
 		<OtterMotion motion="uncleSam" label="Otter in an Uncle Sam hat" size="180px" />
-		<h2 id="region-title">Starting in the United States</h2>
+		<h2 id="region-title">Join the Better-Guests club and get booking discounts today!</h2>
 	</div>
 	<div class="sphere"><ListingGlobe /></div>
 </section>

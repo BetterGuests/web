@@ -33,7 +33,7 @@ const TIER_NAMES: Record<GuestTier, string> = {
 	top: 'Top guest'
 };
 
-export const DISCOUNT_FALLBACK_MAX = 20;
+export const DISCOUNT_FALLBACK_MAX = 100;
 
 const WHOLE_NUMBER = /^\d+$/;
 

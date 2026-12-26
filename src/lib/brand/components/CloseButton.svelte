@@ -68,14 +68,14 @@
 	}
 	.onDark {
 		background: rgba(255, 255, 255, 0.16);
-		color: #faf8f3;
+		color: #ffffff;
 	}
 	.bg-close:focus-visible {
 		outline: 2px solid var(--bg-focus);
 		outline-offset: 2px;
 	}
 	.onDark:focus-visible {
-		outline-color: #faf8f3;
+		outline-color: #ffffff;
 	}
 	@media (hover: hover) {
 		.solid:hover {

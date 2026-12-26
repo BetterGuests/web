@@ -282,7 +282,7 @@
 		border-radius: 50%;
 		background: var(--bg-glass);
 		backdrop-filter: blur(18px) saturate(1.4);
-		color: #1f1b16;
+		color: #222222;
 		cursor: pointer;
 	}
 	.remove:focus-visible {

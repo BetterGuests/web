@@ -109,13 +109,13 @@
 		{#if forcedPrivate}
 			<p class="locked">
 				<strong>Private check-in details.</strong>
-				Guests can read this from 48 hours before check-in, once free cancellation has ended, until checkout.
+				Guests can read this from 48 hours before check-in until checkout.
 			</p>
 		{:else}
 			<Toggle
 				label="Private check-in details"
 				sub={draft.private
-					? 'Guests can read it from 48 hours before check-in, once free cancellation has ended, until checkout.'
+					? 'Guests can read it from 48 hours before check-in until checkout.'
 					: 'Turn on for key locations or codes.'}
 				checked={draft.private}
 				onchange={markPrivate}

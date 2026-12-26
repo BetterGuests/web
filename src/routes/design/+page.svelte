@@ -105,14 +105,14 @@
 	}
 
 	const colors = [
-		['ground', 'Ivory', 'Ground'],
-		['card', 'Paper', 'Cards, sheets'],
-		['sunken', 'Linen', 'Sunken, inputs'],
-		['ink', 'Espresso', 'Ink, primary action'],
+		['ground', 'White', 'Ground'],
+		['card', 'Card', 'Cards, sheets'],
+		['sunken', 'Grey 50', 'Sunken, inputs'],
+		['ink', 'Ink', 'Ink, primary action'],
 		['ink-2', 'Ink 2', 'Body secondary'],
 		['ink-3', 'Ink 3', 'Captions'],
-		['sand', 'Sand', 'Accent fill, counts'],
-		['sand-ink', 'Sand ink', 'Text on sand'],
+		['sand', 'Neutral', 'Accent fill, counts'],
+		['sand-ink', 'Neutral ink', 'Text on neutral'],
 		['accent', 'Orange 600', 'Large italics, marks, fills'],
 		['verified', 'Green 500', 'Savings and success only'],
 		['error', 'Rust', 'Errors, declines']
@@ -271,8 +271,8 @@
 		<div class="section-head">
 			<h2 id="color-h" class="serif">Color</h2>
 			<p class="meta">
-				Warm paper, espresso ink, two accents. Orange speaks; blue marks verified IDs and alerts,
-				green means savings.
+				White, neutral greys, two accents. Orange speaks; blue marks verified IDs and alerts, green
+				means savings.
 			</p>
 		</div>
 		<ul class="swatches">
