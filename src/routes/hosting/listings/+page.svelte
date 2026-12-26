@@ -8,7 +8,7 @@
 	import { listHostListings } from '#lib/api/hosting.ts';
 	import { publishListing } from '#lib/api/listings.ts';
 	import { Button } from '#lib/brand/index.ts';
-	import CreateCard from '#lib/components/CreateCard.svelte';
+	import AddPlaceCard from '#lib/components/AddPlaceCard.svelte';
 	import ListingRemoval from '#lib/components/ListingRemoval.svelte';
 	import PageShell from '#lib/components/PageShell.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
@@ -156,7 +156,7 @@
 						</li>
 					{/each}
 					<li class="bg-stay-item">
-						<CreateCard label="Create listing" href={resolve('/hosting/new')} />
+						<AddPlaceCard />
 					</li>
 				</ul>
 			{/snippet}

@@ -17,16 +17,7 @@ export const PMS_PROVIDERS: readonly PmsProvider[] = [
 		id: 'hostaway',
 		name: 'Hostaway',
 		art: '/icons/app-hostaway.png',
-		fill: '#ff7f3f',
-		connection: {
-			accountLabel: 'Account ID',
-			secretLabel: 'API key',
-			steps: [
-				'In Hostaway, open Settings, then Hostaway API.',
-				'Choose Create and pick Hostaway Public API as the partner.',
-				'Copy the account ID and API key. The key is shown once.'
-			]
-		}
+		fill: '#ff7f3f'
 	},
 	{
 		id: 'guesty',
@@ -38,11 +29,7 @@ export const PMS_PROVIDERS: readonly PmsProvider[] = [
 		id: 'lodgify',
 		name: 'Lodgify',
 		art: '/icons/app-lodgify.png',
-		fill: '#ffffff',
-		connection: {
-			secretLabel: 'API key',
-			steps: ['In Lodgify, open Settings, then Public API.', 'Copy your API key.']
-		}
+		fill: '#ffffff'
 	},
 	{
 		id: 'hospitable',
@@ -54,18 +41,11 @@ export const PMS_PROVIDERS: readonly PmsProvider[] = [
 			kept: true,
 			steps: [
 				'In Hospitable, open Settings, then Integrations, then API access.',
-				'On the Access tokens tab, choose Add new.',
-				'Name it Better Guests, give it Read access and create it.',
-				'Copy the token. Hospitable shows it once.'
+				'Choose Add new.',
+				'Name it Better Guests and leave Read and Write ticked, so guests can open your checkout page.',
+				'Select the copy button to copy the token.'
 			]
 		}
-	},
-	{
-		id: 'ownerrez',
-		name: 'OwnerRez',
-		art: '/icons/app-ownerrez.png',
-		fill: '#58ad58',
-		signIn: true
 	}
 ];
 

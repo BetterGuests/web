@@ -11,7 +11,6 @@
 	import { getVerificationStatus } from '#lib/api/verificationStatus.ts';
 	import { BrandLoader, Button, Checkbox, TextField } from '#lib/brand/index.ts';
 	import Modal from '#lib/components/Modal.svelte';
-	import PmsAgentPrompt from '#lib/components/PmsAgentPrompt.svelte';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import { CONTACT_SUPPORT } from '#lib/content/contacts.ts';
 	import { guideFor } from '#lib/content/pmsGuides.ts';
@@ -43,7 +42,7 @@
 		open: boolean;
 		start?: PmsProvider | null;
 		pass?: string;
-		onimported?: (() => void) | undefined;
+		onimported?: ((imported: readonly PmsOutcome[], allDone: boolean) => void) | undefined;
 	}
 
 	let { open = $bindable(false), start = null, pass = '', onimported }: Props = $props();
@@ -65,6 +64,8 @@
 		bathrooms: { label: 'Bathrooms', options: upTo(30, 0.5) }
 	};
 
+	const SYSTEM_SWITCHED_OFF = 'that property system is not supported';
+
 	const ctx = useClerkContext();
 
 	let step = $state<Step>('pick');
@@ -77,11 +78,13 @@
 	let answers = $state<Record<string, PmsAnswers>>({});
 	let outcomes = $state<PmsOutcome[]>([]);
 	let busy = $state(false);
+	let usingSaved = $state(false);
 	let progress = $state('');
 	let message = $state('');
 
 	const title = $derived.by(() => {
 		if (idGate !== 'passed') return 'Have a property system?';
+		if (usingSaved) return 'Choose your places';
 		if (step === 'connect') return `Connect ${provider?.name ?? ''}`;
 		if (step === 'choose') return 'Choose your places';
 		if (step === 'done') return 'Your places';
@@ -112,19 +115,34 @@
 		}
 	}
 
+	const hasSavedKey = (system: PmsProvider) =>
+		Boolean(system.connection?.kept) && pmsSignIns.saved.includes(system.id);
+
 	async function begin() {
+		const signInsLoaded = loadPmsSignIns();
 		await checkId();
 		if (idGate !== 'passed' || !start || busy) return;
 		pick(start);
-		if (!pass) return;
-		secret = pass;
+		if (pass) {
+			secret = pass;
+			await search();
+			return;
+		}
+		usingSaved = Boolean(start.connection?.kept);
+		await signInsLoaded;
+		await searchWithSavedKey();
+	}
+
+	async function searchWithSavedKey() {
+		usingSaved = open && step === 'connect' && provider !== null && hasSavedKey(provider);
+		if (!usingSaved) return;
 		await search();
+		usingSaved = false;
 	}
 
 	$effect(() => {
 		if (!open) return;
 		untrack(() => {
-			void loadPmsSignIns();
 			void begin();
 		});
 	});
@@ -203,7 +221,11 @@
 			return;
 		}
 		const { status, message: reason } = failureOf(error);
-		if (status === 404) message = 'Importing isn’t switched on yet. Check back soon.';
+		if (usingSaved && status === 400)
+			message = `Paste your ${provider?.name ?? ''} key to find your places.`;
+		else if (status === 400 && reason === SYSTEM_SWITCHED_OFF)
+			message = `${provider?.name ?? 'That system'} imports are off right now. We haven’t checked your token. Try again soon.`;
+		else if (status === 404) message = 'Importing isn’t switched on yet. Check back soon.';
 		else if (status === 429)
 			message = 'You’ve tried a few times. Wait a few minutes, then check again.';
 		else
@@ -217,6 +239,7 @@
 		if (busy || !provider) return;
 		const needsAccount = Boolean(provider.connection?.accountLabel);
 		message = '';
+		if (!secret.trim() && hasSavedKey(provider)) return searchWithSavedKey();
 		if (!secret.trim() || (needsAccount && !account.trim())) {
 			message = 'Fill in every field to connect.';
 			return;
@@ -293,7 +316,9 @@
 		} finally {
 			busy = false;
 			progress = '';
-			if (imported.length > 0) onimported?.();
+			const allDone =
+				chosen.length === 0 && outcomes.every((outcome) => outcome.state === 'imported');
+			if (imported.length > 0) onimported?.(imported, allDone);
 		}
 	}
 </script>
@@ -327,6 +352,7 @@
 							class="system"
 							onclick={() => {
 								pick(choice);
+								void searchWithSavedKey();
 							}}
 						>
 							<img src={choice.art} alt="" width="40" height="40" style:background={choice.fill} />
@@ -341,6 +367,10 @@
 			<p class="hint">
 				<a href="mailto:{CONTACT_SUPPORT}?subject=My%20property%20system">Request another system</a>
 			</p>
+		{:else if step === 'connect' && usingSaved}
+			<div class="loading">
+				<BrandLoader message="Finding your places in {provider?.name ?? ''}" />
+			</div>
 		{:else if step === 'connect' && provider?.connection}
 			<ol class="how">
 				{#each provider.connection.steps as instruction (instruction)}
@@ -393,7 +423,6 @@
 					>
 				</p>
 			{/if}
-			<PmsAgentPrompt {provider} />
 		{:else if step === 'connect' && provider && canConnect(provider, pmsSignIns.ready)}
 			<p class="lede">
 				Sign in on {provider.name} to let Better Guests read your places.
@@ -412,10 +441,10 @@
 					>
 				</p>
 			{/if}
-			<PmsAgentPrompt {provider} />
 		{:else if step === 'connect' && provider}
 			<p class="lede">
-				{provider.name} has not approved Better Guests yet.
+				Guests pay on your system’s own checkout page. {provider.name} does not share that page with us
+				yet, so you cannot connect it.
 			</p>
 			<Button
 				variant="dark"
@@ -552,7 +581,13 @@
 					</li>
 				{/each}
 			</ul>
-			<Button variant="dark" fullWidth onclick={close}>Close</Button>
+			{#if imported.length > 0}
+				<Button variant="dark" fullWidth href={resolve('/onboarding/photos')} onclick={close}>
+					Check photos
+				</Button>
+			{:else}
+				<Button variant="dark" fullWidth onclick={close}>Close</Button>
+			{/if}
 		{/if}
 	</div>
 </Modal>

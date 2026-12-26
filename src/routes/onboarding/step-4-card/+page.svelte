@@ -2,8 +2,9 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { failureOf } from '#lib/api/api.ts';
-	import { getHostBilling, type HostBilling } from '#lib/api/hostBilling.ts';
+	import { getHostBilling, isPmsConnected, type HostBilling } from '#lib/api/hostBilling.ts';
 	import { listHostListings } from '#lib/api/hosting.ts';
 	import { publishListing } from '#lib/api/listings.ts';
 	import { listPhotoCopies } from '#lib/api/pms.ts';
@@ -18,7 +19,7 @@
 
 	const UNAUTHORIZED = 401;
 	const JOIN_PATH = '/onboarding/step-1-join';
-	const DONE_PATH = '/hosting/listings';
+	const CONNECT_PATH = '/onboarding/step-2-import';
 
 	let loading = $state(true);
 	let failed = $state(false);
@@ -26,12 +27,20 @@
 	let changing = $state(false);
 	let celebrating = $state(false);
 	let finishing = $state(false);
+	const donePath = $derived(
+		page.url.searchParams.get('then') === 'listing' ? '/hosting/new' : '/hosting/listings'
+	);
 
 	async function load() {
 		loading = true;
 		failed = false;
 		try {
-			billing = await getHostBilling();
+			const [pmsConnected, saved] = await Promise.all([isPmsConnected(), getHostBilling()]);
+			if (!pmsConnected) {
+				await goto(resolve(CONNECT_PATH), { replace: true });
+				return;
+			}
+			billing = saved;
 		} catch (error) {
 			if (failureOf(error).status === UNAUTHORIZED) {
 				await goto(resolve(JOIN_PATH as '/'), { replace: true });
@@ -61,7 +70,7 @@
 		} catch (error) {
 			showToast(failureOf(error).message || 'We could not publish your places yet.');
 		}
-		await goto(resolve(DONE_PATH as '/'));
+		await goto(resolve(donePath as '/'));
 	}
 
 	onMount(() => {
@@ -81,7 +90,7 @@
 		<RetryCard message="We could not load this step." busy={false} onretry={load} />
 	{:else}
 		<h1>Add a card</h1>
-		<p class="intro">We charge 10% to this card when a booking confirms.</p>
+		<p class="intro">You need a card to list. We charge it 10% when a booking confirms.</p>
 		<section class="card">
 			{#if billing?.hasCard && billing.card && !changing}
 				<div class="saved">

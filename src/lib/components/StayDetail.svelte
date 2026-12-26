@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { loadQuote } from '#lib/api/pricing.ts';
-	import type { Stay } from '#lib/stays/types.ts';
 	import { discountRow } from '#lib/stays/guestDiscount.ts';
 	import { nightsCount, quotedLine, tooShortFor, type Quote } from '#lib/stays/quote.ts';
 	import ErrorToast from '#lib/components/ErrorToast.svelte';
@@ -18,6 +17,7 @@
 	import { Avatar, Button, VerifiedBadge } from '#lib/brand/index.ts';
 	import Stamp from '#lib/components/Stamp.svelte';
 	import PriceCompare from '#lib/components/PriceCompare.svelte';
+	import ReserveCard from '#lib/components/ReserveCard.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import Laurel from '#lib/components/Laurel.svelte';
@@ -31,6 +31,7 @@
 	import ReviewSummary from '#lib/components/ReviewSummary.svelte';
 	import ReviewCardsSkeleton from '#lib/components/skeletons/ReviewCardsSkeleton.svelte';
 	import type { ListingReviews } from '#lib/trips/types.ts';
+	import type { Stay } from '#lib/stays/types.ts';
 	import { formatClock } from '#lib/trips/trips.ts';
 	import { PETS_ALLOWED_RULE, hostRules } from '#lib/stays/houseRules.ts';
 	import ListingGallery from '#lib/components/ListingGallery.svelte';
@@ -39,12 +40,14 @@
 	import { requestQuery, isoDay } from '#lib/requests/tripChange.ts';
 	import { keepTrip, keptTrip } from '#lib/requests/tripMemory.ts';
 	import { loadBooked } from '#lib/api/availability.ts';
-	import { defaultSelection, type BookedRange } from '#lib/stays/availability.ts';
+	import { openSelection, type BookedRange } from '#lib/stays/availability.ts';
+	import { searchedDates } from '#lib/stays/searchedDates.ts';
 	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
 	import AppBanner from '#lib/components/AppBanner.svelte';
 	import ReportButton from '#lib/components/ReportButton.svelte';
 	import ReportDialog from '#lib/components/ReportDialog.svelte';
 	import { signedInToReport } from '#lib/reports/startReport.ts';
+	import { requestPledge } from '#lib/ui/pledge.svelte.ts';
 	import { SHOWN, nextScrollTuck } from '#lib/ui/scrollTuck.ts';
 	import { recordCityVisit } from '#lib/stays/cityVisits.ts';
 	import { recordViewedStay } from '#lib/stays/viewedStays.svelte.ts';
@@ -139,6 +142,7 @@
 	}
 
 	let bookingCard = $state<HTMLElement>();
+	let bookingFields = $state<{ openDates: () => void }>();
 	let bookingInView = $state(true);
 
 	$effect(() => {
@@ -222,16 +226,20 @@
 	let guests = $state({ adults: 1, children: 0, infants: 0, pets: 0 });
 	let booked = $state<BookedRange[]>([]);
 	let datesOpen = $state(false);
+	let hostCheckoutOpen = $state(false);
 	const rareFind = $derived(isRareFind(booked, new Date()));
 
 	function showBooked(ranges: BookedRange[]) {
 		booked = ranges;
-		({ start, end } = defaultSelection({ start, end }, new Date(), ranges, stay.minimumNights));
+		({ start, end } = openSelection({ start, end }, ranges));
 	}
 
 	function restoreTrip(listingId: string) {
 		const kept = keptTrip(listingId);
-		if (!kept) return;
+		if (!kept) {
+			({ start, end } = searchedDates());
+			return;
+		}
 		start = localDay(kept.start);
 		end = localDay(kept.end);
 		guests = { ...kept.party };
@@ -311,6 +319,7 @@
 		};
 	});
 
+	const onHostCheckout = $derived(quote?.directCheckout ?? false);
 	const subtotal = $derived(quote ? quote.stayCents / 100 : exactNightly(stay) * nights);
 	const shownNights = $derived(quote ? quote.stayBeforeDiscountCents / 100 : subtotal);
 	const discount = $derived(
@@ -323,16 +332,8 @@
 			: `${formatDollars(exactNightly(stay))} × ${nightsCount(nights)}`
 	);
 	const tooShort = $derived(tooShortFor(quote, nights));
-	const airbnbTotal = $derived(airbnbTotalFor(stay, charge, nights));
-	const airbnbHref = $derived(
-		start && end
-			? airbnbLink(stay, {
-					start: isoDay(start),
-					end: isoDay(end),
-					guests: guests.adults + guests.children
-				})
-			: ''
-	);
+	const airbnbTotal = $derived(airbnbTotalFor(stay, nights));
+	const airbnbHref = $derived(airbnbLink(stay));
 	const airbnbExtra = $derived(Math.max(0, airbnbTotal - Math.round(charge)));
 	const memberSavings = $derived(was > 0 ? (was - nightly) * nights : 0);
 	const listingTrip = useListingTrip(
@@ -348,6 +349,7 @@
 			href: resolve('/trips/[id]', { id: trip.id })
 		};
 	});
+	const bookingAction = $derived(start && end ? 'Reserve' : 'Check availability');
 	let reserveHint = $state('');
 	let interactive = $state(false);
 	let summarySettled = $state(false);
@@ -356,6 +358,15 @@
 		interactive = true;
 		trackScroll();
 	});
+
+	function askForDates() {
+		if (window.matchMedia(PHONE_QUERY).matches) {
+			datesOpen = true;
+			return;
+		}
+		bookingCard?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+		bookingFields?.openDates();
+	}
 
 	async function reserve(event?: Event) {
 		event?.preventDefault();
@@ -366,12 +377,15 @@
 			return;
 		}
 		if (!start || !end) {
-			reserveHint = 'Add your dates.';
-			if (window.matchMedia(PHONE_QUERY).matches) datesOpen = true;
-			else document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth' });
+			askForDates();
 			return;
 		}
 		reserveHint = '';
+		if (onHostCheckout) {
+			hostCheckoutOpen = true;
+			return;
+		}
+		if (!(await requestPledge('guest'))) return;
 		try {
 			if (!(await requireAccount())) return;
 		} catch {
@@ -501,7 +515,7 @@
 			{#if myTrip}
 				<Button href={myTrip.href} variant="accent" size="md">{myTrip.action}</Button>
 			{:else}
-				<Button onclick={reserve} variant="accent" size="md">Request to book</Button>
+				<Button onclick={reserve} variant="accent" size="md">{bookingAction}</Button>
 			{/if}
 		</div>
 	</div>
@@ -797,7 +811,13 @@
 							<Button variant="dark" size="md" disabled={openingChat} onclick={messageHost}
 								>Message host</Button
 							>
-							<span class="muted-line">Keep payments on Better Guests.</span>
+							{#if onHostCheckout}
+								<span class="muted-line">Pay only on your host’s secure checkout.</span>
+							{:else if quote?.paysHere}
+								<span class="muted-line">Keep payments on Better Guests.</span>
+							{:else if quote}
+								<span class="muted-line">Pay your host only after they confirm.</span>
+							{/if}
 							{#key stay.id}
 								<ReportButton
 									target="host"
@@ -826,7 +846,9 @@
 					</div>
 				</section>
 				<hr />
-				<button class="report" type="button" onclick={reportListing}>Report this listing</button>
+				<Button variant="ghost" size="sm" class="report" onclick={reportListing}>
+					Report this listing
+				</Button>
 				<div class="phone-only">{@render rareFindCard()}</div>
 				{#key stay.id}
 					<ReportDialog
@@ -861,6 +883,7 @@
 					{:else}
 						<form class="book-form" onsubmit={reserve}>
 							<BookingFields
+								bind:this={bookingFields}
 								bind:start
 								bind:end
 								bind:guests
@@ -868,19 +891,25 @@
 								{petsAllowed}
 								{booked}
 							/>
-							<Button
-								size="md"
-								type={interactive && listingTrip.checked ? 'submit' : 'button'}
-								variant="accent"
-								fullWidth
-								loading={!interactive || !listingTrip.checked}>Request to book</Button
-							>
+							{#if !onHostCheckout}
+								<Button
+									size="md"
+									type={interactive && listingTrip.checked ? 'submit' : 'button'}
+									variant="accent"
+									fullWidth
+									loading={!interactive || !listingTrip.checked}>{bookingAction}</Button
+								>
+							{/if}
 							<ErrorToast message={reserveHint || tooShort} />
 						</form>
 
-						{@render priceCompare()}
+						{#if onHostCheckout}
+							{@render hostCheckout()}
+						{:else}
+							{@render priceCompare()}
+						{/if}
 
-						{#if nights}
+						{#if nights && !onHostCheckout}
 							<dl class="breakdown">
 								<div>
 									<dt>{nightsLine}</dt>
@@ -914,11 +943,18 @@
 							>
 						</span>
 					{/if}
-					{#if !myTrip}
+					{#if !myTrip && !onHostCheckout}
 						<hr />
 						<div class="assurance">
-							<Stamp size={22} color="var(--bg-bubble-sent)" />
-							<span>You pay the host after they confirm. No refunds.</span>
+							<span>
+								{#if quote?.paysHere}
+									Stripe holds your card. You are charged only if the host accepts.
+								{:else if quote}
+									You pay the host after they confirm. No refunds.
+								{:else}
+									You pay only if the host accepts.
+								{/if}
+							</span>
 						</div>
 					{/if}
 				</aside>
@@ -937,7 +973,7 @@
 			<Button href={myTrip.href} variant="accent" size="md">{myTrip.action}</Button>
 		{:else}
 			<button type="button" class="reserve-text" onclick={() => (datesOpen = true)}>
-				{#if nights}
+				{#if nights && !onHostCheckout}
 					<span>
 						{#if was > 0}
 							<s class="was-total">{formatDollars(was * nights)}</s>
@@ -954,10 +990,23 @@
 					<span class="muted-line">{dateSummary}</span>
 				{/if}
 			</button>
-			<Button onclick={reserve} variant="accent" size="md">Request to book</Button>
+			<Button onclick={reserve} variant="accent" size="md">{bookingAction}</Button>
 		{/if}
 	</div>
 </div>
+
+{#snippet hostCheckout()}
+	<ReserveCard
+		listingId={stay.id}
+		startsOn={start ? isoDay(start) : null}
+		endsOn={end ? isoDay(end) : null}
+		{guests}
+	/>
+{/snippet}
+
+<Modal bind:open={hostCheckoutOpen} narrow title="Your stay">
+	{@render hostCheckout()}
+</Modal>
 
 {#snippet priceCompare()}
 	{#if nights && airbnbExtra > 0}
@@ -1795,24 +1844,9 @@
 		margin-right: 6px;
 		color: var(--bg-ink-3);
 	}
-	.report {
-		display: inline-flex;
-		align-items: center;
-		width: fit-content;
-		padding: 0;
-		border: 0;
-		background: transparent;
-		color: var(--bg-ink-2);
-		font: inherit;
-		font-size: 14px;
-		cursor: pointer;
-		text-decoration: underline;
-		text-underline-offset: 3px;
-		user-select: none;
-	}
-	.report:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 3px;
+	:global(.bg-button.report) {
+		align-self: flex-start;
+		margin-left: -14px;
 	}
 
 	.reserve-bar {
@@ -1958,7 +1992,9 @@
 	}
 
 	@media (max-width: 720px) {
-		.report {
+		:global(.bg-button.report) {
+			align-self: stretch;
+			margin-left: 0;
 			display: flex;
 			align-items: center;
 			justify-content: center;
@@ -1973,11 +2009,8 @@
 			text-decoration: none;
 			transition: background-color var(--bg-hover-time) var(--bg-hover-ease);
 		}
-		.report:hover {
+		:global(.bg-button.report:hover) {
 			background: color-mix(in srgb, var(--bg-error) 12%, transparent);
-		}
-		.report:focus-visible {
-			outline-color: var(--bg-error);
 		}
 		.sidebar {
 			display: none;

@@ -34,7 +34,7 @@
 	const href = $derived.by(() => {
 		const params = { listingId: listing.id };
 		if (next === 'view') return resolve('/stays/[id]', { id: listing.id });
-		if (next === 'photos') return resolve('/hosting/listings/[listingId]/photos', params);
+		if (next === 'photos') return `${resolve('/onboarding/photos')}?place=${listing.id}`;
 		if (next === 'price') return resolve('/hosting/listings/[listingId]/price', params);
 		return resolve('/hosting/listings/[listingId]/publish', params);
 	});

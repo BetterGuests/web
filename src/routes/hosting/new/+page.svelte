@@ -5,16 +5,21 @@
 	import { resolve } from '$app/paths';
 	import { useClerkContext } from 'svelte-clerk/client';
 	import { failureOf } from '#lib/api/api.ts';
+	import { getHostBilling } from '#lib/api/hostBilling.ts';
 	import { createListing } from '#lib/api/listings.ts';
+	import { listPmsLinks } from '#lib/api/pms.ts';
 	import { idCheckPath, needsIdCheck } from '#lib/auth/hostGate.ts';
 	import { getVerificationStatus } from '#lib/api/verificationStatus.ts';
 	import { BrandLoader, Button, TextField } from '#lib/brand/index.ts';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import AddressMap from '#lib/components/AddressMap.svelte';
+	import AiListingHelper from '#lib/components/AiListingHelper.svelte';
+	import type { AiListingFields } from '#lib/stays/aiListing.ts';
 	import AddressSearch from '#lib/components/AddressSearch.svelte';
 	import ChoiceTiles from '#lib/components/ChoiceTiles.svelte';
 	import CountStepper from '#lib/components/CountStepper.svelte';
 	import HostIcon from '#lib/components/HostIcon.svelte';
+	import ListingSource from '#lib/components/ListingSource.svelte';
 	import ListingStepBar from '#lib/components/ListingStepBar.svelte';
 	import ListingTopBar from '#lib/components/ListingTopBar.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
@@ -37,9 +42,13 @@
 		validateListingForm,
 		type ListingFormErrors
 	} from '#lib/stays/listingForm.ts';
+	import { isStarted, linkedSystems, type LinkedSystem } from '#lib/stays/listingSource.ts';
 	import { newListingFormKey } from '#lib/stays/newListingForm.ts';
+	import { loadPmsSignIns } from '#lib/stays/pmsSignIns.svelte.ts';
 
 	const NEW_LISTING_PATH = '/hosting/new';
+	const CONNECT_PATH = '/onboarding/step-2-import';
+	const CARD_PATH = '/onboarding/step-4-card?then=listing';
 	const COORDINATE_DECIMALS = 6;
 
 	type IdGate = 'checking' | 'passed' | 'error';
@@ -48,14 +57,34 @@
 	let idGate = $state<IdGate>('checking');
 	let idFailure = $state<unknown>(null);
 	let left = false;
+	let linked = $state.raw<LinkedSystem[]>([]);
+	let askingSource = $state(false);
 
 	async function checkId() {
 		idGate = 'checking';
 		try {
-			const needed = needsIdCheck(await getVerificationStatus());
+			const [status, links, billing] = await Promise.all([
+				getVerificationStatus(),
+				listPmsLinks(),
+				getHostBilling(),
+				loadPmsSignIns()
+			]);
 			if (left) return;
-			if (needed) await goto(resolve(idCheckPath(NEW_LISTING_PATH)), { replace: true });
-			else idGate = 'passed';
+			if (needsIdCheck(status)) {
+				await goto(resolve(idCheckPath(NEW_LISTING_PATH)), { replace: true });
+				return;
+			}
+			linked = linkedSystems(links);
+			if (linked.length === 0) {
+				await goto(resolve(CONNECT_PATH), { replace: true });
+				return;
+			}
+			if (!billing.hasCard) {
+				await goto(resolve(CARD_PATH as '/'), { replace: true });
+				return;
+			}
+			askingSource = !isStarted(form);
+			idGate = 'passed';
 		} catch (error) {
 			idFailure = error;
 			idGate = 'error';
@@ -142,6 +171,13 @@
 		message = '';
 	}
 
+	function useAiListing(fields: AiListingFields) {
+		Object.assign(form, fields);
+		errors = {};
+		message = '';
+		void showStep(stepIndex + 1);
+	}
+
 	function useSuggestion({ address, latitude, longitude }: AddressSuggestion) {
 		Object.assign(form, address);
 		errors = {};
@@ -197,6 +233,13 @@
 		message = '';
 		await tick();
 		heading?.focus({ preventScroll: true });
+	}
+
+	async function goBack() {
+		if (stepIndex > 0) return showStep(stepIndex - 1);
+		askingSource = true;
+		await tick();
+		document.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
 	}
 
 	async function refuse(found: ListingFormErrors) {
@@ -263,6 +306,8 @@
 		<main class="content gate"><BrandLoader message="Getting your listing form ready" /></main>
 	{:else if idGate === 'error'}
 		<main class="content gate"><ProblemScreen error={idFailure} onretry={checkId} /></main>
+	{:else if askingSource}
+		<main class="content"><ListingSource {linked} /></main>
 	{:else}
 		<main class="content">
 			<header class="intro" class:wide={current.id === 'address'}>
@@ -292,6 +337,7 @@
 										options={PROPERTY_TYPES}
 										bind:value={form.propertyType}
 									/>
+									<AiListingHelper onfill={useAiListing} />
 								{:else if id === 'access'}
 									<ChoiceTiles
 										legend="What guests get"
@@ -419,16 +465,7 @@
 						<ErrorToast {message} />
 					{/snippet}
 					{#snippet back()}
-						{#if stepIndex > 0}
-							<Button
-								variant="ghost"
-								size="md"
-								disabled={saving}
-								onclick={() => showStep(stepIndex - 1)}
-							>
-								Back
-							</Button>
-						{/if}
+						<Button variant="ghost" size="md" disabled={saving} onclick={goBack}>Back</Button>
 					{/snippet}
 					<Button type="submit" variant="primary" size="md" loading={saving}>
 						{submitLabel}

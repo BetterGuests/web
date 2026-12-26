@@ -62,8 +62,8 @@
 		refusal = '';
 		const action = verdict === 'accept' ? 'approve' : 'decline';
 		try {
-			await actOnBooking(request.id, action, reason);
-			showToast(requestDecidedNotice(action, request.guestName), { tone: 'info' });
+			const decided = await actOnBooking(request.id, action, reason);
+			showToast(requestDecidedNotice(action, request.guestName, decided.payment), { tone: 'info' });
 			requests = requests.filter((other) => other.id !== request.id);
 		} catch (error) {
 			const refused = failureOf(error);

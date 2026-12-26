@@ -25,6 +25,8 @@
 	import NotificationBanners from '#lib/components/NotificationBanners.svelte';
 	import NotificationCenter from '#lib/components/NotificationCenter.svelte';
 	import NotificationsOverlay from '#lib/components/NotificationsOverlay.svelte';
+	import PledgeSheet from '#lib/components/PledgeSheet.svelte';
+	import { pledgeBeforeHosting } from '#lib/ui/pledge.svelte.ts';
 	import SiteBarHost from '#lib/components/SiteBarHost.svelte';
 	import RouteGate from '#lib/components/RouteGate.svelte';
 	import SaveToWishlist from '#lib/components/SaveToWishlist.svelte';
@@ -87,6 +89,8 @@
 	<ListingShareTags stay={sharedStay} apiBaseUrl={data.apiBaseUrl} />
 {/if}
 
+<svelte:window onclickcapture={pledgeBeforeHosting} />
+
 <ClerkProvider publishableKey={data.clerkPublishableKey}>
 	<SiteBarHost />
 	{#if data.locked && !data.visitor.waitlisted}
@@ -108,6 +112,7 @@
 		<NotificationBanners />
 		<NotificationsOverlay />
 		<CookieNotice />
+		<PledgeSheet />
 		<AuthOverlay />
 		<AuthCelebration />
 		<SaveToWishlist />

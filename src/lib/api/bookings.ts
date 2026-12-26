@@ -9,7 +9,19 @@ import {
 } from '#lib/api/json.ts';
 import type { FetchOptions } from '#lib/api/types.ts';
 
-export type BookingStatus = 'requested' | 'declined' | 'confirmed' | 'cancelled' | 'completed';
+export type BookingStatus =
+	'awaiting_payment' | 'requested' | 'declined' | 'confirmed' | 'cancelled' | 'completed';
+
+export type PaymentState =
+	| 'finish_paying'
+	| 'card_held'
+	| 'charging'
+	| 'paid'
+	| 'failed'
+	| 'releasing_hold'
+	| 'hold_released'
+	| 'not_finished'
+	| 'refund_due';
 
 export type BookingRole = 'guest' | 'host';
 
@@ -40,14 +52,28 @@ export interface BookingDetail {
 	readonly verificationLevel: string;
 	readonly createdAt: string;
 	readonly declineReason?: string;
+	readonly payment?: PaymentState;
 }
 
 const STATUSES: readonly BookingStatus[] = [
+	'awaiting_payment',
 	'requested',
 	'declined',
 	'confirmed',
 	'cancelled',
 	'completed'
+];
+
+const PAYMENT_STATES: readonly PaymentState[] = [
+	'finish_paying',
+	'card_held',
+	'charging',
+	'paid',
+	'failed',
+	'releasing_hold',
+	'hold_released',
+	'not_finished',
+	'refund_due'
 ];
 
 function parseStatus(value: string): BookingStatus {
@@ -92,7 +118,8 @@ export function parseBooking(raw: unknown): BookingDetail {
 		guestVerified: readBoolean(raw, 'guest_verified'),
 		verificationLevel: readString(raw, 'verification_level'),
 		createdAt: readString(raw, 'created_at'),
-		declineReason: readOptionalString(raw, 'decline_reason')
+		declineReason: readOptionalString(raw, 'decline_reason'),
+		payment: PAYMENT_STATES.find((state) => state === readOptionalString(raw, 'payment'))
 	};
 }
 
@@ -128,6 +155,11 @@ export async function actOnBooking(
 		body: reason ? { reason } : undefined
 	});
 	return parseBooking(raw);
+}
+
+export async function continueCheckout(id: string): Promise<string> {
+	const raw = await api(`/api/v1/bookings/${encodeURIComponent(id)}/checkout`, { method: 'POST' });
+	return readString(raw, 'checkout_url');
 }
 
 export function formatMoney(cents: number, currency: string): string {

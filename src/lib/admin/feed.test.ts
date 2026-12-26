@@ -12,7 +12,8 @@ const guest: MapMember = {
 	country: 'US',
 	joinedAt: '2026-11-01T00:00:00Z',
 	lastActiveAt: null,
-	signIns30d: 0
+	signIns30d: 0,
+	hasHistory: true
 };
 
 const request: TeamEvent = {

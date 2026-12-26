@@ -114,7 +114,7 @@ export function agentGuide(origin: string): string {
 	return [
 		'# Connect a property system to Better Guests',
 		'',
-		'A property system (PMS) is optional. Connecting one imports the places of your host. Guests pay the host directly, not Better Guests.',
+		'Hosts need a connected property system (PMS) to list. Connecting one imports the places of your host. Guests pay on the checkout page of the host’s property system.',
 		'',
 		'## Before you start',
 		'',

@@ -174,6 +174,10 @@
 		};
 	});
 
+	export function openDates() {
+		open = 'dates';
+	}
+
 	function closeOnOutsideClick(event: PointerEvent) {
 		const target = event.target;
 		if (!(target instanceof Element) || !target.isConnected) return;
@@ -196,11 +200,11 @@
 
 	<div class="box">
 		<div class="dates">
-			<button type="button" class="date" onclick={() => (open = 'dates')}>
+			<button type="button" class="date" onclick={openDates}>
 				<span class="label">Check-in</span>
 				<span class="value">{start ? formatShort(start) : 'Add date'}</span>
 			</button>
-			<button type="button" class="date divided" onclick={() => (open = 'dates')}>
+			<button type="button" class="date divided" onclick={openDates}>
 				<span class="label">Checkout</span>
 				<span class="value">{end ? formatShort(end) : 'Add date'}</span>
 			</button>

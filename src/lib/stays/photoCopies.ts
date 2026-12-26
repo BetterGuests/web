@@ -1,4 +1,5 @@
 import { readArray, readBoolean, readNumber, readString } from '../api/json.ts';
+import { MIN_PHOTOS } from './listingMedia.ts';
 
 export interface PhotoCopy {
 	readonly listingId: string;
@@ -6,6 +7,8 @@ export interface PhotoCopy {
 	readonly saved: number;
 	readonly done: boolean;
 }
+
+export type PlacePhotoState = 'copying' | 'missing' | 'ready';
 
 export function parsePhotoCopies(raw: unknown): PhotoCopy[] {
 	return readArray(raw, 'photos').map((entry) => ({
@@ -35,4 +38,17 @@ export function copyNote(copy: PhotoCopy): string {
 
 export function shortCopyNote(copy: PhotoCopy): string {
 	return copy.saved === copy.total ? 'Finishing up' : `Photos ${copy.saved} of ${copy.total}`;
+}
+
+export function placePhotoState(count: number, copy: PhotoCopy | undefined): PlacePhotoState {
+	if (copy && !copy.done) return 'copying';
+	return count >= MIN_PHOTOS ? 'ready' : 'missing';
+}
+
+export function placePhotoNote(count: number, copy: PhotoCopy | undefined): string {
+	if (copy && !copy.done) return copyNote(copy);
+	if (count >= MIN_PHOTOS) return photos(count);
+	return count === 0
+		? `Needs ${MIN_PHOTOS} photos`
+		: `${photos(count)}, needs ${MIN_PHOTOS - count} more`;
 }

@@ -20,6 +20,20 @@
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import { nightlyCents, priceInput } from '#lib/stays/listingMedia.ts';
 	import ListingStepSkeleton from '#lib/components/skeletons/ListingStepSkeleton.svelte';
+	import ListedElsewhere from '#lib/components/ListedElsewhere.svelte';
+	import {
+		fetchAirbnbPrice,
+		removeAirbnbPrice,
+		saveAirbnbPrice,
+		connectCalendar
+	} from '#lib/api/airbnbPrice.ts';
+	import {
+		checkElsewhere,
+		elsewhereFrom,
+		emptyElsewhere,
+		type ElsewhereForm,
+		type ElsewhereProblems
+	} from '#lib/stays/otherListings.ts';
 
 	type Phase = 'loading' | 'ready' | 'error';
 
@@ -33,12 +47,21 @@
 	let nightsMessage = $state('');
 	let saving = $state(false);
 	let failure = $state<unknown>(null);
+	let elsewhere = $state<ElsewhereForm>(emptyElsewhere(0));
+	let elsewhereProblems = $state<ElsewhereProblems>({});
+	let hadAirbnb = false;
+	let savedCalendar = '';
 
 	async function load() {
 		try {
 			setup = await fetchListingSetup(listingId);
 			price = priceInput(setup.nightlyCents);
 			nights = String(setup.minimumNights);
+			const airbnb = await fetchAirbnbPrice(listingId);
+			hadAirbnb = airbnb !== undefined;
+			elsewhere = airbnb
+				? elsewhereFrom(airbnb, setup.nightlyCents)
+				: emptyElsewhere(setup.nightlyCents);
 			phase = 'ready';
 		} catch (error) {
 			failure = error;
@@ -90,14 +113,51 @@
 		}
 	}
 
+	async function storeElsewhere(): Promise<boolean> {
+		const checked = checkElsewhere(elsewhere);
+		if (!checked.ok) {
+			elsewhereProblems = checked.problems;
+			return false;
+		}
+		saving = true;
+		try {
+			if (checked.airbnb) {
+				await saveAirbnbPrice(listingId, checked.airbnb);
+				hadAirbnb = true;
+			} else if (hadAirbnb) {
+				await removeAirbnbPrice(listingId);
+				hadAirbnb = false;
+			}
+		} catch (error) {
+			elsewhereProblems = { airbnbUrl: await explain(error) };
+			saving = false;
+			return false;
+		}
+		try {
+			if (checked.calendarUrl && checked.calendarUrl !== savedCalendar) {
+				const name = elsewhere.choice === 'airbnb' ? 'Airbnb' : 'Other site';
+				await connectCalendar(listingId, name, checked.calendarUrl);
+				savedCalendar = checked.calendarUrl;
+			}
+			return true;
+		} catch (error) {
+			elsewhereProblems = { calendarUrl: await explain(error) };
+			return false;
+		} finally {
+			saving = false;
+		}
+	}
+
 	async function toPublish(event: SubmitEvent) {
 		event.preventDefault();
 		if (!(await storePrice())) return;
+		if (!(await storeElsewhere())) return;
 		await goto(resolve('/hosting/listings/[listingId]/publish', { listingId }));
 	}
 
 	async function saveAndExit() {
 		if (price.trim() !== '' && setup && !(await storePrice())) return;
+		if (setup && !(await storeElsewhere())) return;
 		await goto(resolve('/hosting/listings'));
 	}
 
@@ -151,6 +211,7 @@
 					/>
 				</label>
 				<ErrorToast message={nightsMessage} />
+				<ListedElsewhere bind:form={elsewhere} bind:problems={elsewhereProblems} />
 			</form>
 		{/if}
 	</main>

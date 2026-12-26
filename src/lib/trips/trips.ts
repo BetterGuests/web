@@ -12,7 +12,11 @@ export const REVIEW_CATEGORIES: readonly { key: CategoryKey; label: string }[] =
 
 type Trip = Pick<BookingDetail, 'status' | 'startsOn' | 'endsOn' | 'role'>;
 
-const OPEN_STATUSES: readonly BookingDetail['status'][] = ['requested', 'confirmed'];
+const OPEN_STATUSES: readonly BookingDetail['status'][] = [
+	'awaiting_payment',
+	'requested',
+	'confirmed'
+];
 
 export function isOpenTrip(trip: Pick<BookingDetail, 'status' | 'endsOn'>, today: string): boolean {
 	return OPEN_STATUSES.includes(trip.status) && trip.endsOn >= today;
@@ -42,6 +46,8 @@ export function groupTrips<T extends Trip>(bookings: readonly T[], today: string
 	};
 }
 
+const PAYOUT_KINDS: readonly string[] = ['payout_sent', 'payout_setup_needed', 'payout_on_hold'];
+
 export function notificationPath(
 	notification: Pick<TripNotification, 'kind' | 'bookingId'> &
 		Partial<Pick<TripNotification, 'role'>>
@@ -58,6 +64,7 @@ export function notificationPath(
 	if (notification.kind === 'booking_requested') {
 		return '/hosting/requests';
 	}
+	if (PAYOUT_KINDS.includes(notification.kind)) return '/hosting/payments';
 	if (notification.kind === 'review_invite' || notification.kind === 'review_published') {
 		return `/reviews/${notification.bookingId}`;
 	}

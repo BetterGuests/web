@@ -4,9 +4,10 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { failureOf } from '#lib/api/api.ts';
+	import { isPmsConnected } from '#lib/api/hostBilling.ts';
 	import { listHostListings } from '#lib/api/hosting.ts';
 	import { Button, Skeleton } from '#lib/brand/index.ts';
-	import CreateCard from '#lib/components/CreateCard.svelte';
+	import AddPlaceCard from '#lib/components/AddPlaceCard.svelte';
 	import HostPlaceCard from '#lib/components/HostPlaceCard.svelte';
 	import OnboardingShell from '#lib/components/OnboardingShell.svelte';
 	import RetryCard from '#lib/components/RetryCard.svelte';
@@ -16,6 +17,7 @@
 
 	const UNAUTHORIZED = 401;
 	const JOIN_PATH = '/onboarding/step-1-join';
+	const CONNECT_PATH = '/onboarding/step-2-import';
 	const NEXT_PATH = '/onboarding/step-4-card';
 
 	let loading = $state(true);
@@ -26,7 +28,12 @@
 		loading = true;
 		failed = false;
 		try {
-			listings = await listHostListings();
+			const [connected, found] = await Promise.all([isPmsConnected(), listHostListings()]);
+			if (!connected) {
+				await goto(resolve(CONNECT_PATH), { replace: true });
+				return;
+			}
+			listings = found;
 		} catch (error) {
 			if (failureOf(error).status === UNAUTHORIZED) {
 				await goto(resolve(JOIN_PATH as '/'), { replace: true });
@@ -56,13 +63,13 @@
 		<RetryCard message="We could not load this step." busy={false} onretry={load} />
 	{:else}
 		<h1>List your places</h1>
-		<p class="intro">Check what you want to list, or add a place.</p>
+		<p class="intro">Check your places, or bring in more.</p>
 		<ul class="bg-stay-list places" aria-label="Your places" use:dragScroll>
 			{#each listings as listing (listing.id)}
 				<li class="bg-stay-item"><HostPlaceCard {listing} /></li>
 			{/each}
 			<li class="bg-stay-item">
-				<CreateCard label="Create listing" href={resolve('/hosting/new')} />
+				<AddPlaceCard />
 			</li>
 		</ul>
 		<Button href={resolve(NEXT_PATH as '/')}>Continue</Button>

@@ -68,8 +68,6 @@
 
 	let mapEl = $state<HTMLElement>();
 	let coetMap = $state<COETMap>();
-	type PaletteResolver = (host: HTMLElement, css: Record<string, string>) => Record<string, string>;
-	let resolvePalette: PaletteResolver | undefined;
 	let reduced = $state(false);
 
 	function toPalette(raw: unknown): Record<string, string> {
@@ -87,10 +85,9 @@
 		reduced = prefersReducedMotion();
 		void import('@coet/map').then((lib) => {
 			if (cancelled || !mapEl) return;
-			resolvePalette = (host, css) => toPalette(lib.resolveCssPalette(host, css));
 			const instance = new lib.COETMap(mapEl, {
 				camera: HOME_CAMERA,
-				palette: resolvePalette(mapEl, mapColors),
+				palette: toPalette(lib.resolveCssPalette(mapEl, mapColors)),
 				zoomRange: [MIN_ZOOM, MAX_ZOOM]
 			});
 			instance.map.scrollZoom.setWheelZoomRate(WHEEL_ZOOM_RATE);
@@ -680,36 +677,6 @@
 	}
 	.brand-name {
 		font-size: 26px;
-	}
-	.segmented {
-		display: flex;
-		gap: 4px;
-		padding: 4px;
-		border-radius: var(--bg-radius-pill);
-		box-shadow: inset 0 0 0 1px var(--bg-hairline);
-	}
-	.segmented button {
-		height: 36px;
-		padding: 0 16px;
-		border: 0;
-		border-radius: var(--bg-radius-pill);
-		background: transparent;
-		color: var(--bg-ink-2);
-		font: inherit;
-		font-size: 13px;
-		font-weight: 500;
-		cursor: pointer;
-		transition:
-			background-color var(--bg-hover-time) var(--bg-hover-ease),
-			color var(--bg-hover-time) var(--bg-hover-ease);
-	}
-	.segmented button[aria-pressed='true'] {
-		background: var(--bg-primary);
-		color: var(--bg-on-primary);
-	}
-	.segmented button:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
 	}
 
 	.hero {

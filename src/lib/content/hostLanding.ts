@@ -170,7 +170,8 @@ export const FAQ: readonly FaqItem[] = [
 	},
 	{
 		question: 'Which PMS can I connect?',
-		answer: 'Hostaway, Lodgify, Hospitable and OwnerRez. No PMS? No problem. We have our own.'
+		answer:
+			'Hospitable. You need it to list, because guests pay on its checkout page. More systems come when they share theirs.'
 	},
 	{
 		question: 'Can my AI agent connect it for me?',

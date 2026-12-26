@@ -4,8 +4,9 @@ export const LOCATION_SECTION = 'location';
 
 export function useListingReturn(listing: () => { path: string; section?: string }) {
 	let cameFromListing = false;
-	afterNavigate(({ from }) => {
-		if (from?.url.pathname === listing().path) cameFromListing = true;
+	afterNavigate((navigation) => {
+		const origin: URL | null | undefined = navigation.from?.url;
+		if (origin?.pathname === listing().path) cameFromListing = true;
 	});
 	return (event: MouseEvent) => {
 		if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;

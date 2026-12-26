@@ -15,6 +15,7 @@ export interface MapMember {
 	readonly joinedAt: string;
 	readonly lastActiveAt: string | null;
 	readonly signIns30d: number;
+	readonly hasHistory: boolean;
 }
 
 export type EventKind = 'signed_in' | 'joined';
@@ -93,6 +94,19 @@ export function placeLabel(member: MapMember): string {
 	const country = code ? countryName(code) : member.country;
 	if (member.city && country) return `${member.city}, ${country}`;
 	return member.city || country || 'Unknown';
+}
+
+function searchable(text: string): string {
+	return text.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+export function searchMembers(members: readonly MapMember[], query: string): readonly MapMember[] {
+	const wanted = searchable(query);
+	if (!wanted) return members;
+	return members.filter(
+		(member) =>
+			searchable(member.name).includes(wanted) || searchable(placeLabel(member)).includes(wanted)
+	);
 }
 
 export interface CityPoint {

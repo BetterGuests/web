@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { actOnBooking, type BookingDetail } from '#lib/api/bookings.ts';
+	import { actOnBooking, continueCheckout, type BookingDetail } from '#lib/api/bookings.ts';
 	import { openConversation } from '#lib/api/messages.ts';
 	import { moveStay } from '#lib/api/stays.ts';
 	import { Button } from '#lib/brand/index.ts';
@@ -39,7 +39,7 @@
 		tripCard({ booking, stay: details.stay, reviews: details.reviews, now: details.now })
 	);
 	const phase = $derived(details.stay?.phase);
-	const open = $derived(booking.status === 'requested');
+	const open = $derived(booking.status === 'requested' || booking.status === 'awaiting_payment');
 
 	async function checkIn() {
 		if (busy) return;
@@ -52,6 +52,18 @@
 		} finally {
 			busy = false;
 			void details.reload();
+		}
+	}
+
+	async function pay() {
+		if (busy) return;
+		busy = true;
+		try {
+			window.location.assign(await continueCheckout(booking.id));
+		} catch (error) {
+			busy = false;
+			showToast(toastMessage(error));
+			onrefresh();
 		}
 	}
 
@@ -87,6 +99,12 @@
 	);
 </script>
 
+<svelte:window
+	onpageshow={(event: PageTransitionEvent) => {
+		if (event.persisted) busy = false;
+	}}
+/>
+
 {#if showTimeline && details.stay}<TripTimeline stay={details.stay} {flat} />{/if}
 
 <TripCard
@@ -98,6 +116,7 @@
 	{busy}
 	{messaging}
 	{onrebook}
+	onpay={pay}
 	oncheckin={checkIn}
 	onwithdraw={withdraw}
 	onmessage={message}

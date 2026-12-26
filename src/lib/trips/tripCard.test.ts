@@ -133,3 +133,55 @@ void test('a guest reads why the host rejected them', () => {
 	const model = card({ ...booking('declined'), declineReason: 'Away that week.' });
 	assert.match(model.note, /^Dana said: “Away that week\.”/);
 });
+
+void test('a paid place says what happens to the card at each step', () => {
+	const paid = (
+		status: TripCardBooking['status'],
+		payment: NonNullable<TripCardBooking['payment']>,
+		at: TripStay | null = null
+	) => card({ ...booking(status), payment }, at);
+
+	const paying = paid('awaiting_payment', 'finish_paying');
+	assert.equal(paying.headline, 'Finish paying');
+	assert.equal(paying.action, 'pay');
+	assert.equal(paying.canWithdraw, true);
+	assert.equal(current(paying), 'request');
+	assert.match(paying.note, /charged only if Dana accepts/);
+
+	const waiting = paid('requested', 'card_held');
+	assert.equal(waiting.headline, 'Waiting for Dana');
+	assert.match(waiting.note, /held, not charged/);
+	assert.equal(waiting.canWithdraw, true);
+
+	const booked = paid('confirmed', 'paid', stay());
+	assert.equal(booked.headline, 'You are booked');
+	assert.match(booked.note, /^Paid\. Entry details open/);
+
+	const failed = paid('cancelled', 'failed');
+	assert.equal(failed.headline, 'Your payment did not go through');
+	assert.match(failed.note, /not charged/);
+	assert.equal(failed.action, 'rebook');
+
+	assert.match(
+		paid('declined', 'hold_released').note,
+		/not charged.*released the hold.*bank can take a few days/
+	);
+	assert.match(paid('cancelled', 'releasing_hold').note, /releasing the hold/);
+	assert.match(paid('cancelled', 'refund_due').note, /get all of it back/);
+	assert.equal(paid('cancelled', 'not_finished').headline, 'Payment not finished');
+});
+
+void test('a host sees a pending payment until the card is charged', () => {
+	const hosted = (payment?: TripCardBooking['payment'], at: TripStay | null = null) =>
+		card({ ...booking('confirmed', 'host'), payment }, at);
+
+	const opened = stay({ role: 'host', phase: 'check_in_open' });
+	for (const at of [null, opened]) {
+		const pending = hosted('charging', at);
+		assert.equal(pending.headline, 'Payment pending');
+		assert.match(pending.note, /charging Sam’s card/);
+	}
+	assert.equal(hosted('paid').headline, 'Booked');
+	assert.equal(hosted('paid', opened).headline, 'Check-in is open');
+	assert.equal(hosted().headline, 'Booked');
+});

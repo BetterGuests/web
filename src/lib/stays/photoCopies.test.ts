@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { copyFor, copyNote, isCopying, parsePhotoCopies, shortCopyNote } from './photoCopies.ts';
+import {
+	copyFor,
+	copyNote,
+	isCopying,
+	parsePhotoCopies,
+	placePhotoNote,
+	placePhotoState,
+	shortCopyNote
+} from './photoCopies.ts';
 
 const copying = { listingId: 'a', total: 20, saved: 8, done: false };
 const complete = { listingId: 'b', total: 20, saved: 20, done: true };
@@ -26,4 +34,14 @@ void test('the note counts up, and says so when some photos did not make it', ()
 	assert.equal(copyNote({ ...complete, done: false }), 'Photos copied, finishing up');
 	assert.equal(shortCopyNote(copying), 'Photos 8 of 20');
 	assert.equal(shortCopyNote({ ...complete, done: false }), 'Finishing up');
+});
+
+void test('a place asks for photos only after copying ends with too few', () => {
+	assert.equal(placePhotoState(0, copying), 'copying');
+	assert.equal(placePhotoState(3, partial), 'missing');
+	assert.equal(placePhotoState(0, undefined), 'missing');
+	assert.equal(placePhotoState(20, complete), 'ready');
+	assert.equal(placePhotoNote(0, undefined), 'Needs 5 photos');
+	assert.equal(placePhotoNote(1, undefined), '1 photo, needs 4 more');
+	assert.equal(placePhotoNote(20, complete), '20 photos');
 });

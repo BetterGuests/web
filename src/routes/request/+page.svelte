@@ -36,7 +36,6 @@
 	import { showToast, toastMessage } from '#lib/ui/toast.svelte.ts';
 	import DatesSheet from '#lib/components/DatesSheet.svelte';
 	import GuestsSheet from '#lib/components/GuestsSheet.svelte';
-	import Icon from '#lib/components/Icon.svelte';
 	import OtherTripModal from '#lib/components/OtherTripModal.svelte';
 	import SiteBarSlot from '#lib/components/SiteBarSlot.svelte';
 	import type { PageProps } from './$types';
@@ -45,6 +44,8 @@
 
 	const TRIP_OVERLAP = 'trip_overlap';
 	const PRICE_CHANGED = 'price_changed';
+	const APP_UPDATE_NEEDED = 'app_update_needed';
+	const HOST_CHECKOUT_ONLY = 'host_checkout_only';
 
 	let { data }: PageProps = $props();
 
@@ -73,6 +74,9 @@
 	const onSendStep = $derived(page.state.requestStep === 'send');
 	const step = $derived(phase === 'error' ? undefined : onSendStep ? 'send' : 'review');
 
+	const onHostCheckout = $derived(quote?.directCheckout ?? false);
+	const paysHere = $derived(quote?.paysHere ?? false);
+	const sendLabel = $derived(paysHere ? 'Hold my card and request' : 'Send request');
 	const evenNights = $derived(!quote || samePriceEachNight(quote));
 	const money = (cents: number) => formatCents(cents, quote?.currency ?? 'USD');
 	const discount = $derived(quote ? discountRow(quote, money) : null);
@@ -144,6 +148,10 @@
 		});
 	}
 
+	async function goToHostCheckout() {
+		await goto(resolve('/stays/[id]', { id: stay.id }), { replace: true });
+	}
+
 	async function begin() {
 		quote = null;
 		problem = null;
@@ -159,6 +167,10 @@
 			return [];
 		});
 		await loadPricing();
+		if (onHostCheckout) {
+			await goToHostCheckout();
+			return;
+		}
 		const tooShort = tooShortFor(quote, nights);
 		if (tooShort) {
 			fail({ title: 'Those dates are too short.', body: tooShort, canRetry: false });
@@ -171,6 +183,7 @@
 		event?.preventDefault();
 		if (sending || phase !== 'ready') return;
 		sending = true;
+		let leaving = false;
 		try {
 			const booking = await api('/api/v1/bookings', {
 				method: 'POST',
@@ -178,9 +191,16 @@
 					listing_id: stay.id,
 					starts_on: data.start,
 					ends_on: data.end,
-					expected_total_cents: quote?.totalCents
+					expected_total_cents: quote?.totalCents,
+					...(paysHere ? { can_take_payment: true } : {})
 				}
 			});
+			const checkoutUrl = readString(booking, 'checkout_url');
+			if (checkoutUrl) {
+				leaving = true;
+				window.location.assign(checkoutUrl);
+				return;
+			}
 			trackConversion('booking_requested');
 			showToast(REQUEST_SENT, { tone: 'info' });
 			otterSendOff();
@@ -190,7 +210,7 @@
 		} catch (error) {
 			await handleSendError(error);
 		} finally {
-			sending = false;
+			sending = leaving;
 		}
 	}
 
@@ -209,6 +229,15 @@
 			showToast('The price changed. Check the new total.');
 			return;
 		}
+		if (error instanceof ApiError && error.code === HOST_CHECKOUT_ONLY) {
+			await goToHostCheckout();
+			return;
+		}
+		if (error instanceof ApiError && error.code === APP_UPDATE_NEEDED) {
+			await loadPricing();
+			showToast('This place takes payment here. Check the total, then try again.');
+			return;
+		}
 		const message = describeApiError(error);
 		if (message.needsBasics || message.needsIdCheck) {
 			fail(message);
@@ -222,15 +251,6 @@
 		void goto(page.url.href, { state: { requestStep: 'send' }, shallow: true }).then(() => {
 			window.scrollTo({ top: 0 });
 		});
-	}
-
-	function back(event: MouseEvent) {
-		if (onSendStep && event.button === 0) {
-			event.preventDefault();
-			window.history.back();
-			return;
-		}
-		backToListing(event);
 	}
 
 	function currentTrip() {
@@ -271,9 +291,15 @@
 </script>
 
 <svelte:head>
-	<title>Request to book · Better Guests</title>
+	<title>Checkout · Better Guests</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
+
+<svelte:window
+	onpageshow={(event: PageTransitionEvent) => {
+		if (event.persisted) sending = false;
+	}}
+/>
 
 {#if otherTrip}
 	<OtherTripModal
@@ -313,15 +339,7 @@
 <div class="shell">
 	<SiteBarSlot />
 	<main class="page">
-		<a
-			class="back"
-			href={resolve('/stays/[id]', { id: stay.id })}
-			aria-label={onSendStep ? 'Back to your trip details' : 'Back to the stay'}
-			onclick={back}
-		>
-			<Icon name="back" size={20} />
-		</a>
-		<h1>Request to book</h1>
+		<h1>Checkout</h1>
 
 		<div class="request" data-step={step}>
 			<div class="send">
@@ -369,8 +387,14 @@
 						<section class="card">
 							<h2>Send your request</h2>
 							<p class="muted">
-								The host confirms your request, then you pay the host directly. Confirmed bookings
-								are non-refundable.
+								{#if paysHere}
+									Next, Stripe holds your card. You are charged only if the host accepts.
+								{:else if quote}
+									The host confirms your request, then you pay the host directly. Confirmed bookings
+									are non-refundable.
+								{:else}
+									You pay only if the host accepts.
+								{/if}
 							</p>
 							{#if quote}
 								<p class="send-total"><span>Total USD</span><strong>{total}</strong></p>
@@ -388,7 +412,7 @@
 								loading={sending}
 								disabled={phase !== 'ready'}
 							>
-								Send request
+								{sendLabel}
 							</Button>
 						</div>
 					</form>
@@ -411,7 +435,16 @@
 					</div>
 					<div class="block">
 						<h3>Next</h3>
-						<p class="muted">Your host has 12 hours to answer. You are not charged here.</p>
+						<p class="muted">
+							{#if paysHere}
+								Once your card is held, your host has 12 hours to answer. You are charged only if
+								they accept.
+							{:else if quote}
+								Your host has 12 hours to answer. You are not charged here.
+							{:else}
+								Your host has 12 hours to answer. You pay only if they accept.
+							{/if}
+						</p>
 					</div>
 					<div class="block changeable">
 						<div>
@@ -497,7 +530,7 @@
 					loading={sending}
 					disabled={phase !== 'ready'}
 				>
-					Send request
+					{sendLabel}
 				</Button>
 			{:else}
 				<Button variant="dark" fullWidth onclick={goToSend}>Next</Button>
@@ -523,22 +556,18 @@
 	}
 	.page {
 		display: grid;
-		grid-template-columns: var(--back-size) minmax(0, 1fr);
-		column-gap: var(--back-gap);
+		grid-template-columns: minmax(0, 1fr);
 		box-sizing: border-box;
 		width: 100%;
 		max-width: 1184px;
 		padding: 24px var(--bg-page-x) 64px;
-		--back-size: 48px;
-		--back-gap: 20px;
-		--back-top: 84px;
 	}
 	h1 {
 		display: flex;
-		grid-column: 2;
+		grid-column: 1;
 		grid-row: 1;
 		align-items: center;
-		min-height: var(--back-size);
+		min-height: 48px;
 		margin: 0 0 28px;
 		font-family: var(--bg-sans);
 		font-size: clamp(28px, 4vw, 40px);
@@ -546,28 +575,8 @@
 		letter-spacing: -0.04em;
 		line-height: 1;
 	}
-	.back {
-		position: sticky;
-		top: var(--back-top);
-		z-index: 5;
-		display: flex;
-		grid-column: 1;
-		grid-row: 1 / span 2;
-		align-items: center;
-		align-self: start;
-		justify-content: center;
-		width: var(--back-size);
-		height: var(--back-size);
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-sunken);
-		color: var(--bg-ink);
-	}
-	.back:focus-visible {
-		outline: 2px solid var(--bg-focus);
-		outline-offset: 2px;
-	}
 	.request {
-		grid-column: 2;
+		grid-column: 1;
 		grid-row: 2;
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
@@ -701,14 +710,6 @@
 		display: none;
 	}
 	@media (max-width: 820px) {
-		.page {
-			--back-size: 44px;
-			--back-gap: 12px;
-			--back-top: 76px;
-		}
-		.back {
-			box-shadow: var(--bg-shadow-floating);
-		}
 		.request {
 			grid-column: 1 / -1;
 			grid-template-columns: minmax(0, 1fr);
