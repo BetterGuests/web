@@ -1,5 +1,5 @@
 export type SettingsTab =
-	'profile' | 'verification' | 'account' | 'integrations' | 'apps' | 'notifications';
+	'profile' | 'verification' | 'account' | 'billing' | 'integrations' | 'apps' | 'notifications';
 
 export const settingsOverlay: { open: boolean; tab: SettingsTab } = $state({
 	open: false,

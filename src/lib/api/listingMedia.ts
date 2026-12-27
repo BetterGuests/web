@@ -30,6 +30,7 @@ function screeningOf(photo: unknown): PhotoScreening {
 
 export interface ListingFacts {
 	readonly title: string;
+	readonly description: string;
 	readonly city: string;
 	readonly propertyType: string;
 	readonly maxGuests: number;
@@ -58,6 +59,7 @@ const listingPath = (id: string) => `/api/v1/listings/${encodeURIComponent(id)}`
 function parseFacts(raw: unknown): ListingFacts {
 	return {
 		title: readString(raw, 'title'),
+		description: readString(raw, 'description'),
 		city: readString(raw, 'city'),
 		propertyType: readString(raw, 'property_type'),
 		maxGuests: readNumber(raw, 'max_guests'),
@@ -106,6 +108,16 @@ function parseSetup(raw: unknown): ListingSetup {
 
 export async function fetchListingSetup(id: string): Promise<ListingSetup> {
 	return parseSetup(await api(`${listingPath(id)}/setup`));
+}
+
+export async function setListingWords(
+	id: string,
+	title: string,
+	description: string
+): Promise<ListingSetup> {
+	return parseSetup(
+		await api(`${listingPath(id)}/words`, { method: 'PUT', body: { title, description } })
+	);
 }
 
 export async function setHouseRules(id: string, rules: readonly string[]): Promise<ListingSetup> {
