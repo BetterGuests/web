@@ -14,6 +14,7 @@
 		RESEND_COOLDOWN_SECONDS,
 		cooldownSecondsLeft
 	} from '#lib/auth/auth.ts';
+	import { announceSignedIn } from '#lib/auth/alreadySignedIn.ts';
 	import { describeError, isAlreadySignedIn } from '#lib/auth/errors.ts';
 	import { maskEmail } from '#lib/auth/rememberedUser.ts';
 	import type { DateParts } from '#lib/auth/types.ts';
@@ -112,7 +113,8 @@
 			startCooldown();
 			stage = 'code';
 		} catch (error) {
-			if (!isAlreadySignedIn(error)) showToast(describeError(error));
+			if (isAlreadySignedIn(error)) announceSignedIn(clerk, form.email);
+			else showToast(describeError(error));
 		} finally {
 			busy = '';
 		}

@@ -54,5 +54,5 @@ export function describeError(error: unknown): string {
 	const code = errorCode(error);
 	if (code && hasCopy(code)) return ERROR_COPY[code];
 	if (error instanceof TypeError) return ERROR_COPY.network_error;
-	return FALLBACK_COPY;
+	return clerkMessage(error, FALLBACK_COPY);
 }

@@ -10,6 +10,7 @@ export interface Banner {
 	readonly href?: ResolvedPathname;
 	readonly check?: boolean;
 	readonly undo?: () => void;
+	readonly undoLabel?: string;
 }
 
 export type BannerInput = Omit<Banner, 'id' | 'round'> & {

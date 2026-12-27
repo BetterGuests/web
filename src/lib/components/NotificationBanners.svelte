@@ -184,7 +184,7 @@
 								closeOnEscape(event, item.id);
 							}}
 						>
-							Undo
+							{item.undoLabel ?? 'Undo'}
 						</button>
 					{/if}
 				</div>

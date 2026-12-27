@@ -17,6 +17,7 @@
 	import { rememberIdResume } from '#lib/auth/resumeIdCheck.ts';
 	import { showToast } from '#lib/ui/toast.svelte.ts';
 	import { normalizeEmail } from '#lib/auth/contact.ts';
+	import { announceSignedIn } from '#lib/auth/alreadySignedIn.ts';
 	import { describeError, isAlreadySignedIn } from '#lib/auth/errors.ts';
 	import { returnPath } from '#lib/auth/paths.ts';
 	import type { Provider, Verification } from '#lib/auth/types.ts';
@@ -112,7 +113,8 @@
 		try {
 			await startOAuth(clerk, provider, returnPath(authOverlay.next));
 		} catch (error) {
-			if (!isAlreadySignedIn(error)) showToast(describeError(error));
+			if (isAlreadySignedIn(error)) announceSignedIn(clerk);
+			else showToast(describeError(error));
 			busy = '';
 		}
 	}
@@ -133,7 +135,8 @@
 			codeAttempt += 1;
 			startCooldown();
 		} catch (error) {
-			if (!isAlreadySignedIn(error)) showToast(describeError(error));
+			if (isAlreadySignedIn(error)) announceSignedIn(clerk, identifier);
+			else showToast(describeError(error));
 		} finally {
 			busy = '';
 		}
@@ -208,7 +211,8 @@
 			codeAttempt += 1;
 			startCooldown();
 		} catch (error) {
-			if (!isAlreadySignedIn(error)) {
+			if (isAlreadySignedIn(error)) announceSignedIn(clerk, identifier);
+			else {
 				showWelcome = false;
 				showToast(describeError(error));
 			}
