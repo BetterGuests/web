@@ -311,7 +311,9 @@
 
 <Modal bind:open={cardOpen} narrow title="Add a card">
 	<div class="fee">
-		<p class="lede">We charge 10% to this card when a booking confirms.</p>
+		<p class="lede">
+			When a booking confirms, we charge this card 10% of the stay price, not counting cleaning.
+		</p>
 		<CardSetupForm onsaved={cardSaved} />
 	</div>
 </Modal>

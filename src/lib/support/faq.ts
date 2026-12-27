@@ -81,7 +81,7 @@ export const FAQ_TOPICS: readonly FaqTopic[] = [
 			{
 				question: 'What does hosting cost?',
 				answer:
-					'Listing is free. You pay 10% of each confirmed booking. If the guest paid on Better Guests, it comes out of that payment. If not, we bill you.'
+					'Listing is free. You pay 10% of the stay price on each confirmed booking, not counting the cleaning fee. If the guest paid on Better Guests, it comes out of that payment. If not, we bill you.'
 			},
 			{
 				question: 'What happens if I cancel a booking?',

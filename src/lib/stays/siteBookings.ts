@@ -27,6 +27,7 @@ export interface SiteBooking extends BookingProof {
 	readonly endsOn: string;
 	readonly status: SiteBookingStatus;
 	readonly totalCents?: number;
+	readonly cleaningCents?: number;
 	readonly feeCents?: number;
 	readonly feeStatus?: string;
 	readonly dispute?: string;
@@ -57,9 +58,26 @@ export interface FeeDispute extends BookingProof {
 	readonly startsOn: string;
 	readonly endsOn: string;
 	readonly totalCents?: number;
+	readonly cleaningCents?: number;
 	readonly feeCents?: number;
 	readonly reason: string;
 	readonly own: boolean;
+}
+
+export interface UnclearBooking {
+	readonly id: string;
+	readonly listingTitle: string;
+	readonly startsOn: string;
+	readonly endsOn: string;
+	readonly confirmationCode?: string;
+	readonly pmsReservationId?: string;
+	readonly totalCents: number;
+	readonly own: boolean;
+}
+
+export interface TeamBookings {
+	readonly disputes: readonly FeeDispute[];
+	readonly withoutCleaning: readonly UnclearBooking[];
 }
 
 export interface ProofLine {
@@ -87,7 +105,8 @@ function proof(json: unknown) {
 		reservedAt: readOptionalString(json, 'reserved_at'),
 		matchedBy: readString(json, 'matched_by') === 'name' ? ('name' as const) : ('email' as const),
 		hostAgreed: readBoolean(json, 'host_agreed'),
-		totalCents: readOptionalNumber(json, 'total_cents')
+		totalCents: readOptionalNumber(json, 'total_cents'),
+		cleaningCents: readOptionalNumber(json, 'cleaning_cents')
 	};
 }
 
@@ -117,17 +136,46 @@ export function toSiteBookings(json: unknown): SiteBookings {
 	};
 }
 
-export function toFeeDisputes(json: unknown): FeeDispute[] {
-	return readArray(json, 'disputes').map((dispute) => ({
-		...stay(dispute),
-		...proof(dispute),
-		reason: readString(dispute, 'reason'),
-		own: readBoolean(dispute, 'own')
-	}));
+export function toTeamBookings(json: unknown): TeamBookings {
+	return {
+		disputes: readArray(json, 'disputes').map((dispute) => ({
+			...stay(dispute),
+			...proof(dispute),
+			reason: readString(dispute, 'reason'),
+			own: readBoolean(dispute, 'own')
+		})),
+		withoutCleaning: readArray(json, 'without_cleaning').map((booking) => ({
+			...stay(booking),
+			totalCents: readNumber(booking, 'total_cents'),
+			own: readBoolean(booking, 'own')
+		}))
+	};
+}
+
+export function priceLines(
+	booking: Pick<SiteBooking, 'totalCents' | 'cleaningCents'>,
+	money: (cents: number) => string
+): ProofLine[] {
+	const { totalCents, cleaningCents } = booking;
+	if (totalCents === undefined) return [];
+	const total = { label: 'Guest paid', value: money(totalCents) };
+	if (cleaningCents === undefined) return [total, { label: 'Cleaning fee', value: 'Not known' }];
+	return [
+		{ label: 'Stay price', value: money(totalCents - cleaningCents) },
+		{ label: 'Cleaning fee', value: money(cleaningCents) },
+		total
+	];
+}
+
+export function toCleaningCents(input: string, totalCents: number): number | undefined {
+	const typed = input.trim().replace(/^\$/, '');
+	if (!/^\d+(\.\d{1,2})?$/.test(typed)) return undefined;
+	const cents = Math.round(Number(typed) * 100);
+	return cents < totalCents ? cents : undefined;
 }
 
 export function feeLine(
-	booking: Pick<SiteBooking, 'status' | 'feeStatus'> & { readonly dispute?: string },
+	booking: Pick<SiteBooking, 'status' | 'feeStatus' | 'totalCents'> & { readonly dispute?: string },
 	fee: string | undefined
 ): string {
 	if (booking.dispute === 'open') return `${fee ?? 'Our fee'}, we are checking this`;
@@ -136,7 +184,11 @@ export function feeLine(
 	}
 	if (booking.feeStatus === 'reversed') return 'Given back';
 	if (booking.status === 'cancelled') return 'No fee';
-	if (!fee) return 'Waiting for the price';
+	if (!fee) {
+		return booking.totalCents === undefined
+			? 'Waiting for the price'
+			: 'Waiting for the cleaning fee';
+	}
 	return booking.feeStatus === 'failed' ? `${fee}, your card did not work` : fee;
 }
 
