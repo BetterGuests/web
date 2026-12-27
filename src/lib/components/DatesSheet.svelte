@@ -3,12 +3,14 @@
 	import Modal from '#lib/components/Modal.svelte';
 	import RangeCalendar from '#lib/components/RangeCalendar.svelte';
 	import type { BookedRange } from '#lib/stays/availability.ts';
+	import { NO_RULES, type StayRules } from '#lib/stays/stayRules.ts';
 
 	interface Props {
 		open: boolean;
 		start: Date | null;
 		end: Date | null;
 		booked: readonly BookedRange[];
+		rules?: StayRules;
 		doneLabel?: string;
 		problem?: string;
 		ondone?: () => void;
@@ -19,6 +21,7 @@
 		start = $bindable(null),
 		end = $bindable(null),
 		booked,
+		rules = NO_RULES,
 		doneLabel = 'Done',
 		problem = '',
 		ondone
@@ -32,7 +35,7 @@
 
 <Modal bind:open title="Select dates">
 	<div class="dates-sheet">
-		<RangeCalendar bind:start bind:end {booked} stacked />
+		<RangeCalendar bind:start bind:end {booked} {rules} stacked />
 	</div>
 	{#if problem}<p class="problem" role="status">{problem}</p>{/if}
 	<div class="dates-foot">

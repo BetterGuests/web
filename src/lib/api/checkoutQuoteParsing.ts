@@ -8,11 +8,17 @@ export interface CheckoutLine {
 	readonly amountCents: number;
 }
 
+export interface CheckoutNight {
+	readonly date: string;
+	readonly amountCents: number;
+}
+
 export interface CheckoutQuote {
 	readonly quoteId: string;
 	readonly bookingUrl: string;
 	readonly currency: string;
 	readonly lines: readonly CheckoutLine[];
+	readonly nights?: readonly CheckoutNight[];
 	readonly totalCents: number;
 	readonly estimate?: boolean;
 	readonly pickDatesAgain?: boolean;
@@ -136,6 +142,10 @@ export function parseCheckoutQuote(raw: unknown): CheckoutQuote {
 		bookingUrl: new URL(bookingUrl).href,
 		currency,
 		lines: readArray(raw, 'lines').map(parseLine),
+		nights: readArray(raw, 'nights').map((night) => ({
+			date: readString(night, 'date'),
+			amountCents: wholeCents(readField(night, 'amount_cents'))
+		})),
 		totalCents
 	};
 }
@@ -183,11 +193,37 @@ function failed(title: string, body: string, extra: Partial<FailedCheckout> = {}
 	};
 }
 
+const DATE_RULES = new Set([
+	'stay_too_long',
+	'no_check_in',
+	'no_check_out',
+	'short_notice',
+	'not_open_yet',
+	'dates_closed',
+	'dates_refused'
+]);
+
+function cannotBook(code: string, message: string): FailedCheckout {
+	const reason = sentence(message);
+	if (code === 'stay_too_short') return failed('That stay is too short.', reason);
+	if (DATE_RULES.has(code)) return failed('Those dates don’t work.', reason);
+	if (code === 'party_refused') return failed('Your group is too big.', reason);
+	if (code === 'own_place') return failed('This is your own place.', reason);
+	if (code === 'host_checkout_off') {
+		return failed(
+			'The host’s checkout is off.',
+			'Their booking system is not taking bookings from us. Message the host.'
+		);
+	}
+	if (code === 'listing_paused') {
+		return failed('This place can’t be booked right now.', 'The host paused bookings.');
+	}
+	return failed('This place can’t be booked right now.', 'Try other dates, or message the host.');
+}
+
 export function checkoutProblem({ status, code, message }: CheckoutFailure): CheckoutProblem {
 	if (status === 409) return { kind: 'taken' };
-	if (status === 422) {
-		return failed('This place can’t be booked right now.', 'Try other dates, or message the host.');
-	}
+	if (status === 422) return cannotBook(code, message);
 	if (status === 0) {
 		return failed('No connection.', 'Check your connection and try again.', { canRetry: true });
 	}

@@ -1,6 +1,12 @@
 <script lang="ts">
-	import { isUnavailable, nextSelection, type BookedRange } from '#lib/stays/availability.ts';
+	import {
+		isBookedNight,
+		isUnavailable,
+		nextSelection,
+		type BookedRange
+	} from '#lib/stays/availability.ts';
 	import { buildMonth } from '#lib/stays/calendar.ts';
+	import { NO_RULES, calendarNote, dayMinimum, type StayRules } from '#lib/stays/stayRules.ts';
 	import type { MonthGrid } from '#lib/stays/types.ts';
 
 	interface Props {
@@ -9,6 +15,7 @@
 		oncomplete?: () => void;
 		stacked?: boolean;
 		booked?: readonly BookedRange[];
+		rules?: StayRules;
 		locked?: boolean;
 		monthCount?: number;
 	}
@@ -19,6 +26,7 @@
 		oncomplete,
 		stacked = false,
 		booked = [],
+		rules = NO_RULES,
 		locked = false,
 		monthCount = 2
 	}: Props = $props();
@@ -40,6 +48,7 @@
 			buildMonth(today.getFullYear(), today.getMonth() + index)
 		)
 	);
+	const note = $derived(locked ? '' : calendarNote(rules, start));
 	const atFloor = $derived(viewYear === floor.getFullYear() && viewMonth === floor.getMonth());
 
 	function shiftMonth(delta: number) {
@@ -51,7 +60,7 @@
 
 	function pickDay(day: Date) {
 		if (locked) return;
-		const next = nextSelection(day, { start, end }, booked);
+		const next = nextSelection(day, { start, end }, booked, rules);
 		if (next.start === start && next.end === end) return;
 		start = next.start;
 		end = next.end;
@@ -70,7 +79,11 @@
 	{#each month.cells as day, index (index)}
 		{#if day}
 			{@const kind = dayKind(day)}
-			{@const taken = !locked && kind === 'none' && isUnavailable(day, { start, end }, booked)}
+			{@const taken =
+				!locked && kind === 'none' && isUnavailable(day, { start, end }, booked, rules)}
+			{@const booking = taken && isBookedNight(day, booked)}
+			{@const leaving = start && !end && day > start}
+			{@const minimum = locked || booking || leaving ? '' : dayMinimum(day, rules)}
 			<div class="daycell {kind}" class:ranged={end && kind !== 'none'}>
 				<button
 					type="button"
@@ -78,11 +91,14 @@
 					disabled={locked ? kind === 'none' && day < today : day < today || taken}
 					aria-disabled={locked || undefined}
 					aria-pressed={kind !== 'none'}
+					title={minimum || undefined}
 					aria-label={day.toLocaleDateString('en-US', {
 						weekday: 'long',
 						month: 'long',
 						day: 'numeric'
-					}) + (taken ? ', booked' : '')}
+					}) +
+						(booking ? ', not available' : taken ? ', not possible for this stay' : '') +
+						(minimum ? `, ${minimum}` : '')}
 					onclick={() => {
 						pickDay(day);
 					}}>{day.getDate()}</button
@@ -111,6 +127,7 @@
 				</section>
 			{/each}
 		</div>
+		{#if note}<p class="minimum" role="status">{note}</p>{/if}
 	</div>
 {:else}
 	<div class="months" class:single={monthCount === 1} class:locked>
@@ -170,9 +187,17 @@
 			</div>
 		{/each}
 	</div>
+	{#if note}<p class="minimum" role="status">{note}</p>{/if}
 {/if}
 
 <style>
+	.minimum {
+		flex: none;
+		margin: 12px 0 0;
+		color: var(--bg-ink-2);
+		font-size: 14px;
+		line-height: 1.4;
+	}
 	.months {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));

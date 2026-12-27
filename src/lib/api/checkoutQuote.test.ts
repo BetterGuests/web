@@ -111,6 +111,25 @@ void test('taken dates and closed places never lead to our own checkout', () => 
 	assert.equal(closed.kind === 'failed' && closed.canRetry, false);
 });
 
+void test('a refused stay says why', () => {
+	const cases = [
+		['stay_too_short', 'a stay from that day needs at least 4 nights', 'That stay is too short.'],
+		['no_check_in', 'guests cannot check in on that day', 'Those dates don’t work.'],
+		['dates_closed', 'the host has closed those dates', 'Those dates don’t work.'],
+		['own_place', 'this is your own place', 'This is your own place.']
+	] as const;
+	for (const [code, message, title] of cases) {
+		const problem = checkoutProblem({ status: 422, code, message });
+		assert.equal(problem.kind === 'failed' && problem.title, title);
+		assert.equal(
+			problem.kind === 'failed' && problem.body,
+			`${message.charAt(0).toUpperCase()}${message.slice(1)}.`
+		);
+	}
+	const off = checkoutProblem({ status: 422, code: 'host_checkout_off', message: 'x' });
+	assert.equal(off.kind === 'failed' && off.title, 'The host’s checkout is off.');
+});
+
 void test('other failures show the server reason and retry only when it can help', () => {
 	const busy = checkoutProblem({
 		status: 502,

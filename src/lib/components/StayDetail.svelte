@@ -23,8 +23,11 @@
 	import { Avatar, Button, VerifiedBadge } from '#lib/brand/index.ts';
 	import Stamp from '#lib/components/Stamp.svelte';
 	import PriceCompare from '#lib/components/PriceCompare.svelte';
-	import { checkoutQuote } from '#lib/api/checkoutQuote.ts';
-	import { hostPageCheckout } from '#lib/api/hostPage.ts';
+	import { hostCheckout as hostCheckoutPrice } from '#lib/api/hostCheckout.ts';
+	import { loadStayRules } from '#lib/api/stayRules.ts';
+	import { handoffQuery } from '#lib/stays/handoff.ts';
+	import { NO_RULES, closedRanges, minimumStay, type StayRules } from '#lib/stays/stayRules.ts';
+	import type { CheckoutGuests, CheckoutStay } from '#lib/api/checkoutQuote.ts';
 	import ReserveCard from '#lib/components/ReserveCard.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
@@ -212,12 +215,15 @@
 			observer.disconnect();
 		};
 	});
+	let rules = $state.raw<StayRules>(NO_RULES);
+	let start = $state<Date | null>(null);
+	let end = $state<Date | null>(null);
 	const houseRules = $derived([
 		{ icon: 'checkin', text: `Check-in after ${formatClock(stay.checkInTime)}` },
 		{ icon: 'checkout', text: `Checkout before ${formatClock(stay.checkOutTime)}` },
 		{
 			icon: 'moon',
-			text: `Minimum stay: ${stay.minimumNights} ${stay.minimumNights === 1 ? 'night' : 'nights'}`
+			text: minimumStay(rules, stay.minimumNights, start)
 		},
 		{ icon: 'guests', text: `${stay.guests} guests maximum` },
 		{ icon: 'pets', text: petsAllowed ? 'Pets allowed' : 'No pets' },
@@ -229,17 +235,22 @@
 	const saved = $derived(isSaved(stay.id));
 	let burstId = $state(0);
 	let shareNote = $state('');
-	let start = $state<Date | null>(null);
-	let end = $state<Date | null>(null);
 	let guests = $state({ adults: 1, children: 0, infants: 0, pets: 0 });
 	let booked = $state<BookedRange[]>([]);
 	let datesOpen = $state(false);
 	let hostCheckoutOpen = $state(false);
+	const closed = $derived(closedRanges(rules));
+	const unavailable = $derived([...booked, ...closed]);
 	const rareFind = $derived(isRareFind(booked, new Date()));
 
 	function showBooked(ranges: BookedRange[]) {
 		booked = ranges;
 		({ start, end } = openSelection({ start, end }, ranges));
+	}
+
+	function showRules(found: StayRules) {
+		rules = found;
+		({ start, end } = openSelection({ start, end }, closedRanges(found)));
 	}
 
 	function restoreTrip(listingId: string) {
@@ -257,8 +268,12 @@
 		const listingId = stay.id;
 		let stale = false;
 		booked = [];
+		rules = NO_RULES;
 		untrack(() => {
 			restoreTrip(listingId);
+		});
+		void loadStayRules(listingId).then((found) => {
+			if (!stale) showRules(found);
 		});
 		loadBooked(listingId)
 			.then((ranges) => {
@@ -339,7 +354,9 @@
 			? quotedLine(quote, (cents) => formatDollars(cents / 100))
 			: `${formatDollars(exactNightly(stay))} × ${nightsCount(nights)}`
 	);
-	const tooShort = $derived(tooShortFor(quote, nights));
+	const tooShort = $derived(
+		start && rules.days.has(isoDay(start)) ? '' : tooShortFor(quote, nights)
+	);
 	const airbnbTotal = $derived(airbnbTotalFor(stay, nights));
 	const airbnbHref = $derived(airbnbLink(stay));
 	const airbnbExtra = $derived(Math.max(0, airbnbTotal - Math.round(charge)));
@@ -374,6 +391,22 @@
 		}
 		bookingCard?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 		bookingFields?.openDates();
+	}
+
+	async function leaveForHost(dates: CheckoutStay, party: CheckoutGuests) {
+		keepTrip(
+			{
+				listing: stay.id,
+				start: dates.startsOn,
+				end: dates.endsOn,
+				guests: party.adults + party.children
+			},
+			guests
+		);
+		hostCheckoutOpen = false;
+		const page = resolve('/stays/[id]/checkout', { id: stay.id });
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		await goto(`${page}?${handoffQuery(dates, party)}`);
 	}
 
 	async function reserve(event?: Event) {
@@ -897,7 +930,8 @@
 								bind:guests
 								maxGuests={stay.guests}
 								{petsAllowed}
-								{booked}
+								booked={unavailable}
+								{rules}
 							/>
 							{#if !onHostCheckout}
 								<Button
@@ -1009,7 +1043,8 @@
 		startsOn={start ? isoDay(start) : null}
 		endsOn={end ? isoDay(end) : null}
 		{guests}
-		fetchQuote={quote?.bookingLink ? hostPageCheckout : checkoutQuote}
+		fetchQuote={hostCheckoutPrice(quote?.bookingLink ?? false)}
+		onreserve={leaveForHost}
 	/>
 {/snippet}
 
@@ -1072,7 +1107,7 @@
 	</ul>
 </Modal>
 
-<DatesSheet bind:open={datesOpen} bind:start bind:end {booked} />
+<DatesSheet bind:open={datesOpen} bind:start bind:end booked={unavailable} {rules} />
 
 <Modal bind:open={rulesOpen} title="House rules">
 	<ul class="amenity-list">

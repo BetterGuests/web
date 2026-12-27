@@ -44,3 +44,30 @@ void test('the total names its currency', () => {
 	assert.equal(shown.total, '$1,213.22');
 	assert.equal(shownCheckoutQuote({ ...quote, currency: 'EUR' }).totalLabel, 'Total EUR');
 });
+
+const nights = (...prices: number[]) =>
+	prices.map((amountCents, index) => ({ date: `2027-01-1${index}`, amountCents }));
+
+void test('nights with different prices are each listed', () => {
+	const shown = shownCheckoutQuote({ ...quote, nights: nights(26460, 30000, 22920) }, 3);
+	assert.deepEqual(
+		shown.nights.map((night) => [night.label, night.amount]),
+		[
+			['Sun, Jan 10', '$264.60'],
+			['Mon, Jan 11', '$300.00'],
+			['Tue, Jan 12', '$229.20']
+		]
+	);
+	assert.equal(shown.lines[0]?.label, '3 nights');
+});
+
+void test('nights with one price are shown as one sum', () => {
+	const shown = shownCheckoutQuote({ ...quote, nights: nights(26460, 26460, 26460) }, 3);
+	assert.equal(shown.lines[0]?.label, '$264.60 × 3 nights');
+	assert.deepEqual(shown.nights, []);
+});
+
+void test('without nightly prices the average is called an average', () => {
+	assert.equal(shownCheckoutQuote(quote, 3).lines[0]?.label, '3 nights, about $264.60 a night');
+	assert.equal(shownCheckoutQuote(quote, 1).lines[0]?.label, '3 nights');
+});

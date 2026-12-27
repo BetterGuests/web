@@ -1,6 +1,7 @@
 <script lang="ts">
 	import RangeCalendar from '#lib/components/RangeCalendar.svelte';
-	import { isBookedNight, staysClear, type BookedRange } from '#lib/stays/availability.ts';
+	import { isUnavailable, type BookedRange } from '#lib/stays/availability.ts';
+	import { NO_RULES, type StayRules } from '#lib/stays/stayRules.ts';
 	import type { GuestKey, Guests } from '#lib/stays/types.ts';
 	import { popoverSpot, type Spot } from '#lib/ui/popoverPlacement.ts';
 
@@ -11,6 +12,7 @@
 		maxGuests: number;
 		petsAllowed?: boolean;
 		booked?: readonly BookedRange[];
+		rules?: StayRules;
 	}
 
 	interface GuestKind {
@@ -26,7 +28,8 @@
 		guests = $bindable({ adults: 1, children: 0, infants: 0, pets: 0 }),
 		maxGuests,
 		petsAllowed = false,
-		booked = []
+		booked = [],
+		rules = NO_RULES
 	}: Props = $props();
 
 	const MS_PER_DAY = 86400000;
@@ -93,14 +96,18 @@
 		return Number.isNaN(date.getTime()) ? null : date;
 	}
 
+	function endsStay(first: Date, last: Date) {
+		return last > first && !isUnavailable(last, { start: first, end: null }, booked, rules);
+	}
+
 	function commitStart() {
 		const date = parseShort(startText);
-		if (!date || isBookedNight(date, booked)) {
+		if (!date || isUnavailable(date, { start: null, end: null }, booked, rules)) {
 			startText = start ? formatShort(start) : '';
 			return;
 		}
 		start = date;
-		if (end && (end <= date || !staysClear(date, end, booked))) end = null;
+		if (end && !endsStay(date, end)) end = null;
 	}
 
 	function focusCheckoutOnEnter(event: KeyboardEvent & { currentTarget: HTMLInputElement }) {
@@ -112,7 +119,7 @@
 
 	function commitEnd() {
 		const date = parseShort(endText);
-		if (!date || !start || date <= start || !staysClear(start, date, booked)) {
+		if (!date || !start || !endsStay(start, date)) {
 			endText = end ? formatShort(end) : '';
 			return;
 		}
@@ -299,7 +306,7 @@
 					</label>
 				</div>
 			</div>
-			<RangeCalendar bind:start bind:end {booked} />
+			<RangeCalendar bind:start bind:end {booked} {rules} />
 			<div class="foot">
 				<button type="button" class="link" onclick={clearStart}>Clear dates</button>
 				<button type="button" class="close" onclick={() => (open = null)}>Close</button>
