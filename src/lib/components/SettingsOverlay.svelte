@@ -72,7 +72,7 @@
 		'We couldn’t delete your account. Check your connection, then delete it again.';
 	const VERIFY_URL = '/verify?next=/account';
 	const SAVED_NOTICE_MS = 4000;
-	const CONNECTABLE_PROVIDERS: Provider[] = ['google', 'facebook'];
+	const CONNECTABLE_PROVIDERS: Provider[] = ['google'];
 
 	const NAV: NavItem[] = [
 		{ tab: 'profile', label: 'Profile', icon: 'profile' },
