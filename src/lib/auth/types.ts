@@ -3,7 +3,7 @@ import type { ClerkContext } from 'svelte-clerk';
 export type Clerk = NonNullable<ClerkContext['clerk']>;
 export type ClerkUser = NonNullable<ClerkContext['user']>;
 
-export type Provider = 'google' | 'apple' | 'facebook';
+export type Provider = 'google' | 'apple';
 export type FlowKind = 'signIn' | 'signUp';
 
 export interface Verification {

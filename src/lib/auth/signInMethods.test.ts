@@ -5,7 +5,7 @@ import { keepsAnotherWayIn } from './signInMethods.ts';
 const verified = { verification: { status: 'verified' } };
 const unverified = { verification: { status: 'unverified' } };
 const google = { id: 'google', ...verified };
-const facebook = { id: 'facebook', ...verified };
+const apple = { id: 'apple', ...verified };
 
 void test('a provider can go when a verified email stays', () => {
 	assert.equal(
@@ -16,7 +16,7 @@ void test('a provider can go when a verified email stays', () => {
 
 void test('a provider can go when another connected provider stays', () => {
 	assert.equal(
-		keepsAnotherWayIn({ emailAddresses: [], externalAccounts: [google, facebook] }, 'google'),
+		keepsAnotherWayIn({ emailAddresses: [], externalAccounts: [google, apple] }, 'google'),
 		true
 	);
 });
@@ -31,7 +31,7 @@ void test('the only way in cannot be removed', () => {
 void test('unverified emails and unfinished connections do not count', () => {
 	const user = {
 		emailAddresses: [unverified],
-		externalAccounts: [google, { id: 'facebook', ...unverified }]
+		externalAccounts: [google, { id: 'apple', ...unverified }]
 	};
 	assert.equal(keepsAnotherWayIn(user, 'google'), false);
 });
@@ -39,7 +39,7 @@ void test('unverified emails and unfinished connections do not count', () => {
 void test('an unfinished connection can be removed when a verified one stays', () => {
 	const user = {
 		emailAddresses: [],
-		externalAccounts: [google, { id: 'facebook', ...unverified }]
+		externalAccounts: [google, { id: 'apple', ...unverified }]
 	};
-	assert.equal(keepsAnotherWayIn(user, 'facebook'), true);
+	assert.equal(keepsAnotherWayIn(user, 'apple'), true);
 });

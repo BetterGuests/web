@@ -11,17 +11,16 @@ export const UPDATED = 'November 22, 2026';
 const DOCUMENT_POLICY_UPDATED = 'December 5, 2026';
 const ANALYTICS_UPDATED = 'December 5, 2026';
 const PICKS_UPDATED = 'November 29, 2026';
-const BOOKING_PAYMENT_UPDATED = 'December 23, 2026';
 const HEALTH_DATA_UPDATED = 'November 30, 2026';
 const BIOMETRIC_POLICY_UPDATED = 'December 3, 2026';
-const AI_ASSISTANT_UPDATED = 'December 26, 2026';
+const SIGN_IN_UPDATED = 'December 27, 2026';
 
 export const pages: Readonly<Record<string, LegalPage>> = {
 	privacy: {
 		title: 'Privacy policy',
 		lead: 'What we collect, why we collect it, who sees it, and the choices you have.',
 		legal: true,
-		updated: AI_ASSISTANT_UPDATED,
+		updated: SIGN_IN_UPDATED,
 		sections: [
 			{
 				heading: 'What we collect',
@@ -39,13 +38,13 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				]
 			},
 			{
-				heading: 'Signing in with Google or Facebook',
+				heading: 'Signing in with Google',
 				body: [
-					'You can sign in or connect your account with Google or Facebook. Our sign in provider, Clerk, handles this for us. We never see your password for those services.'
+					'You can sign in or connect your account with Google. Our sign in provider, Clerk, handles this for us. We never see your Google password.'
 				],
 				list: [
 					'Google: your name, email address and profile picture.',
-					'Facebook: your name, email address and profile picture.',
+					'We no longer offer Facebook sign in. If you used it before, we may still hold the name, email address and profile picture we got from Facebook.',
 					'We use this only to create your account, sign you in, fill in your profile, contact you about your account and keep it secure.',
 					'We do not ask for your contacts, friends, posts, files or calendar, and we never post for you.',
 					'We do not sell this information, use it for advertising or use it to train AI models.',
@@ -128,7 +127,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 		title: 'Terms of service',
 		lead: 'The rules for using Better Guests as a guest or a host.',
 		legal: true,
-		updated: BOOKING_PAYMENT_UPDATED,
+		updated: SIGN_IN_UPDATED,
 		sections: [
 			{
 				heading: 'Who can use Better Guests',
@@ -137,11 +136,11 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				]
 			},
 			{
-				heading: 'Signing in with Google or Facebook',
+				heading: 'Signing in with Google',
 				body: [
-					'You may sign in with a Google or Facebook account that belongs to you. That company’s own terms and privacy policy also apply to your account with them.',
+					'You may sign in with a Google account that belongs to you. Google’s own terms and privacy policy also apply to your account with them.',
 					'Keep that account secure, because anyone who can use it may be able to use your Better Guests account. If you lose access to it, sign in another way you have added or contact support.',
-					'We do not control those services and are not responsible if they are unavailable. Google and Facebook do not sponsor or endorse Better Guests. The privacy policy explains what we get from them and how to delete it.'
+					'We do not control Google’s service and are not responsible if it is unavailable. Google does not sponsor or endorse Better Guests. The privacy policy explains what we get from Google and how to delete it.'
 				]
 			},
 			{
