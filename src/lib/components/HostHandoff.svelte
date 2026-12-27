@@ -19,7 +19,6 @@
 	import CheckoutTrouble from '#lib/components/CheckoutTrouble.svelte';
 	import { guestsLabel, nightsBetween } from '#lib/requests/nights.ts';
 	import { requestPledge } from '#lib/ui/pledge.svelte.ts';
-	import { showToast } from '#lib/ui/toast.svelte.ts';
 
 	interface Props {
 		listingId: string;
@@ -111,44 +110,25 @@
 	async function signIn() {
 		if (await requireAccount()) attempt += 1;
 	}
-
-	async function copyEmail() {
-		try {
-			await navigator.clipboard.writeText(email);
-			showToast('Email copied', { tone: 'info' });
-		} catch {
-			showToast('We couldn’t copy it. Select the email and copy it instead.');
-		}
-	}
 </script>
 
 <svelte:window onpageshow={comeBack} />
 
 <div class="handoff">
-	<section class="card email" aria-labelledby="handoff-email">
-		{#if email}
-			<h2 id="handoff-email">Use this email at checkout</h2>
-			<p class="address">{email}</p>
-			<Button size="sm" variant="secondary" onclick={() => void copyEmail()}>Copy email</Button>
-			<p class="muted">
-				Type this same email on your host’s page. It is how we match your booking to your Better
-				Guests account. With another email, we may not find it.
-			</p>
-		{:else if signedIn}
-			<h2 id="handoff-email">Add your email first</h2>
-			<p class="muted">
-				You will use the same email on your host’s page, so we can match your booking to your
-				account.
-			</p>
-			<Button size="md" variant="secondary" onclick={() => (addingEmail = true)}>Add email</Button>
-		{:else}
-			<h2 id="handoff-email">Sign in first</h2>
-			<p class="muted">
-				You will use your account email on your host’s page, so we can match your booking to you.
-			</p>
-			<Button size="md" variant="secondary" onclick={() => void signIn()}>Sign in</Button>
-		{/if}
-	</section>
+	{#if !email}
+		<section class="card account" aria-labelledby="handoff-account">
+			{#if signedIn}
+				<h2 id="handoff-account">Add your email first</h2>
+				<p class="muted">Your account needs an email before you can book.</p>
+				<Button size="md" variant="secondary" onclick={() => (addingEmail = true)}>Add email</Button
+				>
+			{:else}
+				<h2 id="handoff-account">Sign in first</h2>
+				<p class="muted">You need an account to book this place.</p>
+				<Button size="md" variant="secondary" onclick={() => void signIn()}>Sign in</Button>
+			{/if}
+		</section>
+	{/if}
 
 	<section class="card" aria-label="Your stay">
 		<p class="stay">
@@ -192,7 +172,6 @@
 
 {#if opening}
 	<CheckoutTransition
-		{email}
 		{dates}
 		url={hostPage?.bookingUrl ?? ''}
 		pickDatesAgain={hostPage?.pickDatesAgain ?? false}
@@ -220,7 +199,7 @@
 		background: var(--bg-card);
 		box-shadow: var(--bg-shadow-rest);
 	}
-	.email {
+	.account {
 		align-items: flex-start;
 	}
 	h2,
@@ -232,12 +211,6 @@
 		font-weight: 600;
 		letter-spacing: -0.02em;
 		line-height: 1.2;
-	}
-	.address {
-		font-size: 18px;
-		font-weight: 600;
-		overflow-wrap: anywhere;
-		user-select: all;
 	}
 	.stay {
 		display: flex;

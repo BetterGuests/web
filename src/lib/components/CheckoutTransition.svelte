@@ -3,14 +3,13 @@
 	import { showDialog } from '#lib/ui/showDialog.ts';
 
 	interface Props {
-		email: string;
 		url: string;
 		dates: string;
 		pickDatesAgain: boolean;
 		onleave: () => void;
 	}
 
-	let { email, url, dates, pickDatesAgain, onleave }: Props = $props();
+	let { url, dates, pickDatesAgain, onleave }: Props = $props();
 </script>
 
 <dialog
@@ -30,8 +29,6 @@
 				<BrandLoader message="Taking you to your host’s checkout" minHeight="0" />
 			</div>
 		{/if}
-		<p>Use this email there:</p>
-		<p class="strong">{email}</p>
 		{#if url}
 			<Button
 				size="md"

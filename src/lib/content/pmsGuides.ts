@@ -88,7 +88,7 @@ export const PMS_GUIDES: readonly PmsGuide[] = [
 			'You must be the account owner or a teammate with full access, and have at least one listing connected.'
 		],
 		afterwards:
-			'Better Guests locks your token with a key only our server holds, so no one at Better Guests can read it and it is never shown again. It stays saved so Better Guests can keep asking Hospitable for your prices. Remove it from the import step at any time, or delete it in Hospitable under API access. Hospitable tokens last a year.',
+			'Better Guests locks your token with a key only our server holds, so no one at Better Guests can read it and it is never shown again. It stays saved so Better Guests can keep asking Hospitable for your prices, your calendar, and the bookings and messages of guests we sent you. Remove it from the import step at any time, or delete it in Hospitable under API access. Hospitable tokens last a year.',
 		walkthrough: [
 			{
 				picture: '/help/hospitable/step-1-settings.webp',
