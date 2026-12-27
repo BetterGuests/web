@@ -1,4 +1,7 @@
-import { readArray, readOptionalString } from '#lib/api/json.ts';
+import { readArray, readOptionalString } from '../api/json.ts';
+import { isoDay } from '../requests/tripChange.ts';
+import { nightsBetween } from '../requests/nights.ts';
+import { NO_RULES, shifted, type StayRules } from './stayRules.ts';
 
 export interface BookedRange {
 	start: Date;
@@ -33,25 +36,42 @@ export function staysClear(start: Date, end: Date, booked: readonly BookedRange[
 	return !booked.some((range) => start < range.end && end > range.start);
 }
 
-function completesStay(day: Date, { start, end }: Selection, booked: readonly BookedRange[]) {
-	return Boolean(start && !end && day > start && staysClear(start, day, booked));
+function canArrive(day: Date, { days }: StayRules, booked: readonly BookedRange[]): boolean {
+	const rule = days.get(isoDay(day));
+	if (!rule) return true;
+	return rule.arrivals && staysClear(day, shifted(day, rule.minimumNights), booked);
+}
+
+function canDepart(start: Date, day: Date, { days }: StayRules): boolean {
+	const minimum = days.get(isoDay(start))?.minimumNights ?? 1;
+	if (nightsBetween(isoDay(start), isoDay(day)) < minimum) return false;
+	return days.get(isoDay(day))?.departures ?? true;
+}
+
+function couldEndStay(day: Date, { start, end }: Selection, booked: readonly BookedRange[]) {
+	return start && !end && day > start && staysClear(start, day, booked) ? start : null;
 }
 
 export function isUnavailable(
 	day: Date,
 	selection: Selection,
-	booked: readonly BookedRange[]
+	booked: readonly BookedRange[],
+	rules: StayRules = NO_RULES
 ): boolean {
-	return isBookedNight(day, booked) && !completesStay(day, selection, booked);
+	const start = couldEndStay(day, selection, booked);
+	if (start) return !canDepart(start, day, rules);
+	return isBookedNight(day, booked) || !canArrive(day, rules, booked);
 }
 
 export function nextSelection(
 	day: Date,
 	selection: Selection,
-	booked: readonly BookedRange[]
+	booked: readonly BookedRange[],
+	rules: StayRules = NO_RULES
 ): Selection {
-	if (completesStay(day, selection, booked)) return { start: selection.start, end: day };
-	if (isBookedNight(day, booked)) return selection;
+	if (isUnavailable(day, selection, booked, rules)) return selection;
+	const start = couldEndStay(day, selection, booked);
+	if (start) return { start, end: day };
 	return { start: day, end: null };
 }
 

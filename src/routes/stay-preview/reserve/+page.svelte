@@ -5,13 +5,17 @@
 	import {
 		checkoutQuoteBody,
 		parseCheckoutQuote,
-		type CheckoutQuoteFetcher
+		type CheckoutGuests,
+		type CheckoutQuoteFetcher,
+		type CheckoutStay
 	} from '#lib/api/checkoutQuoteParsing.ts';
 	import { readBoolean, readNumber, readString } from '#lib/api/json.ts';
 	import { Skeleton } from '#lib/brand/index.ts';
 	import BookingFields from '#lib/components/BookingFields.svelte';
+	import HostHandoff from '#lib/components/HostHandoff.svelte';
 	import PageShell from '#lib/components/PageShell.svelte';
 	import ReserveCard from '#lib/components/ReserveCard.svelte';
+	import type { Handoff } from '#lib/stays/handoff.ts';
 	import { isoDay } from '#lib/requests/tripChange.ts';
 
 	interface PreviewPlace {
@@ -29,10 +33,15 @@
 	const chosen = page.url.searchParams.get('property') ?? '';
 
 	let place = $state<PreviewPlace | null>(null);
+	let leaving = $state<Handoff | null>(null);
 	let placeProblem = $state('');
 	let start = $state<Date | null>(daysFromToday(DAYS_AHEAD));
 	let end = $state<Date | null>(daysFromToday(DAYS_AHEAD + NIGHTS));
 	let guests = $state({ adults: 2, children: 0, infants: 0, pets: 0 });
+
+	function leave(stay: CheckoutStay, party: CheckoutGuests) {
+		leaving = { stay, guests: party };
+	}
 
 	function daysFromToday(days: number): Date {
 		const today = new Date();
@@ -117,13 +126,23 @@
 				maxGuests={place.maxGuests}
 				petsAllowed={place.petsAllowed}
 			/>
-			<ReserveCard
-				listingId={place.id}
-				startsOn={start ? isoDay(start) : null}
-				endsOn={end ? isoDay(end) : null}
-				{guests}
-				fetchQuote={previewQuote}
-			/>
+			{#if leaving}
+				<HostHandoff
+					listingId={place.id}
+					stay={leaving.stay}
+					guests={leaving.guests}
+					fetchQuote={previewQuote}
+				/>
+			{:else}
+				<ReserveCard
+					listingId={place.id}
+					startsOn={start ? isoDay(start) : null}
+					endsOn={end ? isoDay(end) : null}
+					{guests}
+					fetchQuote={previewQuote}
+					onreserve={leave}
+				/>
+			{/if}
 		</aside>
 	{/if}
 </PageShell>
