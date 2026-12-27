@@ -91,7 +91,7 @@
 
 	async function openCheckout() {
 		if (opening || !email) return;
-		if (!(await requestPledge('guest'))) return;
+		if (!(await requestPledge('guest', listingId))) return;
 		opening = true;
 		hostPage = null;
 		problem = null;

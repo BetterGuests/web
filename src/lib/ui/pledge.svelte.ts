@@ -10,10 +10,11 @@ export const pledge = $state<{ open: boolean; role: PledgeRole; asking: boolean 
 	asking: false
 });
 
+let listing = '';
 let waiter: ((agreed: boolean) => void) | null = null;
 
-function storageKey(role: PledgeRole): string {
-	return `bg.pledge.${role}`;
+function storageKey(role: PledgeRole, listingId: string): string {
+	return listingId ? `bg.pledge.${role}.${listingId}` : `bg.pledge.${role}`;
 }
 
 function settle(agreed: boolean): void {
@@ -22,19 +23,20 @@ function settle(agreed: boolean): void {
 	pending?.(agreed);
 }
 
-export function hasPledged(role: PledgeRole): boolean {
+export function hasPledged(role: PledgeRole, listingId = ''): boolean {
 	try {
-		return localStorage.getItem(storageKey(role)) === '1';
+		return localStorage.getItem(storageKey(role, listingId)) === '1';
 	} catch {
 		return false;
 	}
 }
 
-export function requestPledge(role: PledgeRole): Promise<boolean> {
-	if (hasPledged(role)) return Promise.resolve(true);
+export function requestPledge(role: PledgeRole, listingId = ''): Promise<boolean> {
+	if (hasPledged(role, listingId)) return Promise.resolve(true);
 	settle(false);
 	return new Promise((resolvePledge) => {
 		waiter = resolvePledge;
+		listing = listingId;
 		pledge.role = role;
 		pledge.asking = true;
 		pledge.open = true;
@@ -50,7 +52,7 @@ export function reviewPledge(role: PledgeRole): void {
 
 export function agreeToPledge(): void {
 	try {
-		localStorage.setItem(storageKey(pledge.role), '1');
+		localStorage.setItem(storageKey(pledge.role, listing), '1');
 	} catch {
 		void 0;
 	}

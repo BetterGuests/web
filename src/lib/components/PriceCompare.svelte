@@ -11,9 +11,10 @@
 		airbnbTotal: number;
 		extra: number;
 		href: string;
+		perNight?: boolean;
 	}
 
-	let { charge, airbnbTotal, extra, href }: Props = $props();
+	let { charge, airbnbTotal, extra, href, perNight = false }: Props = $props();
 
 	const PHONE_QUERY = '(max-width: 720px)';
 	const OTTER_MAX = 190;
@@ -130,7 +131,10 @@
 		<div class="compare-banner">
 			<div class="compare-clip">
 				<p bind:offsetHeight={headHeight} class="compare-head" class:lit={landed}>
-					<span>You'll save <strong>{formatUsd(extra)}</strong> by booking with BetterGuests</span>
+					<span>
+						You'll save <strong>{formatUsd(extra)}</strong>
+						{perNight ? 'a night ' : ''}by booking with BetterGuests
+					</span>
 				</p>
 			</div>
 		</div>
@@ -148,7 +152,7 @@
 				{href}
 				target="_blank"
 				rel="noopener noreferrer"
-				aria-label="View this stay on Airbnb, {formatUsd(airbnbTotal)}"
+				aria-label="View this stay on Airbnb, {formatUsd(airbnbTotal)}{perNight ? ' a night' : ''}"
 			>
 				<AirbnbLogo />
 				<span class="compare-price">{formatUsd(airbnbTotal)}</span>

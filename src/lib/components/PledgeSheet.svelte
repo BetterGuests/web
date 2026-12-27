@@ -1,11 +1,16 @@
 <script lang="ts">
-	import { Button } from '#lib/brand/index.ts';
+	import { Button, Checkbox } from '#lib/brand/index.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import { PLEDGES } from '#lib/content/pledge.ts';
 	import { agreeToPledge, closePledge, pledge } from '#lib/ui/pledge.svelte.ts';
 
 	const words = $derived(PLEDGES[pledge.role]);
+	let rulesTicked = $state(false);
+
+	$effect(() => {
+		if (pledge.open) rulesTicked = false;
+	});
 </script>
 
 <Modal bind:open={pledge.open} narrow title={words.title} onclose={closePledge}>
@@ -22,7 +27,18 @@
 		</ul>
 		<div class="actions">
 			{#if pledge.asking}
-				<Button variant="accent" size="lg" fullWidth onclick={agreeToPledge}>{words.agree}</Button>
+				{#if words.rulesTick}
+					<div class="rules-tick">
+						<Checkbox bind:checked={rulesTicked}>{words.rulesTick}</Checkbox>
+					</div>
+				{/if}
+				<Button
+					variant="accent"
+					size="lg"
+					fullWidth
+					disabled={Boolean(words.rulesTick) && !rulesTicked}
+					onclick={agreeToPledge}>{words.agree}</Button
+				>
 				<Button variant="ghost" size="md" fullWidth onclick={closePledge}>Not now</Button>
 			{:else}
 				<Button variant="secondary" size="lg" fullWidth onclick={closePledge}>Done</Button>
@@ -75,6 +91,9 @@
 		border-radius: var(--bg-radius-pill);
 		background: var(--bg-verified-bg, var(--bg-sunken));
 		color: var(--bg-verified-ink);
+	}
+	.rules-tick {
+		margin-bottom: 8px;
 	}
 	.actions {
 		display: flex;

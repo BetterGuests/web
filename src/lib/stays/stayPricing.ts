@@ -86,14 +86,10 @@ export function tileFields(stay: Stay, guestPercent: number): StayTileFields {
 
 const BASIS_POINTS = 10_000;
 
-export function airbnbTotal(stay: Stay, nights: number): number {
+export function airbnbTotal(stay: Stay, nights: number, withCleaning = true): number {
 	const airbnb = stay.airbnb;
 	if (!airbnb || nights < 1) return 0;
-	const stayCents = airbnb.nightlyCents * nights + airbnb.cleaningCents;
+	const stayCents = airbnb.nightlyCents * nights + (withCleaning ? airbnb.cleaningCents : 0);
 	const feeCents = Math.round((stayCents * airbnb.guestFeeBps) / BASIS_POINTS);
 	return Math.round((stayCents + feeCents) / CENTS_PER_DOLLAR);
-}
-
-export function airbnbLink(stay: Stay): string {
-	return stay.airbnb?.url ?? '';
 }

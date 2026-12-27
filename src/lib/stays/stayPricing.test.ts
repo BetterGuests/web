@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { SAMPLE_NIGHTS, airbnbLink, airbnbTotal, stayCharge, tileFields } from './stayPricing.ts';
+import { SAMPLE_NIGHTS, airbnbTotal, stayCharge, tileFields } from './stayPricing.ts';
 import { readAirbnb } from './airbnb.ts';
 import type { Stay } from './types.ts';
 
@@ -39,12 +39,10 @@ void test('the Airbnb total is the nights, cleaning and guest fee the host enter
 	};
 	assert.equal(airbnbTotal(stay, 3), 857);
 	assert.equal(airbnbTotal(stay, 0), 0);
-	assert.equal(airbnbLink(stay), 'https://www.airbnb.com/rooms/42');
 });
 
 void test('a stay without Airbnb details shows no comparison', () => {
 	assert.equal(airbnbTotal(listing(20000), 3), 0);
-	assert.equal(airbnbLink(listing(20000)), '');
 });
 
 void test('only a real Airbnb room link is read from the listing', () => {
