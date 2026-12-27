@@ -12,13 +12,23 @@
 		type HostListing
 	} from '#lib/stays/hostListings.ts';
 	import {
+		BACKGROUND_AFTER_MS,
+		backgroundNotice,
 		deletedNotice,
+		lateRefusalReport,
+		outlasts,
 		refusalReport,
 		removalTitle,
 		removalWarning,
-		removeEach
+		removeEach,
+		type Refusal
 	} from '#lib/stays/listingRemoval.ts';
-	import { showToast } from '#lib/ui/toast.svelte.ts';
+	import { showListings } from '#lib/stays/hiddenListings.ts';
+	import { showBanner } from '#lib/notifications/banners.svelte.ts';
+	import { CONFIRMATION_ICON, showToast } from '#lib/ui/toast.svelte.ts';
+
+	const BACKGROUND_NOTICE_MS = 10_000;
+	const LATE_REFUSAL_MS = 12_000;
 
 	interface Props {
 		ondeleted: (ids: readonly string[]) => void | Promise<void>;
@@ -47,37 +57,58 @@
 		confirming = true;
 	}
 
-	async function drop(gone: readonly string[]) {
-		const userId = ctx.auth.userId;
+	function forget(userId: string | null | undefined, gone: readonly string[]) {
 		if (userId) for (const listingId of gone) forgetHostListing(userId, listingId);
-		await ondeleted(gone);
+	}
+
+	function named(kept: readonly Refusal[], targets: readonly HostListing[]) {
+		return kept.map(({ id, reason }) => ({
+			title: targets.find((listing) => listing.id === id)?.title ?? '',
+			reason
+		}));
 	}
 
 	async function destroy() {
 		if (deleting) return;
 		deleting = true;
 		failure = '';
+		const userId = ctx.auth.userId;
 		const targets = doomed;
-		const { gone, kept } = await removeEach(
-			targets.map((listing) => listing.id),
-			deleteListing,
-			failureOf
-		);
+		const ids = targets.map((listing) => listing.id);
+		const removal = removeEach(ids, deleteListing, failureOf);
+		if (await outlasts(removal, BACKGROUND_AFTER_MS)) {
+			confirming = false;
+			showBanner({
+				...backgroundNotice(ids.length),
+				icon: CONFIRMATION_ICON,
+				ms: BACKGROUND_NOTICE_MS
+			});
+			await ondeleted(ids);
+			deleting = false;
+			onfinished();
+			const { gone, kept } = await removal;
+			forget(userId, gone);
+			showListings(kept.map(({ id }) => id));
+			if (kept.length) {
+				showToast(lateRefusalReport(gone.length, named(kept, targets)), { ms: LATE_REFUSAL_MS });
+			} else {
+				showToast(deletedNotice(gone.length), { tone: 'info' });
+			}
+			return;
+		}
+		const { gone, kept } = await removal;
 		if (!kept.length) confirming = false;
-		await drop(gone);
+		forget(userId, gone);
+		await ondeleted(gone);
 		deleting = false;
 		if (gone.length) showToast(deletedNotice(gone.length), { tone: 'info' });
 		if (!kept.length) {
 			onfinished();
 			return;
 		}
-		const refused = kept.map(({ id, reason }) => ({
-			title: targets.find((listing) => listing.id === id)?.title ?? '',
-			reason
-		}));
 		doomed = targets.filter((listing) => kept.some(({ id }) => id === listing.id));
 		blocked = kept.every(({ final }) => final);
-		failure = refusalReport(gone.length, refused);
+		failure = refusalReport(gone.length, named(kept, targets));
 		confirming = true;
 	}
 </script>

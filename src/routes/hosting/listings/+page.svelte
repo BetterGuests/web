@@ -17,6 +17,7 @@
 	import { dragScroll } from '#lib/dragScroll.ts';
 	import { dustAway } from '#lib/ui/dustAway.ts';
 	import type { AskToDelete, HostListing } from '#lib/stays/hostListings.ts';
+	import { hideListings, withoutHidden } from '#lib/stays/hiddenListings.ts';
 	import { followPhotoCopying, photoCopying } from '#lib/stays/photoCopying.svelte.ts';
 	import {
 		draftsToPublish,
@@ -38,10 +39,11 @@
 	let publishing = $state(false);
 	let publisher = $state<Publisher>();
 
-	const ids = $derived(listings.map((listing) => listing.id));
-	const chosen = $derived(listings.filter((listing) => selected.includes(listing.id)));
+	const shown = $derived(withoutHidden(listings));
+	const ids = $derived(shown.map((listing) => listing.id));
+	const chosen = $derived(shown.filter((listing) => selected.includes(listing.id)));
 
-	const drafts = $derived(draftsToPublish(listings, photoCopying.copies));
+	const drafts = $derived(draftsToPublish(shown, photoCopying.copies));
 
 	async function publishAll() {
 		if (publishing) return;
@@ -94,7 +96,7 @@
 	async function drop(gone: readonly string[]) {
 		const commit = async () => {
 			selected = selected.filter((entry) => !gone.includes(entry));
-			listings = listings.filter((listing) => !gone.includes(listing.id));
+			hideListings(gone);
 			await tick();
 		};
 		const cards = [...(row?.querySelectorAll<HTMLElement>('[data-listing-id]') ?? [])].filter(
@@ -125,7 +127,7 @@
 </script>
 
 {#snippet actions()}
-	{#if listings.length > 0}
+	{#if shown.length > 0}
 		<Button variant="secondary" size="sm" href={resolve('/hosting/sync')}>
 			Update from Hospitable
 		</Button>
@@ -147,11 +149,11 @@
 						</Button>
 					</div>
 				{/if}
-				{#if listings.length}
+				{#if shown.length}
 					<SelectionControls
 						active={selecting}
 						count={chosen.length}
-						total={listings.length}
+						total={shown.length}
 						ontoggle={toggleSelecting}
 						onall={() => (selected = toggleAll(selected, ids))}
 						ondelete={() => {
@@ -160,7 +162,7 @@
 					/>
 				{/if}
 				<ul class="bg-stay-list places" use:dragScroll bind:this={row}>
-					{#each listings as listing (listing.id)}
+					{#each shown as listing (listing.id)}
 						<li class="bg-stay-item" data-listing-id={listing.id}>
 							<SelectableListingCard
 								{listing}

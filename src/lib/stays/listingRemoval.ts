@@ -42,6 +42,22 @@ export async function removeEach(
 	return { gone, kept };
 }
 
+export const BACKGROUND_AFTER_MS = 30_000;
+
+export async function outlasts(work: Promise<unknown>, ms: number): Promise<boolean> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const slow = new Promise<true>((resolve) => {
+		timer = setTimeout(() => {
+			resolve(true);
+		}, ms);
+	});
+	try {
+		return await Promise.race([work.then(() => false), slow]);
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
 export function removalTitle(count: number): string {
 	return count === 1 ? 'Delete listing?' : `Delete ${count} listings?`;
 }
@@ -55,6 +71,28 @@ export function removalWarning(count: number): string {
 
 export function deletedNotice(count: number): string {
 	return count === 1 ? 'Listing deleted' : `${count} listings deleted`;
+}
+
+export function backgroundNotice(count: number): { title: string; body: string } {
+	return count === 1
+		? {
+				title: 'Still deleting your listing',
+				body: 'Keep this tab open. We will let you know when it is deleted.'
+			}
+		: {
+				title: `Still deleting ${count} listings`,
+				body: 'Keep this tab open. We will let you know when they are deleted.'
+			};
+}
+
+export function lateRefusalReport(
+	deleted: number,
+	kept: readonly { title: string; reason: string }[]
+): string {
+	const [only] = kept;
+	if (deleted === 0 && kept.length === 1 && only)
+		return `${only.title || 'Untitled listing'} was not deleted. ${only.reason}`;
+	return refusalReport(deleted, kept);
 }
 
 export function refusalReport(
