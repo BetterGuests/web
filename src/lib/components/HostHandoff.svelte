@@ -98,7 +98,7 @@
 		const read = new Promise((resolve) => setTimeout(resolve, READING_MS));
 		try {
 			hostPage = await fetchQuote(listingId, stay, guests, { reserve: true });
-			if (hostPage.pickDatesAgain || hostPage.bookingEmail) return;
+			if (hostPage.pickDatesAgain) return;
 			await read;
 			leave();
 		} catch (error) {
@@ -175,7 +175,6 @@
 		{dates}
 		url={hostPage?.bookingUrl ?? ''}
 		pickDatesAgain={hostPage?.pickDatesAgain ?? false}
-		bookingEmail={hostPage?.bookingEmail ?? ''}
 		onleave={leave}
 	/>
 {/if}

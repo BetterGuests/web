@@ -6,13 +6,10 @@
 		url: string;
 		dates: string;
 		pickDatesAgain: boolean;
-		bookingEmail: string;
 		onleave: () => void;
 	}
 
-	let { url, dates, pickDatesAgain, bookingEmail, onleave }: Props = $props();
-
-	const waits = $derived(pickDatesAgain || bookingEmail !== '');
+	let { url, dates, pickDatesAgain, onleave }: Props = $props();
 </script>
 
 <dialog
@@ -27,21 +24,19 @@
 			<h2>Pick your dates again</h2>
 			<p>Your host’s page can’t get your dates from us. Pick these dates there:</p>
 			<p class="strong">{dates}</p>
-		{:else if url && bookingEmail}
-			<h2>Keep the email you see there</h2>
-			<p>
-				Your host’s checkout fills in an email we made for this booking. It lets you and your host
-				message on Better Guests. We send every email to your own inbox too.
-			</p>
-			<p class="strong address">{bookingEmail}</p>
 		{:else}
 			<div class="loading">
 				<BrandLoader message="Taking you to your host’s checkout" minHeight="0" />
 			</div>
 		{/if}
 		{#if url}
-			<Button size="md" variant={waits ? 'accent' : 'secondary'} fullWidth onclick={onleave}>
-				{waits ? 'Go to host’s checkout' : 'Open it now'}
+			<Button
+				size="md"
+				variant={pickDatesAgain ? 'accent' : 'secondary'}
+				fullWidth
+				onclick={onleave}
+			>
+				{pickDatesAgain ? 'Go to host’s checkout' : 'Open it now'}
 			</Button>
 		{/if}
 	</div>
@@ -96,8 +91,5 @@
 		font-size: 18px;
 		font-weight: 600;
 		overflow-wrap: anywhere;
-	}
-	.address {
-		font-size: 14px;
 	}
 </style>

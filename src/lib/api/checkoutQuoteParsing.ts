@@ -22,7 +22,6 @@ export interface CheckoutQuote {
 	readonly totalCents: number;
 	readonly estimate?: boolean;
 	readonly pickDatesAgain?: boolean;
-	readonly bookingEmail?: string;
 }
 
 export interface CheckoutStay {
@@ -147,8 +146,7 @@ export function parseCheckoutQuote(raw: unknown): CheckoutQuote {
 			date: readString(night, 'date'),
 			amountCents: wholeCents(readField(night, 'amount_cents'))
 		})),
-		totalCents,
-		bookingEmail: readString(raw, 'booking_email')
+		totalCents
 	};
 }
 
