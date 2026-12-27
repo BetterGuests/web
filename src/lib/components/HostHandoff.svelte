@@ -15,6 +15,7 @@
 	import { Button, Skeleton } from '#lib/brand/index.ts';
 	import AddEmailModal from '#lib/components/AddEmailModal.svelte';
 	import CheckoutPrice from '#lib/components/CheckoutPrice.svelte';
+	import CheckoutTransition from '#lib/components/CheckoutTransition.svelte';
 	import CheckoutTrouble from '#lib/components/CheckoutTrouble.svelte';
 	import { guestsLabel, nightsBetween } from '#lib/requests/nights.ts';
 	import { requestPledge } from '#lib/ui/pledge.svelte.ts';
@@ -27,6 +28,8 @@
 		fetchQuote: CheckoutQuoteFetcher;
 	}
 
+	const READING_MS = 1500;
+
 	let { listingId, stay, guests, fetchQuote }: Props = $props();
 
 	const clerk = useClerkContext();
@@ -37,9 +40,12 @@
 	let problem = $state.raw<CheckoutProblem | null>(null);
 	let attempt = $state(0);
 	let opening = $state(false);
-	let opened = $state(false);
-	let pickDatesAgain = $state(false);
+	let hostPage = $state.raw<CheckoutQuote | null>(null);
 	let addingEmail = $state(false);
+
+	const dates = $derived(formatRange(stay.startsOn, stay.endsOn));
+	const openedKey = $derived(`bg.host-checkout.${listingId}.${stay.startsOn}.${stay.endsOn}`);
+	let opened = $derived(wasOpened(openedKey));
 
 	$effect(() => {
 		Boolean([attempt, signedIn]);
@@ -58,32 +64,47 @@
 		};
 	});
 
-	function blankTab(): Window | null {
-		const tab = window.open('', '_blank');
-		if (!tab) return null;
-		tab.opener = null;
-		tab.document.title = 'Opening secure checkout';
-		tab.document.body.textContent = 'Opening your host’s secure checkout…';
-		return tab;
+	function wasOpened(key: string): boolean {
+		try {
+			return sessionStorage.getItem(key) === '1';
+		} catch {
+			return false;
+		}
+	}
+
+	function leave() {
+		if (!hostPage) return;
+		try {
+			sessionStorage.setItem(openedKey, '1');
+		} catch {
+			void 0;
+		}
+		window.location.assign(hostPage.bookingUrl);
+	}
+
+	function comeBack({ persisted }: PageTransitionEvent) {
+		if (!persisted) return;
+		opening = false;
+		hostPage = null;
+		opened = wasOpened(openedKey);
+		attempt += 1;
 	}
 
 	async function openCheckout() {
 		if (opening || !email) return;
 		if (!(await requestPledge('guest'))) return;
-		const tab = blankTab();
 		opening = true;
+		hostPage = null;
 		problem = null;
+		const read = new Promise((resolve) => setTimeout(resolve, READING_MS));
 		try {
-			const page = await fetchQuote(listingId, stay, guests, { reserve: true });
-			if (tab && !tab.closed) tab.location.href = page.bookingUrl;
-			else window.location.assign(page.bookingUrl);
-			pickDatesAgain = page.pickDatesAgain ?? false;
-			opened = true;
+			hostPage = await fetchQuote(listingId, stay, guests, { reserve: true });
+			if (hostPage.pickDatesAgain) return;
+			await read;
+			leave();
 		} catch (error) {
-			tab?.close();
-			problem = checkoutProblem(failureDetails(error));
-		} finally {
 			opening = false;
+			problem = checkoutProblem(failureDetails(error));
 		}
 	}
 
@@ -100,6 +121,8 @@
 		}
 	}
 </script>
+
+<svelte:window onpageshow={comeBack} />
 
 <div class="handoff">
 	<section class="card email" aria-labelledby="handoff-email">
@@ -129,7 +152,7 @@
 
 	<section class="card" aria-label="Your stay">
 		<p class="stay">
-			<strong>{formatRange(stay.startsOn, stay.endsOn)}</strong>
+			<strong>{dates}</strong>
 			<span class="muted">{guestsLabel(guests.adults + guests.children)}</span>
 		</p>
 		{#if quote}
@@ -149,14 +172,10 @@
 		{/if}
 	</section>
 
-	{#if opened && pickDatesAgain}
-		<p role="status">
-			Pick these dates on your host’s page: {formatRange(stay.startsOn, stay.endsOn)}.
-		</p>
-	{/if}
 	{#if opened}
 		<p role="status">
-			Your host’s page is open. If you paid, your host sends your confirmation by email.
+			You already opened your host’s checkout. If you paid, don’t pay again. Your host sends your
+			confirmation by email.
 		</p>
 	{/if}
 	<Button
@@ -164,13 +183,22 @@
 		variant={opened ? 'secondary' : 'accent'}
 		fullWidth
 		disabled={!email || !quote}
-		loading={opening}
 		onclick={() => void openCheckout()}
 	>
 		{opened ? 'Open checkout again' : 'Continue to host’s checkout'}
 	</Button>
 	<p class="muted">You pay on your host’s secure checkout, not on Better Guests.</p>
 </div>
+
+{#if opening}
+	<CheckoutTransition
+		{email}
+		{dates}
+		url={hostPage?.bookingUrl ?? ''}
+		pickDatesAgain={hostPage?.pickDatesAgain ?? false}
+		onleave={leave}
+	/>
+{/if}
 
 <AddEmailModal bind:open={addingEmail} user={clerk.user} />
 
