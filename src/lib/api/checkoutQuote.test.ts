@@ -34,6 +34,9 @@ void test('a checkout quote keeps lines in order and tolerates unknown kinds', (
 	assert.equal(quote.bookingUrl, BOOKING_URL);
 	assert.equal(quote.currency, 'USD');
 	assert.equal(quote.totalCents, 121322);
+	assert.equal(quote.bookingEmail, '');
+	const kept = 'stay-abc@stays.example.org';
+	assert.equal(parseCheckoutQuote(reply({ booking_email: kept })).bookingEmail, kept);
 	assert.deepEqual(
 		quote.lines.map((line) => [line.kind, line.amountCents]),
 		[

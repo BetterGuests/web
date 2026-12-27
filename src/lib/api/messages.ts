@@ -34,6 +34,7 @@ export interface Conversation {
 	readonly stayEnded: boolean;
 	readonly stay?: ConversationStay;
 	readonly damageReportable: boolean;
+	readonly bookingEmailChanged: boolean;
 }
 
 export interface ConversationStay {
@@ -105,7 +106,8 @@ export function parseConversation(raw: unknown): Conversation {
 		pinned: readBoolean(raw, 'pinned'),
 		stayEnded: readBoolean(raw, 'stay_ended'),
 		stay: parseStay(readField(raw, 'stay')),
-		damageReportable: readBoolean(raw, 'damage_reportable')
+		damageReportable: readBoolean(raw, 'damage_reportable'),
+		bookingEmailChanged: readBoolean(raw, 'booking_email_changed')
 	};
 }
 

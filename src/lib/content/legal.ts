@@ -29,6 +29,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 					'Account details: name, email address, date of birth and profile photo, handled through our sign in provider.',
 					'Booking details: stays you view, save, request and book, dates, guest counts and messages with hosts.',
 					'Booking on a host’s own site: when you go to a host’s Hospitable checkout to reserve, we save the email address we sent there for 30 days, to match your booking to your visit. If a host confirms that a booking was yours, we also remember the email address it was booked with, so we can match your next one. We keep that one until you delete your account.',
+					'Booking email address: for some stays, we give the host’s checkout an email address we made for that booking instead of yours. Emails sent to it come to us, and we pass them on to your own inbox. When the host writes to you, we copy the message into your Better Guests chat, and we send your chat messages back to the host from that address. We save the address, the stay it is for and where to send replies, and delete them 60 days after the stay or when you delete your account. We do not save the emails themselves on our servers. Our email provider handles them and holds copies for a limited time.',
 					'Picks email: only if you turn it on, the places you search for and the stays you look at while signed in, kept for up to 90 days. Turning it off deletes them.',
 					'Host billing details: handled by Stripe. We keep a billing reference and the last four digits of a card, never the full card number. Guests do not pay through Better Guests.',
 					'Identity verification: photos of your government ID, which we delete after review, and the result of the check. See the identity verification notice.',
@@ -82,7 +83,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				heading: 'Who we share it with',
 				body: [
 					'We share only what is needed with hosts, our billing provider (Stripe), our sign in provider (Clerk), our hosting and email providers, the company that runs an AI assistant you connect, our analytics providers (PostHog, and Google if you accept cookies), our live chat provider (tawk.to) if you start a chat, and authorities when the law requires it. We do not sell your personal information.',
-					'When you go to a host’s Hospitable checkout to reserve, we send Hospitable your name, email address and phone number, if we have them, with your dates and guest counts, so the checkout can be filled in for you. Hospitable and the host handle them under their own privacy policies.'
+					'When you go to a host’s Hospitable checkout to reserve, we send Hospitable your name, your email address or the one we made for the booking, and your phone number, if we have them, with your dates and guest counts, so the checkout can be filled in for you. Hospitable and the host handle them under their own privacy policies.'
 				]
 			},
 			{

@@ -12,7 +12,26 @@ export interface PmsProvider {
 	};
 }
 
+export const FAVORITE_PROVIDER = 'hospitable';
+export const FAVORITE_SIGN_UP = 'https://hospitable.com';
+
 export const PMS_PROVIDERS: readonly PmsProvider[] = [
+	{
+		id: 'hospitable',
+		name: 'Hospitable',
+		art: '/icons/app-hospitable.png',
+		fill: '#ffffff',
+		connection: {
+			secretLabel: 'Personal access token',
+			kept: true,
+			steps: [
+				'In Hospitable, open Settings, then Integrations, then API access.',
+				'Choose Add new.',
+				'Name it Better Guests and leave Read and Write ticked, so guests can open your checkout page.',
+				'Select the copy button to copy the token.'
+			]
+		}
+	},
 	{
 		id: 'hostaway',
 		name: 'Hostaway',
@@ -30,22 +49,6 @@ export const PMS_PROVIDERS: readonly PmsProvider[] = [
 		name: 'Lodgify',
 		art: '/icons/app-lodgify.png',
 		fill: '#ffffff'
-	},
-	{
-		id: 'hospitable',
-		name: 'Hospitable',
-		art: '/icons/app-hospitable.png',
-		fill: '#ffffff',
-		connection: {
-			secretLabel: 'Personal access token',
-			kept: true,
-			steps: [
-				'In Hospitable, open Settings, then Integrations, then API access.',
-				'Choose Add new.',
-				'Name it Better Guests and leave Read and Write ticked, so guests can open your checkout page.',
-				'Select the copy button to copy the token.'
-			]
-		}
 	}
 ];
 
