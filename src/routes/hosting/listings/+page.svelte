@@ -6,10 +6,10 @@
 	import { failureOf } from '#lib/api/api.ts';
 	import { getHostBilling } from '#lib/api/hostBilling.ts';
 	import { listHostListings } from '#lib/api/hosting.ts';
-	import { publishListing } from '#lib/api/listings.ts';
 	import { Button } from '#lib/brand/index.ts';
 	import AddPlaceCard from '#lib/components/AddPlaceCard.svelte';
 	import ListingRemoval from '#lib/components/ListingRemoval.svelte';
+	import PublishPlaces from '#lib/components/PublishPlaces.svelte';
 	import PageShell from '#lib/components/PageShell.svelte';
 	import ProblemScreen from '#lib/components/ProblemScreen.svelte';
 	import SelectableListingCard from '#lib/components/SelectableListingCard.svelte';
@@ -18,7 +18,12 @@
 	import { dustAway } from '#lib/ui/dustAway.ts';
 	import type { AskToDelete, HostListing } from '#lib/stays/hostListings.ts';
 	import { followPhotoCopying, photoCopying } from '#lib/stays/photoCopying.svelte.ts';
-	import { draftsToPublish, publishDrafts, publishSummary } from '#lib/stays/publishDrafts.ts';
+	import {
+		draftsToPublish,
+		publishSummary,
+		type Publisher,
+		type PublishResult
+	} from '#lib/stays/publishDrafts.ts';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import { toggleAll, toggleOne } from '#lib/ui/selection.ts';
 	import { showToast } from '#lib/ui/toast.svelte.ts';
@@ -31,6 +36,7 @@
 	let selected = $state<string[]>([]);
 	let row = $state<HTMLElement>();
 	let publishing = $state(false);
+	let publisher = $state<Publisher>();
 
 	const ids = $derived(listings.map((listing) => listing.id));
 	const chosen = $derived(listings.filter((listing) => selected.includes(listing.id)));
@@ -45,24 +51,28 @@
 				await goto(resolve('/onboarding/step-4-card'));
 				return;
 			}
-			const { published, failures } = await publishDrafts(drafts, publishListing);
-			listings = listings.map((listing) =>
-				published.includes(listing.id) ? { ...listing, published: true } : listing
-			);
-			const agePath = failures
-				.map((failure) => ageConfirmationPath(failure, '/hosting/listings'))
-				.find(Boolean);
-			if (agePath) {
-				await goto(resolve(agePath));
-				return;
-			}
-			const reasons = failures.map((failure) => failureOf(failure).message);
-			showToast(publishSummary(published.length, reasons));
+			await publisher?.publish(drafts);
 		} catch (error) {
 			showToast(failureOf(error).message || 'That did not go through. Try again.');
 		} finally {
 			publishing = false;
 		}
+	}
+
+	async function finished({ published, failures }: PublishResult) {
+		listings = listings.map((listing) =>
+			published.includes(listing.id) ? { ...listing, published: true } : listing
+		);
+		const agePath = failures
+			.map(({ error }) => ageConfirmationPath(error, '/hosting/listings'))
+			.find(Boolean);
+		if (agePath) {
+			await goto(resolve(agePath));
+			return;
+		}
+		if (published.length === 0 && failures.length === 0) return;
+		const reasons = failures.map(({ error }) => failureOf(error).message);
+		showToast(publishSummary(published.length, reasons));
 	}
 
 	async function load() {
@@ -163,6 +173,8 @@
 		</ListingRemoval>
 	{/if}
 </PageShell>
+
+<PublishPlaces bind:this={publisher} onresult={finished} />
 
 <style>
 	.publish {

@@ -1,3 +1,4 @@
+import { untilChecked } from '#lib/stays/untilChecked.ts';
 import { api } from '#lib/api/api.ts';
 import { readString } from '#lib/api/json.ts';
 import type { CreateListingBody } from '#lib/stays/listingForm.ts';
@@ -9,7 +10,7 @@ export async function createListing(body: CreateListingBody): Promise<string> {
 }
 
 export async function publishListing(id: string): Promise<void> {
-	await api(`${listingPath(id)}/publish`, { method: 'POST' });
+	await untilChecked(() => api(`${listingPath(id)}/publish`, { method: 'POST' }));
 }
 
 export async function deleteListing(id: string): Promise<void> {

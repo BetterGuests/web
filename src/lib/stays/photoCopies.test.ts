@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import {
 	copyFor,
 	copyNote,
+	copyTotals,
 	isCopying,
 	parsePhotoCopies,
 	placePhotoNote,
@@ -25,6 +26,11 @@ void test('copying is over only when every place is done', () => {
 	assert.equal(isCopying([complete, copying]), true);
 	assert.equal(isCopying([complete, partial]), false);
 	assert.equal(copyFor([complete, partial], 'c'), partial);
+});
+
+void test('all places count as one total, and a finished place counts in full', () => {
+	assert.deepEqual(copyTotals([copying, partial]), { saved: 28, total: 40 });
+	assert.deepEqual(copyTotals([]), { saved: 0, total: 0 });
 });
 
 void test('the note counts up, and says so when some photos did not make it', () => {

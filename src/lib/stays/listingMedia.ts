@@ -53,10 +53,15 @@ export function fittedSize(width: number, height: number): { width: number; heig
 
 interface ScreenedPhoto {
 	readonly screening?: string;
+	readonly inReview?: boolean;
 }
 
 export function refusedPhotos<Photo extends ScreenedPhoto>(photos: readonly Photo[]): Photo[] {
 	return photos.filter((photo) => photo.screening === 'refused');
+}
+
+export function heldPhotos<Photo extends ScreenedPhoto>(photos: readonly Photo[]): Photo[] {
+	return photos.filter((photo) => photo.screening === 'refused' || photo.inReview === true);
 }
 
 export function publishBlocker(setup: {
@@ -70,6 +75,9 @@ export function publishBlocker(setup: {
 		return refused === 1
 			? 'Remove the photo we cannot use before publishing.'
 			: `Remove the ${refused} photos we cannot use before publishing.`;
+	}
+	if (setup.photos.some((photo) => photo.inReview)) {
+		return 'Our team is checking some of your photos. Publish when they are done, or remove them now.';
 	}
 	if (missingPrice && missingPhoto) {
 		return `Add at least ${MIN_PHOTOS} photos and a nightly price before publishing.`;

@@ -18,10 +18,17 @@ void test('live places and places still copying photos are left out', () => {
 
 void test('one place that is refused does not stop the rest', async () => {
 	const refusal = new Error('no price');
-	const result = await publishDrafts([place('a'), place('b'), place('c')], (id) =>
-		id === 'b' ? Promise.reject(refusal) : Promise.resolve()
+	const started: string[] = [];
+	const result = await publishDrafts(
+		[place('a'), place('b'), place('c')],
+		(id) => (id === 'b' ? Promise.reject(refusal) : Promise.resolve()),
+		(listing, done) => started.push(`${done} ${listing.id}`)
 	);
-	assert.deepEqual(result, { published: ['a', 'c'], failures: [refusal] });
+	assert.deepEqual(result, {
+		published: ['a', 'c'],
+		failures: [{ listing: place('b'), error: refusal }]
+	});
+	assert.deepEqual(started, ['0 a', '1 b', '2 c']);
 });
 
 void test('the summary gives the reason only when it is the same for all', () => {

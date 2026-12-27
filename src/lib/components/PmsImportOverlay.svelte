@@ -11,6 +11,7 @@
 	import { getVerificationStatus } from '#lib/api/verificationStatus.ts';
 	import { BrandLoader, Button, Checkbox, TextField } from '#lib/brand/index.ts';
 	import Modal from '#lib/components/Modal.svelte';
+	import ProgressPanel from '#lib/components/ProgressPanel.svelte';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import { CONTACT_SUPPORT } from '#lib/content/contacts.ts';
 	import { guideFor } from '#lib/content/pmsGuides.ts';
@@ -34,7 +35,7 @@
 		type PmsCandidate,
 		type PmsOutcome
 	} from '#lib/stays/pmsImport.ts';
-	import { copyFor, copyNote } from '#lib/stays/photoCopies.ts';
+	import { copyTotals, isCopying } from '#lib/stays/photoCopies.ts';
 	import { followPhotoCopying, photoCopying } from '#lib/stays/photoCopying.svelte.ts';
 	import { forgetSavedToken, loadPmsSignIns, pmsSignIns } from '#lib/stays/pmsSignIns.svelte.ts';
 
@@ -79,7 +80,9 @@
 	let outcomes = $state<PmsOutcome[]>([]);
 	let busy = $state(false);
 	let usingSaved = $state(false);
-	let progress = $state('');
+	let bringing = $state({ done: 0, total: 0 });
+	const copying = $derived(isCopying(photoCopying.copies));
+	const copied = $derived(copyTotals(photoCopying.copies));
 	let message = $state('');
 
 	const title = $derived.by(() => {
@@ -190,7 +193,7 @@
 		answers = {};
 		outcomes = [];
 		message = '';
-		progress = '';
+		bringing = { done: 0, total: 0 };
 	}
 
 	function close() {
@@ -300,7 +303,7 @@
 		let done = 0;
 		try {
 			for (const batch of inBatches(chosen)) {
-				progress = `Imported ${done} of ${total}`;
+				bringing = { done, total };
 				const results = await importPmsPlaces(connection, batch, answerBodies(batch, answers));
 				remember(results);
 				outcomes = [...outcomes, ...results];
@@ -315,7 +318,7 @@
 			if (outcomes.length > 0) step = 'done';
 		} finally {
 			busy = false;
-			progress = '';
+			bringing = { done: 0, total: 0 };
 			const allDone =
 				chosen.length === 0 && outcomes.every((outcome) => outcome.state === 'imported');
 			if (imported.length > 0) onimported?.(imported, allDone);
@@ -453,6 +456,15 @@
 			>
 				Tell us you use it
 			</Button>
+		{:else if bringing.total > 0}
+			<ProgressPanel
+				title={bringing.total === 1
+					? 'Importing your place'
+					: `Importing your ${bringing.total} places`}
+				note={`${bringing.done} of ${bringing.total} done`}
+				done={bringing.done}
+				total={bringing.total}
+			/>
 		{:else if step === 'choose'}
 			{#if candidates.length === 0}
 				<p class="lede">We found no places on that {provider?.name} account.</p>
@@ -543,11 +555,7 @@
 					>
 						{importLabel(chosen.length)}
 					</Button>
-					{#if progress}
-						<p class="hint" role="status">{progress}</p>
-					{:else}
-						<p class="hint">We publish each place once its photos are in.</p>
-					{/if}
+					<p class="hint">We publish each place once its photos are in.</p>
 				</div>
 			{/if}
 		{:else if step === 'done'}
@@ -560,17 +568,22 @@
 				{/if}
 			</p>
 			<ErrorToast {message} />
+			{#if copying}
+				<ProgressPanel
+					title="Copying your photos"
+					note={`${copied.saved} of ${copied.total} photos`}
+					done={copied.saved}
+					total={copied.total}
+				/>
+			{/if}
 			<ul class="rows">
 				{#each outcomes as outcome (outcome.id)}
-					{@const copy = copyFor(photoCopying.copies, outcome.listingId)}
 					<li class="row">
 						<span class="what">
 							<strong>{outcome.title}</strong>
 							<span class="note">
 								{#if outcome.state === 'imported'}
-									{outcome.priceSet ? 'Price copied' : 'Set a price'}{copy
-										? ` · ${copyNote(copy)}`
-										: ''}
+									{outcome.priceSet ? 'Price copied' : 'Set a price'}
 								{:else if outcome.state === 'already_added'}
 									Already on Better Guests
 								{:else}

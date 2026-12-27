@@ -27,6 +27,13 @@ export function isCopying(copies: readonly PhotoCopy[]): boolean {
 	return copies.some((copy) => !copy.done);
 }
 
+export function copyTotals(copies: readonly PhotoCopy[]): { saved: number; total: number } {
+	return {
+		saved: copies.reduce((sum, copy) => sum + (copy.done ? copy.total : copy.saved), 0),
+		total: copies.reduce((sum, copy) => sum + copy.total, 0)
+	};
+}
+
 const photos = (count: number) => (count === 1 ? '1 photo' : `${count} photos`);
 
 export function copyNote(copy: PhotoCopy): string {

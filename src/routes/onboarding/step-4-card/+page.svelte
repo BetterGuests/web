@@ -6,15 +6,15 @@
 	import { failureOf } from '#lib/api/api.ts';
 	import { getHostBilling, isPmsConnected, type HostBilling } from '#lib/api/hostBilling.ts';
 	import { listHostListings } from '#lib/api/hosting.ts';
-	import { publishListing } from '#lib/api/listings.ts';
 	import { listPhotoCopies } from '#lib/api/pms.ts';
 	import { cardExpiry, cardLabel } from '#lib/billing/card.ts';
 	import { Button, Skeleton } from '#lib/brand/index.ts';
 	import CardSetupForm from '#lib/components/CardSetupForm.svelte';
 	import OnboardingShell from '#lib/components/OnboardingShell.svelte';
+	import PublishPlaces from '#lib/components/PublishPlaces.svelte';
 	import RetryCard from '#lib/components/RetryCard.svelte';
 	import SparkBurst from '#lib/components/SparkBurst.svelte';
-	import { draftsToPublish, publishDrafts } from '#lib/stays/publishDrafts.ts';
+	import { draftsToPublish, type Publisher } from '#lib/stays/publishDrafts.ts';
 	import { showToast } from '#lib/ui/toast.svelte.ts';
 
 	const UNAUTHORIZED = 401;
@@ -27,6 +27,7 @@
 	let changing = $state(false);
 	let celebrating = $state(false);
 	let finishing = $state(false);
+	let publisher = $state<Publisher>();
 	const donePath = $derived(
 		page.url.searchParams.get('then') === 'listing' ? '/hosting/new' : '/hosting/listings'
 	);
@@ -66,7 +67,7 @@
 				listHostListings(),
 				listPhotoCopies().catch(() => [])
 			]);
-			await publishDrafts(draftsToPublish(listings, copies), publishListing);
+			await publisher?.publish(draftsToPublish(listings, copies));
 		} catch (error) {
 			showToast(failureOf(error).message || 'We could not publish your places yet.');
 		}
@@ -120,6 +121,8 @@
 		</section>
 	{/if}
 </OnboardingShell>
+
+<PublishPlaces bind:this={publisher} />
 
 <style>
 	:global(body) {
