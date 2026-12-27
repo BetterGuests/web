@@ -52,6 +52,8 @@ void test('each notification opens the screen that handles it', () => {
 	assert.equal(at('review_invite'), '/reviews/b1');
 	assert.equal(at('review_published'), '/reviews/b1');
 	assert.equal(at('check_in_open'), '/trips/b1');
+	assert.equal(at('site_booking_question'), '/hosting/site-bookings');
+	assert.equal(at('site_booking_disputed'), '/admin/site-bookings');
 	for (const kind of ['payout_sent', 'payout_setup_needed', 'payout_on_hold']) {
 		assert.equal(at(kind), '/hosting/payments');
 	}

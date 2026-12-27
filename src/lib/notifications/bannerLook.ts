@@ -28,6 +28,8 @@ const LOOKS: Readonly<Record<string, BannerLook>> = {
 	id_expiring: { icon: '/icons/id-card.webp', action: 'Update' },
 	listing_paused: { icon: '/icons/house.webp', action: 'View' },
 	listing_unpaused: { icon: '/icons/house.webp', action: 'View' },
+	site_booking_question: { icon: '/icons/guests.png', action: 'Answer' },
+	site_booking_disputed: { icon: '/icons/scales.webp', action: 'Review' },
 	message: { icon: '/icons/chat-bubble.webp', action: 'Reply' }
 };
 

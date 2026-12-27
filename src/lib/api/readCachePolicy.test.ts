@@ -28,7 +28,8 @@ void test('money, identity and admin reads are never written to the browser', ()
 		'/api/v1/admin/listings',
 		'/api/v1/compliance/age',
 		'/api/v1/hosting/payments',
-		'/api/v1/hosting/payments/application'
+		'/api/v1/hosting/payments/application',
+		'/api/v1/hosting/site-bookings'
 	]) {
 		assert.equal(isCacheableRead('GET', path), false, path);
 	}

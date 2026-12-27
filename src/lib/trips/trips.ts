@@ -64,6 +64,8 @@ export function notificationPath(
 	if (notification.kind === 'booking_requested') {
 		return '/hosting/requests';
 	}
+	if (notification.kind === 'site_booking_question') return '/hosting/site-bookings';
+	if (notification.kind === 'site_booking_disputed') return '/admin/site-bookings';
 	if (PAYOUT_KINDS.includes(notification.kind)) return '/hosting/payments';
 	if (notification.kind === 'review_invite' || notification.kind === 'review_published') {
 		return `/reviews/${notification.bookingId}`;

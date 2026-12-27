@@ -16,6 +16,12 @@ export const NAV = {
 		icon: 'home'
 	},
 	boost: { key: 'boost', label: 'Boost listings', href: resolve('/hosting/boost'), icon: 'star' },
+	siteBookings: {
+		key: 'siteBookings',
+		label: 'Bookings we sent you',
+		href: resolve('/hosting/site-bookings'),
+		icon: 'cal'
+	},
 	payments: {
 		key: 'payments',
 		label: 'Get paid',

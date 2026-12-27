@@ -180,6 +180,7 @@
 				{@render destination(NAV.listings)}
 				{#if hostState.hosting}
 					{@render destination(NAV.boost)}
+					{@render destination(NAV.siteBookings)}
 				{/if}
 				{#if hostState.payments}
 					{@render destination(NAV.payments)}
