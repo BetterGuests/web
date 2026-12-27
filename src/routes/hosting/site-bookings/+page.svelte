@@ -15,6 +15,7 @@
 		feeLine,
 		MAX_DISPUTE_REASON,
 		numberLines,
+		priceLines,
 		proofLines,
 		question,
 		type SiteBooking,
@@ -41,8 +42,8 @@
 			: `${found?.guestsSent ?? 0} guests opened your booking page from Better Guests.`
 	);
 
-	const money = (cents: number | undefined) =>
-		cents === undefined ? undefined : formatMoney(cents, 'usd');
+	const dollars = (cents: number) => formatMoney(cents, 'usd');
+	const money = (cents: number | undefined) => (cents === undefined ? undefined : dollars(cents));
 
 	async function load() {
 		loading = true;
@@ -103,7 +104,8 @@
 			/>
 		{:else}
 			<p class="lede">
-				{#if found.guestsSent > 0}{guests}{/if} We charge 10% when a guest we sent you books.
+				{#if found.guestsSent > 0}{guests}{/if} When a guest we sent you books, we charge 10% of the stay
+				price. The cleaning fee is not counted.
 			</p>
 		{/if}
 		{#if asked.length}
@@ -114,10 +116,10 @@
 						<li class="card">
 							{@render stay(booking)}
 							<p>{question(booking)}</p>
-							<ProofList lines={proofLines(booking)} />
+							<ProofList lines={[...priceLines(booking, dollars), ...proofLines(booking)]} />
 							<p>
-								If it is the same guest, our fee is {money(booking.feeCents) ?? '10% of the stay'}.
-								We charge nothing until you answer.
+								If it is the same guest, our fee is {money(booking.feeCents) ??
+									'10% of the stay price, without cleaning'}. We charge nothing until you answer.
 							</p>
 							<div class="actions">
 								<Button
@@ -154,9 +156,7 @@
 							<ProofList
 								lines={[
 									{ label: 'Our fee', value: feeLine(booking, money(booking.feeCents)) },
-									...(booking.totalCents === undefined
-										? []
-										: [{ label: 'Stay price', value: formatMoney(booking.totalCents, 'usd') }]),
+									...priceLines(booking, dollars),
 									...proofLines(booking)
 								]}
 							/>

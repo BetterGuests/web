@@ -30,6 +30,7 @@ const LOOKS: Readonly<Record<string, BannerLook>> = {
 	listing_unpaused: { icon: '/icons/house.webp', action: 'View' },
 	site_booking_question: { icon: '/icons/guests.png', action: 'Answer' },
 	site_booking_disputed: { icon: '/icons/scales.webp', action: 'Review' },
+	site_booking_cleaning_unknown: { icon: '/icons/scales.webp', action: 'Add it' },
 	message: { icon: '/icons/chat-bubble.webp', action: 'Reply' }
 };
 

@@ -157,7 +157,8 @@ export const FAQ: readonly FaqItem[] = [
 	},
 	{
 		question: 'What does it cost?',
-		answer: 'Listing is free. You pay 10% of each confirmed booking. Guests pay no service fee.'
+		answer:
+			'Listing is free. You pay 10% of the stay price on each confirmed booking, not counting the cleaning fee. Guests pay no service fee.'
 	},
 	{
 		question: 'What rate should I list?',
