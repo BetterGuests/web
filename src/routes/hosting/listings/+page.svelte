@@ -131,30 +131,11 @@
 	});
 </script>
 
-{#snippet actions()}
-	{#if shown.length > 0}
-		<Button variant="secondary" size="sm" href={resolve('/hosting/sync')}>
-			Update from Hospitable
-		</Button>
-	{/if}
-{/snippet}
-
-<PageShell title="Your listings" {actions}>
-	{#if phase === 'loading'}
-		<HostListingsSkeleton />
-	{:else if phase === 'error'}
-		<ProblemScreen error={failure} onretry={load} />
-	{:else}
-		<ListingRemoval ondeleted={drop} onfinished={() => (selecting = false)}>
-			{#snippet children(ask: AskToDelete)}
-				{#if drafts.length && !selecting}
-					<div class="publish">
-						<Button size="sm" loading={publishing} onclick={publishAll}>
-							{drafts.length === 1 ? 'Publish 1 draft' : `Publish ${drafts.length} drafts`}
-						</Button>
-					</div>
-				{/if}
-				{#if shown.length}
+<ListingRemoval ondeleted={drop} onfinished={() => (selecting = false)}>
+	{#snippet children(ask: AskToDelete)}
+		{#snippet actions()}
+			{#if shown.length}
+				<div class="actions">
 					<SelectionControls
 						active={selecting}
 						count={chosen.length}
@@ -165,7 +146,25 @@
 							ask(chosen);
 						}}
 					/>
-				{/if}
+					{#if !selecting}
+						<Button variant="secondary" size="sm" href={resolve('/hosting/sync')}>
+							Update from Hospitable
+						</Button>
+						{#if drafts.length}
+							<Button size="sm" loading={publishing} onclick={publishAll}>
+								{drafts.length === 1 ? 'Publish 1 draft' : `Publish ${drafts.length} drafts`}
+							</Button>
+						{/if}
+					{/if}
+				</div>
+			{/if}
+		{/snippet}
+		<PageShell title="Your listings" {actions}>
+			{#if phase === 'loading'}
+				<HostListingsSkeleton />
+			{:else if phase === 'error'}
+				<ProblemScreen error={failure} onretry={load} />
+			{:else}
 				<ul class="bg-stay-list places" use:dragScroll bind:this={row}>
 					{#each shown as listing (listing.id)}
 						<li class="bg-stay-item" data-listing-id={listing.id}>
@@ -184,17 +183,19 @@
 						<AddPlaceCard />
 					</li>
 				</ul>
-			{/snippet}
-		</ListingRemoval>
-	{/if}
-</PageShell>
+			{/if}
+		</PageShell>
+	{/snippet}
+</ListingRemoval>
 
 <PublishPlaces bind:this={publisher} onresult={finished} />
 
 <style>
-	.publish {
+	.actions {
 		display: flex;
-		justify-content: flex-end;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
 	}
 	.places {
 		--stay-column: clamp(180px, 44vw, 220px);
