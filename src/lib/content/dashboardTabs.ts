@@ -7,6 +7,7 @@ const ADMIN_SECTIONS: readonly DashboardTab[] = [
 	{ label: 'Reports', href: resolve('/admin/user-reports') },
 	{ label: 'Listings', href: resolve('/admin/listings') },
 	{ label: 'Photos', href: resolve('/admin/listing-photos') },
+	{ label: 'Fee disputes', href: resolve('/admin/site-bookings') },
 	{ label: 'Bans', href: resolve('/admin/bans') },
 	{ label: 'Feedback', href: resolve('/admin/feedback') }
 ];
