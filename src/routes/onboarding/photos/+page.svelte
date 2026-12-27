@@ -10,8 +10,15 @@
 	import { Button, Skeleton } from '#lib/brand/index.ts';
 	import OnboardingShell from '#lib/components/OnboardingShell.svelte';
 	import PlacePhotosOverlay from '#lib/components/PlacePhotosOverlay.svelte';
+	import ProgressPanel from '#lib/components/ProgressPanel.svelte';
 	import RetryCard from '#lib/components/RetryCard.svelte';
-	import { copyFor, isCopying, placePhotoNote, placePhotoState } from '#lib/stays/photoCopies.ts';
+	import {
+		copyFor,
+		copyTotals,
+		isCopying,
+		placePhotoNote,
+		placePhotoState
+	} from '#lib/stays/photoCopies.ts';
 	import { followPhotoCopying, photoCopying } from '#lib/stays/photoCopying.svelte.ts';
 
 	interface Place {
@@ -38,11 +45,11 @@
 			return {
 				...place,
 				state: placePhotoState(place.count, copy),
-				note: placePhotoNote(place.count, copy),
-				share: copy && copy.total > 0 ? copy.saved / copy.total : 0
+				note: placePhotoNote(place.count, copy)
 			};
 		})
 	);
+	const copied = $derived(copyTotals(photoCopying.copies));
 	const copying = $derived(rows.some((row) => row.state === 'copying'));
 	const missing = $derived(rows.filter((row) => row.state === 'missing').length);
 	const editing = $derived(places.find((place) => place.id === editingId));
@@ -141,6 +148,14 @@
 	{:else}
 		<h1>Show your places</h1>
 		<p class="intro" role="status">{intro}</p>
+		{#if copying}
+			<ProgressPanel
+				title="Copying your photos"
+				note={`${copied.saved} of ${copied.total} photos`}
+				done={copied.saved}
+				total={copied.total}
+			/>
+		{/if}
 		<ul class="places">
 			{#each rows as row (row.id)}
 				<li class="place">
@@ -156,11 +171,6 @@
 					<span class="what">
 						<strong>{row.title}</strong>
 						<span class="note">{row.note}</span>
-						{#if row.state === 'copying'}
-							<span class="track" aria-hidden="true">
-								<span class="fill" style:scale={`${row.share} 1`}></span>
-							</span>
-						{/if}
 					</span>
 					{#if row.state !== 'copying'}
 						<Button
@@ -265,24 +275,5 @@
 		color: var(--bg-ink-2);
 		font-size: 14px;
 		font-variant-numeric: tabular-nums;
-	}
-	.track {
-		overflow: hidden;
-		height: 4px;
-		margin-top: 4px;
-		border-radius: var(--bg-radius-pill);
-		background: var(--bg-sunken);
-	}
-	.fill {
-		display: block;
-		height: 100%;
-		border-radius: inherit;
-		background: var(--bg-accent);
-		transform-origin: left;
-	}
-	@media (prefers-reduced-motion: no-preference) {
-		.fill {
-			transition: scale 400ms cubic-bezier(0.22, 1, 0.36, 1);
-		}
 	}
 </style>

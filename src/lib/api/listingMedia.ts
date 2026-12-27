@@ -20,6 +20,7 @@ export interface SetupPhoto {
 	readonly altText: string;
 	readonly screening: PhotoScreening;
 	readonly refusal: string;
+	readonly inReview: boolean;
 }
 
 function screeningOf(photo: unknown): PhotoScreening {
@@ -97,7 +98,8 @@ function parseSetup(raw: unknown): ListingSetup {
 			url: readOptionalString(photo, 'url') ?? '',
 			altText: readOptionalString(photo, 'alt_text') ?? '',
 			screening: screeningOf(photo),
-			refusal: readOptionalString(photo, 'refusal') ?? ''
+			refusal: readOptionalString(photo, 'refusal') ?? '',
+			inReview: readBoolean(photo, 'in_review')
 		}))
 	};
 }

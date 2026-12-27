@@ -6,6 +6,7 @@ export type { DashboardTab };
 const ADMIN_SECTIONS: readonly DashboardTab[] = [
 	{ label: 'Reports', href: resolve('/admin/user-reports') },
 	{ label: 'Listings', href: resolve('/admin/listings') },
+	{ label: 'Photos', href: resolve('/admin/listing-photos') },
 	{ label: 'Bans', href: resolve('/admin/bans') },
 	{ label: 'Feedback', href: resolve('/admin/feedback') }
 ];

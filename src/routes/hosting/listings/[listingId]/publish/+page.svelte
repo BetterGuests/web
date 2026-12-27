@@ -31,7 +31,7 @@
 	import { publishFills } from '#lib/stays/listingBar.ts';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import { markHostListingPublished } from '#lib/stays/hostListings.ts';
-	import { publishBlocker, refusedPhotos } from '#lib/stays/listingMedia.ts';
+	import { heldPhotos, publishBlocker } from '#lib/stays/listingMedia.ts';
 	import { copyFor, copyNote } from '#lib/stays/photoCopies.ts';
 	import { followPhotoCopying, photoCopying } from '#lib/stays/photoCopying.svelte.ts';
 	import { LIVE_HEADLINE, publishedHeadline } from '#lib/stays/publishedHeadline.ts';
@@ -59,7 +59,8 @@
 		if (copy && copying) return `${copyNote(copy)}. Your listing goes live when they are in.`;
 		return setup ? publishBlocker(setup) : '';
 	});
-	const refused = $derived(setup ? refusedPhotos(setup.photos) : []);
+	const held = $derived(setup ? heldPhotos(setup.photos) : []);
+	const allInReview = $derived(held.every((photo) => photo.inReview));
 	let removing = $state('');
 	let doomedPhotoId = $state('');
 	let confirmingRemoval = $state(false);
@@ -161,7 +162,7 @@
 		photoProblem = '';
 		try {
 			setup = await removeListingPhoto(listingId, photoId);
-			if (!refusedPhotos(setup.photos).length) message = '';
+			if (!heldPhotos(setup.photos).length) message = '';
 		} catch (error) {
 			photoProblem = failureOf(error).message || 'That did not go through. Try again.';
 		} finally {
@@ -217,19 +218,31 @@
 			<PublishedCelebration photoUrl={setup?.photos[0]?.url ?? ''} {headline} />
 		{:else}
 			<h1>Publish your listing</h1>
-			{#if refused.length}
-				<section class="refused" aria-label="Photos we cannot use">
-					<h2>{refused.length === 1 ? 'A photo we can’t use' : 'Photos we can’t use'}</h2>
+			{#if held.length}
+				<section class="refused" aria-label="Photos that need attention">
+					<h2>
+						{#if allInReview}
+							Our team is checking {held.length === 1 ? 'a photo' : 'some photos'}
+						{:else}
+							{held.length === 1 ? 'A photo we can’t use' : 'Photos we can’t use'}
+						{/if}
+					</h2>
 					<p class="lede">
-						Remove {refused.length === 1 ? 'this photo' : 'these photos'} to publish.
+						{#if allInReview}Publish when they are done, or remove them now.{:else}
+							Remove {held.length === 1 ? 'this photo' : 'these photos'} to publish.
+						{/if}
 					</p>
 					<ul>
-						{#each refused as photo (photo.id)}
+						{#each held as photo (photo.id)}
 							<li>
 								<img src={photo.url} alt={photo.altText} />
-								<span
-									>{photo.refusal ? `We can’t use it: ${photo.refusal}.` : 'We can’t use it.'}</span
-								>
+								<span>
+									{#if photo.inReview}
+										Our team is checking it.
+									{:else}
+										{photo.refusal ? `We can’t use it: ${photo.refusal}.` : 'We can’t use it.'}
+									{/if}
+								</span>
 								<Button
 									variant="secondary"
 									size="md"

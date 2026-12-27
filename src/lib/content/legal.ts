@@ -70,7 +70,7 @@ export const pages: Readonly<Record<string, LegalPage>> = {
 				list: [
 					'To run bookings and hosting.',
 					'To verify guests and hosts so every stay is trusted.',
-					'To check listings with software. Our own software reads any text in listing photos and photos sent in messages, and can turn down a photo that shows contact or payment details. It also reads hosting documents for the name, address and date, and can approve a utility bill that clearly matches. Software never rejects a hosting document; a person does. If you think a decision about a photo or document is wrong, email us and a person will review it.',
+					'To check listings with software. Our own software looks at listing photos and photos sent in messages. It checks what a photo shows and reads any text in it. It can turn down a photo that does not show the place, is not safe, or shows contact, payment or private details. When it is not sure about a listing photo, a person on our team looks at it. It also reads hosting documents for the name, address and date, and can approve a utility bill that clearly matches. Software never rejects a hosting document; a person does. If you think a decision about a photo or document is wrong, email us and a person will review it.',
 					'To keep the service safe, prevent fraud and enforce our terms.',
 					'To send service messages about your trips and account.',
 					'To see how the site is used and make it faster.',

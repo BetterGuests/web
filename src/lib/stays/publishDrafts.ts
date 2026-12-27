@@ -3,7 +3,16 @@ import { copyFor, type PhotoCopy } from './photoCopies.ts';
 
 export interface PublishResult {
 	readonly published: readonly string[];
-	readonly failures: readonly unknown[];
+	readonly failures: readonly PublishFailure[];
+}
+
+export interface PublishFailure {
+	readonly listing: HostListing;
+	readonly error: unknown;
+}
+
+export interface Publisher {
+	publish: (drafts: readonly HostListing[]) => Promise<void>;
 }
 
 export function draftsToPublish(
@@ -17,16 +26,18 @@ export function draftsToPublish(
 
 export async function publishDrafts(
 	drafts: readonly HostListing[],
-	publish: (id: string) => Promise<void>
+	publish: (id: string) => Promise<void>,
+	onstart?: (listing: HostListing, done: number) => void
 ): Promise<PublishResult> {
 	const published: string[] = [];
-	const failures: unknown[] = [];
-	for (const { id } of drafts) {
+	const failures: PublishFailure[] = [];
+	for (const [done, listing] of drafts.entries()) {
+		onstart?.(listing, done);
 		try {
-			await publish(id);
-			published.push(id);
+			await publish(listing.id);
+			published.push(listing.id);
 		} catch (error) {
-			failures.push(error);
+			failures.push({ listing, error });
 		}
 	}
 	return { published, failures };
