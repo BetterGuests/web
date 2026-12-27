@@ -12,8 +12,10 @@
 		removeListingPhoto,
 		type ListingSetup
 	} from '#lib/api/listingMedia.ts';
+	import { readString } from '#lib/api/json.ts';
 	import { listHostListings } from '#lib/api/hosting.ts';
 	import { getHostBilling, isPmsConnected } from '#lib/api/hostBilling.ts';
+	import { isCardRefusal, needsNewCard } from '#lib/billing/card.ts';
 	import { publishListing } from '#lib/api/listings.ts';
 	import { trackConversion } from '#lib/analytics/conversions.ts';
 	import { idCheckPath, needsIdCheck } from '#lib/auth/hostGate.ts';
@@ -50,6 +52,7 @@
 	let publishing = $state(false);
 	let setup = $state<ListingSetup | null>(null);
 	let needsCard = $state(false);
+	let cardDeclined = $state(false);
 	let cardOpen = $state(false);
 	let headline = $state(LIVE_HEADLINE);
 
@@ -90,7 +93,8 @@
 				phase = 'pms';
 				return;
 			}
-			needsCard = !billing.hasCard;
+			needsCard = needsNewCard(billing);
+			cardDeclined = billing.hasCard && billing.onHold;
 			phase = 'ready';
 		} catch (error) {
 			failure = error;
@@ -114,6 +118,7 @@
 
 	function cardSaved() {
 		needsCard = false;
+		cardDeclined = false;
 		cardOpen = false;
 		void publish();
 	}
@@ -137,6 +142,12 @@
 			const agePath = ageConfirmationPath(error, page.url.pathname);
 			if (agePath) {
 				await goto(resolve(agePath));
+				return;
+			}
+			if (isCardRefusal(error)) {
+				needsCard = true;
+				cardDeclined = readString(error, 'code') === 'card_declined';
+				cardOpen = true;
 				return;
 			}
 			message = failureOf(error).message || 'That did not go through. Try again.';
@@ -195,7 +206,7 @@
 
 <div class="screen">
 	<ListingTopBar onexit={exit} />
-	<main class="content">
+	<main class="content" class:split={phase === 'loading' || (phase === 'ready' && !published)}>
 		{#if phase === 'loading'}
 			<ListingStepSkeleton step="publish" />
 		{:else if phase === 'id'}
@@ -218,57 +229,63 @@
 			<PublishedCelebration photoUrl={setup?.photos[0]?.url ?? ''} {headline} />
 		{:else}
 			<h1>Publish your listing</h1>
-			{#if held.length}
-				<section class="refused" aria-label="Photos that need attention">
-					<h2>
-						{#if allInReview}
-							Our team is checking {held.length === 1 ? 'a photo' : 'some photos'}
-						{:else}
-							{held.length === 1 ? 'A photo we can’t use' : 'Photos we can’t use'}
-						{/if}
-					</h2>
-					<p class="lede">
-						{#if allInReview}Publish when they are done, or remove them now.{:else}
-							Remove {held.length === 1 ? 'this photo' : 'these photos'} to publish.
-						{/if}
-					</p>
-					<ul>
-						{#each held as photo (photo.id)}
-							<li>
-								<img src={photo.url} alt={photo.altText} />
-								<span>
-									{#if photo.inReview}
-										Our team is checking it.
-									{:else}
-										{photo.refusal ? `We can’t use it: ${photo.refusal}.` : 'We can’t use it.'}
-									{/if}
-								</span>
-								<Button
-									variant="secondary"
-									size="md"
-									loading={removing === photo.id}
-									disabled={!!removing && removing !== photo.id}
-									onclick={() => {
-										askToRemove(photo.id);
-									}}>Remove</Button
-								>
-							</li>
-						{/each}
-					</ul>
-					<ErrorToast message={photoProblem} />
-				</section>
-			{:else if blocker}
-				<p class="lede" role="status">{blocker}</p>
-				<Button
-					variant="secondary"
-					href={resolve('/hosting/listings/[listingId]/photos', { listingId })}
-					>Go to photos and price</Button
-				>
-			{/if}
-			{#if setup}
-				{#if setup.photos.length}<ListingPreview {setup} />{/if}
-				<HouseRulesEditor {listingId} {setup} onsaved={keepSetup} />
-			{/if}
+			<div class="columns">
+				<div class="column">
+					{#if held.length}
+						<section class="refused" aria-label="Photos that need attention">
+							<h2>
+								{#if allInReview}
+									Our team is checking {held.length === 1 ? 'a photo' : 'some photos'}
+								{:else}
+									{held.length === 1 ? 'A photo we can’t use' : 'Photos we can’t use'}
+								{/if}
+							</h2>
+							<p class="lede">
+								{#if allInReview}Publish when they are done, or remove them now.{:else}
+									Remove {held.length === 1 ? 'this photo' : 'these photos'} to publish.
+								{/if}
+							</p>
+							<ul>
+								{#each held as photo (photo.id)}
+									<li>
+										<img src={photo.url} alt={photo.altText} />
+										<span>
+											{#if photo.inReview}
+												Our team is checking it.
+											{:else}
+												{photo.refusal ? `We can’t use it: ${photo.refusal}.` : 'We can’t use it.'}
+											{/if}
+										</span>
+										<Button
+											variant="secondary"
+											size="md"
+											loading={removing === photo.id}
+											disabled={!!removing && removing !== photo.id}
+											onclick={() => {
+												askToRemove(photo.id);
+											}}>Remove</Button
+										>
+									</li>
+								{/each}
+							</ul>
+							<ErrorToast message={photoProblem} />
+						</section>
+					{:else if blocker}
+						<p class="lede" role="status">{blocker}</p>
+						<Button
+							variant="secondary"
+							href={resolve('/hosting/listings/[listingId]/photos', { listingId })}
+							>Go to photos and price</Button
+						>
+					{/if}
+					{#if setup?.photos.length}<ListingPreview {setup} />{/if}
+				</div>
+				{#if setup}
+					<div class="column rules">
+						<HouseRulesEditor {listingId} {setup} onsaved={keepSetup} />
+					</div>
+				{/if}
+			</div>
 		{/if}
 	</main>
 
@@ -309,12 +326,17 @@
 	{/if}
 </div>
 
-<Modal bind:open={cardOpen} narrow title="Add a card">
+<Modal bind:open={cardOpen} narrow title={cardDeclined ? 'Add your card again' : 'Add a card'}>
 	<div class="fee">
+		{#if cardDeclined}
+			<p class="declined" role="alert">
+				A booking fee did not go through on your card. Add it again or use another card to publish.
+			</p>
+		{/if}
 		<p class="lede">
 			When a booking confirms, we charge this card 10% of the stay price, not counting cleaning.
 		</p>
-		<CardSetupForm onsaved={cardSaved} />
+		{#if cardOpen}<CardSetupForm onsaved={cardSaved} />{/if}
 	</div>
 </Modal>
 
@@ -374,6 +396,28 @@
 		width: min(100%, 520px);
 		margin: 0 auto;
 	}
+	.columns,
+	.column {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+		min-width: 0;
+	}
+	@media (min-width: 900px) {
+		.content.split {
+			width: min(100%, 1040px);
+		}
+		.columns {
+			display: grid;
+			grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+			align-items: start;
+			gap: 24px;
+		}
+		.rules {
+			position: sticky;
+			top: 24px;
+		}
+	}
 	h1 {
 		margin: 4px 0;
 		font-family: var(--bg-sans);
@@ -386,6 +430,12 @@
 	.lede {
 		margin: 0;
 		color: var(--bg-ink-2);
+		font-size: 15px;
+		line-height: 1.45;
+	}
+	.declined {
+		margin: 0;
+		color: var(--bg-error);
 		font-size: 15px;
 		line-height: 1.45;
 	}

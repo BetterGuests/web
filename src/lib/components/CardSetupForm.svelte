@@ -5,6 +5,7 @@
 	import { failureOf } from '#lib/api/api.ts';
 	import { finishCardSetup, startCardSetup, type HostBilling } from '#lib/api/hostBilling.ts';
 	import { brandAppearance } from '#lib/billing/appearance.ts';
+	import { needsNewCard } from '#lib/billing/card.ts';
 	import { getStripe } from '#lib/billing/stripe.ts';
 	import { Button, Skeleton } from '#lib/brand/index.ts';
 	import RetryCard from '#lib/components/RetryCard.svelte';
@@ -56,6 +57,7 @@
 		event.preventDefault();
 		if (!stripe || !elements || saving) return;
 		saving = true;
+		let confirmed = false;
 		try {
 			const outcome = await stripe.confirmSetup({
 				elements,
@@ -66,12 +68,20 @@
 				showToast(outcome.error.message ?? 'We could not save that card.');
 				return;
 			}
-			onsaved(await finishCardSetup(outcome.setupIntent.id));
+			confirmed = true;
+			const billing = await finishCardSetup(outcome.setupIntent.id);
+			if (needsNewCard(billing)) {
+				showToast('That card did not go through. Enter it again or use another card.');
+				await start();
+				return;
+			}
+			onsaved(billing);
 		} catch (error) {
 			showToast(
 				failureOf(error).message ||
 					'We couldn’t save that card. Check the number and expiry, or use another card.'
 			);
+			if (confirmed) await start();
 		} finally {
 			saving = false;
 		}

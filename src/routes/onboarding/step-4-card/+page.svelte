@@ -7,7 +7,7 @@
 	import { getHostBilling, isPmsConnected, type HostBilling } from '#lib/api/hostBilling.ts';
 	import { listHostListings } from '#lib/api/hosting.ts';
 	import { listPhotoCopies } from '#lib/api/pms.ts';
-	import { cardExpiry, cardLabel } from '#lib/billing/card.ts';
+	import { cardExpiry, cardLabel, needsNewCard } from '#lib/billing/card.ts';
 	import { Button, Skeleton } from '#lib/brand/index.ts';
 	import CardSetupForm from '#lib/components/CardSetupForm.svelte';
 	import OnboardingShell from '#lib/components/OnboardingShell.svelte';
@@ -96,7 +96,7 @@
 			counting cleaning.
 		</p>
 		<section class="card">
-			{#if billing?.hasCard && billing.card && !changing}
+			{#if billing?.card && !needsNewCard(billing) && !changing}
 				<div class="saved">
 					{#if celebrating}<SparkBurst />{/if}
 					<svg class="tick" class:draw={celebrating} viewBox="0 0 48 48" aria-hidden="true">
@@ -106,16 +106,16 @@
 					<strong>{cardLabel(billing.card)}</strong>
 					<span>Expires {cardExpiry(billing.card)}</span>
 				</div>
-				{#if billing.onHold}
-					<p class="error" role="alert">
-						A booking fee did not go through. New bookings are paused until you update your card.
-					</p>
-				{/if}
 				<div class="actions">
 					<Button variant="ghost" onclick={() => (changing = true)}>Change card</Button>
 					<Button loading={finishing} onclick={finish}>Publish and finish</Button>
 				</div>
 			{:else}
+				{#if billing?.hasCard && billing.onHold}
+					<p class="error" role="alert">
+						A booking fee did not go through. Add your card again to publish and take new bookings.
+					</p>
+				{/if}
 				<CardSetupForm onsaved={cardSaved} />
 				{#if changing}
 					<Button variant="ghost" onclick={() => (changing = false)}>Back</Button>

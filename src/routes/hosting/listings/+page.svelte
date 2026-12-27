@@ -5,6 +5,7 @@
 	import { resolve } from '$app/paths';
 	import { failureOf } from '#lib/api/api.ts';
 	import { getHostBilling } from '#lib/api/hostBilling.ts';
+	import { isCardRefusal, needsNewCard } from '#lib/billing/card.ts';
 	import { listHostListings } from '#lib/api/hosting.ts';
 	import { Button } from '#lib/brand/index.ts';
 	import AddPlaceCard from '#lib/components/AddPlaceCard.svelte';
@@ -47,7 +48,7 @@
 		if (publishing) return;
 		publishing = true;
 		try {
-			if (!(await getHostBilling()).hasCard) {
+			if (needsNewCard(await getHostBilling())) {
 				await goto(resolve('/onboarding/step-4-card'));
 				return;
 			}
@@ -68,6 +69,10 @@
 			.find(Boolean);
 		if (agePath) {
 			await goto(resolve(agePath));
+			return;
+		}
+		if (failures.some(({ error }) => isCardRefusal(error))) {
+			await goto(resolve('/onboarding/step-4-card'));
 			return;
 		}
 		if (published.length === 0 && failures.length === 0) return;
