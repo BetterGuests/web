@@ -8,6 +8,13 @@ import {
 	type PmsOutcome
 } from '#lib/stays/pmsImport.ts';
 import { parsePhotoCopies, type PhotoCopy } from '#lib/stays/photoCopies.ts';
+import {
+	parseSyncOutcomes,
+	parseSyncPreview,
+	type SyncOutcome,
+	type SyncPair,
+	type SyncPreview
+} from '#lib/stays/pmsSync.ts';
 import { parsePmsLinks, type PmsLink } from '#lib/stays/pmsLinks.ts';
 
 export interface PmsConnection {
@@ -33,6 +40,26 @@ export async function importPmsPlaces(
 			body: { ...connection, property_ids: propertyIds, answers }
 		})
 	);
+}
+
+export async function previewPmsSync(connection: PmsConnection): Promise<SyncPreview> {
+	return parseSyncPreview(
+		await api('/api/v1/hosting/pms/sync/preview', { method: 'POST', body: connection })
+	);
+}
+
+export async function syncPmsPlaces(
+	connection: PmsConnection,
+	pairs: readonly SyncPair[]
+): Promise<SyncOutcome[]> {
+	const body = {
+		...connection,
+		pairs: pairs.map(({ propertyId, listingId }) => ({
+			property_id: propertyId,
+			listing_id: listingId
+		}))
+	};
+	return parseSyncOutcomes(await api('/api/v1/hosting/pms/sync', { method: 'POST', body }));
 }
 
 export async function listPhotoCopies(): Promise<PhotoCopy[]> {

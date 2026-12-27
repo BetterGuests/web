@@ -124,7 +124,15 @@
 	});
 </script>
 
-<PageShell title="Your listings">
+{#snippet actions()}
+	{#if listings.length > 0}
+		<Button variant="secondary" size="sm" href={resolve('/hosting/sync')}>
+			Update from Hospitable
+		</Button>
+	{/if}
+{/snippet}
+
+<PageShell title="Your listings" {actions}>
 	{#if phase === 'loading'}
 		<HostListingsSkeleton />
 	{:else if phase === 'error'}
