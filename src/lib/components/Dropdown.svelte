@@ -41,6 +41,7 @@
 	async function openList() {
 		open = true;
 		await tick();
+		list?.scrollIntoView({ block: 'nearest' });
 		focusOption(
 			Math.max(
 				0,

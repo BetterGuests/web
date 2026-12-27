@@ -37,6 +37,7 @@
 	} from '#lib/auth/verificationState.svelte.ts';
 	import { keepsAnotherWayIn } from '#lib/auth/signInMethods.ts';
 	import AddEmailModal from '#lib/components/AddEmailModal.svelte';
+	import BillingSettings from '#lib/components/BillingSettings.svelte';
 	import ConnectedApps from '#lib/components/ConnectedApps.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import ConfirmDelete from '#lib/components/ConfirmDelete.svelte';
@@ -78,6 +79,7 @@
 		{ tab: 'profile', label: 'Profile', icon: 'profile' },
 		{ tab: 'verification', label: 'ID verification', icon: 'idscan' },
 		{ tab: 'account', label: 'Account details', icon: 'gear' },
+		{ tab: 'billing', label: 'Billing and cards', icon: 'card' },
 		{ tab: 'integrations', label: 'PMS integrations', icon: 'grid' },
 		{ tab: 'apps', label: 'Connected apps', icon: 'grid' },
 		{ tab: 'notifications', label: 'Notifications', icon: 'bell' }
@@ -547,6 +549,10 @@
 								<Row divider={false} label="Delete account" sub="Contact support to delete it." />
 							{/if}
 						</div>
+					</div>
+				{:else if settingsOverlay.tab === 'billing'}
+					<div class="stack">
+						{#if settingsOverlay.open}<BillingSettings />{/if}
 					</div>
 				{:else if settingsOverlay.tab === 'integrations'}
 					<div class="stack">

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { failureOf } from '#lib/api/api.ts';
@@ -15,7 +15,7 @@
 	import { getHostBilling, type HostBilling } from '#lib/api/hostBilling.ts';
 	import { listHostListings } from '#lib/api/hosting.ts';
 	import { withoutHidden } from '#lib/stays/hiddenListings.ts';
-	import { cardLabel } from '#lib/billing/card.ts';
+	import { cardForListing, cardLabel } from '#lib/billing/card.ts';
 	import { Button, Segmented, Toggle } from '#lib/brand/index.ts';
 	import Modal from '#lib/components/Modal.svelte';
 	import RetryCard from '#lib/components/RetryCard.svelte';
@@ -23,12 +23,12 @@
 	import StateScreen from '#lib/components/StateScreen.svelte';
 	import { boostPrice, boostStatus, placementLabel } from '#lib/stays/boostCopy.ts';
 	import type { HostListing } from '#lib/stays/hostListings.ts';
+	import { openSettings, settingsOverlay } from '#lib/ui/settingsOverlay.svelte.ts';
 	import { showToast } from '#lib/ui/toast.svelte.ts';
 	import BoostSkeleton from '#lib/components/skeletons/BoostSkeleton.svelte';
 
 	const UNAUTHORIZED = 401;
 	const JOIN_PATH = '/onboarding/step-1-join';
-	const CARD_PATH = '/onboarding/step-4-card';
 	const DEFAULT_TIER = 'featured';
 
 	let loading = $state(true);
@@ -49,6 +49,9 @@
 		overview.tiers.find((tier) => tier.key === key);
 	const pickedKey = (listingId: string) => picks[listingId] ?? DEFAULT_TIER;
 	const pickedTier = $derived(confirming ? tierFor(pickedKey(confirming.id)) : undefined);
+	const chargedCard = $derived(
+		billing && confirming ? cardForListing(billing, confirming.id) : null
+	);
 	const canCharge = $derived(!!billing?.hasCard && !billing.onHold);
 
 	async function load() {
@@ -70,6 +73,22 @@
 			loading = false;
 		}
 	}
+
+	function openBilling() {
+		openSettings('billing');
+	}
+
+	async function refreshBilling() {
+		billing = await getHostBilling().catch(() => billing);
+	}
+
+	let settingsWereOpen = false;
+
+	$effect(() => {
+		const closed = settingsWereOpen && !settingsOverlay.open;
+		settingsWereOpen = settingsOverlay.open;
+		if (closed) void untrack(refreshBilling);
+	});
 
 	function ask(listing: HostListing) {
 		confirming = listing;
@@ -131,12 +150,16 @@
 		{:else}
 			{#if !billing?.hasCard}
 				<p class="notice">
-					Add a card to boost a listing. <a href={resolve(CARD_PATH as '/')}>Add a card</a>
+					Add a card to boost a listing. <button
+						type="button"
+						class="open-billing"
+						onclick={openBilling}>Add a card</button
+					>
 				</p>
 			{:else if billing.onHold}
 				<p class="notice" role="alert">
 					A booking fee did not go through. Update your card to boost.
-					<a href={resolve(CARD_PATH as '/')}>Update card</a>
+					<button type="button" class="open-billing" onclick={openBilling}>Update card</button>
 				</p>
 			{/if}
 			<ul class="list">
@@ -195,7 +218,7 @@
 	{#if confirming && pickedTier}
 		<p class="confirm">
 			{confirming.title}: {pickedTier.name}, {boostPrice(pickedTier.priceCents)}. Charged now to
-			{billing?.card ? cardLabel(billing.card) : 'your card'}.
+			{chargedCard ? cardLabel(chargedCard) : 'your card'}.
 		</p>
 		<Toggle label="Renew every 30 days" bind:checked={autoRenew} divider={false} />
 	{/if}
@@ -267,6 +290,15 @@
 		color: var(--bg-ink-2);
 		font-size: 15px;
 		line-height: 1.45;
+	}
+	.open-billing {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		text-decoration: underline;
+		cursor: pointer;
 	}
 	.places {
 		margin: 0;
