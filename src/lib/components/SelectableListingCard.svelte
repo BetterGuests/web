@@ -8,15 +8,16 @@
 		selecting: boolean;
 		selected: boolean;
 		ontoggle: () => void;
+		onedit: () => void;
 		ondelete: () => void;
 	}
 
-	let { listing, selecting, selected, ontoggle, ondelete }: Props = $props();
+	let { listing, selecting, selected, ontoggle, onedit, ondelete }: Props = $props();
 </script>
 
 <div class="selectable">
 	<div inert={selecting}>
-		<ManagedPlaceCard {listing} menu={!selecting} {ondelete} />
+		<ManagedPlaceCard {listing} menu={!selecting} {onedit} {ondelete} />
 	</div>
 	{#if selecting}
 		<SelectMark label={listing.title} {selected} onclick={ontoggle} />

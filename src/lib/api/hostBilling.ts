@@ -1,11 +1,20 @@
 import { api } from '#lib/api/api.ts';
-import { isRecord, readBoolean, readNumber, readString, readField } from '#lib/api/json.ts';
-import type { SavedCard } from '#lib/billing/card.ts';
+import {
+	isRecord,
+	readArray,
+	readBoolean,
+	readField,
+	readNumber,
+	readString
+} from '#lib/api/json.ts';
+import type { HostCard, SavedCard } from '#lib/billing/card.ts';
 
 export interface HostBilling {
 	hasCard: boolean;
 	card: SavedCard | null;
 	onHold: boolean;
+	cards: HostCard[];
+	listingCards: Record<string, string>;
 }
 
 function parseCard(value: unknown): SavedCard | null {
@@ -18,11 +27,31 @@ function parseCard(value: unknown): SavedCard | null {
 	};
 }
 
+function parseCards(json: unknown): HostCard[] {
+	return readArray(json, 'cards').flatMap((entry) => {
+		const card = parseCard(entry);
+		const id = readString(entry, 'id');
+		return card && id ? [{ ...card, id, isDefault: readBoolean(entry, 'is_default') }] : [];
+	});
+}
+
+function parseListingCards(json: unknown): Record<string, string> {
+	const chosen = readField(json, 'listing_cards');
+	if (!isRecord(chosen)) return {};
+	return Object.fromEntries(
+		Object.entries(chosen).filter(
+			(entry): entry is [string, string] => typeof entry[1] === 'string'
+		)
+	);
+}
+
 function parseBilling(json: unknown): HostBilling {
 	return {
 		hasCard: readBoolean(json, 'has_card'),
 		card: parseCard(readField(json, 'card')),
-		onHold: readBoolean(json, 'on_hold')
+		onHold: readBoolean(json, 'on_hold'),
+		cards: parseCards(json),
+		listingCards: parseListingCards(json)
 	};
 }
 
@@ -37,11 +66,36 @@ export async function startCardSetup(): Promise<string> {
 	);
 }
 
-export async function finishCardSetup(setupIntentId: string): Promise<HostBilling> {
+export async function finishCardSetup(
+	setupIntentId: string,
+	makeDefault: boolean
+): Promise<HostBilling> {
 	return parseBilling(
 		await api('/api/v1/hosting/billing/card', {
 			method: 'POST',
-			body: { setup_intent_id: setupIntentId }
+			body: { setup_intent_id: setupIntentId, make_default: makeDefault }
+		})
+	);
+}
+
+export async function makeDefaultCard(cardId: string): Promise<HostBilling> {
+	return parseBilling(
+		await api(`/api/v1/hosting/billing/cards/${cardId}/default`, { method: 'PUT' })
+	);
+}
+
+export async function removeCard(cardId: string): Promise<HostBilling> {
+	return parseBilling(await api(`/api/v1/hosting/billing/cards/${cardId}`, { method: 'DELETE' }));
+}
+
+export async function chooseListingCard(
+	listingId: string,
+	cardId: string | null
+): Promise<HostBilling> {
+	return parseBilling(
+		await api(`/api/v1/hosting/billing/listings/${listingId}`, {
+			method: 'PUT',
+			body: { card_id: cardId }
 		})
 	);
 }

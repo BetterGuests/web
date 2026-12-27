@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import type { Stripe, StripeElements, StripePaymentElement } from '@stripe/stripe-js';
 	import { failureOf } from '#lib/api/api.ts';
@@ -9,14 +11,17 @@
 	import { getStripe } from '#lib/billing/stripe.ts';
 	import { Button, Skeleton } from '#lib/brand/index.ts';
 	import RetryCard from '#lib/components/RetryCard.svelte';
+	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
+	import { outsideTopLayer } from '#lib/ui/leaveTopLayer.ts';
 	import { showToast } from '#lib/ui/toast.svelte.ts';
 
 	interface Props {
 		label?: string;
+		makeDefault?: boolean;
 		onsaved: (billing: HostBilling) => void;
 	}
 
-	let { label = 'Save card', onsaved }: Props = $props();
+	let { label = 'Save card', makeDefault = true, onsaved }: Props = $props();
 
 	let ready = $state(false);
 	let saving = $state(false);
@@ -45,6 +50,11 @@
 			await tick();
 			if (mount) element.mount(mount);
 		} catch (error) {
+			const agePath = ageConfirmationPath(error, page.url.pathname);
+			if (agePath) {
+				await goto(resolve(agePath));
+				return;
+			}
 			const { message } = failureOf(error);
 			showToast(
 				message || 'The card form didn’t load. Check your connection, then reopen this page.'
@@ -56,20 +66,23 @@
 	async function save(event: SubmitEvent) {
 		event.preventDefault();
 		if (!stripe || !elements || saving) return;
+		const form = { stripe, elements };
 		saving = true;
 		let confirmed = false;
 		try {
-			const outcome = await stripe.confirmSetup({
-				elements,
-				confirmParams: { return_url: window.location.href },
-				redirect: 'if_required'
-			});
+			const outcome = await outsideTopLayer(mount, () =>
+				form.stripe.confirmSetup({
+					elements: form.elements,
+					confirmParams: { return_url: window.location.href },
+					redirect: 'if_required'
+				})
+			);
 			if (outcome.error) {
 				showToast(outcome.error.message ?? 'We could not save that card.');
 				return;
 			}
 			confirmed = true;
-			const billing = await finishCardSetup(outcome.setupIntent.id);
+			const billing = await finishCardSetup(outcome.setupIntent.id, makeDefault);
 			if (needsNewCard(billing)) {
 				showToast('That card did not go through. Enter it again or use another card.');
 				await start();

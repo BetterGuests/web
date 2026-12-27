@@ -9,6 +9,7 @@
 	import { listHostListings } from '#lib/api/hosting.ts';
 	import { Button } from '#lib/brand/index.ts';
 	import AddPlaceCard from '#lib/components/AddPlaceCard.svelte';
+	import ListingEditSheet from '#lib/components/ListingEditSheet.svelte';
 	import ListingRemoval from '#lib/components/ListingRemoval.svelte';
 	import PublishPlaces from '#lib/components/PublishPlaces.svelte';
 	import PageShell from '#lib/components/PageShell.svelte';
@@ -39,6 +40,8 @@
 	let row = $state<HTMLElement>();
 	let publishing = $state(false);
 	let publisher = $state<Publisher>();
+	let editing = $state<HostListing>();
+	let editOpen = $state(false);
 
 	const shown = $derived(withoutHidden(listings));
 	const ids = $derived(shown.map((listing) => listing.id));
@@ -174,6 +177,10 @@
 								{selecting}
 								selected={selected.includes(listing.id)}
 								ontoggle={() => (selected = toggleOne(selected, listing.id))}
+								onedit={() => {
+									editing = listing;
+									editOpen = true;
+								}}
 								ondelete={() => {
 									ask([listing]);
 								}}
@@ -188,6 +195,17 @@
 		</ListingRemoval>
 	{/if}
 </PageShell>
+
+{#if editing}
+	{@const { id } = editing}
+	<ListingEditSheet
+		bind:open={editOpen}
+		listing={editing}
+		onsaved={(title: string) => {
+			listings = listings.map((entry) => (entry.id === id ? { ...entry, title } : entry));
+		}}
+	/>
+{/if}
 
 <PublishPlaces bind:this={publisher} onresult={finished} />
 
