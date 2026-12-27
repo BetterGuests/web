@@ -8,6 +8,7 @@
 	import OnboardingShell from '#lib/components/OnboardingShell.svelte';
 	import PmsImportOverlay from '#lib/components/PmsImportOverlay.svelte';
 	import PmsPrompt from '#lib/components/PmsPrompt.svelte';
+	import PmsSuggestion from '#lib/components/PmsSuggestion.svelte';
 	import RetryCard from '#lib/components/RetryCard.svelte';
 	import { takePmsPass } from '#lib/stays/pmsHandoff.ts';
 	import { showToast } from '#lib/ui/toast.svelte.ts';
@@ -70,6 +71,8 @@
 			<div class="actions">
 				<Button href={resolve(NEXT_PATH as '/')}>Continue</Button>
 			</div>
+		{:else}
+			<PmsSuggestion />
 		{/if}
 	{/if}
 </OnboardingShell>

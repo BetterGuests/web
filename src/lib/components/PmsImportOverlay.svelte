@@ -11,11 +11,17 @@
 	import { getVerificationStatus } from '#lib/api/verificationStatus.ts';
 	import { BrandLoader, Button, Checkbox, TextField } from '#lib/brand/index.ts';
 	import Modal from '#lib/components/Modal.svelte';
+	import PmsSuggestion from '#lib/components/PmsSuggestion.svelte';
 	import ProgressPanel from '#lib/components/ProgressPanel.svelte';
 	import { ageConfirmationPath } from '#lib/content/ageConfirmation.ts';
 	import { CONTACT_SUPPORT } from '#lib/content/contacts.ts';
 	import { guideFor } from '#lib/content/pmsGuides.ts';
-	import { canConnect, PMS_PROVIDERS, type PmsProvider } from '#lib/content/pmsProviders.ts';
+	import {
+		canConnect,
+		FAVORITE_PROVIDER,
+		PMS_PROVIDERS,
+		type PmsProvider
+	} from '#lib/content/pmsProviders.ts';
 	import { PROPERTY_TYPES } from '#lib/stays/listingForm.ts';
 	import { rememberHostListing } from '#lib/stays/hostListings.ts';
 	import { toggleAll } from '#lib/ui/selection.ts';
@@ -361,12 +367,17 @@
 							<img src={choice.art} alt="" width="40" height="40" style:background={choice.fill} />
 							<span class="what">
 								<span>{choice.name}</span>
-								{#if !canConnect(choice, pmsSignIns.ready)}<span class="note">Not yet</span>{/if}
+								{#if choice.id === FAVORITE_PROVIDER}
+									<span class="note">Our favorite</span>
+								{:else if !canConnect(choice, pmsSignIns.ready)}
+									<span class="note">Not yet</span>
+								{/if}
 							</span>
 						</button>
 					</li>
 				{/each}
 			</ul>
+			{#if pmsSignIns.saved.length === 0}<PmsSuggestion />{/if}
 			<p class="hint">
 				<a href="mailto:{CONTACT_SUPPORT}?subject=My%20property%20system">Request another system</a>
 			</p>

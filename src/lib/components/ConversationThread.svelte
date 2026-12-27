@@ -1127,6 +1127,12 @@
 					{unsentReason}
 				</p>
 			{/if}
+			{#if conversation.bookingEmailChanged}
+				<p class="other-email" role="note">
+					Your host’s booking system has a different email for you. You can still message your host
+					here, and we’ll email them your messages.
+				</p>
+			{/if}
 			{#if replyPace}
 				<p class="pace" role="note">
 					<span class="pulse" aria-hidden="true"></span>
@@ -1377,6 +1383,16 @@
 		color: var(--bg-error);
 		font-size: 13px;
 		font-weight: 600;
+	}
+	.other-email {
+		margin: 0 0 8px;
+		padding: 10px 12px;
+		border-radius: 12px;
+		background: var(--bg-sunken);
+		color: var(--bg-ink-2);
+		font-size: 13px;
+		line-height: 1.45;
+		text-wrap: pretty;
 	}
 	.pace {
 		display: flex;
