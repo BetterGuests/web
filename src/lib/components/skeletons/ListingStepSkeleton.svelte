@@ -16,8 +16,10 @@
 		<Skeleton height="96px" radius="var(--bg-radius-card)" />
 		<Skeleton height="56px" radius="var(--bg-radius-chip)" />
 	{:else}
-		<span class="preview"><Skeleton height="100%" radius="var(--bg-radius-card)" /></span>
-		<Skeleton height="160px" radius="var(--bg-radius-card)" />
+		<div class="columns">
+			<span class="preview"><Skeleton height="100%" radius="var(--bg-radius-card)" /></span>
+			<Skeleton height="160px" radius="var(--bg-radius-card)" />
+		</div>
 	{/if}
 </div>
 
@@ -39,6 +41,19 @@
 	.preview {
 		display: block;
 		aspect-ratio: 3 / 2;
+	}
+	.columns {
+		display: flex;
+		flex-direction: column;
+		gap: 20px;
+	}
+	@media (min-width: 900px) {
+		.columns {
+			display: grid;
+			grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+			align-items: start;
+			gap: 24px;
+		}
 	}
 	@media (min-width: 721px) {
 		.grid {
