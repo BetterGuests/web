@@ -1,4 +1,11 @@
-import { readArray, readBoolean, readNumber, readOptionalNumber, readString } from '../api/json.ts';
+import {
+	readArray,
+	readBoolean,
+	readField,
+	readNumber,
+	readOptionalNumber,
+	readString
+} from '../api/json.ts';
 import type { CheckoutNight, CheckoutQuote, CheckoutStay } from '../api/checkoutQuoteParsing.ts';
 import { isoDay } from '../requests/tripChange.ts';
 import { nightsBetween } from '../requests/nights.ts';
@@ -15,10 +22,17 @@ export interface DayRule {
 	readonly priceCents?: number;
 }
 
+export interface AirbnbRate {
+	readonly url: string;
+	readonly markupBps: number;
+	readonly directMarkupBps: number;
+}
+
 export interface StayRules {
 	readonly connected: boolean;
 	readonly currency: string;
 	readonly days: ReadonlyMap<string, DayRule>;
+	readonly airbnb?: AirbnbRate;
 }
 
 export const NO_RULES: StayRules = { connected: false, currency: '', days: new Map() };
@@ -50,6 +64,16 @@ export class RuleBroken extends Error {
 	}
 }
 
+function readAirbnbRate(raw: unknown): AirbnbRate | undefined {
+	const url = readString(raw, 'url');
+	if (!url.startsWith('https://www.airbnb.com/rooms/')) return undefined;
+	return {
+		url,
+		markupBps: readNumber(raw, 'markup_bps'),
+		directMarkupBps: readNumber(raw, 'direct_markup_bps')
+	};
+}
+
 export function parseStayRules(raw: unknown): StayRules {
 	const days = new Map<string, DayRule>();
 	for (const item of readArray(raw, 'days')) {
@@ -64,7 +88,12 @@ export function parseStayRules(raw: unknown): StayRules {
 			priceCents: readOptionalNumber(item, 'price_cents')
 		});
 	}
-	return { connected: readBoolean(raw, 'connected'), currency: readString(raw, 'currency'), days };
+	return {
+		connected: readBoolean(raw, 'connected'),
+		currency: readString(raw, 'currency'),
+		days,
+		airbnb: readAirbnbRate(readField(raw, 'airbnb'))
+	};
 }
 
 export function shifted(day: Date, days: number): Date {

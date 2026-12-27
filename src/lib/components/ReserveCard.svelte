@@ -91,7 +91,7 @@
 		if (!sent.stay || reserving || view.phase !== 'ready') return;
 		reserving = true;
 		try {
-			if (!(await requestPledge('guest'))) return;
+			if (!(await requestPledge('guest', listingId))) return;
 			if (sent === request) await onreserve(sent.stay, sent.guests);
 		} finally {
 			reserving = false;

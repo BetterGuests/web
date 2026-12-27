@@ -5,6 +5,7 @@ export interface PledgeWords {
 	readonly headline: string;
 	readonly intro: string;
 	readonly promises: readonly string[];
+	readonly rulesTick?: string;
 	readonly agree: string;
 }
 
@@ -20,6 +21,7 @@ export const PLEDGES: Readonly<Record<PledgeRole, PledgeWords>> = {
 			'If something is off, I talk to my host first, with kindness.',
 			'I leave it cleaner than I found it.'
 		],
+		rulesTick: 'I agree to follow the house rules and not complain about them.',
 		agree: 'I pledge. Reserve'
 	},
 	host: {

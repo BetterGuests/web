@@ -26,6 +26,7 @@
 	import { hostCheckout as hostCheckoutPrice } from '#lib/api/hostCheckout.ts';
 	import { loadStayRules } from '#lib/api/stayRules.ts';
 	import { handoffQuery } from '#lib/stays/handoff.ts';
+	import { compareWithAirbnb } from '#lib/stays/airbnbComparison.ts';
 	import { NO_RULES, closedRanges, minimumStay, type StayRules } from '#lib/stays/stayRules.ts';
 	import type { CheckoutGuests, CheckoutStay } from '#lib/api/checkoutQuote.ts';
 	import ReserveCard from '#lib/components/ReserveCard.svelte';
@@ -71,8 +72,6 @@
 		exactNightly,
 		formatDollars,
 		formatUsd,
-		airbnbLink,
-		airbnbTotal as airbnbTotalFor,
 		nightlyPrice,
 		nightlyWas,
 		savingLabel,
@@ -357,9 +356,15 @@
 	const tooShort = $derived(
 		start && rules.days.has(isoDay(start)) ? '' : tooShortFor(quote, nights)
 	);
-	const airbnbTotal = $derived(airbnbTotalFor(stay, nights));
-	const airbnbHref = $derived(airbnbLink(stay));
-	const airbnbExtra = $derived(Math.max(0, airbnbTotal - Math.round(charge)));
+	const comparison = $derived(
+		compareWithAirbnb({
+			stay,
+			rules,
+			dates: start && end && nights ? { startsOn: isoDay(start), endsOn: isoDay(end) } : null,
+			nights,
+			fullTotal: quote?.paysHere ? charge : null
+		})
+	);
 	const memberSavings = $derived(was > 0 ? (was - nightly) * nights : 0);
 	const listingTrip = useListingTrip(
 		() => stay.id,
@@ -426,7 +431,7 @@
 			hostCheckoutOpen = true;
 			return;
 		}
-		if (!(await requestPledge('guest'))) return;
+		if (!(await requestPledge('guest', stay.id))) return;
 		try {
 			if (!(await requireAccount())) return;
 		} catch {
@@ -696,15 +701,15 @@
 				</a>
 				<hr />
 
-				{#if !myTrip && nights && airbnbExtra > 0}
+				{#if !myTrip && comparison}
 					<div class="phone-only">{@render priceCompare()}</div>
 					<hr class="phone-only" />
 				{/if}
 
-				<section class="priority" aria-label="House rules">
-					<div class="phone-rules">{@render houseRulesCard()}</div>
+				<section class="phone-only" aria-label="House rules">
+					{@render houseRulesCard()}
 				</section>
-				<hr />
+				<hr class="phone-only" />
 
 				<section class="block" aria-labelledby="about-title">
 					<h2 id="about-title" class="serif">About this place</h2>
@@ -947,9 +952,8 @@
 
 						{#if onHostCheckout}
 							{@render hostCheckout()}
-						{:else}
-							{@render priceCompare()}
 						{/if}
+						{@render priceCompare()}
 
 						{#if nights && !onHostCheckout}
 							<dl class="breakdown">
@@ -1053,8 +1057,8 @@
 </Modal>
 
 {#snippet priceCompare()}
-	{#if nights && airbnbExtra > 0}
-		<PriceCompare {charge} {airbnbTotal} extra={airbnbExtra} href={airbnbHref} />
+	{#if comparison}
+		<PriceCompare {...comparison} />
 	{/if}
 {/snippet}
 
@@ -1633,16 +1637,11 @@
 		gap: 12px;
 	}
 
-	.priority {
-		display: flex;
-		flex-direction: column;
-		gap: 16px;
-	}
 	.pcard {
 		display: flex;
 		flex-direction: column;
 		gap: 24px;
-		padding: var(--bg-card-pad);
+		padding: 24px;
 		border-radius: var(--bg-radius-card);
 		corner-shape: var(--bg-corner);
 		background: var(--bg-card);
@@ -1665,7 +1664,6 @@
 	.pcard :global(.bg-button) {
 		align-self: flex-start;
 	}
-	.phone-rules,
 	.phone-only {
 		display: none;
 	}
@@ -2059,7 +2057,6 @@
 		.sidebar {
 			display: none;
 		}
-		.phone-rules,
 		.phone-only {
 			display: block;
 		}
