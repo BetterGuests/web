@@ -7,13 +7,13 @@
 		ComponentProps<typeof Button>,
 		'variant' | 'leading' | 'trailing' | 'children'
 	> {
-		provider: 'google' | 'apple' | 'facebook';
+		provider: 'google' | 'apple';
 		label?: string;
 	}
 
 	let { provider, label, fullWidth = true, size = 'lg', ...rest }: Props = $props();
 
-	const NAMES = { google: 'Google', apple: 'Apple', facebook: 'Facebook' } as const;
+	const NAMES = { google: 'Google', apple: 'Apple' } as const;
 
 	const text = $derived(label ?? `Continue with ${NAMES[provider]}`);
 </script>

@@ -20,7 +20,7 @@
 	import { connectProvider, disconnectProvider } from '#lib/auth/linkMethods.ts';
 	import { deleteAccountData, previewAccountDeletion } from '#lib/api/accountDeletion.ts';
 	import { deletionMessage, type DeletionPreview } from '#lib/auth/accountDeletion.ts';
-	import { providerLabel } from '#lib/auth/providers.ts';
+	import { isProvider, providerLabel } from '#lib/auth/providers.ts';
 	import {
 		BIO_MAX,
 		DETAIL_MAX,
@@ -129,7 +129,13 @@
 	const fullName = $derived(user?.fullName?.trim() ?? '');
 	const photoSrc = $derived(user?.hasImage ? user.imageUrl : undefined);
 	const email = $derived(user?.primaryEmailAddress ?? user?.emailAddresses[0]);
-	const providers = $derived(user?.externalAccounts ?? []);
+	const providers = $derived(
+		(user?.externalAccounts ?? []).filter((account) => isProvider(providerKey(account.provider)))
+	);
+	const signInMethods = $derived({
+		emailAddresses: user?.emailAddresses ?? [],
+		externalAccounts: providers
+	});
 	const hasSignInMethods = $derived(!!email || providers.length > 0);
 	const canAddEmail = $derived(!email);
 	const connectedProviders = $derived(
@@ -292,7 +298,7 @@
 	}
 
 	async function disconnect() {
-		if (!user || disconnecting || !keepsAnotherWayIn(user, disconnectId)) return;
+		if (!user || disconnecting || !keepsAnotherWayIn(signInMethods, disconnectId)) return;
 		disconnecting = true;
 		disconnectError = '';
 		try {
@@ -479,14 +485,14 @@
 									divider={!!email || index > 0}
 									label={providerLabel(providerKey(account.provider))}
 									sub={account.emailAddress || 'Connected login'}
-									value={keepsAnotherWayIn(user, account.id) ? undefined : 'Connected'}
+									value={keepsAnotherWayIn(signInMethods, account.id) ? undefined : 'Connected'}
 									tone="green"
 								>
 									{#snippet leading()}
 										<ProviderMark provider={providerKey(account.provider) as Provider} />
 									{/snippet}
 									{#snippet trailing()}
-										{#if keepsAnotherWayIn(user, account.id)}
+										{#if keepsAnotherWayIn(signInMethods, account.id)}
 											<Button
 												variant="ghost"
 												size="sm"
