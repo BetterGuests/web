@@ -7,6 +7,9 @@ import {
 } from '#lib/stays/hostListings.ts';
 import {
 	alreadyGone,
+	backgroundNotice,
+	lateRefusalReport,
+	outlasts,
 	refusalReason,
 	refusalReport,
 	removalTitle,
@@ -109,5 +112,27 @@ void test('a partial failure counts what went and names what stayed', () => {
 	assert.equal(
 		refusalReport(1, [{ title: 'Cabin', reason: 'A paused listing cannot be deleted.' }]),
 		'Listing deleted. One listing was not deleted.\nCabin: A paused listing cannot be deleted.'
+	);
+});
+
+void test('only work slower than the wait moves to the background', async () => {
+	assert.equal(await outlasts(Promise.resolve(), 1000), false);
+	assert.equal(await outlasts(new Promise(() => undefined), 5), true);
+});
+
+void test('the background notice fits the count', () => {
+	assert.equal(backgroundNotice(1).title, 'Still deleting your listing');
+	assert.equal(backgroundNotice(4).title, 'Still deleting 4 listings');
+});
+
+void test('a refusal that arrives late names the listing', () => {
+	const reason = 'A paused listing cannot be deleted.';
+	assert.equal(
+		lateRefusalReport(0, [{ title: 'Cabin', reason }]),
+		`Cabin was not deleted. ${reason}`
+	);
+	assert.equal(
+		lateRefusalReport(1, [{ title: 'Cabin', reason }]),
+		`Listing deleted. One listing was not deleted.\nCabin: ${reason}`
 	);
 });

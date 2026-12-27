@@ -14,6 +14,7 @@
 	} from '#lib/api/boosts.ts';
 	import { getHostBilling, type HostBilling } from '#lib/api/hostBilling.ts';
 	import { listHostListings } from '#lib/api/hosting.ts';
+	import { withoutHidden } from '#lib/stays/hiddenListings.ts';
 	import { cardLabel } from '#lib/billing/card.ts';
 	import { Button, Segmented, Toggle } from '#lib/brand/index.ts';
 	import Modal from '#lib/components/Modal.svelte';
@@ -41,7 +42,7 @@
 	let autoRenew = $state(true);
 	let buying = $state(false);
 
-	const published = $derived(listings.filter((listing) => listing.published));
+	const published = $derived(withoutHidden(listings).filter((listing) => listing.published));
 	const boostFor = (listingId: string): Boost | undefined =>
 		overview.boosts.find((boost) => boost.listingId === listingId);
 	const tierFor = (key: string): BoostTier | undefined =>

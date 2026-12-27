@@ -4,7 +4,7 @@ import type { ToastOptions, ToastState } from '#lib/ui/types.ts';
 const DEFAULT_MS = 5000;
 const MAX_VISIBLE = 3;
 const HTTP_SERVER_ERROR = 500;
-const CONFIRMATION_ICON = '/icons/desk-bell.webp';
+export const CONFIRMATION_ICON = '/icons/desk-bell.webp';
 
 export const toasts: ToastState = $state({ items: [] });
 
