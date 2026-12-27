@@ -295,14 +295,6 @@
 							void signInWith('google');
 						}}
 					/>
-					<SocialButton
-						provider="facebook"
-						loading={busy === 'facebook'}
-						disabled={!ready || (working && busy !== 'facebook')}
-						onclick={() => {
-							void signInWith('facebook');
-						}}
-					/>
 				</div>
 			{:else}
 				<p class="lead">
