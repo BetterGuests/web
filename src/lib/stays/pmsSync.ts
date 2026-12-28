@@ -136,6 +136,8 @@ export function chosenPairs(matches: Matches, chosen: readonly string[]): SyncPa
 	});
 }
 
+export const NIGHTLY_PRICE_LABEL = 'Nightly price';
+
 const plain = (value: string | number) => String(value);
 const dollars = (cents: string | number) => formatCheckoutCents(Number(cents), 'USD');
 
@@ -150,7 +152,7 @@ const FIELDS: readonly {
 	{ key: 'bedrooms', label: 'Bedrooms', show: plain },
 	{ key: 'beds', label: 'Beds', show: plain },
 	{ key: 'bathrooms', label: 'Bathrooms', show: plain },
-	{ key: 'nightlyCents', label: 'Nightly price', show: dollars }
+	{ key: 'nightlyCents', label: NIGHTLY_PRICE_LABEL, show: dollars }
 ];
 
 export function changesBetween(ours: SyncDetails, theirs: SyncDetails): SyncChange[] {

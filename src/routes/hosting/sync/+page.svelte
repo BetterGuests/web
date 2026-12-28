@@ -16,6 +16,7 @@
 		changesBetween,
 		chosenPairs,
 		firstMatches,
+		NIGHTLY_PRICE_LABEL,
 		matchPlace,
 		photoPlan,
 		syncLabel,
@@ -163,8 +164,8 @@
 			{/if}
 		{:else if step === 'choose'}
 			<p>
-				Match each Hospitable place to its listing here, then choose which to overwrite. Reviews,
-				bookings, messages and the listing’s link stay.
+				Match each Hospitable place to its listing here, then choose which to overwrite. The
+				listing’s name, link, reviews, bookings and messages stay.
 			</p>
 			{#if preview.places.length === 0}
 				<p>We found no places on that Hospitable account.</p>
@@ -245,6 +246,12 @@
 											</div>
 										{/each}
 									</dl>
+									{#if changes.some((change) => change.label === NIGHTLY_PRICE_LABEL)}
+										<p class="note">
+											This price is the middle of your open nights in Hospitable for the next 90
+											days.
+										</p>
+									{/if}
 								{:else}
 									<p class="note">The details already match.</p>
 								{/if}

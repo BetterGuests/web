@@ -19,7 +19,7 @@ const preview = parseSyncPreview({
 			name: 'New name',
 			address: '12 Pine Rd, Bend, OR',
 			linked_listing_id: 'a',
-			details: { title: 'New name', max_guests: 6, nightly_cents: 25000 }
+			details: { description: 'New words', max_guests: 6, nightly_cents: 25000 }
 		},
 		{ id: 'p-2', name: 'Fir', address: '1 Fir', suggested_listing_id: 'b', details: {} },
 		{ id: 'p-3', name: 'Elm', address: '1 Elm', details: {} },
@@ -30,7 +30,7 @@ const preview = parseSyncPreview({
 			id: 'a',
 			status: 'published',
 			address: '12 pine rd., Bend, OR',
-			details: { title: 'Old name', max_guests: 6, photo_count: 7 }
+			details: { title: 'Old name', description: 'Old words', max_guests: 6, photo_count: 7 }
 		}
 	]
 });
@@ -53,7 +53,7 @@ void test('only what differs and what Hospitable knows is shown as a change', ()
 	const [listing] = preview.listings;
 	assert.ok(place && listing);
 	assert.deepEqual(changesBetween(listing.details, place.details), [
-		{ label: 'Title', before: 'Old name', after: 'New name' },
+		{ label: 'Description', before: 'Old words', after: 'New words' },
 		{ label: 'Nightly price', before: 'Not set', after: '$250.00' }
 	]);
 	assert.equal(addressDiffers(listing, place), false);
