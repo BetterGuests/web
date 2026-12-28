@@ -1,5 +1,5 @@
 export const MIN_PHOTOS = 5;
-export const MAX_PHOTOS = 20;
+export const MAX_PHOTOS = 50;
 export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 export const MAX_PHOTO_EDGE = 2560;
 export const PHOTO_TYPES = [

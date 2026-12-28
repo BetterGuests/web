@@ -28,8 +28,8 @@ export interface GuideProblem {
 export const IMPORTED = [
 	'Each place’s title, description, address and map pin',
 	'Property type, guests, bedrooms, beds and bathrooms',
-	'The base nightly price, when it is in US dollars',
-	'Up to 20 photos per place'
+	'A typical nightly price from your calendar’s open nights, when it is in US dollars',
+	'Up to 50 photos per place'
 ] as const;
 
 export const NOT_IMPORTED = [
